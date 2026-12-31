@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- of 2026-11-28 (neville, p=27062), a bug inherited from LiveCode: on a
 -- Mac, "go to card" did not redraw the bottom of the window, as tall as
 -- the menu bar group, which the hack shifts up out of view (the stack's
--- vScroll). MCStack::dirtyall handed dirtyrect() the visible rect in stack
+-- vScroll). OXTStack::dirtyall handed dirtyrect() the visible rect in stack
 -- coordinates where it takes card ones (engine/src/stackredraw.cpp).
 --
 -- It runs as the development engine's home stack (copied to

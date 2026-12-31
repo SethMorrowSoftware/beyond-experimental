@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stack.h"
 #include "paragraf.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "font.h"
 #include "objectstream.h"
 #include "objectpropsets.h"
@@ -47,34 +47,34 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPoint MCGroupSaveOffset::s_offset = {0, 0};
+OXTPoint OXTGroupSaveOffset::s_offset = {0, 0};
 
-MCGroupSaveOffset::MCGroupSaveOffset(void)
+OXTGroupSaveOffset::OXTGroupSaveOffset(void)
 	: m_before(s_offset)
 {
 	s_offset . x = 0;
 	s_offset . y = 0;
 }
 
-MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
+OXTGroupSaveOffset::OXTGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
 	: m_before(s_offset)
 {
 	s_offset . x += p_scroll_x;
 	s_offset . y += p_scroll_y;
 }
 
-MCGroupSaveOffset::~MCGroupSaveOffset(void)
+OXTGroupSaveOffset::~OXTGroupSaveOffset(void)
 {
 	s_offset = m_before;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint2 MCObject::s_last_font_index = 0;
+uint2 OXTObject::s_last_font_index = 0;
 
-bool MCObject::s_loaded_parent_script_reference = false;
+bool OXTObject::s_loaded_parent_script_reference = false;
 
-IO_stat MCObject::load(IO_handle stream, uint32_t version)
+IO_stat OXTObject::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 	uint2 i;
@@ -83,8 +83,8 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 		return checkloadstat(stat);
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	MCNewAutoNameRef t_name;
-	if ((stat = IO_read_nameref_new(&t_name, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+	OXTNewAutoNameRef t_name;
+	if ((stat = IO_read_nameref_new(&t_name, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 		return checkloadstat(stat);
 	setname(*t_name);
 
@@ -107,7 +107,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 	t_has_font_index = false;
 	if (flags & F_FONT)
 	{
-		if (version > kMCStackFileFormatVersion_1_3)
+		if (version > kOXTStackFileFormatVersion_1_3)
 		{
 			if ((stat = IO_read_uint2(&t_font_index, stream)) != IO_NORMAL)
 				return checkloadstat(stat);
@@ -122,7 +122,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 		{
 			// OXT-Beyond: (IO_read_cstring_legacy's string is from malloc. It was
 			//   freed with delete, and not at all when what follows could not be read)
-			MCAutoCustomPointer<char, MCMemoryDeallocate> fontname;
+			OXTAutoCustomPointer<char, OXTMemoryDeallocate> fontname;
 			uint2 fontsize, fontstyle;
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] This codepath is only hit on sfv <= 1300,
 			//   so will never be unicode.
@@ -134,8 +134,8 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 				return checkloadstat(stat);
 			if ((stat = IO_read_uint2(&fontstyle, stream)) != IO_NORMAL)
 				return checkloadstat(stat);
-            MCAutoStringRef t_fontname;
-            /* UNCHECKED */ MCStringCreateWithCString(*fontname, &t_fontname);
+            OXTAutoStringRef t_fontname;
+            /* UNCHECKED */ OXTStringCreateWithCString(*fontname, &t_fontname);
 			setfontattrs(*t_fontname, fontsize, fontstyle);
 		}
 	}
@@ -145,8 +145,8 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 	if (flags & F_SCRIPT)
 	{
-		MCAutoStringRef t_script;
-		if ((stat = IO_read_stringref_new(&t_script, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		OXTAutoStringRef t_script;
+		if ((stat = IO_read_stringref_new(&t_script, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
         
         // SN-2014-11-07: [[ Bug 13957 ]] It's possible to get a NULL script but having the
@@ -164,18 +164,18 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 		return checkloadstat(stat);
 	if (ncolors > 0)
 	{
-		colors = new (nothrow) MCColor[ncolors];
-		colornames = new (nothrow) MCStringRef[ncolors];
+		colors = new (nothrow) OXTColor[ncolors];
+		colornames = new (nothrow) OXTStringRef[ncolors];
 		for (i = 0 ; i < ncolors ; i++)
 		{
 			if ((stat = IO_read_mccolor(colors[i], stream)) != IO_NORMAL)
 				break;
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_read_stringref_new(colornames[i], stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+			if ((stat = IO_read_stringref_new(colornames[i], stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 				break;
-			if (MCStringIsEmpty(colornames[i]))
+			if (OXTStringIsEmpty(colornames[i]))
 			{
-				MCValueRelease(colornames[i]);
+				OXTValueRelease(colornames[i]);
 				colornames[i] = nil;
 			}
 		}
@@ -192,7 +192,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 	npatterns &= 0x0F;
 	if (npatterns > 0)
 	{
-		/* UNCHECKED */ MCMemoryNewArray(npatterns, patterns);
+		/* UNCHECKED */ OXTMemoryNewArray(npatterns, patterns);
 		for (i = 0 ; i < npatterns ; i++)
 			if ((stat = IO_read_uint4(&patterns[i].id, stream)) != IO_NORMAL)
 				return checkloadstat(stat);
@@ -208,7 +208,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 		return checkloadstat(stat);
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv < 7000, then we have just the unnamed
 	//   propset here.
-	if (version < kMCStackFileFormatVersion_7_0 && addflags & AF_CUSTOM_PROPS)
+	if (version < kOXTStackFileFormatVersion_7_0 && addflags & AF_CUSTOM_PROPS)
 		if ((stat = loadunnamedpropset_legacy(stream)) != IO_NORMAL)
 			return checkloadstat(stat);
 	if (addflags & AF_BORDER_WIDTH)
@@ -224,7 +224,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 		//   is older.
 		// MW-2012-03-13: [[ UnicodeToolTip ]] If the file format is older than 5.5
 		//   then convert native to utf-8.
-		if (version < kMCStackFileFormatVersion_5_5)
+		if (version < kOXTStackFileFormatVersion_5_5)
 		{
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] This code path is only hit if sfv < 5500
 			//   so leave as legacy.
@@ -232,7 +232,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 			if ((stat = IO_read_stringref_legacy(tooltip, stream, false)) != IO_NORMAL)
 				return checkloadstat(stat);
 		}
-		else if (version < kMCStackFileFormatVersion_7_0)
+		else if (version < kOXTStackFileFormatVersion_7_0)
 		{
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] Special-case 5.5 format, read in as UTF-8
 			//   formatted.
@@ -263,33 +263,33 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 		stat = IO_read_uint4(&t_length, stream);
 		if (stat == IO_NORMAL)
 		{
-			// The jiggery pokery with length here is to do with oddities surround MCX
+			// The jiggery pokery with length here is to do with oddities surround OXTX
 			// encryption. We decode with an extra byte at the end, but it won't have
 			// been encoded.
 			// The upshot is that the inputstream is told about the full length, but
 			// we pass t_length - 1 to extendedload (after adjusting for script). We
 			// then verify we've read a nice NUL byte at the end.
-			MCObjectInputStream *t_stream = nil;
+			OXTObjectInputStream *t_stream = nil;
             // SN-2014-03-27 [[ Bug 11993 ]] 7.0 file format doesn't put the nil byte needed for decryption
             // We need to provide the information to the ObjectInputStream
-			/* UNCHECKED */ MCStackSecurityCreateObjectInputStream(stream, t_length, version >= kMCStackFileFormatVersion_7_0, t_stream);
-			if (version < kMCStackFileFormatVersion_7_0)
+			/* UNCHECKED */ OXTStackSecurityCreateObjectInputStream(stream, t_length, version >= kOXTStackFileFormatVersion_7_0, t_stream);
+			if (version < kOXTStackFileFormatVersion_7_0)
 			{
 				t_length -= 1;
 				
-				MCAutoStringRef t_script_string;
+				OXTAutoStringRef t_script_string;
 				stat = checkloadstat(t_stream -> ReadTranslatedStringRef(&t_script_string));
 				if (stat == IO_NORMAL)
 				{
 					// Adjust the remaining length based on the length of the string read
-					if (MCStringIsEmpty(*t_script_string))
+					if (OXTStringIsEmpty(*t_script_string))
 						t_length -= 1;
 					else
-						t_length -= MCStringGetLength(*t_script_string) + 1;
+						t_length -= OXTStringGetLength(*t_script_string) + 1;
 
 					setscript(*t_script_string);
 					
-					if (!MCStringIsEmpty(*t_script_string))
+					if (!OXTStringIsEmpty(*t_script_string))
 						getstack() -> securescript(this);
 				}
 			}
@@ -298,7 +298,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 				stat = extendedload(*t_stream, version, t_length);
 
 			// Read the implicit nul byte
-			if (version < kMCStackFileFormatVersion_7_0 && stat == IO_NORMAL)
+			if (version < kOXTStackFileFormatVersion_7_0 && stat == IO_NORMAL)
 			{
 				uint1 t_byte;
 				stat = checkloadstat(t_stream -> ReadU8(t_byte));
@@ -318,9 +318,9 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 	}
 	else if (addflags & AF_LONG_SCRIPT)
 	{
-		MCAutoStringRef t_script_string;
+		OXTAutoStringRef t_script_string;
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_stringref_new(&t_script_string, stream, version >= kMCStackFileFormatVersion_7_0, 4)) != IO_NORMAL)
+		if ((stat = IO_read_stringref_new(&t_script_string, stream, version >= kOXTStackFileFormatVersion_7_0, 4)) != IO_NORMAL)
 			return checkloadstat(stat);
 		
 		setscript(*t_script_string);
@@ -334,7 +334,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 
 	// MW-2013-03-28: The restrictions byte is no longer relevant due to new
 	//   licensing.
-	if (version >= kMCStackFileFormatVersion_2_7)
+	if (version >= kOXTStackFileFormatVersion_2_7)
 	{
 		uint1 t_restrictions;
 		if ((stat = IO_read_uint1(&t_restrictions, stream)) != IO_NORMAL)
@@ -364,15 +364,15 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 	return IO_NORMAL;
 }
 
-IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	uint2 i;
 	bool t_extended;
-	t_extended = p_version >= kMCStackFileFormatVersion_2_7 && p_force_ext;
+	t_extended = p_version >= kOXTStackFileFormatVersion_2_7 && p_force_ext;
 
 	// Check whether there are any custom properties with array values and if so, force extension
-	if (p_version < kMCStackFileFormatVersion_7_0 && hasarraypropsets_legacy())
+	if (p_version < kOXTStackFileFormatVersion_7_0 && hasarraypropsets_legacy())
 		t_extended = true;
 
 	// MW-2008-10-28: [[ ParentScripts ]] Make sure we mark this as extended if there
@@ -385,8 +385,8 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	// MW-2011-11-24: [[ LayerMode Save ]] If we are a control and have non-static layermode
 	//   then we are extended.
 	if (gettype() >= CT_GROUP)
-		if (static_cast<MCControl *>(this) -> getbitmapeffects() != NULL ||
-			static_cast<MCControl *>(this) -> layer_getmodehint() != kMCLayerModeHintStatic)
+		if (static_cast<OXTControl *>(this) -> getbitmapeffects() != NULL ||
+			static_cast<OXTControl *>(this) -> layer_getmodehint() != kOXTLayerModeHintStatic)
 			t_extended = true;
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] If we need font flags, we need to be extended.
@@ -411,10 +411,10 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		return stat;
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_write_nameref_new(getname(), stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+	if ((stat = IO_write_nameref_new(getname(), stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 		return stat;
 
-	if (!MCStringIsEmpty(_getscript()))
+	if (!OXTStringIsEmpty(_getscript()))
 		flags |= F_SCRIPT;
 	
 	uint32_t t_old_flags;
@@ -430,9 +430,9 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv < 7000 then we need to encode for
 	//   long scripts, and put extended data after it.
-	if (p_version < kMCStackFileFormatVersion_7_0)
+	if (p_version < kOXTStackFileFormatVersion_7_0)
 	{
-		if ((flags & F_SCRIPT && MCStringGetLength(_getscript()) >= MAXUINT2) || t_extended)
+		if ((flags & F_SCRIPT && OXTStringGetLength(_getscript()) >= MAXUINT2) || t_extended)
 		{
 			addflags |= AF_LONG_SCRIPT;
 			flags &= ~F_SCRIPT;
@@ -441,9 +441,9 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	
 	stat = IO_write_uint4(flags, stream);
 	
-	if (p_version < kMCStackFileFormatVersion_7_0)
+	if (p_version < kOXTStackFileFormatVersion_7_0)
 	{
-		if (addflags & AF_LONG_SCRIPT && !MCStringIsEmpty(_getscript()))
+		if (addflags & AF_LONG_SCRIPT && !OXTStringIsEmpty(_getscript()))
 			flags |= F_SCRIPT;
 	}
 	
@@ -467,7 +467,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	if (flags & F_SCRIPT && !(addflags & AF_LONG_SCRIPT))
 	{
         getstack() -> unsecurescript(this);
-        stat = IO_write_stringref_new(_getscript(), stream, p_version >= kMCStackFileFormatVersion_7_0);
+        stat = IO_write_stringref_new(_getscript(), stream, p_version >= kOXTStackFileFormatVersion_7_0);
 		getstack() -> securescript(this);
 		if (stat != IO_NORMAL)
 			return stat;
@@ -482,7 +482,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		if ((stat = IO_write_mccolor(colors[i], stream)) != IO_NORMAL)
 			return stat;
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_write_stringref_new(colornames[i] != nil ? colornames[i] : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		if ((stat = IO_write_stringref_new(colornames[i] != nil ? colornames[i] : kOXTEmptyString, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 	}
 	if (props != NULL)
@@ -491,7 +491,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		addflags |= AF_BORDER_WIDTH;
 	if (shadowoffset != DEFAULT_SHADOW)
 		addflags |= AF_SHADOW_OFFSET;
-	if (!MCStringIsEmpty(tooltip))
+	if (!OXTStringIsEmpty(tooltip))
 		addflags |= AF_TOOL_TIP;
 	if (altid != 0)
 		addflags |= AF_ALT_ID;
@@ -499,7 +499,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		addflags |= AF_INK;
 
 //---- New in 2.7
-	if (p_version >= kMCStackFileFormatVersion_2_7)
+	if (p_version >= kOXTStackFileFormatVersion_2_7)
 	{
 		if (blendlevel != 100)
 			addflags |= AF_BLEND_LEVEL;
@@ -519,15 +519,15 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		if ((stat = IO_write_uint4(patterns[i].id, stream)) != IO_NORMAL)
 			return stat;
 	// MW-2012-02-22; [[ NoScrollSave ]] Adjust the rect by the current group offset.
-	if ((stat = IO_write_int2(rect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
+	if ((stat = IO_write_int2(rect.x + OXTGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = IO_write_int2(rect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
+	if ((stat = IO_write_int2(rect.y + OXTGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint2(rect.width, stream)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint2(rect.height, stream)) != IO_NORMAL)
 		return stat;
-	if (p_version < kMCStackFileFormatVersion_7_0 && addflags & AF_CUSTOM_PROPS)
+	if (p_version < kOXTStackFileFormatVersion_7_0 && addflags & AF_CUSTOM_PROPS)
 		if ((stat = saveunnamedpropset_legacy(stream)) != IO_NORMAL)
 			return stat;
 	if (addflags & AF_BORDER_WIDTH)
@@ -543,14 +543,14 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		//   versions.
 		// MW-2012-03-13: [[ UnicodeToolTip ]] If the file format is older than 5.5
 		//   then convert utf-8 to native before saving.
-		if (p_version < kMCStackFileFormatVersion_5_5)
+		if (p_version < kOXTStackFileFormatVersion_5_5)
 		{
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] sfv < 5500, so native output.
             // Tooltip is encoded in the native format
             if ((stat = IO_write_stringref_legacy(tooltip, stream, false)) != IO_NORMAL)
 				return stat;
 		}
-		else if (p_version < kMCStackFileFormatVersion_7_0)
+		else if (p_version < kOXTStackFileFormatVersion_7_0)
 		{
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] Special-case 5.5 format - uses UTF-8.
 			// Tooltip is encoded as UTF-8
@@ -570,7 +570,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 
 //---- New in 2.7
 	uint1 t_converted_ink;
-	if (p_version >= kMCStackFileFormatVersion_2_7)
+	if (p_version >= kOXTStackFileFormatVersion_2_7)
 		t_converted_ink = ink;
 	else
 		t_converted_ink = ink >= 0x19 ? GXcopy : ink;
@@ -582,20 +582,20 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv < 7000 then here we write
 	//   longscript or script+extended. Otherwise we just write out the extended area.
-	if (p_version < kMCStackFileFormatVersion_7_0)
+	if (p_version < kOXTStackFileFormatVersion_7_0)
 	{
 		if (t_extended)
 		{
 			uint4 t_length_offset;
 
-			t_length_offset = MCS_tell(stream);
+			t_length_offset = OXTS_tell(stream);
 
 			stat = IO_write_uint4(t_length_offset, stream);
 
 			if (stat == IO_NORMAL)
 			{
-				MCObjectOutputStream *t_stream = nil;
-				/* UNCHECKED */ MCStackSecurityCreateObjectOutputStream(stream, t_stream);
+				OXTObjectOutputStream *t_stream = nil;
+				/* UNCHECKED */ OXTStackSecurityCreateObjectOutputStream(stream, t_stream);
 				getstack() -> unsecurescript(this);
 				stat = t_stream -> WriteStringRefNew(_getscript(), false);
 				getstack() -> securescript(this);
@@ -612,12 +612,12 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 			{
 				uint4 t_cur_offset;
 				
-				t_cur_offset = MCS_tell(stream);
+				t_cur_offset = OXTS_tell(stream);
 
 				uint4 t_length;
-				t_length = MCSwapInt32HostToNetwork(t_cur_offset - t_length_offset - 4);
+				t_length = OXTSwapInt32HostToNetwork(t_cur_offset - t_length_offset - 4);
 
-				stat = MCS_writeat(&t_length, sizeof(uint4), t_length_offset, stream);
+				stat = OXTS_writeat(&t_length, sizeof(uint4), t_length_offset, stream);
 			}
 			if (stat != IO_NORMAL)
 				return stat;
@@ -626,7 +626,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		{
 			// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 			getstack() -> unsecurescript(this);
-			stat = IO_write_stringref_new(_getscript(), stream, p_version >= kMCStackFileFormatVersion_7_0, 4);
+			stat = IO_write_stringref_new(_getscript(), stream, p_version >= kOXTStackFileFormatVersion_7_0, 4);
 			getstack() -> securescript(this);
 			if (stat != IO_NORMAL)
 				return stat;
@@ -637,12 +637,12 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		if (t_extended)
 		{
 			uint4 t_length_offset;
-			t_length_offset = MCS_tell(stream);
+			t_length_offset = OXTS_tell(stream);
 			stat = IO_write_uint4(t_length_offset, stream);
 			if (stat == IO_NORMAL)
 			{
-				MCObjectOutputStream *t_stream = nil;
-				/* UNCHECKED */ MCStackSecurityCreateObjectOutputStream(stream, t_stream);
+				OXTObjectOutputStream *t_stream = nil;
+				/* UNCHECKED */ OXTStackSecurityCreateObjectOutputStream(stream, t_stream);
 				if (stat == IO_NORMAL)
 					stat = extendedsave(*t_stream, p_part, p_version);
 				if (stat == IO_NORMAL)
@@ -653,12 +653,12 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 			{
 				uint4 t_cur_offset;
 				
-				t_cur_offset = MCS_tell(stream);
+				t_cur_offset = OXTS_tell(stream);
 				
 				uint4 t_length;
-				t_length = MCSwapInt32HostToNetwork(t_cur_offset - t_length_offset - 4);
+				t_length = OXTSwapInt32HostToNetwork(t_cur_offset - t_length_offset - 4);
 				
-				stat = MCS_writeat(&t_length, sizeof(uint4), t_length_offset, stream);
+				stat = OXTS_writeat(&t_length, sizeof(uint4), t_length_offset, stream);
 			}
 			if (stat != IO_NORMAL)
 				return stat;
@@ -666,7 +666,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	}
 
 //---- New in 2.7
-	if (p_version >= kMCStackFileFormatVersion_2_7)
+	if (p_version >= kOXTStackFileFormatVersion_2_7)
 	{
 		if (addflags & AF_BLEND_LEVEL)
 			if ((stat = IO_write_uint1(blendlevel, stream)) != IO_NORMAL)
@@ -694,7 +694,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	return IO_NORMAL;
 }
 
-IO_stat MCObject::defaultextendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTObject::defaultextendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -712,28 +712,28 @@ IO_stat MCObject::defaultextendedload(MCObjectInputStream& p_stream, uint32_t p_
 	}
 
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_remaining);
 
 	return t_stat;
 }
 
-IO_stat MCObject::defaultextendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTObject::defaultextendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	IO_stat t_stat;
 	t_stat = checkloadstat(p_stream . WriteTag(0, 0));
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
 
 	return t_stat;
 }
 
-IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTObject::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	// First calculate the size of the array custom property data
 	uint32_t t_prop_size;
 	t_prop_size = 0;
 	
-	if (p_version < kMCStackFileFormatVersion_7_0 &&
+	if (p_version < kOXTStackFileFormatVersion_7_0 &&
 		!measurearraypropsets_legacy(t_prop_size))
 		return IO_ERROR;
 
@@ -771,25 +771,25 @@ IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
         // here from the char count of the string.
         // SN-2014-10-27: [[ Bug 13554 ]] String length calculation refactored
         t_size += 1 + 1 + 4
-                + p_stream . MeasureStringRefNew(MCNameGetString(getparentscript() -> GetObjectStack()), p_version >= kMCStackFileFormatVersion_7_0)
-                + p_stream . MeasureStringRefNew(kMCEmptyString, p_version >= kMCStackFileFormatVersion_7_0);
+                + p_stream . MeasureStringRefNew(OXTNameGetString(getparentscript() -> GetObjectStack()), p_version >= kOXTStackFileFormatVersion_7_0)
+                + p_stream . MeasureStringRefNew(kOXTEmptyString, p_version >= kOXTStackFileFormatVersion_7_0);
 	}
 
 	// MW-2009-09-24: Slight oversight on my part means that there is no record
 	//   in place for 'control' only fields. There have never been any of these
 	//   before until the addition of bitmap effects. Therefore we write them out
 	//   in the object record.
-	MCBitmapEffects *t_bitmap_effects;
-	t_bitmap_effects = gettype() >= CT_GROUP ? static_cast<MCControl *>(this) -> getbitmapeffects() : NULL;
+	OXTBitmapEffects *t_bitmap_effects;
+	t_bitmap_effects = gettype() >= CT_GROUP ? static_cast<OXTControl *>(this) -> getbitmapeffects() : NULL;
 	if (t_bitmap_effects != NULL)
 	{
 		t_flags |= OBJECT_EXTRA_BITMAPEFFECTS;
-		t_size += MCBitmapEffectsWeigh(t_bitmap_effects);
+		t_size += OXTBitmapEffectsWeigh(t_bitmap_effects);
 	}
 
 	// MW-2011-11-24: [[ LayerMode Save ]] If we are a control, and have a layerMode that
 	//   is not static, we need an extra byte.
-	if (gettype() >= CT_GROUP && static_cast<MCControl *>(this) -> layer_getmodehint() != kMCLayerModeHintStatic)
+	if (gettype() >= CT_GROUP && static_cast<OXTControl *>(this) -> layer_getmodehint() != kOXTLayerModeHintStatic)
 	{
 		t_flags |= OBJECT_EXTRA_LAYERMODE;
 		t_size += 1;
@@ -804,26 +804,26 @@ IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
 	}
     
     // Do we need to saving theming information?
-    MCAutoStringRef t_theme_string;
-    MCAutoStringRef t_theme_type_string;
-    if (m_theme != kMCInterfaceThemeEmpty || m_theme_type != kMCPlatformControlTypeGeneric)
+    OXTAutoStringRef t_theme_string;
+    OXTAutoStringRef t_theme_type_string;
+    if (m_theme != kOXTInterfaceThemeEmpty || m_theme_type != kOXTPlatformControlTypeGeneric)
     {
         t_flags |= OBJECT_EXTRA_THEME_INFO;
         
         // Calculate the size of the serialised data
-        MCExecContext ctxt;
-        MCExecValue t_value;
+        OXTExecContext ctxt;
+        OXTExecValue t_value;
         
-        MCExecFormatEnum(ctxt, kMCInterfaceThemeTypeInfo, m_theme, t_value);
-        if (t_value.type != kMCExecValueTypeStringRef)
+        OXTExecFormatEnum(ctxt, kOXTInterfaceThemeTypeInfo, m_theme, t_value);
+        if (t_value.type != kOXTExecValueTypeStringRef)
             return IO_ERROR;
-        t_size += p_stream.MeasureStringRefNew(t_value.stringref_value, p_version >= kMCStackFileFormatVersion_7_0);
+        t_size += p_stream.MeasureStringRefNew(t_value.stringref_value, p_version >= kOXTStackFileFormatVersion_7_0);
         t_theme_string.Give(t_value.stringref_value);
         
-        MCExecFormatEnum(ctxt, kMCInterfaceThemeControlTypeTypeInfo, m_theme_type, t_value);
-        if (t_value.type != kMCExecValueTypeStringRef)
+        OXTExecFormatEnum(ctxt, kOXTInterfaceThemeControlTypeTypeInfo, m_theme_type, t_value);
+        if (t_value.type != kOXTExecValueTypeStringRef)
             return IO_ERROR;
-        t_size += p_stream.MeasureStringRefNew(t_value.stringref_value, p_version >= kMCStackFileFormatVersion_7_0);
+        t_size += p_stream.MeasureStringRefNew(t_value.stringref_value, p_version >= kOXTStackFileFormatVersion_7_0);
         t_theme_type_string.Give(t_value.stringref_value);
     }
 
@@ -847,19 +847,19 @@ IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
 			t_stat = p_stream . WriteU32(getparentscript() -> GetObjectId());
 		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteNameRefNew(getparentscript() -> GetObjectStack(), p_version >= kMCStackFileFormatVersion_7_0);
+			t_stat = p_stream . WriteNameRefNew(getparentscript() -> GetObjectStack(), p_version >= kOXTStackFileFormatVersion_7_0);
 		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteStringRefNew(kMCEmptyString, p_version >= kMCStackFileFormatVersion_7_0); // was mainstack reference
+			t_stat = p_stream . WriteStringRefNew(kOXTEmptyString, p_version >= kOXTStackFileFormatVersion_7_0); // was mainstack reference
 	}
 
 	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_BITMAPEFFECTS) != 0)
-		t_stat = MCBitmapEffectsPickle(t_bitmap_effects, p_stream);
+		t_stat = OXTBitmapEffectsPickle(t_bitmap_effects, p_stream);
 
 	// MW-2011-11-24: [[ LayerMode Save ]] If we are a control, with non-static layerMode then
 	//   write out the mode as a byte.
 	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_LAYERMODE) != 0)
-		t_stat = p_stream . WriteU8(static_cast<MCControl *>(this) -> layer_getmodehint());
+		t_stat = p_stream . WriteU8(static_cast<OXTControl *>(this) -> layer_getmodehint());
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] If we have partial font settings, or are unicode with
 	//   no font settings we need to write out font flags.
@@ -872,15 +872,15 @@ IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
     if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_THEME_INFO))
     {
         // Write out the theme name and theming type
-        t_stat = p_stream.WriteStringRefNew(*t_theme_string, p_version >= kMCStackFileFormatVersion_7_0);
+        t_stat = p_stream.WriteStringRefNew(*t_theme_string, p_version >= kOXTStackFileFormatVersion_7_0);
         if (t_stat == IO_NORMAL)
-            t_stat = p_stream.WriteStringRefNew(*t_theme_type_string, p_version >= kMCStackFileFormatVersion_7_0);
+            t_stat = p_stream.WriteStringRefNew(*t_theme_type_string, p_version >= kOXTStackFileFormatVersion_7_0);
     }
 
 	return IO_NORMAL;
 }
 
-IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length)
+IO_stat OXTObject::extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length)
 {
 	if (p_length == 0)
 		return IO_NORMAL;
@@ -910,16 +910,16 @@ IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, 
 			t_stat = p_stream . ReadU32(t_id);
 		
 		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		MCNameRef t_stack;
+		OXTNameRef t_stack;
 		t_stack = NULL;
 		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . ReadNameRefNew(t_stack, version >= kMCStackFileFormatVersion_7_0);
+			t_stat = p_stream . ReadNameRefNew(t_stack, version >= kOXTStackFileFormatVersion_7_0);
 		
 		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		// This is no longer used, but might remain in older stackfiles.
-		MCAutoStringRef t_mainstack;
+		OXTAutoStringRef t_mainstack;
 		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . ReadStringRefNew(&t_mainstack, version >= kMCStackFileFormatVersion_7_0);
+			t_stat = p_stream . ReadStringRefNew(&t_mainstack, version >= kOXTStackFileFormatVersion_7_0);
 
 		if (t_stat == IO_NORMAL)
 		{
@@ -929,7 +929,7 @@ IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, 
             }
         }
 
-		MCValueRelease(t_stack);
+		OXTValueRelease(t_stack);
 	}
 	
 	// OXT-Beyond: Only a control has bitmap effects and a layerMode, and the
@@ -940,13 +940,13 @@ IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, 
 	//   control.
 	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_BITMAPEFFECTS) != 0)
 	{
-		MCBitmapEffectsRef t_effects;
+		OXTBitmapEffectsRef t_effects;
 		t_effects = NULL;
-		t_stat = MCBitmapEffectsUnpickle(t_effects, p_stream);
+		t_stat = OXTBitmapEffectsUnpickle(t_effects, p_stream);
 		if (t_stat == IO_NORMAL && gettype() >= CT_GROUP)
-			static_cast<MCControl *>(this) -> setbitmapeffects(t_effects);
+			static_cast<OXTControl *>(this) -> setbitmapeffects(t_effects);
 		else
-			MCBitmapEffectsClear(t_effects);
+			OXTBitmapEffectsClear(t_effects);
 	}
 	
 	// MW-2011-11-24: [[ LayerMode Save ]] If a layerMode byte is present then read it
@@ -956,7 +956,7 @@ IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, 
 		uint8_t t_mode_hint;
 		t_stat = p_stream . ReadU8(t_mode_hint);
 		if (t_stat == IO_NORMAL && gettype() >= CT_GROUP)
-			static_cast<MCControl *>(this) -> layer_setmodehint((MCLayerModeHint)t_mode_hint);
+			static_cast<OXTControl *>(this) -> layer_setmodehint((OXTLayerModeHint)t_mode_hint);
 	}
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] If a font-flag byte is present then
@@ -973,37 +973,37 @@ IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, 
 
     if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_THEME_INFO) != 0)
     {
-        MCAutoStringRef t_theme_string;
-        MCAutoStringRef t_theme_type_string;
-        t_stat = p_stream.ReadStringRefNew(&t_theme_string, version >= kMCStackFileFormatVersion_7_0);
+        OXTAutoStringRef t_theme_string;
+        OXTAutoStringRef t_theme_type_string;
+        t_stat = p_stream.ReadStringRefNew(&t_theme_string, version >= kOXTStackFileFormatVersion_7_0);
         if (t_stat == IO_NORMAL)
-            t_stat = p_stream.ReadStringRefNew(&t_theme_type_string, version >= kMCStackFileFormatVersion_7_0);
+            t_stat = p_stream.ReadStringRefNew(&t_theme_type_string, version >= kOXTStackFileFormatVersion_7_0);
         
         if (t_stat == IO_NORMAL)
         {
             // Parse the theme name and theme type
-            MCExecContext ctxt;
-            MCExecValue t_value;
+            OXTExecContext ctxt;
+            OXTExecValue t_value;
             intenum_t t_result;
-            t_value.type = kMCExecValueTypeStringRef;
+            t_value.type = kOXTExecValueTypeStringRef;
             
-            t_value.stringref_value = MCValueRetain(*t_theme_string);
-            MCExecParseEnum(ctxt, kMCInterfaceThemeTypeInfo, t_value, t_result);
+            t_value.stringref_value = OXTValueRetain(*t_theme_string);
+            OXTExecParseEnum(ctxt, kOXTInterfaceThemeTypeInfo, t_value, t_result);
             if (ctxt.HasError())
             {
-                t_result = kMCInterfaceThemeEmpty;
+                t_result = kOXTInterfaceThemeEmpty;
                 ctxt.IgnoreLastError();
             }
-            m_theme = MCInterfaceTheme(t_result);
+            m_theme = OXTInterfaceTheme(t_result);
             
-            t_value.stringref_value = MCValueRetain(*t_theme_type_string);
-            MCExecParseEnum(ctxt, kMCInterfaceThemeControlTypeTypeInfo, t_value, t_result);
+            t_value.stringref_value = OXTValueRetain(*t_theme_type_string);
+            OXTExecParseEnum(ctxt, kOXTInterfaceThemeControlTypeTypeInfo, t_value, t_result);
             if (ctxt.HasError())
             {
-                t_result = kMCPlatformControlTypeGeneric;
+                t_result = kOXTPlatformControlTypeGeneric;
                 ctxt.IgnoreLastError();
             }
-            m_theme_type = MCPlatformControlType(t_result);
+            m_theme_type = OXTPlatformControlType(t_result);
         }
     }
     
@@ -1013,9 +1013,9 @@ IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, 
 	return t_stat;
 }
 
-bool MCObject::setparentscript_onload(uint32_t p_id, MCNameRef p_stack)
+bool OXTObject::setparentscript_onload(uint32_t p_id, OXTNameRef p_stack)
 {
-    m_script . SetBehavior(MCParentScript::Acquire(this, p_id, p_stack));
+    m_script . SetBehavior(OXTParentScript::Acquire(this, p_id, p_stack));
     if (m_script . GetBehavior() == NULL)
     {
         return false;
@@ -1030,27 +1030,27 @@ bool MCObject::setparentscript_onload(uint32_t p_id, MCNameRef p_stack)
 //   parentscript reference for this object (if any).
 // MW-2013-05-30: [[ InheritedPscripts ]] This method returns false if there
 //   was not enough memory to complete the resolution.
-bool MCObject::resolveparentscript(void)
+bool OXTObject::resolveparentscript(void)
 {
 	// If there is no parent script, just return.
 	if (m_script . GetBehavior() == NULL)
 		return true;
 
 	// Get the underlying parent script object.
-	MCParentScript *t_script;
+	OXTParentScript *t_script;
 	t_script = m_script . GetBehavior() -> GetParent();
 
 	// If the parent script is blocked, just return
 	if (t_script -> IsBlocked())
 		return true;
 
-	// We have a parent script, so use MCdispatcher to try and find the
+	// We have a parent script, so use OXTdispatcher to try and find the
 	// stack.
-	MCStack *t_stack;
-	t_stack = MCObjectGetHost() -> FindStack(getstack(), t_script -> GetObjectStack());
+	OXTStack *t_stack;
+	t_stack = OXTObjectGetHost() -> FindStack(getstack(), t_script -> GetObjectStack());
 
 	// Next search for the control we need.
-	MCObject *t_object;
+	OXTObject *t_object;
 	t_object = NULL;
 	if (t_stack != NULL)
     {
@@ -1090,13 +1090,13 @@ bool MCObject::resolveparentscript(void)
 
 // MW-2012-02-17: [[ LogFonts ]] Set the object's font attrs to the ones specified
 //   by the given index.
-void MCObject::loadfontattrs(uint2 p_index)
+void OXTObject::loadfontattrs(uint2 p_index)
 {
 	// Lookup the font attrs details in the logical font table.
-	MCNameRef t_textfont;
+	OXTNameRef t_textfont;
 	uint2 t_textsize, t_textstyle;
 	bool t_unicode;
-	MCLogicalFontTableLookup(p_index, t_textfont, t_textstyle, t_textsize, t_unicode);
+	OXTLogicalFontTableLookup(p_index, t_textfont, t_textstyle, t_textsize, t_unicode);
 
 	// If the font had a unicode tag, then mark the object as having one.
 	if (t_unicode)
@@ -1117,22 +1117,22 @@ void MCObject::loadfontattrs(uint2 p_index)
 
 // MW-2012-02-17: [[ LogFonts ]] Compute the index to be saved into the stackfile
 //   based on the object's font attrs.
-uint2 MCObject::savefontattrs(uint32_t p_version)
+uint2 OXTObject::savefontattrs(uint32_t p_version)
 {
 	// Fetch the object's font attrs. This ensures appropriate inherited values are
 	// used when an object has unicode and so a font needs to be synthesized.
-	MCNameRef t_textfont;
+	OXTNameRef t_textfont;
 	uint2 t_textsize, t_textstyle;
 	getfontattsnew(t_textfont, t_textsize, t_textstyle);
 
 	// Now lookup the index for the given font attrs in the logical font table.
-	return MCLogicalFontTableMap(t_textfont, t_textstyle, t_textsize, savesasunicode(p_version));
+	return OXTLogicalFontTableMap(t_textfont, t_textstyle, t_textsize, savesasunicode(p_version));
 }
 
 // MW-2012-02-19: [[ SplitTextAttrs ]] This method returns true if the fontflags
 //   extended record is needed. We only need this if we are going to generate a
 //   font record to serialize, and the object has partial (or no) font attrs set.
-bool MCObject::needtosavefontflags(uint32_t p_version)
+bool OXTObject::needtosavefontflags(uint32_t p_version)
 {
 	return needtosavefontrecord(p_version) && (m_font_flags & FF_HAS_ALL_FATTR) != FF_HAS_ALL_FATTR;
 }
@@ -1142,28 +1142,28 @@ bool MCObject::needtosavefontflags(uint32_t p_version)
 //   object is marked as unicode or the object has a fontheight.
 // MW-2012-03-13: [[ Bug 10083 ]] Also need to save record if parent unicodeness
 //   is different from ours.
-bool MCObject::needtosavefontrecord(uint32_t p_version)
+bool OXTObject::needtosavefontrecord(uint32_t p_version)
 {
 	bool t_unicode;
 	t_unicode = savesasunicode(p_version);
 	return hasfontattrs() || t_unicode || fontheight != 0 || (parent && parent -> savesasunicode(p_version) != t_unicode);
 }
 
-struct MCRequiredStackFileVersionVisitor : public MCObjectVisitor
+struct OXTRequiredStackFileVersionVisitor : public OXTObjectVisitor
 {
 	uint32_t required_version;
 	
-	bool OnStack(MCStack *p_stack)
+	bool OnStack(OXTStack *p_stack)
 	{
-		MCStack *t_substacks = p_stack->getsubstacks();
+		OXTStack *t_substacks = p_stack->getsubstacks();
 		
 		if (t_substacks != nil)
 		{
 			/* Check minimum version required for substacks */
-			MCStack *t_stack = t_substacks;
+			OXTStack *t_stack = t_substacks;
 			do
 			{
-				if (!t_stack->visit(kMCObjectVisitorRecursive, 0, this))
+				if (!t_stack->visit(kOXTObjectVisitorRecursive, 0, this))
 					return false;
 				t_stack = t_stack->next();
 			}
@@ -1173,54 +1173,54 @@ struct MCRequiredStackFileVersionVisitor : public MCObjectVisitor
 		return OnObject(p_stack);
 	}
 	
-	bool OnObject(MCObject *p_object)
+	bool OnObject(OXTObject *p_object)
 	{
-		required_version = MCMax(required_version, p_object->getminimumstackfileversion());
+		required_version = OXTMax(required_version, p_object->getminimumstackfileversion());
 		
 		// keep looking if current required version is less than the maximum
-		return required_version < kMCStackFileFormatCurrentVersion;
+		return required_version < kOXTStackFileFormatCurrentVersion;
 	}
 	
 	// make sure blocks and paragraphs are checked
-	bool OnParagraph(MCParagraph *p_paragraph)
+	bool OnParagraph(OXTParagraph *p_paragraph)
 	{
-		required_version = MCMax(required_version, p_paragraph->getminimumstackfileversion());
+		required_version = OXTMax(required_version, p_paragraph->getminimumstackfileversion());
 		
 		// keep looking if current required version is less than the maximum
-		return required_version < kMCStackFileFormatCurrentVersion;
+		return required_version < kOXTStackFileFormatCurrentVersion;
 	}
 	
-	bool OnBlock(MCBlock *p_block)
+	bool OnBlock(OXTBlock *p_block)
 	{
-		required_version = MCMax(required_version, p_block->getminimumstackfileversion());
+		required_version = OXTMax(required_version, p_block->getminimumstackfileversion());
 		
 		// keep looking if current required version is less than the maximum
-		return required_version < kMCStackFileFormatCurrentVersion;
+		return required_version < kOXTStackFileFormatCurrentVersion;
 	}
 };
 
-uint32_t MCObject::geteffectiveminimumstackfileversion(void)
+uint32_t OXTObject::geteffectiveminimumstackfileversion(void)
 {
-	MCRequiredStackFileVersionVisitor t_visitor;
-	t_visitor.required_version = kMCStackFileFormatMinimumExportVersion;
-	visit(kMCObjectVisitorRecursive, 0, &t_visitor);
+	OXTRequiredStackFileVersionVisitor t_visitor;
+	t_visitor.required_version = kOXTStackFileFormatMinimumExportVersion;
+	visit(kOXTObjectVisitorRecursive, 0, &t_visitor);
 	return t_visitor.required_version;
 }
 
-uint32_t MCObject::getminimumstackfileversion(void)
+uint32_t OXTObject::getminimumstackfileversion(void)
 {
 	// Default minimum stack file version
-	return kMCStackFileFormatMinimumExportVersion;
+	return kOXTStackFileFormatMinimumExportVersion;
 }
 
-uint32_t MCParagraph::getminimumstackfileversion(void)
+uint32_t OXTParagraph::getminimumstackfileversion(void)
 {
-	return kMCStackFileFormatMinimumExportVersion;
+	return kOXTStackFileFormatMinimumExportVersion;
 }
 
 // IM-2016-07-06: [[ Bug 17690 ]] Test if block sizes or offsets require 32bit
 //   values to store (stack file format v8.1).
-uint32_t MCBlock::getminimumstackfileversion(void)
+uint32_t OXTBlock::getminimumstackfileversion(void)
 {
 	// paragraph text is always unicode when saving as version 7.0 or greater.
 	//    since we can't know which version will be used at this point, the
@@ -1229,23 +1229,23 @@ uint32_t MCBlock::getminimumstackfileversion(void)
 	t_index_size = sizeof(unichar_t);
 	
 	if (m_index * t_index_size > UINT16_MAX || m_size * t_index_size > UINT16_MAX)
-		return kMCStackFileFormatVersion_8_1;
+		return kOXTStackFileFormatVersion_8_1;
 	else
-		return kMCStackFileFormatMinimumExportVersion;
+		return kOXTStackFileFormatMinimumExportVersion;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCObjectPropertySet::loadprops_new(IO_handle p_stream)
+IO_stat OXTObjectPropertySet::loadprops_new(IO_handle p_stream)
 {
-    MCAutoArrayRef t_new_props;
+    OXTAutoArrayRef t_new_props;
 
-    if (IO_read_valueref_new((MCValueRef&)t_new_props, p_stream) != IO_NORMAL)
+    if (IO_read_valueref_new((OXTValueRef&)t_new_props, p_stream) != IO_NORMAL)
 		return IO_ERROR;
     // OXT-Beyond: The engine writes a set as an array (saveprops_new). In a
     //   damaged stack file it can be any value, which was then copied as if
-    //   it were an array (a crash in __MCArrayCreateIndirect).
-    if (MCValueGetTypeCode(*t_new_props) != kMCValueTypeCodeArray)
+    //   it were an array (a crash in __OXTArrayCreateIndirect).
+    if (OXTValueGetTypeCode(*t_new_props) != kOXTValueTypeCodeArray)
         return IO_ERROR;
     if (!t_new_props.MakeMutable())
         return IO_ERROR;
@@ -1254,63 +1254,63 @@ IO_stat MCObjectPropertySet::loadprops_new(IO_handle p_stream)
 	return IO_NORMAL;
 }
 
-IO_stat MCObjectPropertySet::saveprops_new(IO_handle p_stream) const
+IO_stat OXTObjectPropertySet::saveprops_new(IO_handle p_stream) const
 {
 	return IO_write_valueref_new(fetch_nocopy(), p_stream);
 }
 
 //////////
 
-bool MCObjectPropertySet::measure_legacy(bool p_nested_only, uint32_t& r_size) const
+bool OXTObjectPropertySet::measure_legacy(bool p_nested_only, uint32_t& r_size) const
 {
-	return MCArrayMeasureForStreamLegacy(fetch_nocopy(), p_nested_only, r_size);
+	return OXTArrayMeasureForStreamLegacy(fetch_nocopy(), p_nested_only, r_size);
 }
 
-bool MCObjectPropertySet::isnested_legacy(void) const
+bool OXTObjectPropertySet::isnested_legacy(void) const
 {
-	return MCArrayIsNestedLegacy(fetch_nocopy());
+	return OXTArrayIsNestedLegacy(fetch_nocopy());
 }
 
-IO_stat MCObjectPropertySet::loadprops_legacy(IO_handle p_stream)
+IO_stat OXTObjectPropertySet::loadprops_legacy(IO_handle p_stream)
 {
-    MCAutoArrayRef t_props = fetch_ensure();
+    OXTAutoArrayRef t_props = fetch_ensure();
     if (!t_props.IsSet())
         return IO_ERROR;
 
-    IO_stat t_status = MCArrayLoadFromHandleLegacy(*t_props, p_stream);
+    IO_stat t_status = OXTArrayLoadFromHandleLegacy(*t_props, p_stream);
     return t_status;
 }
 
-IO_stat MCObjectPropertySet::loadarrayprops_legacy(MCObjectInputStream& p_stream)
+IO_stat OXTObjectPropertySet::loadarrayprops_legacy(OXTObjectInputStream& p_stream)
 {
-    MCAutoArrayRef t_props = fetch_ensure();
+    OXTAutoArrayRef t_props = fetch_ensure();
     if (!t_props.IsSet())
         return IO_ERROR;
 
-    IO_stat t_status = MCArrayLoadFromStreamLegacy(*t_props, p_stream);
+    IO_stat t_status = OXTArrayLoadFromStreamLegacy(*t_props, p_stream);
     return t_status;
 }
 
-IO_stat MCObjectPropertySet::saveprops_legacy(IO_handle p_stream) const
+IO_stat OXTObjectPropertySet::saveprops_legacy(IO_handle p_stream) const
 {
-	return MCArraySaveToHandleLegacy(fetch_nocopy(), p_stream);
+	return OXTArraySaveToHandleLegacy(fetch_nocopy(), p_stream);
 }
 
-IO_stat MCObjectPropertySet::savearrayprops_legacy(MCObjectOutputStream& p_stream) const
+IO_stat OXTObjectPropertySet::savearrayprops_legacy(OXTObjectOutputStream& p_stream) const
 {
-	return MCArraySaveToStreamLegacy(fetch_nocopy(), true, p_stream);
+	return OXTArraySaveToStreamLegacy(fetch_nocopy(), true, p_stream);
 }
 
-IO_stat MCObject::savepropsets(IO_handle stream, uint32_t p_version)
+IO_stat OXTObject::savepropsets(IO_handle stream, uint32_t p_version)
 {
-	if (p_version < kMCStackFileFormatVersion_7_0)
+	if (p_version < kOXTStackFileFormatVersion_7_0)
 		return savepropsets_legacy(stream);
 	
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] Emit all the propsets in
 	//   OT_CUSTOM - name - array
 	// format.
 	IO_stat stat;
-	MCObjectPropertySet *p = props;
+	OXTObjectPropertySet *p = props;
 	while (p != NULL)
 	{
 		if ((stat = IO_write_uint1(OT_CUSTOM, stream)) != IO_NORMAL)
@@ -1324,15 +1324,15 @@ IO_stat MCObject::savepropsets(IO_handle stream, uint32_t p_version)
 	return IO_NORMAL;
 }
 
-IO_stat MCObject::loadpropsets(IO_handle stream, uint32_t version)
+IO_stat OXTObject::loadpropsets(IO_handle stream, uint32_t version)
 {
-	if (version < kMCStackFileFormatVersion_7_0)
+	if (version < kOXTStackFileFormatVersion_7_0)
 		return loadpropsets_legacy(stream);
 	
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] Read all the propsets in
 	//   OT_CUSTOM - name - array
 	// format.
-	MCObjectPropertySet *p = props;
+	OXTObjectPropertySet *p = props;
 	IO_stat stat;
 	while (True)
 	{
@@ -1341,12 +1341,12 @@ IO_stat MCObject::loadpropsets(IO_handle stream, uint32_t version)
 			return checkloadstat(stat);
 		if (type == OT_CUSTOM)
 		{
-			MCNameRef pname;
+			OXTNameRef pname;
 			if ((stat = IO_read_nameref_new(pname, stream, true)) != IO_NORMAL)
 				return checkloadstat(stat);
 			
-			MCObjectPropertySet *v = nullptr;
-			/* UNCHECKED */ MCObjectPropertySet::createwithname_nocopy(pname, v);
+			OXTObjectPropertySet *v = nullptr;
+			/* UNCHECKED */ OXTObjectPropertySet::createwithname_nocopy(pname, v);
 			if (p != nil)
 			{
 				p->setnext(v);
@@ -1360,16 +1360,16 @@ IO_stat MCObject::loadpropsets(IO_handle stream, uint32_t version)
 		}
 		else
 		{
-			MCS_seek_cur(stream, -1);
+			OXTS_seek_cur(stream, -1);
 			break;
 		}
 	}
 	return IO_NORMAL;
 }
 
-bool MCObject::hasarraypropsets_legacy(void)
+bool OXTObject::hasarraypropsets_legacy(void)
 {
-	MCObjectPropertySet *t_prop;
+	OXTObjectPropertySet *t_prop;
 	t_prop = props;
 	while(t_prop != NULL)
 	{
@@ -1380,12 +1380,12 @@ bool MCObject::hasarraypropsets_legacy(void)
 	return false;
 }
 
-bool MCObject::measurearraypropsets_legacy(uint32_t& r_size)
+bool OXTObject::measurearraypropsets_legacy(uint32_t& r_size)
 {
 	uint32_t t_prop_size;
 	t_prop_size = 0;
 
-	MCObjectPropertySet *t_prop;
+	OXTObjectPropertySet *t_prop;
 	t_prop = props;
 	while(t_prop != NULL)
 	{
@@ -1404,22 +1404,22 @@ bool MCObject::measurearraypropsets_legacy(uint32_t& r_size)
 	return true;
 }
 
-IO_stat MCObject::loadunnamedpropset_legacy(IO_handle stream)
+IO_stat OXTObject::loadunnamedpropset_legacy(IO_handle stream)
 {
 	IO_stat stat;
 	// OXT-Beyond: when there was no memory for the set, this went on with a
 	//   nil one.
 	if (props == NULL &&
-		!MCObjectPropertySet::createwithname(kMCEmptyName, props))
+		!OXTObjectPropertySet::createwithname(kOXTEmptyName, props))
 		return IO_ERROR;
 	if ((stat = props->loadprops_legacy(stream)) != IO_NORMAL)
 		return stat;
 	return stat;
 }
 
-IO_stat MCObject::loadpropsets_legacy(IO_handle stream)
+IO_stat OXTObject::loadpropsets_legacy(IO_handle stream)
 {
-	MCObjectPropertySet *p = props;
+	OXTObjectPropertySet *p = props;
 	IO_stat stat;
 
 	while (True)
@@ -1429,7 +1429,7 @@ IO_stat MCObject::loadpropsets_legacy(IO_handle stream)
 			return checkloadstat(stat);
 		if (type == OT_CUSTOM)
 		{
-			MCNameRef pname;
+			OXTNameRef pname;
 			if ((stat = IO_read_nameref_new(pname, stream, false)) != IO_NORMAL)
 				return checkloadstat(stat);
 
@@ -1440,9 +1440,9 @@ IO_stat MCObject::loadpropsets_legacy(IO_handle stream)
 			//   on through nil.
 			if (p == nil)
 			{
-				if (!MCObjectPropertySet::createwithname(kMCEmptyName, props))
+				if (!OXTObjectPropertySet::createwithname(kOXTEmptyName, props))
 				{
-					MCValueRelease(pname);
+					OXTValueRelease(pname);
 					return checkloadstat(IO_ERROR);
 				}
 				p = props;
@@ -1459,10 +1459,10 @@ IO_stat MCObject::loadpropsets_legacy(IO_handle stream)
 			{
 				// OXT-Beyond: when there was no memory for the set, this went
 				//   on with a nil one.
-				MCObjectPropertySet *v = nullptr;
-				if (!MCObjectPropertySet::createwithname_nocopy(pname, v))
+				OXTObjectPropertySet *v = nullptr;
+				if (!OXTObjectPropertySet::createwithname_nocopy(pname, v))
 				{
-					MCValueRelease(pname);
+					OXTValueRelease(pname);
 					return checkloadstat(IO_ERROR);
 				}
 				p->setnext(v);
@@ -1474,14 +1474,14 @@ IO_stat MCObject::loadpropsets_legacy(IO_handle stream)
 		}
 		else
 		{
-			MCS_seek_cur(stream, -1);
+			OXTS_seek_cur(stream, -1);
 			break;
 		}
 	}
 	return IO_NORMAL;
 }
 
-IO_stat MCObject::loadarraypropsets_legacy(MCObjectInputStream& p_stream)
+IO_stat OXTObject::loadarraypropsets_legacy(OXTObjectInputStream& p_stream)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -1493,10 +1493,10 @@ IO_stat MCObject::loadarraypropsets_legacy(MCObjectInputStream& p_stream)
 	//   (an assertion, which release builds leave out, was all that stood
 	//   in the way): make the no-name set that the legacy format always has
 	//   first, as loadunnamedpropset_legacy does.
-	if (props == nil && !MCObjectPropertySet::createwithname(kMCEmptyName, props))
+	if (props == nil && !OXTObjectPropertySet::createwithname(kOXTEmptyName, props))
 		return checkloadstat(IO_ERROR);
 
-	MCObjectPropertySet *t_prop;
+	OXTObjectPropertySet *t_prop;
 	t_prop = props;
 
 	uint32_t t_index;
@@ -1534,8 +1534,8 @@ IO_stat MCObject::loadarraypropsets_legacy(MCObjectInputStream& p_stream)
 
 				// OXT-Beyond: when there was no memory for the set, this went
 				//   on with a nil one.
-				MCObjectPropertySet *t_new_prop = nullptr;
-				if (!MCObjectPropertySet::createwithname(kMCEmptyName, t_new_prop))
+				OXTObjectPropertySet *t_new_prop = nullptr;
+				if (!OXTObjectPropertySet::createwithname(kOXTEmptyName, t_new_prop))
 				{
 					t_stat = IO_ERROR;
 					break;
@@ -1555,21 +1555,21 @@ IO_stat MCObject::loadarraypropsets_legacy(MCObjectInputStream& p_stream)
 	return checkloadstat(t_stat);
 }
 
-IO_stat MCObject::saveunnamedpropset_legacy(IO_handle stream)
+IO_stat OXTObject::saveunnamedpropset_legacy(IO_handle stream)
 {
-	MCObjectPropertySet *p = props;
-	while (!p->hasname(kMCEmptyName))
+	OXTObjectPropertySet *p = props;
+	while (!p->hasname(kOXTEmptyName))
 		p = p->getnext();
 	return p->saveprops_legacy(stream);
 }
 
-IO_stat MCObject::savepropsets_legacy(IO_handle stream)
+IO_stat OXTObject::savepropsets_legacy(IO_handle stream)
 {
 	IO_stat stat;
-	MCObjectPropertySet *p = props;
+	OXTObjectPropertySet *p = props;
 	while (p != NULL)
 	{
-		if (!p -> hasname(kMCEmptyName))
+		if (!p -> hasname(kOXTEmptyName))
 		{
 			if ((stat = IO_write_uint1(OT_CUSTOM, stream)) != IO_NORMAL)
 				return stat;
@@ -1583,21 +1583,21 @@ IO_stat MCObject::savepropsets_legacy(IO_handle stream)
 	return IO_NORMAL;
 }
 
-IO_stat MCObject::savearraypropsets_legacy(MCObjectOutputStream& p_stream)
+IO_stat OXTObject::savearraypropsets_legacy(OXTObjectOutputStream& p_stream)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
 
 	// Start the prop index at one - this is because the first custom property set
 	// is the no-name one and it is always created.
-	MCObjectPropertySet *t_prop;
+	OXTObjectPropertySet *t_prop;
 	t_prop = props;
 	uint32_t t_prop_index;
 	t_prop_index = 1;
 
 	// Store the no-name custom property first
 	for(t_prop = props; t_prop != NULL; t_prop = t_prop -> getnext())
-		if (t_prop -> hasname(kMCEmptyName))
+		if (t_prop -> hasname(kOXTEmptyName))
 		{
 			if (t_prop -> isnested_legacy())
 			{
@@ -1612,7 +1612,7 @@ IO_stat MCObject::savearraypropsets_legacy(MCObjectOutputStream& p_stream)
 	t_prop = props;
 	while(t_prop != NULL && t_stat == IO_NORMAL)
 	{
-		if (!t_prop -> hasname(kMCEmptyName) != 0)
+		if (!t_prop -> hasname(kOXTEmptyName) != 0)
 		{
 			t_prop_index += 1;
 			if (t_prop -> isnested_legacy())

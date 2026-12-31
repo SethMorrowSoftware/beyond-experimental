@@ -472,33 +472,33 @@ class Run(unittest.TestCase):
 
 class EngineFix(unittest.TestCase):
     """The fix itself: view_platform_updatewindowwithcallback waits for the
-    draw it asked for (MCPlatformFlushWindowPendingDraws) before it clears
+    draw it asked for (OXTPlatformFlushWindowPendingDraws) before it clears
     the callback that renders the effect's frame."""
 
     def test_the_draw_is_waited_for_before_the_callback_is_cleared(self):
         with open(os.path.join(ROOT, 'engine', 'src', 'desktop-stack.cpp'), encoding='utf-8') as f:
             text = f.read()
-        m = re.search(r'void MCStack::view_platform_updatewindowwithcallback\(.*?\n\}', text, re.S)
+        m = re.search(r'void OXTStack::view_platform_updatewindowwithcallback\(.*?\n\}', text, re.S)
         self.assertIsNotNone(m)
         body = re.sub(r'//[^\n]*', '', m.group(0))
-        # (the callback paints the stack until the function ends: MCStackPaintedBy)
-        painter = body.index('MCStackPaintedBy t_painter(this, p_callback, p_context);')
+        # (the callback paints the stack until the function ends: OXTStackPaintedBy)
+        painter = body.index('OXTStackPaintedBy t_painter(this, p_callback, p_context);')
         update = body.index('view_platform_updatewindow(p_region);')
-        flush = body.index('MCPlatformFlushWindowPendingDraws(window);')
+        flush = body.index('OXTPlatformFlushWindowPendingDraws(window);')
         self.assertLess(painter, update)
         self.assertLess(update, flush)
         self.assertEqual(body.count('}'), 1)
         with open(os.path.join(ROOT, 'engine', 'src', 'stack-surface.cpp'), encoding='utf-8') as f:
-            self.assertRegex(f.read(), r'MCStackPaintedBy::~MCStackPaintedBy\(void\)\s*\{\s*s_painter = \{\};\s*\}')
+            self.assertRegex(f.read(), r'OXTStackPaintedBy::~OXTStackPaintedBy\(void\)\s*\{\s*s_painter = \{\};\s*\}')
 
     def test_the_wait_is_a_no_op_without_a_pending_draw(self):
         # before macOS 11 DoUpdate draws at once and leaves nothing
         # pending: the flush returns without waiting, as it did before
         with open(os.path.join(ROOT, 'engine', 'src', 'mac-window.mm'), encoding='utf-8') as f:
             text = f.read()
-        m = re.search(r'void MCMacPlatformWindow::FlushPendingDraws\(void\)\n\{.*?\n\}', text, re.S)
+        m = re.search(r'void OXTMacPlatformWindow::FlushPendingDraws\(void\)\n\{.*?\n\}', text, re.S)
         self.assertIsNotNone(m)
-        self.assertIn('if (MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))\n\t\treturn;', m.group(0))
+        self.assertIn('if (OXTOSVersionGetCurrent() < OXTOSVersionMake(10,16,0))\n\t\treturn;', m.group(0))
         self.assertIn('if (!m_has_pending_draw || !m_waiting_for_draw)\n\t\treturn;', m.group(0))
 
 

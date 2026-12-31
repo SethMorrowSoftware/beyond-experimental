@@ -14,23 +14,23 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_ACTIONS__
-#define __MC_ACTIONS__
+#ifndef __OXT_ACTIONS__
+#define __OXT_ACTIONS__
 
 // Work that a statement of a script can make necessary, and that is done once, after the
 // statement or when somebody waits for it. All of it is on the thread that scripts run on.
 
 enum
 {
-    kMCActionsUpdateScreen = 1 << 0,
-    kMCActionsDrainDeletedObjects = 1 << 2,
-    // (Linux: MCS_answerendsignal, osspec.h)
-    kMCActionsAnswerEndSignal = 1 << 3,
+    kOXTActionsUpdateScreen = 1 << 0,
+    kOXTActionsDrainDeletedObjects = 1 << 2,
+    // (Linux: OXTS_answerendsignal, osspec.h)
+    kOXTActionsAnswerEndSignal = 1 << 3,
 };
 
 // Who does the work. The language only knows that there is some; the engine's own is in
 // language-host.cpp, and a test can have another.
-class MCActionsHost
+class OXTActionsHost
 {
 public:
     virtual void DrainDeletedObjects(void) = 0;
@@ -43,70 +43,70 @@ public:
 
 protected:
     // (nobody deletes one)
-    ~MCActionsHost(void) = default;
+    ~OXTActionsHost(void) = default;
 };
 
 // As long as there is none, nothing is done, and what is necessary stays so
-void MCActionsSetHost(MCActionsHost *p_host);
+void OXTActionsSetHost(OXTActionsHost *p_host);
 
-bool MCActionsIsScreenUpdateDue(void);
+bool OXTActionsIsScreenUpdateDue(void);
 
 // What of it is necessary now. Only the functions below use it, which are here because
 // they run after every statement
-class MCActionsRequired
+class OXTActionsRequired
 {
     static uint32_t s_mask;
 
-    friend void MCActionsInitialize(void);
-    friend void MCActionsDoRunSome(uint32_t mask);
-    friend void MCActionsSchedule(uint32_t mask);
-    friend void MCActionsRunAll(void);
-    friend void MCActionsRunSome(uint32_t mask);
-    friend void MCActionsRunAfterStatement(void);
+    friend void OXTActionsInitialize(void);
+    friend void OXTActionsDoRunSome(uint32_t mask);
+    friend void OXTActionsSchedule(uint32_t mask);
+    friend void OXTActionsRunAll(void);
+    friend void OXTActionsRunSome(uint32_t mask);
+    friend void OXTActionsRunAfterStatement(void);
 };
 
 // Called by X_clear_globals: nothing is
-void MCActionsInitialize(void);
+void OXTActionsInitialize(void);
 
-void MCActionsDoRunSome(uint32_t mask);
+void OXTActionsDoRunSome(uint32_t mask);
 
-inline void MCActionsSchedule(uint32_t mask)
+inline void OXTActionsSchedule(uint32_t mask)
 {
-    MCActionsRequired::s_mask |= mask;
+    OXTActionsRequired::s_mask |= mask;
 }
 
-inline void MCActionsRunAll(void)
+inline void OXTActionsRunAll(void)
 {
-    if (MCActionsRequired::s_mask != 0)
-        MCActionsDoRunSome(UINT32_MAX);
+    if (OXTActionsRequired::s_mask != 0)
+        OXTActionsDoRunSome(UINT32_MAX);
 }
 
-inline void MCActionsRunSome(uint32_t mask)
+inline void OXTActionsRunSome(uint32_t mask)
 {
-    if ((MCActionsRequired::s_mask & mask) != 0)
-        MCActionsDoRunSome(mask);
+    if ((OXTActionsRequired::s_mask & mask) != 0)
+        OXTActionsDoRunSome(mask);
 }
 
 // After each statement of a script: everything the statement made
 // necessary, except a screen update that is not due yet
-inline void MCActionsRunAfterStatement(void)
+inline void OXTActionsRunAfterStatement(void)
 {
-    if (MCActionsRequired::s_mask == 0)
+    if (OXTActionsRequired::s_mask == 0)
         return;
-    if ((MCActionsRequired::s_mask & kMCActionsUpdateScreen) != 0 && !MCActionsIsScreenUpdateDue())
-        MCActionsRunSome(~uint32_t(kMCActionsUpdateScreen));
+    if ((OXTActionsRequired::s_mask & kOXTActionsUpdateScreen) != 0 && !OXTActionsIsScreenUpdateDue())
+        OXTActionsRunSome(~uint32_t(kOXTActionsUpdateScreen));
     else
-        MCActionsDoRunSome(UINT32_MAX);
+        OXTActionsDoRunSome(UINT32_MAX);
 }
 
-inline void MCRedrawUpdateScreen(void)
+inline void OXTRedrawUpdateScreen(void)
 {
-    MCActionsRunSome(kMCActionsUpdateScreen);
+    OXTActionsRunSome(kOXTActionsUpdateScreen);
 }
 
-inline void MCDeletedObjectsDrain(void)
+inline void OXTDeletedObjectsDrain(void)
 {
-    MCActionsRunSome(kMCActionsDrainDeletedObjects);
+    OXTActionsRunSome(kOXTActionsDrainDeletedObjects);
 }
 
 #endif

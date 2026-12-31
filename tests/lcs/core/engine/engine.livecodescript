@@ -153,7 +153,7 @@ if the platform is "Win32" then
 put "x86,x86_64" into tProcessors
 else if the platform is "android" then
 -- OXT-Beyond: the four architectures an Android build has
--- (MCSInfoGetArchitecture: the one the engine was compiled for);
+-- (OXTSInfoGetArchitecture: the one the engine was compiled for);
 -- "arm,i386" predated 64-bit Android, and an x86_64 emulator failed it
 put "arm,arm64,x86,x86_64" into tProcessors
 else if the platform is "iphone" then
@@ -546,7 +546,7 @@ end TestTicks
 -- handler is open. The wait moves the idle message on without sending it,
 -- and the message kept its old time when it stayed where it was in the
 -- queue, so once it was due it stayed due and a headless engine (as the
--- tests run) waited for ever (MCUIDC::doshiftmessage). The wait is longer
+-- tests run) waited for ever (OXTUIDC::doshiftmessage). The wait is longer
 -- than the idleRate, so that the idle message falls due during it
 on TestWaitWithIdleHandler
    TestSkipIfNot "wait"

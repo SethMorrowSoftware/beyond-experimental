@@ -64,12 +64,12 @@ Bool debugtest = False;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScreenDC::MCScreenDC()
+OXTScreenDC::OXTScreenDC()
 {
 	m_application_has_focus = true ; // The application start's up having focus, one assumes.
 }
 
-MCScreenDC::~MCScreenDC()
+OXTScreenDC::~OXTScreenDC()
 {
 	if (opened)
 		close(True);
@@ -79,7 +79,7 @@ MCScreenDC::~MCScreenDC()
 		for (i = 0 ; i < ncolors ; i++)
 		{
             if (colornames[i] != NULL)
-                MCValueRelease(colornames[i]);
+                OXTValueRelease(colornames[i]);
 		}
 		delete colors;
 		delete colornames;
@@ -95,7 +95,7 @@ MCScreenDC::~MCScreenDC()
  
 */
 
-bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
+bool OXTScreenDC::hasfeature(OXTPlatformFeature p_feature)
 {
 	switch(p_feature)
 	{
@@ -137,29 +137,29 @@ bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
 
 
 
-bool MCScreenDC::listprinters(MCStringRef& r_printers)
+bool OXTScreenDC::listprinters(OXTStringRef& r_printers)
 {
-	return MCLinuxListPrinters(r_printers);
+	return OXTLinuxListPrinters(r_printers);
 }
 
 
 
-MCPrinter *MCScreenDC::createprinter(void)
+OXTPrinter *OXTScreenDC::createprinter(void)
 {
-	return ( new MCPSPrinter );
+	return ( new OXTPSPrinter );
 	
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScreenDC::platform_get_display_handle(void *&r_display)
+bool OXTScreenDC::platform_get_display_handle(void *&r_display)
 {
 	r_display = x11::gdk_x11_display_get_xdisplay(getDisplay());
 	
 	return true;
 }
 
-void *MCScreenDC::GetNativeWindowHandle(Window p_window)
+void *OXTScreenDC::GetNativeWindowHandle(Window p_window)
 {
 	// x11 window handle - dtouint returns the X11 Window id.
 	return (void*)dtouint(p_window);
@@ -209,7 +209,7 @@ extern "C" pango_fc_font_map_set_configPTR pango_fc_font_map_set_config_ptr;
 
 // The spelling the fonts of p_set before p_limit give the family p_name, or
 // nil when none of them has it.
-static const FcChar8 *MCLinuxFontFamilySpelling(FcFontSet *p_set, int p_limit, const FcChar8 *p_name)
+static const FcChar8 *OXTLinuxFontFamilySpelling(FcFontSet *p_set, int p_limit, const FcChar8 *p_name)
 {
     if (p_set == nil)
         return nil;
@@ -223,7 +223,7 @@ static const FcChar8 *MCLinuxFontFamilySpelling(FcFontSet *p_set, int p_limit, c
     return nil;
 }
 
-static void MCLinuxFontConfigMatchFamilySpellings(FcConfig *p_config)
+static void OXTLinuxFontConfigMatchFamilySpellings(FcConfig *p_config)
 {
     FcFontSet *t_system, *t_application;
     t_system = FcConfigGetFonts(p_config, FcSetSystem);
@@ -245,9 +245,9 @@ static void MCLinuxFontConfigMatchFamilySpellings(FcConfig *p_config)
         for (int j = 0; t_count < 32 && FcPatternGetString(t_font, FC_FAMILY, j, &t_family) == FcResultMatch; j++)
         {
             const FcChar8 *t_spelling;
-            t_spelling = MCLinuxFontFamilySpelling(t_system, t_system != nil ? t_system -> nfont : 0, t_family);
+            t_spelling = OXTLinuxFontFamilySpelling(t_system, t_system != nil ? t_system -> nfont : 0, t_family);
             if (t_spelling == nil)
-                t_spelling = MCLinuxFontFamilySpelling(t_application, i, t_family);
+                t_spelling = OXTLinuxFontFamilySpelling(t_application, i, t_family);
             if (t_spelling == nil || strcmp((const char *)t_spelling, (const char *)t_family) == 0)
                 t_spelling = t_family;
             else
@@ -274,7 +274,7 @@ static void MCLinuxFontConfigMatchFamilySpellings(FcConfig *p_config)
     }
 }
 
-static bool MCLinuxFontConfigLoad(MCStringRef p_adding, MCStringRef p_removing)
+static bool OXTLinuxFontConfigLoad(OXTStringRef p_adding, OXTStringRef p_removing)
 {
     if (!FcInit())
         return false;
@@ -286,22 +286,22 @@ static bool MCLinuxFontConfigLoad(MCStringRef p_adding, MCStringRef p_removing)
     if (t_config == nil)
         return false;
     
-    MCStringRef *t_loaded = nil;
+    OXTStringRef *t_loaded = nil;
     uindex_t t_count = 0;
-    if (!MCFontListLoaded(t_count, t_loaded))
+    if (!OXTFontListLoaded(t_count, t_loaded))
         return false;
-    MCAutoStringRefArray t_files;
+    OXTAutoStringRefArray t_files;
     t_files . Give(t_loaded, t_count);
     
     for (uindex_t i = 0; i < t_files . Count(); i++)
     {
         if (p_removing != nil &&
-            MCStringIsEqualTo(t_files[i], p_removing, kMCStringOptionCompareCaseless))
+            OXTStringIsEqualTo(t_files[i], p_removing, kOXTStringOptionCompareCaseless))
             continue;
         
         // A file that loaded once is taken as it loaded then: one that has
         // gone since cannot stop the others loading.
-        MCAutoStringRefAsSysString t_file;
+        OXTAutoStringRefAsSysString t_file;
         if (t_file . Lock(t_files[i]))
             FcConfigAppFontAddFile(t_config, (FcChar8*)*t_file);
     }
@@ -310,7 +310,7 @@ static bool MCLinuxFontConfigLoad(MCStringRef p_adding, MCStringRef p_removing)
     // as they were.
     if (p_adding != nil)
     {
-        MCAutoStringRefAsSysString t_file;
+        OXTAutoStringRefAsSysString t_file;
         if (!t_file . Lock(p_adding))
             return false;
         if (FcFalse == FcConfigAppFontAddFile(t_config, (FcChar8*)*t_file))
@@ -318,7 +318,7 @@ static bool MCLinuxFontConfigLoad(MCStringRef p_adding, MCStringRef p_removing)
     }
 
     // Issue #639: no two families that differ only in case
-    MCLinuxFontConfigMatchFamilySpellings(t_config);
+    OXTLinuxFontConfigMatchFamilySpellings(t_config);
 
     if (FcFalse == FcConfigSetCurrent(t_config))
         return false;
@@ -341,15 +341,15 @@ static bool MCLinuxFontConfigLoad(MCStringRef p_adding, MCStringRef p_removing)
 }
 
 // AL-2015-01-20 [[ DynamicFonts ]] Implement font loading on Linux
-bool MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
+bool OXTScreenDC::loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
 {
     // We can't load fonts globally with fontconfig
     if (p_globally)
         return false;
     
-    // MCFontLoad adds the file to the loaded fonts after this succeeds, so it
+    // OXTFontLoad adds the file to the loaded fonts after this succeeds, so it
     // is not among them yet.
-    if (!MCLinuxFontConfigLoad(p_path, nil))
+    if (!OXTLinuxFontConfigLoad(p_path, nil))
         return false;
     
     // We don't actually do anything with the loaded font handle at the moment.
@@ -358,20 +358,20 @@ bool MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_f
     return true;
 }
 
-bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle)
+bool OXTScreenDC::unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle)
 {
     // We can't unload fonts globally with fontconfig
     if (p_globally)
         return false;
     
-    // MCFontUnload removes the file from the loaded fonts after this
+    // OXTFontUnload removes the file from the loaded fonts after this
     // succeeds, so it is still among them: leave it out.
-    return MCLinuxFontConfigLoad(nil, p_path);
+    return OXTLinuxFontConfigLoad(nil, p_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCUIDC *MCCreateScreenDC(void)
+OXTUIDC *OXTCreateScreenDC(void)
 {
-	return new MCScreenDC;
+	return new OXTScreenDC;
 }

@@ -27,41 +27,41 @@
 
 enum
 {
-    kMCEncodedValueKindNull,
-    kMCEncodedValueKindTrue,
-    kMCEncodedValueKindFalse,
-    kMCEncodedValueKindIntegerZero,
-    kMCEncodedValueKindIntegerOne,
-    kMCEncodedValueKindIntegerMinusOne,
-    kMCEncodedValueKindIntegerPositive,
-    kMCEncodedValueKindIntegerNegative,
-    kMCEncodedValueKindRealZero,
-    kMCEncodedValueKindRealOne,
-    kMCEncodedValueKindRealMinusOne,
-    kMCEncodedValueKindReal,
-    kMCEncodedValueKindName,
-    kMCEncodedValueKindString,
-    kMCEncodedValueKindData,
-    kMCEncodedValueKindArray,
-    kMCEncodedValueKindProperList,
+    kOXTEncodedValueKindNull,
+    kOXTEncodedValueKindTrue,
+    kOXTEncodedValueKindFalse,
+    kOXTEncodedValueKindIntegerZero,
+    kOXTEncodedValueKindIntegerOne,
+    kOXTEncodedValueKindIntegerMinusOne,
+    kOXTEncodedValueKindIntegerPositive,
+    kOXTEncodedValueKindIntegerNegative,
+    kOXTEncodedValueKindRealZero,
+    kOXTEncodedValueKindRealOne,
+    kOXTEncodedValueKindRealMinusOne,
+    kOXTEncodedValueKindReal,
+    kOXTEncodedValueKindName,
+    kOXTEncodedValueKindString,
+    kOXTEncodedValueKindData,
+    kOXTEncodedValueKindArray,
+    kOXTEncodedValueKindProperList,
     
-    kMCEncodedValueKindAliasTypeInfo,
-    kMCEncodedValueKindNamedTypeInfo,
-    kMCEncodedValueKindOptionalTypeInfo,
+    kOXTEncodedValueKindAliasTypeInfo,
+    kOXTEncodedValueKindNamedTypeInfo,
+    kOXTEncodedValueKindOptionalTypeInfo,
     
-    kMCEncodedValueKindAnyTypeInfo,
-    kMCEncodedValueKindNullTypeInfo,
-    kMCEncodedValueKindBooleanTypeInfo,
-    kMCEncodedValueKindNumberTypeInfo,
-    kMCEncodedValueKindNameTypeInfo,
-    kMCEncodedValueKindStringTypeInfo,
-    kMCEncodedValueKindDataTypeInfo,
-    kMCEncodedValueKindArrayTypeInfo,
-    kMCEncodedValueKindProperListTypeInfo,
+    kOXTEncodedValueKindAnyTypeInfo,
+    kOXTEncodedValueKindNullTypeInfo,
+    kOXTEncodedValueKindBooleanTypeInfo,
+    kOXTEncodedValueKindNumberTypeInfo,
+    kOXTEncodedValueKindNameTypeInfo,
+    kOXTEncodedValueKindStringTypeInfo,
+    kOXTEncodedValueKindDataTypeInfo,
+    kOXTEncodedValueKindArrayTypeInfo,
+    kOXTEncodedValueKindProperListTypeInfo,
     
-    kMCEncodedValueKindRecordTypeInfo,
-    kMCEncodedValueKindHandlerTypeInfo,
-    kMCEncodedValueKindErrorTypeInfo,
+    kOXTEncodedValueKindRecordTypeInfo,
+    kOXTEncodedValueKindHandlerTypeInfo,
+    kOXTEncodedValueKindErrorTypeInfo,
 };
 
 static bool failed(void)
@@ -72,11 +72,11 @@ static bool failed(void)
 // OXT-Beyond: values in values (an array of lists of arrays ...) are read by
 //   functions that call themselves, and a damaged file can have any number of
 //   levels. More than this many are refused.
-static const uindex_t kMCPickleMaxDepth = 1000;
+static const uindex_t kOXTPickleMaxDepth = 1000;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCPickleReadCompactUInt(MCStreamRef stream, uint32_t& r_value)
+static bool OXTPickleReadCompactUInt(OXTStreamRef stream, uint32_t& r_value)
 {
     uint32_t t_value;
     t_value = 0;
@@ -87,7 +87,7 @@ static bool MCPickleReadCompactUInt(MCStreamRef stream, uint32_t& r_value)
     uint8_t t_byte;
     for(;;)
     {
-        if (!MCStreamReadUInt8(stream, t_byte))
+        if (!OXTStreamReadUInt8(stream, t_byte))
             return failed();
         
         // OXT-Beyond: 32 bits are in five bytes at most. (A damaged file can
@@ -114,14 +114,14 @@ static bool MCPickleReadCompactUInt(MCStreamRef stream, uint32_t& r_value)
 //   bytes left the file is damaged. The number was believed, and memory taken
 //   for up to 4 billion elements, or for too few of them where their size does
 //   not fit into 32 bits.
-static bool MCPickleReadCount(MCStreamRef stream, uindex_t& r_count)
+static bool OXTPickleReadCount(OXTStreamRef stream, uindex_t& r_count)
 {
     uindex_t t_count;
-    if (!MCPickleReadCompactUInt(stream, t_count))
+    if (!OXTPickleReadCompactUInt(stream, t_count))
         return failed();
     
     size_t t_available;
-    if (MCStreamGetAvailableForRead(stream, t_available) &&
+    if (OXTStreamGetAvailableForRead(stream, t_available) &&
         t_count > t_available)
         return failed();
     
@@ -129,18 +129,18 @@ static bool MCPickleReadCount(MCStreamRef stream, uindex_t& r_count)
     return true;
 }
 
-static bool MCPickleReadStringRef(MCStreamRef stream, MCStringRef& r_value)
+static bool OXTPickleReadStringRef(OXTStreamRef stream, OXTStringRef& r_value)
 {
     uindex_t t_length;
-    if (!MCPickleReadCount(stream, t_length))
+    if (!OXTPickleReadCount(stream, t_length))
         return failed();
     
     uint8_t *t_bytes;
-    if (!MCMemoryNewArray(t_length, t_bytes))
+    if (!OXTMemoryNewArray(t_length, t_bytes))
         return failed();
     
-    if (!MCStreamRead(stream, t_bytes, t_length) ||
-        !MCStringCreateWithBytesAndRelease(t_bytes, t_length, kMCStringEncodingUTF8, false, r_value))
+    if (!OXTStreamRead(stream, t_bytes, t_length) ||
+        !OXTStringCreateWithBytesAndRelease(t_bytes, t_length, kOXTStringEncodingUTF8, false, r_value))
     {
         free(t_bytes);
         return failed();
@@ -149,106 +149,106 @@ static bool MCPickleReadStringRef(MCStreamRef stream, MCStringRef& r_value)
     return true;
 }
 
-static bool MCPickleReadNameRef(MCStreamRef stream, MCNameRef& r_value)
+static bool OXTPickleReadNameRef(OXTStreamRef stream, OXTNameRef& r_value)
 {
-    MCAutoStringRef t_string;
-    if (!MCPickleReadStringRef(stream, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTPickleReadStringRef(stream, &t_string))
         return failed();
-    return MCNameCreate(*t_string, r_value);
+    return OXTNameCreate(*t_string, r_value);
 }
 
-static bool MCPickleReadTypeInfoRefContents(MCStreamRef stream, uint8_t p_kind, uindex_t p_depth, MCTypeInfoRef& r_value);
-static bool MCPickleReadTypeInfoRef(MCStreamRef stream, uindex_t p_depth, MCTypeInfoRef& r_typeinfo)
+static bool OXTPickleReadTypeInfoRefContents(OXTStreamRef stream, uint8_t p_kind, uindex_t p_depth, OXTTypeInfoRef& r_value);
+static bool OXTPickleReadTypeInfoRef(OXTStreamRef stream, uindex_t p_depth, OXTTypeInfoRef& r_typeinfo)
 {
-    if (p_depth == kMCPickleMaxDepth)
+    if (p_depth == kOXTPickleMaxDepth)
         return failed();
     
     uint8_t t_kind;
-    if (!MCStreamReadUInt8(stream, t_kind))
+    if (!OXTStreamReadUInt8(stream, t_kind))
         return failed();
-    return MCPickleReadTypeInfoRefContents(stream, t_kind, p_depth, r_typeinfo);
+    return OXTPickleReadTypeInfoRefContents(stream, t_kind, p_depth, r_typeinfo);
 }
 
-static bool MCPickleReadTypeInfoRefContents(MCStreamRef stream, uint8_t p_kind, uindex_t p_depth, MCTypeInfoRef& r_value)
+static bool OXTPickleReadTypeInfoRefContents(OXTStreamRef stream, uint8_t p_kind, uindex_t p_depth, OXTTypeInfoRef& r_value)
 {
-    if (p_kind == kMCEncodedValueKindAliasTypeInfo)
+    if (p_kind == kOXTEncodedValueKindAliasTypeInfo)
     {
-        MCNewAutoNameRef t_name;
-        if (!MCPickleReadNameRef(stream, &t_name))
+        OXTNewAutoNameRef t_name;
+        if (!OXTPickleReadNameRef(stream, &t_name))
             return failed();
-        MCAutoTypeInfoRef t_base;
-        if (!MCPickleReadTypeInfoRef(stream, p_depth + 1, &t_base))
+        OXTAutoTypeInfoRef t_base;
+        if (!OXTPickleReadTypeInfoRef(stream, p_depth + 1, &t_base))
             return failed();
-        if (!MCAliasTypeInfoCreate(*t_name, *t_base, r_value))
+        if (!OXTAliasTypeInfoCreate(*t_name, *t_base, r_value))
             return failed();
     }
-    else if (p_kind == kMCEncodedValueKindNamedTypeInfo)
+    else if (p_kind == kOXTEncodedValueKindNamedTypeInfo)
     {
-        MCNewAutoNameRef t_name;
-        if (!MCPickleReadNameRef(stream, &t_name))
+        OXTNewAutoNameRef t_name;
+        if (!OXTPickleReadNameRef(stream, &t_name))
             return failed();
-        if (!MCNamedTypeInfoCreate(*t_name, r_value))
+        if (!OXTNamedTypeInfoCreate(*t_name, r_value))
             return failed();
     }
-    else if (p_kind == kMCEncodedValueKindOptionalTypeInfo)
+    else if (p_kind == kOXTEncodedValueKindOptionalTypeInfo)
     {
-        MCAutoTypeInfoRef t_base;
-        if (!MCPickleReadTypeInfoRef(stream, p_depth + 1, &t_base))
+        OXTAutoTypeInfoRef t_base;
+        if (!OXTPickleReadTypeInfoRef(stream, p_depth + 1, &t_base))
             return failed();
-        if (!MCOptionalTypeInfoCreate(*t_base, r_value))
+        if (!OXTOptionalTypeInfoCreate(*t_base, r_value))
             return failed();
     }
-    else if (p_kind == kMCEncodedValueKindAnyTypeInfo)
-        r_value = MCValueRetain(kMCAnyTypeInfo);
-    else if (p_kind == kMCEncodedValueKindNullTypeInfo)
-        r_value = MCValueRetain(kMCNullTypeInfo);
-    else if (p_kind == kMCEncodedValueKindBooleanTypeInfo)
-        r_value = MCValueRetain(kMCBooleanTypeInfo);
-    else if (p_kind == kMCEncodedValueKindNumberTypeInfo)
-        r_value = MCValueRetain(kMCNumberTypeInfo);
-    else if (p_kind == kMCEncodedValueKindNameTypeInfo)
-        r_value = MCValueRetain(kMCNameTypeInfo);
-    else if (p_kind == kMCEncodedValueKindStringTypeInfo)
-        r_value = MCValueRetain(kMCStringTypeInfo);
-    else if (p_kind == kMCEncodedValueKindDataTypeInfo)
-        r_value = MCValueRetain(kMCDataTypeInfo);
-    else if (p_kind == kMCEncodedValueKindArrayTypeInfo)
-        r_value = MCValueRetain(kMCArrayTypeInfo);
-    else if (p_kind == kMCEncodedValueKindProperListTypeInfo)
-        r_value = MCValueRetain(kMCProperListTypeInfo);
-    else if (p_kind == kMCEncodedValueKindHandlerTypeInfo)
+    else if (p_kind == kOXTEncodedValueKindAnyTypeInfo)
+        r_value = OXTValueRetain(kOXTAnyTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindNullTypeInfo)
+        r_value = OXTValueRetain(kOXTNullTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindBooleanTypeInfo)
+        r_value = OXTValueRetain(kOXTBooleanTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindNumberTypeInfo)
+        r_value = OXTValueRetain(kOXTNumberTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindNameTypeInfo)
+        r_value = OXTValueRetain(kOXTNameTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindStringTypeInfo)
+        r_value = OXTValueRetain(kOXTStringTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindDataTypeInfo)
+        r_value = OXTValueRetain(kOXTDataTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindArrayTypeInfo)
+        r_value = OXTValueRetain(kOXTArrayTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindProperListTypeInfo)
+        r_value = OXTValueRetain(kOXTProperListTypeInfo);
+    else if (p_kind == kOXTEncodedValueKindHandlerTypeInfo)
     {
         bool t_success;
         t_success = true;
         
         uindex_t t_param_count = 0;
         if (t_success)
-            t_success = MCPickleReadCount(stream, t_param_count);
+            t_success = OXTPickleReadCount(stream, t_param_count);
         
-        MCAutoArray<MCHandlerTypeFieldInfo> t_param_info;
+        OXTAutoArray<OXTHandlerTypeFieldInfo> t_param_info;
         if (t_success)
             t_success = t_param_info . New(t_param_count);
         
         for(uindex_t i = 0; t_success && i < t_param_count; i++)
         {
             uint8_t t_mode;
-            t_success = MCStreamReadUInt8(stream, t_mode) &&
-                        MCPickleReadTypeInfoRef(stream, p_depth + 1, t_param_info[i] . type);
+            t_success = OXTStreamReadUInt8(stream, t_mode) &&
+                        OXTPickleReadTypeInfoRef(stream, p_depth + 1, t_param_info[i] . type);
             if (t_success)
-                t_param_info[i] . mode = (MCHandlerTypeFieldMode)t_mode;
+                t_param_info[i] . mode = (OXTHandlerTypeFieldMode)t_mode;
         }
         
-        MCAutoTypeInfoRef t_return_type;
+        OXTAutoTypeInfoRef t_return_type;
         if (t_success)
-            t_success = MCPickleReadTypeInfoRef(stream, p_depth + 1, &t_return_type);
+            t_success = OXTPickleReadTypeInfoRef(stream, p_depth + 1, &t_return_type);
         
         if (t_success)
-            t_success = MCHandlerTypeInfoCreate(t_param_info . Ptr(), t_param_info . Size(), *t_return_type, r_value);
+            t_success = OXTHandlerTypeInfoCreate(t_param_info . Ptr(), t_param_info . Size(), *t_return_type, r_value);
         
         for(uindex_t i = 0; i < t_param_count; i++)
         {
             if (t_param_info[i] . type != nil)
-                MCValueRelease(t_param_info[i] . type);
+                OXTValueRelease(t_param_info[i] . type);
         }
         
         if (!t_success)
@@ -267,105 +267,105 @@ static bool MCPickleReadTypeInfoRefContents(MCStreamRef stream, uint8_t p_kind, 
     return true;
 }
 
-static bool MCPickleReadValueRef(MCStreamRef stream, uindex_t p_depth, MCValueRef& r_value)
+static bool OXTPickleReadValueRef(OXTStreamRef stream, uindex_t p_depth, OXTValueRef& r_value)
 {
-    if (p_depth == kMCPickleMaxDepth)
+    if (p_depth == kOXTPickleMaxDepth)
         return failed();
     
     uint8_t t_kind;
-    if (!MCStreamReadUInt8(stream, t_kind))
+    if (!OXTStreamReadUInt8(stream, t_kind))
         return failed();
     
     switch(t_kind)
     {
-        case kMCEncodedValueKindNull:
-            r_value = MCValueRetain(kMCNull);
+        case kOXTEncodedValueKindNull:
+            r_value = OXTValueRetain(kOXTNull);
             break;
             
-        case kMCEncodedValueKindTrue:
-            r_value = MCValueRetain(kMCTrue);
+        case kOXTEncodedValueKindTrue:
+            r_value = OXTValueRetain(kOXTTrue);
             break;
         
-        case kMCEncodedValueKindFalse:
-            r_value = MCValueRetain(kMCFalse);
+        case kOXTEncodedValueKindFalse:
+            r_value = OXTValueRetain(kOXTFalse);
             break;
             
-        case kMCEncodedValueKindIntegerZero:
-            r_value = MCValueRetain(kMCZero);
+        case kOXTEncodedValueKindIntegerZero:
+            r_value = OXTValueRetain(kOXTZero);
             break;
             
-        case kMCEncodedValueKindIntegerOne:
-            r_value = MCValueRetain(kMCOne);
+        case kOXTEncodedValueKindIntegerOne:
+            r_value = OXTValueRetain(kOXTOne);
             break;
             
-        case kMCEncodedValueKindIntegerMinusOne:
-            r_value = MCValueRetain(kMCMinusOne);
+        case kOXTEncodedValueKindIntegerMinusOne:
+            r_value = OXTValueRetain(kOXTMinusOne);
             break;
             
-        case kMCEncodedValueKindIntegerPositive:
+        case kOXTEncodedValueKindIntegerPositive:
             {
                 uint32_t t_value;
-                if (!MCPickleReadCompactUInt(stream, t_value))
+                if (!OXTPickleReadCompactUInt(stream, t_value))
                     return failed();
-                if (!MCNumberCreateWithInteger(t_value, (MCNumberRef&)r_value))
+                if (!OXTNumberCreateWithInteger(t_value, (OXTNumberRef&)r_value))
                     return failed();
             }
             break;
         
-        case kMCEncodedValueKindIntegerNegative:
+        case kOXTEncodedValueKindIntegerNegative:
             {
                 uint32_t t_value;
-                if (!MCPickleReadCompactUInt(stream, t_value))
+                if (!OXTPickleReadCompactUInt(stream, t_value))
                     return failed();
-                if (!MCNumberCreateWithInteger(-t_value, (MCNumberRef&)r_value))
+                if (!OXTNumberCreateWithInteger(-t_value, (OXTNumberRef&)r_value))
                     return failed();
             }
             break;
             
-        case kMCEncodedValueKindRealZero:
-            r_value = MCValueRetain(kMCZero); // TODO - this needs to be real zero
+        case kOXTEncodedValueKindRealZero:
+            r_value = OXTValueRetain(kOXTZero); // TODO - this needs to be real zero
             break;
             
-        case kMCEncodedValueKindRealOne:
-            r_value = MCValueRetain(kMCOne); // TODO - this needs to be real one
+        case kOXTEncodedValueKindRealOne:
+            r_value = OXTValueRetain(kOXTOne); // TODO - this needs to be real one
             break;
             
-        case kMCEncodedValueKindRealMinusOne:
-            r_value = MCValueRetain(kMCMinusOne); // TODO - this needs to be real minus one
+        case kOXTEncodedValueKindRealMinusOne:
+            r_value = OXTValueRetain(kOXTMinusOne); // TODO - this needs to be real minus one
             break;
             
-        case kMCEncodedValueKindReal:
+        case kOXTEncodedValueKindReal:
             {
                 double t_value;
-                if (!MCStreamReadDouble(stream, t_value))
+                if (!OXTStreamReadDouble(stream, t_value))
                     return failed();
-                if (!MCNumberCreateWithReal(t_value, (MCNumberRef&)r_value))
+                if (!OXTNumberCreateWithReal(t_value, (OXTNumberRef&)r_value))
                     return failed();
             }
             break;
             
-        case kMCEncodedValueKindName:
-            if (!MCPickleReadNameRef(stream, (MCNameRef&)r_value))
+        case kOXTEncodedValueKindName:
+            if (!OXTPickleReadNameRef(stream, (OXTNameRef&)r_value))
                 return failed();
             break;
             
-        case kMCEncodedValueKindString:
-            if (!MCPickleReadStringRef(stream, (MCStringRef&)r_value))
+        case kOXTEncodedValueKindString:
+            if (!OXTPickleReadStringRef(stream, (OXTStringRef&)r_value))
                 return failed();
             break;
             
-        case kMCEncodedValueKindData:
+        case kOXTEncodedValueKindData:
             {
                 uindex_t t_size;
-                if (!MCPickleReadCount(stream, t_size))
+                if (!OXTPickleReadCount(stream, t_size))
                     return failed();
                 
                 uint8_t *t_bytes;
-                if (!MCMemoryNewArray(t_size, t_bytes))
+                if (!OXTMemoryNewArray(t_size, t_bytes))
                     return failed();
                 
-                if (!MCStreamRead(stream, t_bytes, t_size) ||
-                    !MCDataCreateWithBytesAndRelease(t_bytes, t_size, (MCDataRef&)r_value))
+                if (!OXTStreamRead(stream, t_bytes, t_size) ||
+                    !OXTDataCreateWithBytesAndRelease(t_bytes, t_size, (OXTDataRef&)r_value))
                 {
                     free(t_bytes);
                     return failed();
@@ -373,25 +373,25 @@ static bool MCPickleReadValueRef(MCStreamRef stream, uindex_t p_depth, MCValueRe
             }
             break;
             
-        case kMCEncodedValueKindArray:
+        case kOXTEncodedValueKindArray:
             {
                 uindex_t t_size;
-                if (!MCPickleReadCount(stream, t_size))
+                if (!OXTPickleReadCount(stream, t_size))
                     return failed();
                 
-                MCArrayRef t_array;
-                if (!MCArrayCreateMutable(t_array))
+                OXTArrayRef t_array;
+                if (!OXTArrayCreateMutable(t_array))
                     return failed();
                 
                 while(t_size > 0)
                 {
-                    MCNewAutoNameRef t_key;
-                    MCAutoValueRef t_element;
-                    if (!MCPickleReadNameRef(stream, &t_key) ||
-                        !MCPickleReadValueRef(stream, p_depth + 1, &t_element) ||
-                        !MCArrayStoreValue(t_array, true, *t_key, *t_element))
+                    OXTNewAutoNameRef t_key;
+                    OXTAutoValueRef t_element;
+                    if (!OXTPickleReadNameRef(stream, &t_key) ||
+                        !OXTPickleReadValueRef(stream, p_depth + 1, &t_element) ||
+                        !OXTArrayStoreValue(t_array, true, *t_key, *t_element))
                     {
-                        MCValueRelease(t_array);
+                        OXTValueRelease(t_array);
                         return failed();
                     }
                     
@@ -402,23 +402,23 @@ static bool MCPickleReadValueRef(MCStreamRef stream, uindex_t p_depth, MCValueRe
             }
             break;
             
-        case kMCEncodedValueKindProperList:
+        case kOXTEncodedValueKindProperList:
             {
                 uindex_t t_size;
-                if (!MCPickleReadCount(stream, t_size))
+                if (!OXTPickleReadCount(stream, t_size))
                     return failed();
                 
-                MCProperListRef t_list;
-                if (!MCProperListCreateMutable(t_list))
+                OXTProperListRef t_list;
+                if (!OXTProperListCreateMutable(t_list))
                     return failed();
                 
                 while(t_size > 0)
                 {
-                    MCAutoValueRef t_value;
-                    if (!MCPickleReadValueRef(stream, p_depth + 1, &t_value) ||
-                        !MCProperListPushElementOntoBack(t_list, *t_value))
+                    OXTAutoValueRef t_value;
+                    if (!OXTPickleReadValueRef(stream, p_depth + 1, &t_value) ||
+                        !OXTProperListPushElementOntoBack(t_list, *t_value))
                     {
-                        MCValueRelease(t_list);
+                        OXTValueRelease(t_list);
                         return failed();
                     }
                     
@@ -429,22 +429,22 @@ static bool MCPickleReadValueRef(MCStreamRef stream, uindex_t p_depth, MCValueRe
             }
             break;
             
-        case kMCEncodedValueKindAliasTypeInfo:
-        case kMCEncodedValueKindNamedTypeInfo:
-        case kMCEncodedValueKindOptionalTypeInfo:
-        case kMCEncodedValueKindAnyTypeInfo:
-        case kMCEncodedValueKindNullTypeInfo:
-        case kMCEncodedValueKindBooleanTypeInfo:
-        case kMCEncodedValueKindNumberTypeInfo:
-        case kMCEncodedValueKindNameTypeInfo:
-        case kMCEncodedValueKindStringTypeInfo:
-        case kMCEncodedValueKindDataTypeInfo:
-        case kMCEncodedValueKindArrayTypeInfo:
-        case kMCEncodedValueKindProperListTypeInfo:
-        case kMCEncodedValueKindRecordTypeInfo:
-        case kMCEncodedValueKindHandlerTypeInfo:
-        case kMCEncodedValueKindErrorTypeInfo:
-            if (!MCPickleReadTypeInfoRefContents(stream, t_kind, p_depth, (MCTypeInfoRef&)r_value))
+        case kOXTEncodedValueKindAliasTypeInfo:
+        case kOXTEncodedValueKindNamedTypeInfo:
+        case kOXTEncodedValueKindOptionalTypeInfo:
+        case kOXTEncodedValueKindAnyTypeInfo:
+        case kOXTEncodedValueKindNullTypeInfo:
+        case kOXTEncodedValueKindBooleanTypeInfo:
+        case kOXTEncodedValueKindNumberTypeInfo:
+        case kOXTEncodedValueKindNameTypeInfo:
+        case kOXTEncodedValueKindStringTypeInfo:
+        case kOXTEncodedValueKindDataTypeInfo:
+        case kOXTEncodedValueKindArrayTypeInfo:
+        case kOXTEncodedValueKindProperListTypeInfo:
+        case kOXTEncodedValueKindRecordTypeInfo:
+        case kOXTEncodedValueKindHandlerTypeInfo:
+        case kOXTEncodedValueKindErrorTypeInfo:
+            if (!OXTPickleReadTypeInfoRefContents(stream, t_kind, p_depth, (OXTTypeInfoRef&)r_value))
                 return failed();
             break;
             
@@ -456,7 +456,7 @@ static bool MCPickleReadValueRef(MCStreamRef stream, uindex_t p_depth, MCValueRe
     return true;
 }
 
-static bool MCPickleReadField(MCStreamRef stream, MCPickleFieldType p_kind, void *p_base_ptr, void *p_field_ptr, const void *p_aux_ptr, const void *p_extra)
+static bool OXTPickleReadField(OXTStreamRef stream, OXTPickleFieldType p_kind, void *p_base_ptr, void *p_field_ptr, const void *p_aux_ptr, const void *p_extra)
 {
     bool t_success;
     t_success = true;
@@ -464,80 +464,80 @@ static bool MCPickleReadField(MCStreamRef stream, MCPickleFieldType p_kind, void
     
     switch(p_kind)
     {
-        case kMCPickleFieldTypeNone:
+        case kOXTPickleFieldTypeNone:
             break;
-        case kMCPickleFieldTypeByte:
-            t_success = MCStreamReadUInt8(stream, *(uint8_t *)p_field_ptr);
+        case kOXTPickleFieldTypeByte:
+            t_success = OXTStreamReadUInt8(stream, *(uint8_t *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeUIndex:
-            t_success = MCPickleReadCompactUInt(stream, *(uindex_t *)p_field_ptr);
+        case kOXTPickleFieldTypeUIndex:
+            t_success = OXTPickleReadCompactUInt(stream, *(uindex_t *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeIntEnum:
-            t_success = MCPickleReadCompactUInt(stream, *(uint32_t *)p_field_ptr);
+        case kOXTPickleFieldTypeIntEnum:
+            t_success = OXTPickleReadCompactUInt(stream, *(uint32_t *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeValueRef:
-            t_success = MCPickleReadValueRef(stream, 0, *(MCValueRef *)p_field_ptr);
+        case kOXTPickleFieldTypeValueRef:
+            t_success = OXTPickleReadValueRef(stream, 0, *(OXTValueRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeStringRef:
-            t_success = MCPickleReadStringRef(stream, *(MCStringRef *)p_field_ptr);
+        case kOXTPickleFieldTypeStringRef:
+            t_success = OXTPickleReadStringRef(stream, *(OXTStringRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeNameRef:
-            t_success = MCPickleReadNameRef(stream, *(MCNameRef *)p_field_ptr);
+        case kOXTPickleFieldTypeNameRef:
+            t_success = OXTPickleReadNameRef(stream, *(OXTNameRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeTypeInfoRef:
-            t_success = MCPickleReadTypeInfoRef(stream, 0, *(MCTypeInfoRef *)p_field_ptr);
+        case kOXTPickleFieldTypeTypeInfoRef:
+            t_success = OXTPickleReadTypeInfoRef(stream, 0, *(OXTTypeInfoRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeArrayOfByte:
+        case kOXTPickleFieldTypeArrayOfByte:
 
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCMemoryNewArray(*(uindex_t *)p_aux_ptr, *(uint8_t **)p_field_ptr) &&
-                            MCStreamRead(stream, *(void **)p_field_ptr, *(uindex_t *)p_aux_ptr);
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, *(uint8_t **)p_field_ptr) &&
+                            OXTStreamRead(stream, *(void **)p_field_ptr, *(uindex_t *)p_aux_ptr);
             break;
-        case kMCPickleFieldTypeArrayOfUIndex:
+        case kOXTPickleFieldTypeArrayOfUIndex:
             
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                        MCMemoryNewArray(*(uindex_t *)p_aux_ptr, *(uindex_t **)p_field_ptr);
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                        OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, *(uindex_t **)p_field_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleReadCompactUInt(stream, (*(uindex_t **)p_field_ptr)[i]);
+                t_success = OXTPickleReadCompactUInt(stream, (*(uindex_t **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfValueRef:
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCMemoryNewArray(*(uindex_t *)p_aux_ptr, *(MCValueRef **)p_field_ptr);
+        case kOXTPickleFieldTypeArrayOfValueRef:
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, *(OXTValueRef **)p_field_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleReadValueRef(stream, 0, (*(MCValueRef **)p_field_ptr)[i]);
+                t_success = OXTPickleReadValueRef(stream, 0, (*(OXTValueRef **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfNameRef:
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCMemoryNewArray(*(uindex_t *)p_aux_ptr, *(MCValueRef **)p_field_ptr);
+        case kOXTPickleFieldTypeArrayOfNameRef:
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, *(OXTValueRef **)p_field_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleReadNameRef(stream, (*(MCNameRef **)p_field_ptr)[i]);
+                t_success = OXTPickleReadNameRef(stream, (*(OXTNameRef **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfTypeInfoRef:
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCMemoryNewArray(*(uindex_t *)p_aux_ptr, *(MCValueRef **)p_field_ptr);
+        case kOXTPickleFieldTypeArrayOfTypeInfoRef:
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, *(OXTValueRef **)p_field_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleReadTypeInfoRef(stream, 0, (*(MCTypeInfoRef **)p_field_ptr)[i]);
+                t_success = OXTPickleReadTypeInfoRef(stream, 0, (*(OXTTypeInfoRef **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfRecord:
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCMemoryNewArray(*(uindex_t *)p_aux_ptr, ((MCPickleRecordInfo *)p_extra) -> size, *(void **)p_field_ptr);
+        case kOXTPickleFieldTypeArrayOfRecord:
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, ((OXTPickleRecordInfo *)p_extra) -> size, *(void **)p_field_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleRead(stream, (MCPickleRecordInfo *)p_extra, *((uint8_t **)p_field_ptr) + i * ((MCPickleRecordInfo *)p_extra) -> size);
+                t_success = OXTPickleRead(stream, (OXTPickleRecordInfo *)p_extra, *((uint8_t **)p_field_ptr) + i * ((OXTPickleRecordInfo *)p_extra) -> size);
             break;
-        case kMCPickleFieldTypeArrayOfVariant:
-            t_success = MCPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCMemoryNewArray(*(uindex_t *)p_aux_ptr, *(void ***)p_field_ptr);
+        case kOXTPickleFieldTypeArrayOfVariant:
+            t_success = OXTPickleReadCount(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTMemoryNewArray(*(uindex_t *)p_aux_ptr, *(void ***)p_field_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
             {
-                MCPickleVariantInfo *t_info;
-                t_info = (MCPickleVariantInfo *)p_extra;
+                OXTPickleVariantInfo *t_info;
+                t_info = (OXTPickleVariantInfo *)p_extra;
                 
                 uint32_t t_kind;
-                t_success = MCPickleReadCompactUInt(stream, t_kind);
+                t_success = OXTPickleReadCompactUInt(stream, t_kind);
                 if (!t_success)
                     break;
                 
-                MCPickleRecordInfo *t_record_info;
+                OXTPickleRecordInfo *t_record_info;
                 t_record_info = nil;
                 for(int j = 0; t_info -> cases[j] . kind != -1; j++)
 	                if (t_kind < INT_MAX &&
@@ -550,9 +550,9 @@ static bool MCPickleReadField(MCStreamRef stream, MCPickleFieldType p_kind, void
                 if (t_record_info != nil)
                 {
                     void *t_new_record;
-                    t_success = MCMemoryNew(t_record_info -> size, t_new_record);
+                    t_success = OXTMemoryNew(t_record_info -> size, t_new_record);
                     if (t_success)
-                        t_success = MCPickleRead(stream, t_record_info, t_new_record);
+                        t_success = OXTPickleRead(stream, t_record_info, t_new_record);
                     if (t_success)
                     {
                         *(uint32_t *)(((uint8_t *)t_new_record) + t_info -> kind_offset) = t_kind;
@@ -573,25 +573,25 @@ static bool MCPickleReadField(MCStreamRef stream, MCPickleFieldType p_kind, void
     return t_success;
 }
 
-MC_DLLEXPORT_DEF
-bool MCPickleRead(MCStreamRef stream, MCPickleRecordInfo *p_info, void* r_record)
+OXT_DLLEXPORT_DEF
+bool OXTPickleRead(OXTStreamRef stream, OXTPickleRecordInfo *p_info, void* r_record)
 {
     bool t_success;
     t_success = true;
     
-    for(uindex_t i = 0; t_success && p_info -> fields[i] . kind != kMCPickleFieldTypeNone; i++)
+    for(uindex_t i = 0; t_success && p_info -> fields[i] . kind != kOXTPickleFieldTypeNone; i++)
     {
-        MCPickleRecordFieldInfo *t_field;
+        OXTPickleRecordFieldInfo *t_field;
         t_field = &p_info -> fields[i];
         
         void *t_field_ptr, *t_extra_field_ptr;
         t_field_ptr = static_cast<uint8_t *>(r_record) + t_field -> field_offset;
         t_extra_field_ptr = static_cast<uint8_t *>(r_record) + t_field -> aux_field_offset;
-        t_success = MCPickleReadField(stream, t_field -> kind, r_record, t_field_ptr, t_extra_field_ptr, t_field -> extra);
+        t_success = OXTPickleReadField(stream, t_field -> kind, r_record, t_field_ptr, t_extra_field_ptr, t_field -> extra);
     }
 
     if (!t_success)
-        MCPickleRelease(p_info, r_record);
+        OXTPickleRelease(p_info, r_record);
 
     return t_success;
 }
@@ -601,7 +601,7 @@ bool MCPickleRead(MCStreamRef stream, MCPickleRecordInfo *p_info, void* r_record
 // We encode uint's as a sequence of bytes, each byte containing 7-bits of the
 // final value. The last byte in the sequence has 0 as the top-bit, the rest have
 // 1 as the top-bit.
-static bool MCPickleWriteCompactUInt(MCStreamRef stream, uint32_t p_value)
+static bool OXTPickleWriteCompactUInt(OXTStreamRef stream, uint32_t p_value)
 {
     // We encode 7 bits per byte, meaning a maximum of 5 bytes to encode a 32-bit
     // integer.
@@ -625,75 +625,75 @@ static bool MCPickleWriteCompactUInt(MCStreamRef stream, uint32_t p_value)
     }
     while(p_value != 0);
     
-    return MCStreamWrite(stream, t_bytes, t_index);
+    return OXTStreamWrite(stream, t_bytes, t_index);
 }
 
-static bool MCPickleWriteStringRef(MCStreamRef stream, MCStringRef p_value)
+static bool OXTPickleWriteStringRef(OXTStreamRef stream, OXTStringRef p_value)
 {
-    MCAutoStringRefAsUTF8String t_utf8_string;
+    OXTAutoStringRefAsUTF8String t_utf8_string;
     if (!t_utf8_string . Lock(p_value))
         return failed();
     
-    return MCPickleWriteCompactUInt(stream, t_utf8_string . Size()) &&
-            MCStreamWrite(stream, *t_utf8_string, t_utf8_string . Size());
+    return OXTPickleWriteCompactUInt(stream, t_utf8_string . Size()) &&
+            OXTStreamWrite(stream, *t_utf8_string, t_utf8_string . Size());
 }
 
-static bool MCPickleWriteTypeInfoRef(MCStreamRef stream, MCTypeInfoRef p_value)
+static bool OXTPickleWriteTypeInfoRef(OXTStreamRef stream, OXTTypeInfoRef p_value)
 {
     bool t_success;
     t_success = true;
     
-    if (MCTypeInfoIsAlias(p_value))
+    if (OXTTypeInfoIsAlias(p_value))
     {
         if (t_success)
-            t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindAliasTypeInfo);
+            t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindAliasTypeInfo);
         if (t_success)
-            t_success = MCPickleWriteStringRef(stream, MCNameGetString(MCAliasTypeInfoGetName(p_value)));
+            t_success = OXTPickleWriteStringRef(stream, OXTNameGetString(OXTAliasTypeInfoGetName(p_value)));
         if (t_success)
-            t_success = MCPickleWriteTypeInfoRef(stream, MCAliasTypeInfoGetTarget(p_value));
+            t_success = OXTPickleWriteTypeInfoRef(stream, OXTAliasTypeInfoGetTarget(p_value));
     }
-    else if (MCTypeInfoIsNamed(p_value))
+    else if (OXTTypeInfoIsNamed(p_value))
     {
         if (t_success)
-            t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindNamedTypeInfo);
+            t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindNamedTypeInfo);
         if (t_success)
-            t_success = MCPickleWriteStringRef(stream, MCNameGetString(MCNamedTypeInfoGetName(p_value)));
+            t_success = OXTPickleWriteStringRef(stream, OXTNameGetString(OXTNamedTypeInfoGetName(p_value)));
     }
-    else if (MCTypeInfoIsOptional(p_value))
+    else if (OXTTypeInfoIsOptional(p_value))
     {
         if (t_success)
-            t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindOptionalTypeInfo);
+            t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindOptionalTypeInfo);
         if (t_success)
-            t_success = MCPickleWriteTypeInfoRef(stream, MCOptionalTypeInfoGetBaseTypeInfo(p_value));
+            t_success = OXTPickleWriteTypeInfoRef(stream, OXTOptionalTypeInfoGetBaseTypeInfo(p_value));
     }
-    else if (MCTypeInfoIsHandler(p_value))
+    else if (OXTTypeInfoIsHandler(p_value))
     {
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindHandlerTypeInfo) &&
-                        MCPickleWriteCompactUInt(stream, MCHandlerTypeInfoGetParameterCount(p_value));
-        for(uindex_t i = 0; t_success && i < MCHandlerTypeInfoGetParameterCount(p_value); i++)
-            t_success = MCStreamWriteUInt8(stream, MCHandlerTypeInfoGetParameterMode(p_value, i)) &&
-                            MCPickleWriteTypeInfoRef(stream, MCHandlerTypeInfoGetParameterType(p_value, i));
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindHandlerTypeInfo) &&
+                        OXTPickleWriteCompactUInt(stream, OXTHandlerTypeInfoGetParameterCount(p_value));
+        for(uindex_t i = 0; t_success && i < OXTHandlerTypeInfoGetParameterCount(p_value); i++)
+            t_success = OXTStreamWriteUInt8(stream, OXTHandlerTypeInfoGetParameterMode(p_value, i)) &&
+                            OXTPickleWriteTypeInfoRef(stream, OXTHandlerTypeInfoGetParameterType(p_value, i));
         if (t_success)
-            t_success = MCPickleWriteTypeInfoRef(stream, MCHandlerTypeInfoGetReturnType(p_value));
+            t_success = OXTPickleWriteTypeInfoRef(stream, OXTHandlerTypeInfoGetReturnType(p_value));
     }
-    else if (p_value == kMCAnyTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindAnyTypeInfo);
-    else if (p_value == kMCNullTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindNullTypeInfo);
-    else if (p_value == kMCBooleanTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindBooleanTypeInfo);
-    else if (p_value == kMCNumberTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindNumberTypeInfo);
-    else if (p_value == kMCStringTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindStringTypeInfo);
-    else if (p_value == kMCNameTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindNameTypeInfo);
-    else if (p_value == kMCDataTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindDataTypeInfo);
-    else if (p_value == kMCArrayTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindArrayTypeInfo);
-    else if (p_value == kMCProperListTypeInfo)
-        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindProperListTypeInfo);
+    else if (p_value == kOXTAnyTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindAnyTypeInfo);
+    else if (p_value == kOXTNullTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindNullTypeInfo);
+    else if (p_value == kOXTBooleanTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindBooleanTypeInfo);
+    else if (p_value == kOXTNumberTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindNumberTypeInfo);
+    else if (p_value == kOXTStringTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindStringTypeInfo);
+    else if (p_value == kOXTNameTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindNameTypeInfo);
+    else if (p_value == kOXTDataTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindDataTypeInfo);
+    else if (p_value == kOXTArrayTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindArrayTypeInfo);
+    else if (p_value == kOXTProperListTypeInfo)
+        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindProperListTypeInfo);
     else
     {
         // TODO: Write out record typeinfo.
@@ -709,123 +709,123 @@ static bool MCPickleWriteTypeInfoRef(MCStreamRef stream, MCTypeInfoRef p_value)
     return t_success;
 }
 
-static bool MCPickleWriteValueRef(MCStreamRef stream, MCValueRef p_value)
+static bool OXTPickleWriteValueRef(OXTStreamRef stream, OXTValueRef p_value)
 {
     bool t_success;
     t_success = true;
     
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeNull:
-            t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindNull);
+        case kOXTValueTypeCodeNull:
+            t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindNull);
             break;
-        case kMCValueTypeCodeBoolean:
-            t_success = MCStreamWriteUInt8(stream, (MCBooleanRef)p_value == kMCTrue ? kMCEncodedValueKindTrue : kMCEncodedValueKindFalse);
+        case kOXTValueTypeCodeBoolean:
+            t_success = OXTStreamWriteUInt8(stream, (OXTBooleanRef)p_value == kOXTTrue ? kOXTEncodedValueKindTrue : kOXTEncodedValueKindFalse);
             break;
-        case kMCValueTypeCodeNumber:
-            if (MCNumberIsInteger((MCNumberRef)p_value))
+        case kOXTValueTypeCodeNumber:
+            if (OXTNumberIsInteger((OXTNumberRef)p_value))
             {
                 integer_t t_integer;
-                t_integer = MCNumberFetchAsInteger((MCNumberRef)p_value);
-                if (MCAbs(t_integer) <= 1)
+                t_integer = OXTNumberFetchAsInteger((OXTNumberRef)p_value);
+                if (OXTAbs(t_integer) <= 1)
                 {
                     if (t_success)
-                        t_success = MCStreamWriteUInt8(stream,
-                                                       t_integer == 0 ? kMCEncodedValueKindIntegerZero :
-                                                        (t_integer == 1 ? kMCEncodedValueKindIntegerOne : kMCEncodedValueKindIntegerMinusOne));
+                        t_success = OXTStreamWriteUInt8(stream,
+                                                       t_integer == 0 ? kOXTEncodedValueKindIntegerZero :
+                                                        (t_integer == 1 ? kOXTEncodedValueKindIntegerOne : kOXTEncodedValueKindIntegerMinusOne));
                 }
                 else
                 {
                     if (t_success)
-                        t_success = MCStreamWriteUInt8(stream, t_integer > 0 ? kMCEncodedValueKindIntegerPositive : kMCEncodedValueKindIntegerNegative);
+                        t_success = OXTStreamWriteUInt8(stream, t_integer > 0 ? kOXTEncodedValueKindIntegerPositive : kOXTEncodedValueKindIntegerNegative);
                     if (t_success)
-                        t_success = MCPickleWriteCompactUInt(stream, MCAbs(t_integer));
+                        t_success = OXTPickleWriteCompactUInt(stream, OXTAbs(t_integer));
                 }
             }
             else
             {
                 double t_real;
-                t_real = MCNumberFetchAsReal((MCNumberRef)p_value);
+                t_real = OXTNumberFetchAsReal((OXTNumberRef)p_value);
                 if (t_real == 0.0)
                 {
                     if (t_success)
-                        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindRealZero);
+                        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindRealZero);
                 }
                 else if (t_real == 1.0)
                 {
                     if (t_success)
-                        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindRealOne);
+                        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindRealOne);
                 }
                 else if (t_real == -1.0)
                 {
                     if (t_success)
-                        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindRealMinusOne);
+                        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindRealMinusOne);
                 }
                 else
                 {
                     if (t_success)
-                        t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindReal);
+                        t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindReal);
                     if (t_success)
-                        t_success = MCStreamWriteDouble(stream, t_real);
+                        t_success = OXTStreamWriteDouble(stream, t_real);
                 }
             }
             break;
-        case kMCValueTypeCodeName:
+        case kOXTValueTypeCodeName:
             if (t_success)
-                t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindName);
+                t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindName);
             if (t_success)
-                t_success = MCPickleWriteStringRef(stream, MCNameGetString((MCNameRef)p_value));
+                t_success = OXTPickleWriteStringRef(stream, OXTNameGetString((OXTNameRef)p_value));
             break;
-        case kMCValueTypeCodeString:
+        case kOXTValueTypeCodeString:
             if (t_success)
-                t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindString);
+                t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindString);
             if (t_success)
-                t_success = MCPickleWriteStringRef(stream, (MCStringRef)p_value);
+                t_success = OXTPickleWriteStringRef(stream, (OXTStringRef)p_value);
             break;
-        case kMCValueTypeCodeData:
+        case kOXTValueTypeCodeData:
             if (t_success)
-                t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindData);
+                t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindData);
             if (t_success)
-                t_success = MCPickleWriteCompactUInt(stream, MCDataGetLength((MCDataRef)p_value));
+                t_success = OXTPickleWriteCompactUInt(stream, OXTDataGetLength((OXTDataRef)p_value));
             if (t_success)
-                t_success = MCStreamWrite(stream, MCDataGetBytePtr((MCDataRef)p_value), MCDataGetLength((MCDataRef)p_value));
+                t_success = OXTStreamWrite(stream, OXTDataGetBytePtr((OXTDataRef)p_value), OXTDataGetLength((OXTDataRef)p_value));
             break;
-        case kMCValueTypeCodeArray:
+        case kOXTValueTypeCodeArray:
             if (t_success)
-                t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindArray);
+                t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindArray);
             if (t_success)
-                t_success = MCPickleWriteCompactUInt(stream, MCArrayGetCount((MCArrayRef)p_value));
+                t_success = OXTPickleWriteCompactUInt(stream, OXTArrayGetCount((OXTArrayRef)p_value));
             if (t_success)
             {
-                MCNameRef t_key;
-                MCValueRef t_element;
+                OXTNameRef t_key;
+                OXTValueRef t_element;
                 uintptr_t t_iterator;
                 t_iterator = 0;
                 while(t_success &&
-                      MCArrayIterate((MCArrayRef)p_value, t_iterator, t_key, t_element))
-                    t_success = MCPickleWriteStringRef(stream, MCNameGetString(t_key)) &&
-                                    MCPickleWriteValueRef(stream, t_element);
+                      OXTArrayIterate((OXTArrayRef)p_value, t_iterator, t_key, t_element))
+                    t_success = OXTPickleWriteStringRef(stream, OXTNameGetString(t_key)) &&
+                                    OXTPickleWriteValueRef(stream, t_element);
                 
             }
             break;
-        case kMCValueTypeCodeProperList:
+        case kOXTValueTypeCodeProperList:
             if (t_success)
-                t_success = MCStreamWriteUInt8(stream, kMCEncodedValueKindProperList);
+                t_success = OXTStreamWriteUInt8(stream, kOXTEncodedValueKindProperList);
             if (t_success)
-                t_success = MCPickleWriteCompactUInt(stream, MCProperListGetLength((MCProperListRef)p_value));
+                t_success = OXTPickleWriteCompactUInt(stream, OXTProperListGetLength((OXTProperListRef)p_value));
             if (t_success)
             {
-                MCValueRef t_element;
+                OXTValueRef t_element;
                 uintptr_t t_iterator;
                 t_iterator = 0;
                 while(t_success &&
-                      MCProperListIterate((MCProperListRef)p_value, t_iterator, t_element))
-                    t_success = MCPickleWriteValueRef(stream, t_element);
+                      OXTProperListIterate((OXTProperListRef)p_value, t_iterator, t_element))
+                    t_success = OXTPickleWriteValueRef(stream, t_element);
             }
             break;
-        case kMCValueTypeCodeTypeInfo:
+        case kOXTValueTypeCodeTypeInfo:
             if (t_success)
-                t_success = MCPickleWriteTypeInfoRef(stream, (MCTypeInfoRef)p_value);
+                t_success = OXTPickleWriteTypeInfoRef(stream, (OXTTypeInfoRef)p_value);
             break;
         default:
             // Unsupported value for pickle.
@@ -838,79 +838,79 @@ static bool MCPickleWriteValueRef(MCStreamRef stream, MCValueRef p_value)
     return t_success;
 }
 
-static bool MCPickleWriteField(MCStreamRef stream, MCPickleFieldType p_kind, void *p_base_ptr, void *p_field_ptr, const void *p_aux_ptr, const void *p_extra)
+static bool OXTPickleWriteField(OXTStreamRef stream, OXTPickleFieldType p_kind, void *p_base_ptr, void *p_field_ptr, const void *p_aux_ptr, const void *p_extra)
 {
     bool t_success;
     t_success = true;
     
     switch(p_kind)
     {
-        case kMCPickleFieldTypeNone:
+        case kOXTPickleFieldTypeNone:
             break;
-        case kMCPickleFieldTypeByte:
-            t_success = MCStreamWriteUInt8(stream, *(uint8_t *)p_field_ptr);
+        case kOXTPickleFieldTypeByte:
+            t_success = OXTStreamWriteUInt8(stream, *(uint8_t *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeUIndex:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_field_ptr);
+        case kOXTPickleFieldTypeUIndex:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeIntEnum:
-            t_success = MCPickleWriteCompactUInt(stream, *(intenum_t *)p_field_ptr);
+        case kOXTPickleFieldTypeIntEnum:
+            t_success = OXTPickleWriteCompactUInt(stream, *(intenum_t *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeValueRef:
-            t_success = MCPickleWriteValueRef(stream, *(MCValueRef *)p_field_ptr);
+        case kOXTPickleFieldTypeValueRef:
+            t_success = OXTPickleWriteValueRef(stream, *(OXTValueRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeStringRef:
-            t_success = MCPickleWriteStringRef(stream, *(MCStringRef *)p_field_ptr);
+        case kOXTPickleFieldTypeStringRef:
+            t_success = OXTPickleWriteStringRef(stream, *(OXTStringRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeNameRef:
-            t_success = MCPickleWriteStringRef(stream, MCNameGetString(*(MCNameRef *)p_field_ptr));
+        case kOXTPickleFieldTypeNameRef:
+            t_success = OXTPickleWriteStringRef(stream, OXTNameGetString(*(OXTNameRef *)p_field_ptr));
             break;
-        case kMCPickleFieldTypeTypeInfoRef:
-            t_success = MCPickleWriteTypeInfoRef(stream, *(MCTypeInfoRef *)p_field_ptr);
+        case kOXTPickleFieldTypeTypeInfoRef:
+            t_success = OXTPickleWriteTypeInfoRef(stream, *(OXTTypeInfoRef *)p_field_ptr);
             break;
-        case kMCPickleFieldTypeArrayOfByte:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr) &&
-                            MCStreamWrite(stream, *(const uint8_t **)p_field_ptr, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfByte:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr) &&
+                            OXTStreamWrite(stream, *(const uint8_t **)p_field_ptr, *(uindex_t *)p_aux_ptr);
             break;
-        case kMCPickleFieldTypeArrayOfUIndex:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfUIndex:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleWriteCompactUInt(stream, (*(uindex_t **)p_field_ptr)[i]);
+                t_success = OXTPickleWriteCompactUInt(stream, (*(uindex_t **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfValueRef:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfValueRef:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleWriteValueRef(stream, (*(MCValueRef **)p_field_ptr)[i]);
+                t_success = OXTPickleWriteValueRef(stream, (*(OXTValueRef **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfNameRef:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfNameRef:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleWriteStringRef(stream, MCNameGetString((*(MCNameRef **)p_field_ptr)[i]));
+                t_success = OXTPickleWriteStringRef(stream, OXTNameGetString((*(OXTNameRef **)p_field_ptr)[i]));
             break;
-        case kMCPickleFieldTypeArrayOfTypeInfoRef:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfTypeInfoRef:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleWriteTypeInfoRef(stream, (*(MCTypeInfoRef **)p_field_ptr)[i]);
+                t_success = OXTPickleWriteTypeInfoRef(stream, (*(OXTTypeInfoRef **)p_field_ptr)[i]);
             break;
-        case kMCPickleFieldTypeArrayOfRecord:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfRecord:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
-                t_success = MCPickleWrite(stream, (MCPickleRecordInfo *)p_extra, *((uint8_t **)p_field_ptr) + i * ((MCPickleRecordInfo *)p_extra) -> size);
+                t_success = OXTPickleWrite(stream, (OXTPickleRecordInfo *)p_extra, *((uint8_t **)p_field_ptr) + i * ((OXTPickleRecordInfo *)p_extra) -> size);
             break;
-        case kMCPickleFieldTypeArrayOfVariant:
-            t_success = MCPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
+        case kOXTPickleFieldTypeArrayOfVariant:
+            t_success = OXTPickleWriteCompactUInt(stream, *(uindex_t *)p_aux_ptr);
             for(uindex_t i = 0; t_success && i < *(uindex_t *)p_aux_ptr; i++)
             {
                 void *t_variant;
                 t_variant = (*(void ***)p_field_ptr)[i];
                 
-                MCPickleVariantInfo *t_info;
-                t_info = (MCPickleVariantInfo *)p_extra;
+                OXTPickleVariantInfo *t_info;
+                t_info = (OXTPickleVariantInfo *)p_extra;
                 
                 int t_kind;
                 t_kind = *((int *)((uint8_t *)t_variant + t_info -> kind_offset));
                 
-                MCPickleRecordInfo *t_record_info;
+                OXTPickleRecordInfo *t_record_info;
                 t_record_info = nil;
                 for(int t_cases = 0; t_info -> cases[t_cases] . kind != -1; t_cases++)
                     if (t_kind == t_info -> cases[t_cases] . kind)
@@ -921,8 +921,8 @@ static bool MCPickleWriteField(MCStreamRef stream, MCPickleFieldType p_kind, voi
                 
                 if (t_record_info != nil)
                 {
-                    t_success = MCPickleWriteCompactUInt(stream, t_kind) &&
-                                    MCPickleWrite(stream, t_record_info, t_variant);
+                    t_success = OXTPickleWriteCompactUInt(stream, t_kind) &&
+                                    OXTPickleWrite(stream, t_record_info, t_variant);
                 }
                 else
                     t_success = false;
@@ -936,21 +936,21 @@ static bool MCPickleWriteField(MCStreamRef stream, MCPickleFieldType p_kind, voi
     return t_success;
 }
 
-MC_DLLEXPORT_DEF
-bool MCPickleWrite(MCStreamRef stream, MCPickleRecordInfo *p_info, void *p_record)
+OXT_DLLEXPORT_DEF
+bool OXTPickleWrite(OXTStreamRef stream, OXTPickleRecordInfo *p_info, void *p_record)
 {
     bool t_success;
     t_success = true;
     
-    for(uindex_t i = 0; t_success && p_info -> fields[i] . kind != kMCPickleFieldTypeNone; i++)
+    for(uindex_t i = 0; t_success && p_info -> fields[i] . kind != kOXTPickleFieldTypeNone; i++)
     {
-        MCPickleRecordFieldInfo *t_field;
+        OXTPickleRecordFieldInfo *t_field;
         t_field = &p_info -> fields[i];
         
         void *t_field_ptr, *t_extra_field_ptr;
         t_field_ptr = static_cast<uint8_t *>(p_record) + t_field -> field_offset;
         t_extra_field_ptr = static_cast<uint8_t *>(p_record) + t_field -> aux_field_offset;
-        t_success = MCPickleWriteField(stream, t_field -> kind, p_record, t_field_ptr, t_extra_field_ptr, t_field -> extra);
+        t_success = OXTPickleWriteField(stream, t_field -> kind, p_record, t_field_ptr, t_extra_field_ptr, t_field -> extra);
     }
         
     return t_success;
@@ -958,49 +958,49 @@ bool MCPickleWrite(MCStreamRef stream, MCPickleRecordInfo *p_info, void *p_recor
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCPickleReleaseField(MCPickleFieldType p_kind, void *p_base_ptr, void *p_field_ptr, const void *p_aux_ptr, const void *p_extra)
+static void OXTPickleReleaseField(OXTPickleFieldType p_kind, void *p_base_ptr, void *p_field_ptr, const void *p_aux_ptr, const void *p_extra)
 {
     switch(p_kind)
     {
-        case kMCPickleFieldTypeValueRef:
-        case kMCPickleFieldTypeStringRef:
-        case kMCPickleFieldTypeNameRef:
-        case kMCPickleFieldTypeTypeInfoRef:
-            MCValueRelease(*(MCValueRef *)p_field_ptr);
-            *(MCValueRef *)p_field_ptr = nil;
+        case kOXTPickleFieldTypeValueRef:
+        case kOXTPickleFieldTypeStringRef:
+        case kOXTPickleFieldTypeNameRef:
+        case kOXTPickleFieldTypeTypeInfoRef:
+            OXTValueRelease(*(OXTValueRef *)p_field_ptr);
+            *(OXTValueRef *)p_field_ptr = nil;
             break;
             
-        case kMCPickleFieldTypeArrayOfByte:
-        case kMCPickleFieldTypeArrayOfUIndex:
+        case kOXTPickleFieldTypeArrayOfByte:
+        case kOXTPickleFieldTypeArrayOfUIndex:
             free(*(void **)p_field_ptr);
-            *(MCValueRef *)p_field_ptr = nil;
+            *(OXTValueRef *)p_field_ptr = nil;
             break;
             
-        case kMCPickleFieldTypeArrayOfValueRef:
-        case kMCPickleFieldTypeArrayOfNameRef:
-        case kMCPickleFieldTypeArrayOfTypeInfoRef:
-            if (*(MCValueRef **)p_field_ptr != nil)
+        case kOXTPickleFieldTypeArrayOfValueRef:
+        case kOXTPickleFieldTypeArrayOfNameRef:
+        case kOXTPickleFieldTypeArrayOfTypeInfoRef:
+            if (*(OXTValueRef **)p_field_ptr != nil)
             {
                 for(uindex_t i = 0; i < *(uindex_t *)p_aux_ptr; i++)
-                    MCValueRelease((*(MCValueRef **)p_field_ptr)[i]);
-                free(*(MCValueRef **)p_field_ptr);
+                    OXTValueRelease((*(OXTValueRef **)p_field_ptr)[i]);
+                free(*(OXTValueRef **)p_field_ptr);
                 *(uindex_t *)p_aux_ptr = 0;
-                *(MCValueRef *)p_field_ptr = nil;
+                *(OXTValueRef *)p_field_ptr = nil;
             }
             break;
         
-        case kMCPickleFieldTypeArrayOfRecord:
+        case kOXTPickleFieldTypeArrayOfRecord:
             if (*(void **)p_field_ptr != nil)
             {
                 for(uindex_t i = 0; i < *(uindex_t *)p_aux_ptr; i++)
-                    MCPickleRelease((MCPickleRecordInfo *)p_extra, *((uint8_t **)p_field_ptr) + i * ((MCPickleRecordInfo *)p_extra) -> size);
+                    OXTPickleRelease((OXTPickleRecordInfo *)p_extra, *((uint8_t **)p_field_ptr) + i * ((OXTPickleRecordInfo *)p_extra) -> size);
                 free(*(void **)p_field_ptr);
                 *(uindex_t *)p_aux_ptr = 0;
-                *(MCValueRef *)p_field_ptr = nil;
+                *(OXTValueRef *)p_field_ptr = nil;
             }
             break;
             
-        case kMCPickleFieldTypeArrayOfVariant:
+        case kOXTPickleFieldTypeArrayOfVariant:
             if (*(void **)p_field_ptr != nil)
             {
                 for(uindex_t i = 0; i < *(uindex_t *)p_aux_ptr; i++)
@@ -1010,8 +1010,8 @@ static void MCPickleReleaseField(MCPickleFieldType p_kind, void *p_base_ptr, voi
                 
                     if (t_variant != nil)
                     {
-                        MCPickleVariantInfo *t_info;
-                        t_info = (MCPickleVariantInfo *)p_extra;
+                        OXTPickleVariantInfo *t_info;
+                        t_info = (OXTPickleVariantInfo *)p_extra;
                         
                         int t_kind;
                         t_kind = *((int *)((uint8_t *)t_variant + t_info -> kind_offset));
@@ -1019,7 +1019,7 @@ static void MCPickleReleaseField(MCPickleFieldType p_kind, void *p_base_ptr, voi
                         for(int t_case = 0; t_info -> cases[t_case] . kind != -1; t_case++)
                             if (t_kind == t_info -> cases[t_case] . kind)
                             {
-                                MCPickleRelease(t_info -> cases[t_case] . record, t_variant);
+                                OXTPickleRelease(t_info -> cases[t_case] . record, t_variant);
                                 break;
                             }
                         
@@ -1028,7 +1028,7 @@ static void MCPickleReleaseField(MCPickleFieldType p_kind, void *p_base_ptr, voi
                 }
                 free(*(void **)p_field_ptr);
                 *(uindex_t *)p_aux_ptr = 0;
-                *(MCValueRef *)p_field_ptr = nil;
+                *(OXTValueRef *)p_field_ptr = nil;
             }
             break;
             
@@ -1037,15 +1037,15 @@ static void MCPickleReleaseField(MCPickleFieldType p_kind, void *p_base_ptr, voi
     }
 }
 
-MC_DLLEXPORT_DEF
-void MCPickleRelease(MCPickleRecordInfo *p_info, void *p_record)
+OXT_DLLEXPORT_DEF
+void OXTPickleRelease(OXTPickleRecordInfo *p_info, void *p_record)
 {
-    for(uindex_t i = 0; p_info -> fields[i] . kind != kMCPickleFieldTypeNone; i++)
+    for(uindex_t i = 0; p_info -> fields[i] . kind != kOXTPickleFieldTypeNone; i++)
     {
         void *t_field_ptr, *t_extra_field_ptr;
         t_field_ptr = static_cast<uint8_t *>(p_record) + p_info -> fields[i] . field_offset;
         t_extra_field_ptr = static_cast<uint8_t *>(p_record) + p_info -> fields[i] . aux_field_offset;
-        MCPickleReleaseField(p_info -> fields[i] . kind, p_record, t_field_ptr, t_extra_field_ptr, p_info -> fields[i] . extra);
+        OXTPickleReleaseField(p_info -> fields[i] . kind, p_record, t_field_ptr, t_extra_field_ptr, p_info -> fields[i] . extra);
     }
 }
 

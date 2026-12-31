@@ -566,7 +566,7 @@ public class GoogleBillingProvider implements BillingProvider
         }
     }
 
-    // Should match the order of enum MCAndroidPurchaseState (mblandroidstore.cpp)
+    // Should match the order of enum OXTAndroidPurchaseState (mblandroidstore.cpp)
     int mapResponseCode(int responseCode)
     {
         int result;

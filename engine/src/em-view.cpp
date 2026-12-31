@@ -27,20 +27,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Performs initial setup of the Emscripten view, using SDL. */
 bool
-MCEmscriptenViewInitialize()
+OXTEmscriptenViewInitialize()
 {
     return true;
 }
 
 /* Clean up the SDL video state */
 void
-MCEmscriptenViewFinalize()
+OXTEmscriptenViewFinalize()
 {
 }
 
 /* Resize the canvas and update the SDL video mode */
 bool
-MCEmscriptenViewSetBounds(const MCRectangle & p_rect)
+OXTEmscriptenViewSetBounds(const OXTRectangle & p_rect)
 {
 	int t_canvas_width = p_rect.width;
 	int t_canvas_height = p_rect.height;
@@ -52,16 +52,16 @@ MCEmscriptenViewSetBounds(const MCRectangle & p_rect)
 }
 
 /* Return the size of the Emscripten view as a rectangle. */
-MCRectangle
-MCEmscriptenViewGetBounds()
+OXTRectangle
+OXTEmscriptenViewGetBounds()
 {
 	int t_canvas_width, t_canvas_height, t_is_fullscreen;
 	emscripten_get_canvas_size(&t_canvas_width,
 	                           &t_canvas_height,
 	                           &t_is_fullscreen);
 
-	MCRectangle t_result;
-	MCU_set_rect(t_result, 0, 0, t_canvas_width, t_canvas_height);
+	OXTRectangle t_result;
+	OXTU_set_rect(t_result, 0, 0, t_canvas_width, t_canvas_height);
 
 	return t_result;
 }

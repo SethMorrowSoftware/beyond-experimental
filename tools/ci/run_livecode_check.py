@@ -137,7 +137,7 @@ XTALK_MANIFEST = os.path.join(REPO, 'tools', 'oxt', 'xtalk-extensions.json')
 # A script file without its script "name" first line: neither a stack nor a
 # script-only stack. With no stack open yet, the engine takes such a file
 # for a lone script (MetaCard's way), puts it in a stack of its own and
-# gives back none, which MCDispatch::startup crashed on until 0.2.7-rc.6.5
+# gives back none, which OXTDispatch::startup crashed on until 0.2.7-rc.6.5
 # (engine/src/mode_development.cpp). If the script ever ran, it would say so.
 NOT_A_STACK = 'on startUp\n   write "ran the file as a script" & return to stdout\n   quit 0\nend startUp\n'
 NOT_A_STACK_CHECK = 'a file that is not a stack'

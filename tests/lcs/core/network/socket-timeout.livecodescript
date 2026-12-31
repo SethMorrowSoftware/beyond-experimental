@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- A socket that waits for a peer that says nothing gets socketTimeout,
 -- every time, while the script is in "wait for messages". These tests
--- run without a user interface (-ui), where the wait is MCUIDC::wait:
+-- run without a user interface (-ui), where the wait is OXTUIDC::wait:
 -- there, on Windows, a pass of the wait that fell exactly on the
 -- socket's time limit kept that time for ever, so no timeout and no
 -- pending message came any more and the engine went round in the wait

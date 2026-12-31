@@ -44,12 +44,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //////////////////////////////////////////////////////////////////////
 
 // MW-2014-07-17: [[ ImageMetadata ]] Convert array to the metadata struct.
-bool MCImageParseMetadata(MCExecContext& ctxt, MCArrayRef p_array, MCImageMetadata& r_metadata)
+bool OXTImageParseMetadata(OXTExecContext& ctxt, OXTArrayRef p_array, OXTImageMetadata& r_metadata)
 {
-    MCValueRef t_value;
+    OXTValueRef t_value;
     real64_t t_density;
     
-    if (MCArrayFetchValue(p_array, false, MCNAME("density"), t_value)
+    if (OXTArrayFetchValue(p_array, false, OXTNAME("density"), t_value)
             && ctxt . ConvertToReal(t_value, t_density))
     {
         r_metadata . has_density = true;
@@ -63,24 +63,24 @@ bool MCImageParseMetadata(MCExecContext& ctxt, MCArrayRef p_array, MCImageMetada
 
 //////////////////////////////////////////////////////////////////////
 
-bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBitmap *&r_compressed)
+bool OXTImageCompress(OXTImageBitmap *p_bitmap, bool p_dither, OXTImageCompressedBitmap *&r_compressed)
 {
 	bool t_success = true;
 
 	bool t_mask, t_alpha;
 
-	t_mask = MCImageBitmapHasTransparency(p_bitmap, t_alpha);
+	t_mask = OXTImageBitmapHasTransparency(p_bitmap, t_alpha);
 
 	// OXT-Beyond: the paintCompression "none" (EX_RAW) holds changed pixels
-	//   uncompressed (MCImage::setbitmap); when they are compressed after all,
+	//   uncompressed (OXTImage::setbitmap); when they are compressed after all,
 	//   they are compressed as "rle", the default, does.
-	Export_format t_format = MCInterfaceFormatSettings() . paint_compression;
+	Export_format t_format = OXTInterfaceFormatSettings() . paint_compression;
 	if (t_format == EX_RAW)
 		t_format = EX_PBM;
 
 	if (!t_alpha && t_format == EX_PBM)
 	{
-		t_success = MCImageCompressRLE(p_bitmap, r_compressed);
+		t_success = OXTImageCompressRLE(p_bitmap, r_compressed);
 	}
 	else
 	{
@@ -89,23 +89,23 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 		uindex_t t_size = 0;
 
 		IO_handle t_stream = nil;
-		t_success = nil != (t_stream = MCS_fakeopenwrite());
+		t_success = nil != (t_stream = OXTS_fakeopenwrite());
 		if (t_success)
 		{
 			 if (t_format == EX_GIF)
 			 {
 				 t_compression = F_GIF;
-				 t_success = MCImageEncodeGIF(p_bitmap, t_stream, p_dither, t_size);
+				 t_success = OXTImageEncodeGIF(p_bitmap, t_stream, p_dither, t_size);
 			 }
 			 else if (t_format == EX_JPEG)
 			 {
 				 t_compression = F_JPEG;
-				 t_success = MCImageEncodeJPEG(p_bitmap, nil, t_stream, t_size);
+				 t_success = OXTImageEncodeJPEG(p_bitmap, nil, t_stream, t_size);
 			 }
 			 else
 			 {
 				 t_compression = F_PNG;
-				 t_success = MCImageEncodePNG(p_bitmap, nil, t_stream, t_size);
+				 t_success = OXTImageEncodePNG(p_bitmap, nil, t_stream, t_size);
 			 }
 		}
 
@@ -113,11 +113,11 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 		// that the encoder refused (one with no pixels, or wider than a PNG
 		// or JPEG may be) left the image with no data, and a stack saved with
 		// it could not be opened again.
-		if (t_stream != nil && MCS_closetakingbuffer_uint32(t_stream, t_buffer, t_size) != IO_NORMAL)
+		if (t_stream != nil && OXTS_closetakingbuffer_uint32(t_stream, t_buffer, t_size) != IO_NORMAL)
 			t_success = false;
 
 		if (t_success)
-			t_success = MCImageCreateCompressedBitmap(t_compression, r_compressed);
+			t_success = OXTImageCreateCompressedBitmap(t_compression, r_compressed);
 
 		if (t_success)
 		{
@@ -127,13 +127,13 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 			t_buffer = nil;
 		}
 
-		MCMemoryDelete(t_buffer);
+		OXTMemoryDelete(t_buffer);
 	}
 
 	return t_success;
 }
 
-void MCImage::recompress()
+void OXTImage::recompress()
 {
 	// (An image can be flipped or rotated while it isn't open, on another card: what it
 	// saves is that picture too)
@@ -146,20 +146,20 @@ void MCImage::recompress()
 	flags &= ~F_NEED_FIXING;
 }
 
-bool MCImage::decompressbrush(MCGImageRef &r_brush)
+bool OXTImage::decompressbrush(OXTGImageRef &r_brush)
 {
 	/* TODO - may be able to improve this now by rasterizing the metafile */
 	if (getcompression() == F_PICT || m_rep == nil)
 	{
 		return false;
 		//r_mask = r_data = DNULL;
-		//r_bitmap = MCscreen->createimage(1, 32, 32, False, 0x0, False, False);
+		//r_bitmap = OXTscreen->createimage(1, 32, 32, False, 0x0, False, False);
 		//return;
 	}
 
 	bool t_success = true;
 
-	MCGImageFrame t_frame;
+	OXTGImageFrame t_frame;
 
 	// IM-2013-10-30: [[ FullscreenMode ]] REVISIT: We try here to acquire the brush
 	// bitmap at 1.0 scale, but currently ignore the set density value of the returned frame.
@@ -168,7 +168,7 @@ bool MCImage::decompressbrush(MCGImageRef &r_brush)
 
 	if (t_success)
     {
-		r_brush = MCGImageRetain(t_frame.image);
+		r_brush = OXTGImageRetain(t_frame.image);
 
         m_rep->UnlockImageFrame(0, t_frame);
     }
@@ -176,25 +176,25 @@ bool MCImage::decompressbrush(MCGImageRef &r_brush)
 	return t_success;
 }
 
-void MCImagePrepareRepForDisplayAtDensity(MCImageRep *p_rep, MCGFloat p_density)
+void OXTImagePrepareRepForDisplayAtDensity(OXTImageRep *p_rep, OXTGFloat p_density)
 {
 	if (p_rep != nil)
 	{
 		/* OVERHAUL - REVISIT: for the moment, prepared images are premultiplied
 		 * as we expect them to be rendered, but if not then this is actually
 		 * causing more work to be done than needed */
-		MCGImageFrame t_frame;
+		OXTGImageFrame t_frame;
 		if (p_rep->LockImageFrame(0, p_density, t_frame))
             p_rep->UnlockImageFrame(0, t_frame);
 	}
 }
 
-void MCImage::prepareimage()
+void OXTImage::prepareimage()
 {
-	MCImagePrepareRepForDisplayAtDensity(m_rep, getdevicescale());
+	OXTImagePrepareRepForDisplayAtDensity(m_rep, getdevicescale());
 }
 
-void MCImage::openimage()
+void OXTImage::openimage()
 {
 	uindex_t t_width, t_height;
 	if (!m_image_opened && m_rep != nil && m_rep->GetGeometry(t_width, t_height))
@@ -207,7 +207,7 @@ void MCImage::openimage()
 		/* UNCHECKED */ getsourcegeometry(t_width, t_height);
 		
 		// On open, set the width & height to the formatted width & height
-		MCRectangle t_old_rect;
+		OXTRectangle t_old_rect;
 		t_old_rect = rect;
 		if (t_width != rect.width || t_height != rect.height)
 		{
@@ -219,13 +219,13 @@ void MCImage::openimage()
 		apply_transform();
 		
 		// IM-2013-02-05: preload image data for buffered images
-		if (getflag(F_I_ALWAYS_BUFFER) || MCInterfaceControlSettings() . buffer_hidden_images)
+		if (getflag(F_I_ALWAYS_BUFFER) || OXTInterfaceControlSettings() . buffer_hidden_images)
 			prepareimage();
 
 		// MW-2011-09-12: [[ Redraw ]] If the rect has changed then notify the layer.
-		//   (note we have to check 'parent' as at the moment MCImage is used for
+		//   (note we have to check 'parent' as at the moment OXTImage is used for
 		//    the rb* icons which are unowned!).
-		if (parent && !MCU_equal_rect(t_old_rect, rect))
+		if (parent && !OXTU_equal_rect(t_old_rect, rect))
 			layer_rectchanged(t_old_rect, false);
 
 		if (m_rep->GetFrameCount() > 1)
@@ -238,128 +238,128 @@ void MCImage::openimage()
 	m_image_opened++;
 }
 
-void MCImage::closeimage()
+void OXTImage::closeimage()
 {
 	if (!m_image_opened)
 		return;
 
 	// cancel any internal messages for this object (used for GIF animation)
-	MCscreen->cancelmessageobject(this, MCM_internal);
+	OXTscreen->cancelmessageobject(this, OXTM_internal);
 
 	recompress();
 
 	m_image_opened--;
 }
 
-bool MCU_israwimageformat(Export_format p_format)
+bool OXTU_israwimageformat(Export_format p_format)
 {
 	return p_format == EX_RAW || p_format == EX_RAW_ARGB || p_format == EX_RAW_ABGR || \
 		p_format == EX_RAW_RGBA || p_format == EX_RAW_BGRA || p_format == EX_RAW_INDEXED;
 }
 
-bool MCImageEncode(MCImageBitmap *p_bitmap, Export_format p_format, bool p_dither, MCImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncode(OXTImageBitmap *p_bitmap, Export_format p_format, bool p_dither, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 	switch (p_format)
 	{
 	case EX_JPEG:
-		t_success = MCImageEncodeJPEG(p_bitmap, p_metadata, p_stream, r_bytes_written);
+		t_success = OXTImageEncodeJPEG(p_bitmap, p_metadata, p_stream, r_bytes_written);
 		break;
 
 	case EX_PNG:
-		t_success = MCImageEncodePNG(p_bitmap, p_metadata, p_stream, r_bytes_written);
+		t_success = OXTImageEncodePNG(p_bitmap, p_metadata, p_stream, r_bytes_written);
 		break;
 
 	case EX_GIF:
-		t_success = MCImageEncodeGIF(p_bitmap, p_stream, p_dither, r_bytes_written);
+		t_success = OXTImageEncodeGIF(p_bitmap, p_stream, p_dither, r_bytes_written);
 		break;
 
 	case EX_BMP:
-		t_success = MCImageEncodeBMP(p_bitmap, p_stream, r_bytes_written);
+		t_success = OXTImageEncodeBMP(p_bitmap, p_stream, r_bytes_written);
 		break;
 
 	case EX_RAW_ARGB:
 	case EX_RAW_ABGR:
 	case EX_RAW_RGBA:
 	case EX_RAW_BGRA:
-		t_success = MCImageEncodeRawTrueColor(p_bitmap, p_stream, p_format, r_bytes_written);
+		t_success = OXTImageEncodeRawTrueColor(p_bitmap, p_stream, p_format, r_bytes_written);
 		break;
 
 	case EX_RAW_INDEXED:
-		t_success = MCImageEncodeRawIndexed(p_bitmap, p_stream, r_bytes_written);
+		t_success = OXTImageEncodeRawIndexed(p_bitmap, p_stream, r_bytes_written);
 		break;
 
 	default:
-		t_success = MCImageEncodePPM(p_bitmap, p_stream, r_bytes_written);
+		t_success = OXTImageEncodePPM(p_bitmap, p_stream, r_bytes_written);
 	}
 
 	return t_success;
 }
 
-bool MCImageEncode(MCImageIndexedBitmap *p_indexed, Export_format p_format, MCImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncode(OXTImageIndexedBitmap *p_indexed, Export_format p_format, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 	switch (p_format)
 	{
 	case EX_PNG:
-		t_success = MCImageEncodePNG(p_indexed, p_metadata, p_stream, r_bytes_written);
+		t_success = OXTImageEncodePNG(p_indexed, p_metadata, p_stream, r_bytes_written);
 		break;
 
 	case EX_GIF:
-		t_success = MCImageEncodeGIF(p_indexed, p_stream, r_bytes_written);
+		t_success = OXTImageEncodeGIF(p_indexed, p_stream, r_bytes_written);
 		break;
 
 	case EX_RAW_INDEXED:
-		t_success = MCImageEncodeRawIndexed(p_indexed, p_stream, r_bytes_written);
+		t_success = OXTImageEncodeRawIndexed(p_indexed, p_stream, r_bytes_written);
 		break;
 
 	default:
 		{
-			MCImageBitmap *t_bitmap = nil;
-			t_success = MCImageConvertIndexedToBitmap(p_indexed, t_bitmap);
+			OXTImageBitmap *t_bitmap = nil;
+			t_success = OXTImageConvertIndexedToBitmap(p_indexed, t_bitmap);
 			if (t_success)
-				t_success = MCImageEncode(t_bitmap, p_format, false, p_metadata, p_stream, r_bytes_written);
-			MCImageFreeBitmap(t_bitmap);
+				t_success = OXTImageEncode(t_bitmap, p_format, false, p_metadata, p_stream, r_bytes_written);
+			OXTImageFreeBitmap(t_bitmap);
 		}
 	}
 
 	return t_success;
 }
 
-bool MCImageExport(MCImageBitmap *p_bitmap, Export_format p_format, MCImagePaletteSettings *p_palette_settings, bool p_dither, MCImageMetadata *p_metadata, IO_handle p_stream, IO_handle p_mstream)
+bool OXTImageExport(OXTImageBitmap *p_bitmap, Export_format p_format, OXTImagePaletteSettings *p_palette_settings, bool p_dither, OXTImageMetadata *p_metadata, IO_handle p_stream, IO_handle p_mstream)
 {
 	bool t_success = true;
 
-	MCImageIndexedBitmap *t_indexed = nil;
+	OXTImageIndexedBitmap *t_indexed = nil;
 	uint32_t t_size, t_mask_size;
 
 	if (t_success)
 	{
-		if (p_palette_settings != nil && p_palette_settings->type != kMCImagePaletteTypeEmpty)
+		if (p_palette_settings != nil && p_palette_settings->type != kOXTImagePaletteTypeEmpty)
 		{
-			t_success = MCImageQuantizeColors(p_bitmap, p_palette_settings, p_dither, p_format == EX_GIF || p_format == EX_PNG, t_indexed);
+			t_success = OXTImageQuantizeColors(p_bitmap, p_palette_settings, p_dither, p_format == EX_GIF || p_format == EX_PNG, t_indexed);
 			if (t_success)
-				t_success = MCImageEncode(t_indexed, p_format, p_metadata, p_stream, t_size);
+				t_success = OXTImageEncode(t_indexed, p_format, p_metadata, p_stream, t_size);
 		}
 		else
-			t_success = MCImageEncode(p_bitmap, p_format, p_dither, p_metadata, p_stream, t_size);
+			t_success = OXTImageEncode(p_bitmap, p_format, p_dither, p_metadata, p_stream, t_size);
 	}
 
 	if (t_success && p_mstream != nil)
-		t_success = MCImageEncodePBM(p_bitmap, p_mstream, t_mask_size);
+		t_success = OXTImageEncodePBM(p_bitmap, p_mstream, t_mask_size);
 
-	MCImageFreeIndexedBitmap(t_indexed);
+	OXTImageFreeIndexedBitmap(t_indexed);
 
 	return t_success;
 }
 
-void MCImage::reopen(bool p_newfile, bool p_lock_size)
+void OXTImage::reopen(bool p_newfile, bool p_lock_size)
 {
 	if (!opened)
 		return;
 	uint4 oldstate = state & (CS_NO_MESSAGES | CS_SELECTED
 	                          | CS_MFOCUSED | CS_KFOCUSED);
-	MCControlHandle oldfocused = focused;
+	OXTControlHandle oldfocused = focused;
 
 	state &= ~CS_SELECTED;
 	uint2 opencount = opened;
@@ -375,7 +375,7 @@ void MCImage::reopen(bool p_newfile, bool p_lock_size)
 		flags &= ~(F_COMPRESSION | F_TRUE_COLOR);
 	Boolean was = (flags & F_I_ALWAYS_BUFFER) != 0;
 	flags |= F_I_ALWAYS_BUFFER;
-	MCRectangle orect = rect;
+	OXTRectangle orect = rect;
 	uint32_t oldflags = flags;
 	if (p_lock_size)
 		flags |= F_LOCK_LOCATION;
@@ -404,16 +404,16 @@ void MCImage::reopen(bool p_newfile, bool p_lock_size)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCImage::import(MCStringRef newname, IO_handle stream, IO_handle mstream)
+IO_stat OXTImage::import(OXTStringRef newname, IO_handle stream, IO_handle mstream)
 {
 	bool t_success = true;
 
-	MCImageCompressedBitmap *t_compressed = nil;
-	MCImageBitmap *t_bitmap = nil;
-	MCStringRef t_name = nil;
-	MCPoint t_hotspot = {1, 1};
+	OXTImageCompressedBitmap *t_compressed = nil;
+	OXTImageBitmap *t_bitmap = nil;
+	OXTStringRef t_name = nil;
+	OXTPoint t_hotspot = {1, 1};
     
-	t_success = MCImageImport(stream, mstream, t_hotspot, t_name, t_compressed, t_bitmap);
+	t_success = OXTImageImport(stream, mstream, t_hotspot, t_name, t_compressed, t_bitmap);
 
 	if (t_success)
 	{
@@ -423,8 +423,8 @@ IO_stat MCImage::import(MCStringRef newname, IO_handle stream, IO_handle mstream
 			t_success = setcompressedbitmap(t_compressed);
 	}
 
-	MCImageFreeCompressedBitmap(t_compressed);
-	MCImageFreeBitmap(t_bitmap);
+	OXTImageFreeCompressedBitmap(t_compressed);
+	OXTImageFreeBitmap(t_bitmap);
 
 	uindex_t t_width, t_height;
 	if (t_success)
@@ -453,32 +453,32 @@ IO_stat MCImage::import(MCStringRef newname, IO_handle stream, IO_handle mstream
 
 		if (isunnamed() && t_name != nil)
         {
-            MCNewAutoNameRef t_name_nameref;
-            /* UNCHECKED */ MCNameCreate(t_name, &t_name_nameref);
+            OXTNewAutoNameRef t_name_nameref;
+            /* UNCHECKED */ OXTNameCreate(t_name, &t_name_nameref);
 			setname(*t_name_nameref);
         }
 		if (isunnamed() && newname != nil)
 		{
-            MCNewAutoNameRef t_name_nameref;
+            OXTNewAutoNameRef t_name_nameref;
             uindex_t t_offset;
-            if (MCStringLastIndexOfChar(newname, PATH_SEPARATOR, UINDEX_MAX, kMCCompareExact, t_offset))
+            if (OXTStringLastIndexOfChar(newname, PATH_SEPARATOR, UINDEX_MAX, kOXTCompareExact, t_offset))
             {
-                /* UNCHECKED */ MCStringCopySubstring(newname, MCRangeMakeMinMax(t_offset + 1, MCStringGetLength(newname)), t_name);
-                /* UNCHECKED */ MCNameCreate(t_name, &t_name_nameref);
+                /* UNCHECKED */ OXTStringCopySubstring(newname, OXTRangeMakeMinMax(t_offset + 1, OXTStringGetLength(newname)), t_name);
+                /* UNCHECKED */ OXTNameCreate(t_name, &t_name_nameref);
             }
             else
-                /* UNCHECKED */ MCNameCreate(newname, &t_name_nameref);
+                /* UNCHECKED */ OXTNameCreate(newname, &t_name_nameref);
 
 			setname(*t_name_nameref);
 		}
 	}
 
-	MCValueRelease(t_name);
+	OXTValueRelease(t_name);
 
 	return t_success ? IO_NORMAL : IO_ERROR;
 }
 
-void MCImage::set_gif(uint1 *data, uint4 length)
+void OXTImage::set_gif(uint1 *data, uint4 length)
 {
 	if (data == nil)
 		setrep(nil);

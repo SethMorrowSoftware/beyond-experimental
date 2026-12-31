@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCLines of text within a paragraph
+// OXTLines of text within a paragraph
 //
 #ifndef	LINE_H
 #define	LINE_H
@@ -27,17 +27,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dllst.h"
 #include "field.h"
 
-class MCParagraph;
-class MCBlock;
-class MCSegment;
+class OXTParagraph;
+class OXTBlock;
+class OXTSegment;
 
-class MCLine : public MCDLlist
+class OXTLine : public OXTDLlist
 {
-	MCParagraph *parent;
-	MCBlock *firstblock;
-	MCBlock *lastblock;
-    MCSegment *firstsegment;
-    MCSegment *lastsegment;
+	OXTParagraph *parent;
+	OXTBlock *firstblock;
+	OXTBlock *lastblock;
+    OXTSegment *firstsegment;
+    OXTSegment *lastsegment;
 	coord_t width;
 	coord_t dirtywidth;
     coord_t m_ascent;
@@ -48,19 +48,19 @@ class MCLine : public MCDLlist
     int16_t m_offset;
     
     // Dirty hack
-    friend class MCSegment;
+    friend class OXTSegment;
 
 public:
-	MCLine(MCParagraph *paragraph);
-	~MCLine();
+	OXTLine(OXTParagraph *paragraph);
+	~OXTLine();
     // SN-2015-01-21: [[ Bug 14229 ]] Update the dirtywidth with the width of lptr.
-    void takewidth(MCLine *lptr);
-	void takebreaks(MCLine *lptr);
-	MCBlock *fitblocks(MCBlock *p_first, MCBlock *p_sentinal, uint2 maxwidth);
-	void appendall(MCBlock *bptr, bool p_flow);
-    void appendsegments(MCSegment *first, MCSegment *last);
-	void draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_text, uint2 pstyle, bool p_links);
-	void setscents(MCBlock *bptr);
+    void takewidth(OXTLine *lptr);
+	void takebreaks(OXTLine *lptr);
+	OXTBlock *fitblocks(OXTBlock *p_first, OXTBlock *p_sentinal, uint2 maxwidth);
+	void appendall(OXTBlock *bptr, bool p_flow);
+    void appendsegments(OXTSegment *first, OXTSegment *last);
+	void draw(OXTDC *dc, int2 x, int2 y, findex_t si, findex_t ei, OXTStringRef p_text, uint2 pstyle, bool p_links);
+	void setscents(OXTBlock *bptr);
 	uint2 getdirtywidth();
 	void makedirty();
 	void clean();
@@ -70,17 +70,17 @@ public:
     coord_t GetDescent() const;
     coord_t GetLeading() const;
     coord_t GetHeight() const;
-	void clearzeros(MCBlock*& p_list);
+	void clearzeros(OXTBlock*& p_list);
 	// MW-2012-02-10: [[ FixedTable ]] Set the width of the line explicitly.
 	void setwidth(uint2 new_width);
 	
-	void getblocks(MCBlock*& r_first, MCBlock*& r_last)
+	void getblocks(OXTBlock*& r_first, OXTBlock*& r_last)
 	{
 		r_first = firstblock;
 		r_last = lastblock;
 	}
 	
-    MCParagraph *getparent() const
+    OXTParagraph *getparent() const
     {
         return parent;
     }
@@ -105,7 +105,7 @@ public:
     // Fits as many blocks/segments into this line as possible using the given
     // width and returns a line containing the parts that would not fit (or NULL
     // if everything could be added).
-    MCLine *Fit(int16_t linewidth);
+    OXTLine *Fit(int16_t linewidth);
     
     // Sets the correct drawing properties, etc for non-flowed lines
     void NoFlowLayout();
@@ -119,49 +119,49 @@ public:
         return m_offset;
     }
     
-    MCSegment *GetFirstSegment() const
+    OXTSegment *GetFirstSegment() const
     {
         return firstsegment;
     }
     
-    MCSegment *GetLastSegment() const
+    OXTSegment *GetLastSegment() const
     {
         return lastsegment;
     }
     
 	//////////
 	
-	MCLine *next()
+	OXTLine *next()
 	{
-		return (MCLine *)MCDLlist::next();
+		return (OXTLine *)OXTDLlist::next();
 	}
-	MCLine *prev()
+	OXTLine *prev()
 	{
-		return (MCLine *)MCDLlist::prev();
+		return (OXTLine *)OXTDLlist::prev();
 	}
-	void totop(MCLine *&list)
+	void totop(OXTLine *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCLine *&list)
+	void insertto(OXTLine *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCLine *&list)
+	void appendto(OXTLine *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCLine *node)
+	void append(OXTLine *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCLine *node)
+	void splitat(OXTLine *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCLine *remove(MCLine *&list)
+	OXTLine *remove(OXTLine *&list)
 	{
-		return (MCLine *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTLine *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
     
 private:
@@ -173,7 +173,7 @@ private:
     ////////// TAB ALIGNMENT SUPPORT
     
     void SegmentLine();
-    MCLine *DoLayout(bool p_flow, int16_t p_line_width);
+    OXTLine *DoLayout(bool p_flow, int16_t p_line_width);
 };
 
 #endif

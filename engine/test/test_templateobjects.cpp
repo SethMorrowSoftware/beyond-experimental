@@ -45,29 +45,29 @@ struct Template
 {
 	Reset_type reset;
 	Chunk_term type;
-	MCObject *(*get)(void);
+	OXTObject *(*get)(void);
 };
 
 template<typename T, T *(*Get)(void)>
-static MCObject *get(void)
+static OXTObject *get(void)
 {
 	return Get();
 }
 
 static const Template kTemplates[] =
 {
-	{ RT_TEMPLATE_STACK, CT_STACK, get<MCStack, MCTemplatesGetStack> },
-	{ RT_TEMPLATE_CARD, CT_CARD, get<MCCard, MCTemplatesGetCard> },
-	{ RT_TEMPLATE_GROUP, CT_GROUP, get<MCGroup, MCTemplatesGetGroup> },
-	{ RT_TEMPLATE_BUTTON, CT_BUTTON, get<MCButton, MCTemplatesGetButton> },
-	{ RT_TEMPLATE_FIELD, CT_FIELD, get<MCField, MCTemplatesGetField> },
-	{ RT_TEMPLATE_IMAGE, CT_IMAGE, get<MCImage, MCTemplatesGetImage> },
-	{ RT_TEMPLATE_GRAPHIC, CT_GRAPHIC, get<MCGraphic, MCTemplatesGetGraphic> },
-	{ RT_TEMPLATE_SCROLLBAR, CT_SCROLLBAR, get<MCScrollbar, MCTemplatesGetScrollbar> },
-	{ RT_TEMPLATE_PLAYER, CT_PLAYER, get<MCPlayer, MCTemplatesGetPlayer> },
-	{ RT_TEMPLATE_EPS, CT_EPS, get<MCEPS, MCTemplatesGetEPS> },
-	{ RT_TEMPLATE_AUDIO_CLIP, CT_AUDIO_CLIP, get<MCAudioClip, MCTemplatesGetAudioClip> },
-	{ RT_TEMPLATE_VIDEO_CLIP, CT_VIDEO_CLIP, get<MCVideoClip, MCTemplatesGetVideoClip> },
+	{ RT_TEMPLATE_STACK, CT_STACK, get<OXTStack, OXTTemplatesGetStack> },
+	{ RT_TEMPLATE_CARD, CT_CARD, get<OXTCard, OXTTemplatesGetCard> },
+	{ RT_TEMPLATE_GROUP, CT_GROUP, get<OXTGroup, OXTTemplatesGetGroup> },
+	{ RT_TEMPLATE_BUTTON, CT_BUTTON, get<OXTButton, OXTTemplatesGetButton> },
+	{ RT_TEMPLATE_FIELD, CT_FIELD, get<OXTField, OXTTemplatesGetField> },
+	{ RT_TEMPLATE_IMAGE, CT_IMAGE, get<OXTImage, OXTTemplatesGetImage> },
+	{ RT_TEMPLATE_GRAPHIC, CT_GRAPHIC, get<OXTGraphic, OXTTemplatesGetGraphic> },
+	{ RT_TEMPLATE_SCROLLBAR, CT_SCROLLBAR, get<OXTScrollbar, OXTTemplatesGetScrollbar> },
+	{ RT_TEMPLATE_PLAYER, CT_PLAYER, get<OXTPlayer, OXTTemplatesGetPlayer> },
+	{ RT_TEMPLATE_EPS, CT_EPS, get<OXTEPS, OXTTemplatesGetEPS> },
+	{ RT_TEMPLATE_AUDIO_CLIP, CT_AUDIO_CLIP, get<OXTAudioClip, OXTTemplatesGetAudioClip> },
+	{ RT_TEMPLATE_VIDEO_CLIP, CT_VIDEO_CLIP, get<OXTVideoClip, OXTTemplatesGetVideoClip> },
 };
 
 class templateobjects : public EngineWithObjects
@@ -76,13 +76,13 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCTemplatesOpenWithScreen();
+		OXTTemplatesOpenWithScreen();
 	}
 
-	static bool is_in_front(MCObject *p_object)
+	static bool is_in_front(OXTObject *p_object)
 	{
-		MCObjectList *t_first = MCMessagePathGetScripts(true);
-		MCObjectList *t_script = t_first;
+		OXTObjectList *t_first = OXTMessagePathGetScripts(true);
+		OXTObjectList *t_script = t_first;
 		if (t_script != nil)
 			do
 			{
@@ -94,9 +94,9 @@ protected:
 		return false;
 	}
 
-	std::vector<MCObject *> all(void)
+	std::vector<OXTObject *> all(void)
 	{
-		std::vector<MCObject *> t_all;
+		std::vector<OXTObject *> t_all;
 		for (const Template& t_template : kTemplates)
 			t_all . push_back(t_template . get());
 		return t_all;
@@ -109,7 +109,7 @@ TEST_F(templateobjects, one_of_each_type_that_is_on_nothing)
 {
 	for (const Template& t_template : kTemplates)
 	{
-		MCObject *t_object = t_template . get();
+		OXTObject *t_object = t_template . get();
 		ASSERT_NE(nullptr, t_object) << t_template . type;
 		EXPECT_EQ(t_template . type, t_object -> gettype());
 		EXPECT_EQ(nullptr, t_object -> getparent()) << t_template . type;
@@ -118,27 +118,27 @@ TEST_F(templateobjects, one_of_each_type_that_is_on_nothing)
 
 TEST_F(templateobjects, none_before_the_start_and_after_the_end)
 {
-	MCTemplatesClose();
+	OXTTemplatesClose();
 	for (const Template& t_template : kTemplates)
 		EXPECT_EQ(nullptr, t_template . get()) << t_template . type;
 
 	// The one that needs the screen comes by itself
-	MCTemplatesInitialize();
-	MCTemplatesOpen();
+	OXTTemplatesInitialize();
+	OXTTemplatesOpen();
 	for (const Template& t_template : kTemplates)
 		EXPECT_EQ(t_template . type == CT_EPS, t_template . get() == nullptr) << t_template . type;
-	MCTemplatesOpenWithScreen();
-	EXPECT_NE(nullptr, MCTemplatesGetEPS());
+	OXTTemplatesOpenWithScreen();
+	EXPECT_NE(nullptr, OXTTemplatesGetEPS());
 }
 
 TEST_F(templateobjects, a_reset_makes_that_one_new)
 {
 	for (size_t i = 0; i < sizeof(kTemplates) / sizeof(kTemplates[0]); i++)
 	{
-		std::vector<MCObject *> t_before = all();
-		MCObjectHandle t_old = t_before[i] -> GetHandle();
-		MCTemplatesReset(kTemplates[i] . reset);
-		std::vector<MCObject *> t_after = all();
+		std::vector<OXTObject *> t_before = all();
+		OXTObjectHandle t_old = t_before[i] -> GetHandle();
+		OXTTemplatesReset(kTemplates[i] . reset);
+		std::vector<OXTObject *> t_after = all();
 		for (size_t j = 0; j < t_before . size(); j++)
 			EXPECT_EQ(i != j, t_before[j] == t_after[j]) << kTemplates[j] . type << " at the reset of " << kTemplates[i] . type;
 		EXPECT_EQ(kTemplates[i] . type, t_after[i] -> gettype());
@@ -151,53 +151,53 @@ TEST_F(templateobjects, a_reset_makes_that_one_new)
 
 TEST_F(templateobjects, a_reset_of_something_else_does_nothing)
 {
-	std::vector<MCObject *> t_before = all();
-	MCTemplatesReset(RT_CURSORS);
-	MCTemplatesReset(RT_PRINTING);
-	MCTemplatesReset(RT_UNDEFINED);
+	std::vector<OXTObject *> t_before = all();
+	OXTTemplatesReset(RT_CURSORS);
+	OXTTemplatesReset(RT_PRINTING);
+	OXTTemplatesReset(RT_UNDEFINED);
 	EXPECT_EQ(t_before, all());
 }
 
 TEST_F(templateobjects, one_that_is_in_use_is_kept)
 {
-	MCNewAutoNameRef t_name;
-	ASSERT_TRUE(MCNameCreateWithNativeChars((const char_t *)"changed", 7, &t_name));
-	MCButton *t_button = MCTemplatesGetButton();
+	OXTNewAutoNameRef t_name;
+	ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)"changed", 7, &t_name));
+	OXTButton *t_button = OXTTemplatesGetButton();
 	t_button -> setname(*t_name);
 	{
-		MCObjectKeeper t_keeper(t_button);
-		MCTemplatesReset(RT_TEMPLATE_BUTTON);
-		MCDeletedObjectsDoDrain();
+		OXTObjectKeeper t_keeper(t_button);
+		OXTTemplatesReset(RT_TEMPLATE_BUTTON);
+		OXTDeletedObjectsDoDrain();
 		EXPECT_TRUE(t_button -> isdeleted());
 		EXPECT_TRUE(t_button -> hasname(*t_name));
-		EXPECT_FALSE(MCTemplatesGetButton() -> hasname(*t_name));
+		EXPECT_FALSE(OXTTemplatesGetButton() -> hasname(*t_name));
 	}
 }
 
 TEST_F(templateobjects, one_whose_script_is_inserted_is_out_of_the_way)
 {
-	MCButton *t_old = MCTemplatesGetButton();
-	MCMessagePathInsertScript(t_old, true);
+	OXTButton *t_old = OXTTemplatesGetButton();
+	OXTMessagePathInsertScript(t_old, true);
 	EXPECT_TRUE(is_in_front(t_old));
-	MCObjectKeeper t_keeper(t_old);
-	MCTemplatesReset(RT_TEMPLATE_BUTTON);
+	OXTObjectKeeper t_keeper(t_old);
+	OXTTemplatesReset(RT_TEMPLATE_BUTTON);
 	EXPECT_FALSE(is_in_front(t_old));
-	EXPECT_FALSE(is_in_front(MCTemplatesGetButton()));
+	EXPECT_FALSE(is_in_front(OXTTemplatesGetButton()));
 }
 
 TEST_F(templateobjects, a_stack_goes_on_editing_the_new_group)
 {
-	MCStack *t_stack = MCTemplatesGetStack();
-	MCdispatcher -> appendstack(t_stack);
-	t_stack -> setediting(MCTemplatesGetGroup());
-	MCTemplatesReset(RT_TEMPLATE_GROUP);
-	EXPECT_EQ(MCTemplatesGetGroup(), t_stack -> getediting());
+	OXTStack *t_stack = OXTTemplatesGetStack();
+	OXTdispatcher -> appendstack(t_stack);
+	t_stack -> setediting(OXTTemplatesGetGroup());
+	OXTTemplatesReset(RT_TEMPLATE_GROUP);
+	EXPECT_EQ(OXTTemplatesGetGroup(), t_stack -> getediting());
 
 	// ...but not one that edits a group of its own
-	MCGroup t_group;
+	OXTGroup t_group;
 	t_stack -> setediting(&t_group);
-	MCTemplatesReset(RT_TEMPLATE_GROUP);
+	OXTTemplatesReset(RT_TEMPLATE_GROUP);
 	EXPECT_EQ(&t_group, t_stack -> getediting());
 	t_stack -> setediting(nil);
-	MCdispatcher -> removestack(t_stack);
+	OXTdispatcher -> removestack(t_stack);
 }

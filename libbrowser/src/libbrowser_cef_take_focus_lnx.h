@@ -14,8 +14,8 @@
  You should have received a copy of the GNU General Public License
  along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_LIBBROWSER_CEF_TAKE_FOCUS_LNX_H__
-#define __MC_LIBBROWSER_CEF_TAKE_FOCUS_LNX_H__
+#ifndef __OXT_LIBBROWSER_CEF_TAKE_FOCUS_LNX_H__
+#define __OXT_LIBBROWSER_CEF_TAKE_FOCUS_LNX_H__
 
 // OXT-Beyond: A click into a page gives its browser the keyboard, in the
 // browser widget (libbrowser_cefprocess.cpp) and revBrowser
@@ -26,19 +26,19 @@
 // or Xwayland) and others the keys stayed with the stack, and nothing could be
 // typed into a page (the Dictionary's search field). A click into a page, in
 // each of its frames, now asks the browser process to give the browser the
-// focus (MC_CEFMSG_TAKE_FOCUS). The listener is added to the window before any
+// focus (OXT_CEFMSG_TAKE_FOCUS). The listener is added to the window before any
 // script of the page runs, in the capture phase, so a page cannot stop it; it
 // does nothing to the event itself. Only a click: a page that focuses one of
 // its fields as it loads does not take the keyboard for that (for the browser
 // widget, OnSetFocus in libbrowser_cef.cpp keeps it from the browser then).
 //
 // (Included by the files of the browser's processes that run pages, below
-// their MCCefSendProcessMessageFromScript.)
+// their OXTCefSendProcessMessageFromScript.)
 
 #include <include/cef_v8.h>
 
 // The page's mousedown listener
-class MCCefTakeFocusHandler : public CefV8Handler
+class OXTCefTakeFocusHandler : public CefV8Handler
 {
 public:
 	virtual bool Execute(const CefString &p_name, CefRefPtr<CefV8Value> p_object, const CefV8ValueList &p_args, CefRefPtr<CefV8Value> &r_retval, CefString &r_exception) override
@@ -49,20 +49,20 @@ public:
 		if (t_context != nullptr)
 		{
 			CefRefPtr<CefProcessMessage> t_message;
-			t_message = CefProcessMessage::Create(MC_CEFMSG_TAKE_FOCUS);
+			t_message = CefProcessMessage::Create(OXT_CEFMSG_TAKE_FOCUS);
 			if (t_message != nullptr)
-				/* UNCHECKED */ MCCefSendProcessMessageFromScript(t_context, PID_BROWSER, t_message);
+				/* UNCHECKED */ OXTCefSendProcessMessageFromScript(t_context, PID_BROWSER, t_message);
 		}
 		
 		r_retval = CefV8Value::CreateUndefined();
 		return true;
 	}
 	
-	IMPLEMENT_REFCOUNTING(MCCefTakeFocusHandler);
+	IMPLEMENT_REFCOUNTING(OXTCefTakeFocusHandler);
 };
 
 // To be called in CefRenderProcessHandler::OnContextCreated
-static inline void MCCefAddTakeFocusListener(CefRefPtr<CefV8Context> p_context)
+static inline void OXTCefAddTakeFocusListener(CefRefPtr<CefV8Context> p_context)
 {
 	CefRefPtr<CefV8Value> t_window;
 	t_window = p_context->GetGlobal();
@@ -75,7 +75,7 @@ static inline void MCCefAddTakeFocusListener(CefRefPtr<CefV8Context> p_context)
 		return;
 	
 	CefRefPtr<CefV8Handler> t_handler;
-	t_handler = new (std::nothrow) MCCefTakeFocusHandler();
+	t_handler = new (std::nothrow) OXTCefTakeFocusHandler();
 	if (t_handler == nullptr)
 		return;
 	

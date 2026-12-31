@@ -52,35 +52,35 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCCard::kProperties[] =
+OXTPropertyInfo OXTCard::kProperties[] =
 {
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_LAYER, InterfaceLayer, MCCard, Layer)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_NUMBER, InterfaceLayer, MCCard, Layer)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_LAYER, InterfaceLayer, OXTCard, Layer)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_NUMBER, InterfaceLayer, OXTCard, Layer)
 
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, MCCard, CantDelete)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, MCCard, DontSearch)
-	DEFINE_RW_OBJ_PROPERTY(P_MARKED, Bool, MCCard, Marked)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_PICT, Bool, MCCard, ShowPict)
+	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, OXTCard, CantDelete)
+	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, OXTCard, DontSearch)
+	DEFINE_RW_OBJ_PROPERTY(P_MARKED, Bool, OXTCard, Marked)
+	DEFINE_RW_OBJ_PROPERTY(P_SHOW_PICT, Bool, OXTCard, ShowPict)
 
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_LEFT, Int16, MCCard, FormattedLeft)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_TOP, Int16, MCCard, FormattedTop)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCCard, FormattedHeight)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCCard, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_RECT, Rectangle, MCCard, FormattedRect)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_LEFT, Int16, OXTCard, FormattedLeft)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_TOP, Int16, OXTCard, FormattedTop)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, OXTCard, FormattedHeight)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, OXTCard, FormattedWidth)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_RECT, Rectangle, OXTCard, FormattedRect)
 
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_NAMES, String, MCCard, BackgroundNames)
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_IDS, String, MCCard, BackgroundIds)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_NAMES, String, MCCard, SharedGroupNames)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_IDS, String, MCCard, SharedGroupIds)
-	DEFINE_RO_OBJ_PROPERTY(P_GROUP_IDS, String, MCCard, GroupIds)
-	DEFINE_RO_OBJ_PROPERTY(P_GROUP_NAMES, String, MCCard, GroupNames)
+	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_NAMES, String, OXTCard, BackgroundNames)
+	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_IDS, String, OXTCard, BackgroundIds)
+	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_NAMES, String, OXTCard, SharedGroupNames)
+	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_IDS, String, OXTCard, SharedGroupIds)
+	DEFINE_RO_OBJ_PROPERTY(P_GROUP_IDS, String, OXTCard, GroupIds)
+	DEFINE_RO_OBJ_PROPERTY(P_GROUP_NAMES, String, OXTCard, GroupNames)
     // MERG-2015-05-01: [[ ChildControlProps ]] Add ability to list both
     //   immediate and all descendent controls of a card.
-    DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_IDS, String, MCCard, ControlIds)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_NAMES, String, MCCard, ControlNames)
-    DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_IDS, String, MCCard, ChildControlIds)
-	DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_NAMES, String, MCCard, ChildControlNames)
-	DEFINE_RO_OBJ_PROPERTY(P_DEFAULT_BUTTON, OptionalString, MCCard, DefaultButton)
+    DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_IDS, String, OXTCard, ControlIds)
+	DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_NAMES, String, OXTCard, ControlNames)
+    DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_IDS, String, OXTCard, ChildControlIds)
+	DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_NAMES, String, OXTCard, ChildControlNames)
+	DEFINE_RO_OBJ_PROPERTY(P_DEFAULT_BUTTON, OptionalString, OXTCard, DefaultButton)
 
 	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_VISIBLE)
 	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_INVISIBLE)
@@ -93,38 +93,38 @@ MCPropertyInfo MCCard::kProperties[] =
 	// MW-2012-03-13: [[ UnicodeToolTip ]] Cards don't have tooltips.
 	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_UNICODE_TOOL_TIP)
 
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_RECTANGLE, Rectangle, MCObject, Rectangle)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_RECTANGLE, Rectangle, MCObject, Rectangle)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_RECTANGLE, Rectangle, OXTObject, Rectangle)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_RECTANGLE, Rectangle, OXTObject, Rectangle)
 
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_WIDTH, UInt16, MCObject, Width)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_WIDTH, UInt16, MCObject, Width)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_HEIGHT, UInt16, MCObject, Height)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_HEIGHT, UInt16, MCObject, Height)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_WIDTH, UInt16, OXTObject, Width)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_WIDTH, UInt16, OXTObject, Width)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_HEIGHT, UInt16, OXTObject, Height)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_HEIGHT, UInt16, OXTObject, Height)
 
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_LEFT, Int16, MCObject, Left)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_RIGHT, Int16, MCObject, Right)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM, Int16, MCObject, Bottom)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP, Int16, MCObject, Top)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_LEFT, Int16, OXTObject, Left)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_RIGHT, Int16, OXTObject, Right)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM, Int16, OXTObject, Bottom)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP, Int16, OXTObject, Top)
 
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP_LEFT, Point, MCObject, TopLeft)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP_RIGHT, Point, MCObject, TopRight)	
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM_LEFT, Point, MCObject, BottomLeft)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM_RIGHT, Point, MCObject, BottomRight)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP_LEFT, Point, OXTObject, TopLeft)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP_RIGHT, Point, OXTObject, TopRight)	
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM_LEFT, Point, OXTObject, BottomLeft)
+	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM_RIGHT, Point, OXTObject, BottomRight)
 
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_LEFT, Int16, MCObject, Left)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_RIGHT, Int16, MCObject, Right)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM, Int16, MCObject, Bottom)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP, Int16, MCObject, Top)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_LEFT, Int16, OXTObject, Left)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_RIGHT, Int16, OXTObject, Right)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM, Int16, OXTObject, Bottom)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP, Int16, OXTObject, Top)
 
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP_LEFT, Point, MCObject, TopLeft)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP_RIGHT, Point, MCObject, TopRight)	
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM_LEFT, Point, MCObject, BottomLeft)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM_RIGHT, Point, MCObject, BottomRight)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP_LEFT, Point, OXTObject, TopLeft)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP_RIGHT, Point, OXTObject, TopRight)	
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM_LEFT, Point, OXTObject, BottomLeft)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM_RIGHT, Point, OXTObject, BottomRight)
 };
 
-MCObjectPropertyTable MCCard::kPropertyTable =
+OXTObjectPropertyTable OXTCard::kPropertyTable =
 {
-	&MCObject::kPropertyTable,
+	&OXTObject::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -132,7 +132,7 @@ MCObjectPropertyTable MCCard::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCard::GetLayer(MCExecContext &ctxt, MCInterfaceLayer &r_layer)
+void OXTCard::GetLayer(OXTExecContext &ctxt, OXTInterfaceLayer &r_layer)
 {
 	uint16_t t_num;
 	getstack()->count(CT_CARD, CT_UNDEFINED, this, t_num);
@@ -140,63 +140,63 @@ void MCCard::GetLayer(MCExecContext &ctxt, MCInterfaceLayer &r_layer)
 	r_layer.layer = t_num;
 }
 
-void MCCard::SetLayer(MCExecContext &ctxt, const MCInterfaceLayer &p_layer)
+void OXTCard::SetLayer(OXTExecContext &ctxt, const OXTInterfaceLayer &p_layer)
 {
 	if (parent)
 		getstack()->renumber(this, p_layer.layer);
 }
 
-void MCCard::GetCantDelete(MCExecContext& ctxt, bool& r_setting)
+void OXTCard::GetCantDelete(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_C_CANT_DELETE);
 }
 
-void MCCard::SetCantDelete(MCExecContext& ctxt, bool setting)
+void OXTCard::SetCantDelete(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_C_CANT_DELETE);
 }
 
-void MCCard::GetDontSearch(MCExecContext& ctxt, bool& r_setting)
+void OXTCard::GetDontSearch(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_C_DONT_SEARCH);
 }
 
-void MCCard::SetDontSearch(MCExecContext& ctxt, bool setting)
+void OXTCard::SetDontSearch(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_C_DONT_SEARCH);
 }
 
-void MCCard::GetMarked(MCExecContext& ctxt, bool& r_setting)
+void OXTCard::GetMarked(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_MARKED);
 }
 
-void MCCard::SetMarked(MCExecContext& ctxt, bool setting)
+void OXTCard::SetMarked(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_MARKED);
 }
 
-void MCCard::GetShowPict(MCExecContext& ctxt, bool& r_value)
+void OXTCard::GetShowPict(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = true;
 }
 
-void MCCard::SetShowPict(MCExecContext& ctxt, bool value)
+void OXTCard::SetShowPict(OXTExecContext& ctxt, bool value)
 {
 	// NO OP
 }
 
-void MCCard::GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id, MCStringRef& r_props)
+void OXTCard::GetPropList(OXTExecContext& ctxt, Properties which, uint32_t part_id, OXTStringRef& r_props)
 {
 	clean();
 
-	MCAutoListRef t_prop_list;
+	OXTAutoListRef t_prop_list;
 
 	bool t_success;
 	t_success = true;
 
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_prop_list);
+		t_success = OXTListCreateMutable('\n', &t_prop_list);
 
 	if (t_success && objptrs != nil)
 	{
@@ -209,28 +209,28 @@ void MCCard::GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id
         bool t_controls;
         t_controls = which == P_CHILD_CONTROL_NAMES ||  which == P_CHILD_CONTROL_IDS || which == P_CONTROL_NAMES || which == P_CONTROL_IDS;
         
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		
         do
 		{
-            MCObject *t_object;
+            OXTObject *t_object;
             t_object = optr -> getref();
             
             optr = optr -> next();
             
             if (t_object->gettype() == CT_GROUP)
             {
-                if (t_want_background && !static_cast<MCGroup *>(t_object)  -> isbackground())
+                if (t_want_background && !static_cast<OXTGroup *>(t_object)  -> isbackground())
                     continue;
                 
-                if (t_want_shared && !static_cast<MCGroup *>(t_object) -> isshared())
+                if (t_want_shared && !static_cast<OXTGroup *>(t_object) -> isshared())
                     continue;
             }
             else if (!t_controls)
                 continue;
             
 
-			MCAutoStringRef t_property;
+			OXTAutoStringRef t_property;
 
 			if (which == P_BACKGROUND_NAMES || which == P_SHARED_GROUP_NAMES || which == P_GROUP_NAMES ||
                 which == P_CONTROL_NAMES || which == P_CHILD_CONTROL_NAMES)
@@ -242,23 +242,23 @@ void MCCard::GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id
 			{
 				uint32_t t_id;
 				t_object -> GetId(ctxt, t_id);
-				t_success = MCStringFormat(&t_property, "%d", t_id);
+				t_success = OXTStringFormat(&t_property, "%d", t_id);
 			}
 
 			if (t_success)
-				t_success = MCListAppend(*t_prop_list, *t_property);
+				t_success = OXTListAppend(*t_prop_list, *t_property);
             
             if (t_success && t_object->gettype() == CT_GROUP && (which == P_CONTROL_IDS || which == P_CONTROL_NAMES))
             {
-                MCAutoStringRef t_group_props;
+                OXTAutoStringRef t_group_props;
                 if (which ==  P_CONTROL_IDS)
-                    static_cast<MCGroup *>(t_object) -> GetControlIds(ctxt, part_id, &t_group_props);
+                    static_cast<OXTGroup *>(t_object) -> GetControlIds(ctxt, part_id, &t_group_props);
                 else
-                    static_cast<MCGroup *>(t_object) -> GetControlNames(ctxt, part_id, &t_group_props);
+                    static_cast<OXTGroup *>(t_object) -> GetControlNames(ctxt, part_id, &t_group_props);
                 
                 // MERG-2013-11-03: [[ ChildControlProps ]] Handle empty groups
-                if (!MCStringIsEmpty(*t_group_props))
-                    t_success = MCListAppend(*t_prop_list , *t_group_props);
+                if (!OXTStringIsEmpty(*t_group_props))
+                    t_success = OXTListAppend(*t_prop_list , *t_group_props);
             }
 
 		}
@@ -269,7 +269,7 @@ void MCCard::GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id
 	}
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_prop_list, r_props);
+		t_success = OXTListCopyAsString(*t_prop_list, r_props);
 
 	if (t_success)
 		return;
@@ -277,86 +277,86 @@ void MCCard::GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id
 	ctxt . Throw();
 }
 
-void MCCard::GetBackgroundNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTCard::GetBackgroundNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
 	GetPropList(ctxt, P_BACKGROUND_NAMES, 0, r_names);
 }
 
-void MCCard::GetBackgroundIds(MCExecContext& ctxt, MCStringRef& r_ids)
+void OXTCard::GetBackgroundIds(OXTExecContext& ctxt, OXTStringRef& r_ids)
 {
 	GetPropList(ctxt, P_BACKGROUND_IDS, 0, r_ids);
 }
 
-void MCCard::GetSharedGroupNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTCard::GetSharedGroupNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
 	GetPropList(ctxt, P_SHARED_GROUP_NAMES, 0, r_names);
 }
 
-void MCCard::GetSharedGroupIds(MCExecContext& ctxt, MCStringRef& r_ids)
+void OXTCard::GetSharedGroupIds(OXTExecContext& ctxt, OXTStringRef& r_ids)
 {
 	GetPropList(ctxt, P_SHARED_GROUP_IDS, 0, r_ids);
 }
 
-void MCCard::GetGroupNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTCard::GetGroupNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
 	GetPropList(ctxt, P_GROUP_NAMES, 0, r_names);
 }
 
-void MCCard::GetGroupIds(MCExecContext& ctxt, MCStringRef& r_ids)
+void OXTCard::GetGroupIds(OXTExecContext& ctxt, OXTStringRef& r_ids)
 {
 	GetPropList(ctxt, P_GROUP_IDS, 0, r_ids);
 }
 
-void MCCard::GetControlNames(MCExecContext& ctxt, uint32_t part_id, MCStringRef& r_names)
+void OXTCard::GetControlNames(OXTExecContext& ctxt, uint32_t part_id, OXTStringRef& r_names)
 {
     GetPropList(ctxt, P_CONTROL_NAMES, part_id, r_names);
 }
 
-void MCCard::GetControlIds(MCExecContext& ctxt, uint32_t part_id, MCStringRef& r_ids)
+void OXTCard::GetControlIds(OXTExecContext& ctxt, uint32_t part_id, OXTStringRef& r_ids)
 {
     GetPropList(ctxt, P_CONTROL_IDS, part_id, r_ids);
 }
 
-void MCCard::GetChildControlNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTCard::GetChildControlNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
     GetPropList(ctxt, P_CHILD_CONTROL_NAMES, 0, r_names);
 }
 
-void MCCard::GetChildControlIds(MCExecContext& ctxt, MCStringRef& r_ids)
+void OXTCard::GetChildControlIds(OXTExecContext& ctxt, OXTStringRef& r_ids)
 {
     GetPropList(ctxt, P_CHILD_CONTROL_IDS, 0, r_ids);
 }
 
-void MCCard::GetFormattedLeft(MCExecContext& ctxt, integer_t& r_value)
+void OXTCard::GetFormattedLeft(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCRectangle minrect = computecrect();
+	OXTRectangle minrect = computecrect();
 	r_value = minrect . x;
 }
 
-void MCCard::GetFormattedTop(MCExecContext& ctxt, integer_t& r_value)
+void OXTCard::GetFormattedTop(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCRectangle minrect = computecrect();
+	OXTRectangle minrect = computecrect();
 	r_value = minrect . y;
 }
 
-void MCCard::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_value)
+void OXTCard::GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCRectangle minrect = computecrect();
+	OXTRectangle minrect = computecrect();
 	r_value = minrect . height;
 }
 
-void MCCard::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_value)
+void OXTCard::GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCRectangle minrect = computecrect();
+	OXTRectangle minrect = computecrect();
 	r_value = minrect . width;
 }
 
-void MCCard::GetFormattedRect(MCExecContext& ctxt, MCRectangle& r_rect)
+void OXTCard::GetFormattedRect(OXTExecContext& ctxt, OXTRectangle& r_rect)
 {
 	r_rect = computecrect();
 }
 
-void MCCard::GetDefaultButton(MCExecContext& ctxt, MCStringRef& r_button)
+void OXTCard::GetDefaultButton(OXTExecContext& ctxt, OXTStringRef& r_button)
 {
 	if (defbutton == nil && odefbutton == nil)
 		return;
@@ -367,201 +367,201 @@ void MCCard::GetDefaultButton(MCExecContext& ctxt, MCStringRef& r_button)
 			odefbutton -> GetLongId(ctxt, 0, r_button);
 }
 
-void MCCard::SetForePixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetForePixel(ctxt, pixel);
+    OXTObject::SetForePixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBackPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBackPixel(ctxt, pixel);
+    OXTObject::SetBackPixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetHilitePixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetHilitePixel(ctxt, pixel);
+    OXTObject::SetHilitePixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBorderPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBorderPixel(ctxt, pixel);
+    OXTObject::SetBorderPixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTopPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetTopPixel(ctxt, pixel);
+    OXTObject::SetTopPixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBottomPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBottomPixel(ctxt, pixel);
+    OXTObject::SetBottomPixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetShadowPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetShadowPixel(ctxt, pixel);
+    OXTObject::SetShadowPixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetFocusPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetFocusPixel(ctxt, pixel);
+    OXTObject::SetFocusPixel(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetForeColor(ctxt, r_color);
+    OXTObject::SetForeColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetBackColor(ctxt, r_color);
+    OXTObject::SetBackColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetHiliteColor(ctxt, r_color);
+    OXTObject::SetHiliteColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetBorderColor(ctxt, r_color);
+    OXTObject::SetBorderColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTopColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetTopColor(ctxt, r_color);
+    OXTObject::SetTopColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBottomColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetBottomColor(ctxt, r_color);
+    OXTObject::SetBottomColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetShadowColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetShadowColor(ctxt, r_color);
+    OXTObject::SetShadowColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetFocusColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTCard::SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetFocusColor(ctxt, r_color);
+    OXTObject::SetFocusColor(ctxt, r_color);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetForePattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetForePattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetForePattern(ctxt, pixel);
+    OXTObject::SetForePattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBackPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetBackPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBackPattern(ctxt, pixel);
+    OXTObject::SetBackPattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetHilitePattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetHilitePattern(ctxt, pixel);
+    OXTObject::SetHilitePattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBorderPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBorderPattern(ctxt, pixel);
+    OXTObject::SetBorderPattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTopPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetTopPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetTopPattern(ctxt, pixel);
+    OXTObject::SetTopPattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBottomPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBottomPattern(ctxt, pixel);
+    OXTObject::SetBottomPattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetShadowPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetShadowPattern(ctxt, pixel);
+    OXTObject::SetShadowPattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetFocusPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTCard::SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetFocusPattern(ctxt, pixel);
+    OXTObject::SetFocusPattern(ctxt, pixel);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTextHeight(MCExecContext& ctxt, uinteger_t* height)
+void OXTCard::SetTextHeight(OXTExecContext& ctxt, uinteger_t* height)
 {
-    MCObject::SetTextHeight(ctxt, height);
+    OXTObject::SetTextHeight(ctxt, height);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTextFont(MCExecContext& ctxt, MCStringRef font)
+void OXTCard::SetTextFont(OXTExecContext& ctxt, OXTStringRef font)
 {
-    MCObject::SetTextFont(ctxt, font);
+    OXTObject::SetTextFont(ctxt, font);
     if (!ctxt . HasError())
        getstack() -> dirtyall();     
 }
 
-void MCCard::SetTextSize(MCExecContext& ctxt, uinteger_t* size)
+void OXTCard::SetTextSize(OXTExecContext& ctxt, uinteger_t* size)
 {
-    MCObject::SetTextSize(ctxt, size);
+    OXTObject::SetTextSize(ctxt, size);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style)
+void OXTCard::SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style)
 {
-    MCObject::SetTextStyle(ctxt, p_style);
+    OXTObject::SetTextStyle(ctxt, p_style);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetTheme(MCExecContext& ctxt, intenum_t p_theme)
+void OXTCard::SetTheme(OXTExecContext& ctxt, intenum_t p_theme)
 {
-    MCObject::SetTheme(ctxt, p_theme);
+    OXTObject::SetTheme(ctxt, p_theme);
     getstack() -> dirtyall();
 }
 
-// OXT-Beyond: the card's border is drawn with the card, and MCObject's
+// OXT-Beyond: the card's border is drawn with the card, and OXTObject's
 // setters redraw controls only, so a card whose showBorder, borderWidth or
 // threeD changed kept its old border on the screen until something else
 // redrew it (rc.6.4: a border of 20 that did not show, and a 3D
 // border that stayed after threeD was turned off). The card redraws, as
 // for its colours above.
-void MCCard::SetShowBorder(MCExecContext& ctxt, bool setting)
+void OXTCard::SetShowBorder(OXTExecContext& ctxt, bool setting)
 {
-    MCObject::SetShowBorder(ctxt, setting);
+    OXTObject::SetShowBorder(ctxt, setting);
     getstack() -> dirtyall();
 }
 
-void MCCard::SetBorderWidth(MCExecContext& ctxt, uinteger_t width)
+void OXTCard::SetBorderWidth(OXTExecContext& ctxt, uinteger_t width)
 {
-    MCObject::SetBorderWidth(ctxt, width);
+    OXTObject::SetBorderWidth(ctxt, width);
     getstack() -> dirtyall();
 }
 
-void MCCard::Set3D(MCExecContext& ctxt, bool setting)
+void OXTCard::Set3D(OXTExecContext& ctxt, bool setting)
 {
-    MCObject::Set3D(ctxt, setting);
+    OXTObject::Set3D(ctxt, setting);
     getstack() -> dirtyall();
 }

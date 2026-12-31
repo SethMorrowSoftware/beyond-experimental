@@ -51,16 +51,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-std::string text_of(MCStringRef p_string)
+std::string text_of(OXTStringRef p_string)
 {
-	MCAutoMallocPointer<char> t_text;
-	EXPECT_TRUE(MCStringConvertToCString(p_string, &t_text));
+	OXTAutoMallocPointer<char> t_text;
+	EXPECT_TRUE(OXTStringConvertToCString(p_string, &t_text));
 	return *t_text;
 }
 
-std::string text_of(MCError& p_error)
+std::string text_of(OXTError& p_error)
 {
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 	EXPECT_TRUE(p_error.copyasstringref(&t_text));
 	return text_of(*t_text);
 }
@@ -68,25 +68,25 @@ std::string text_of(MCError& p_error)
 typedef std::vector<std::string> Log;
 
 // An object that writes down what it is told
-class Listener : public MCObject
+class Listener : public OXTObject
 {
 public:
-	Listener(MCNameRef p_name, Log& p_log)
+	Listener(OXTNameRef p_name, Log& p_log)
 		: m_log(p_log)
 	{
 		setname(p_name);
 	}
 
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
 
-	void timer(MCNameRef p_message, MCParameter *p_parameters) override
+	void timer(OXTNameRef p_message, OXTParameter *p_parameters) override
 	{
-		std::string t_line = text_of(MCNameGetString(getname())) + ": " + text_of(MCNameGetString(p_message));
-		for (MCParameter *t_parameter = p_parameters; t_parameter != nullptr; t_parameter = t_parameter->getnext())
-			t_line += " [" + text_of(static_cast<MCStringRef>(t_parameter->getvalueref_argument())) + "]";
+		std::string t_line = text_of(OXTNameGetString(getname())) + ": " + text_of(OXTNameGetString(p_message));
+		for (OXTParameter *t_parameter = p_parameters; t_parameter != nullptr; t_parameter = t_parameter->getnext())
+			t_line += " [" + text_of(static_cast<OXTStringRef>(t_parameter->getvalueref_argument())) + "]";
 		m_log.push_back(t_line);
 	}
 
@@ -99,58 +99,58 @@ class errors : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 
 		// The parts of a running engine that an object, an error and the
 		// pending messages reach
-		if (MCsystem == nil)
-			MCS_preinit();
+		if (OXTsystem == nil)
+			OXTS_preinit();
 #if defined(_MACOSX)
 		// (an engine on a Mac makes this when it starts. The name of an object
 		// without an owner needs it.)
 		static uint1 s_upper[256];
 		for (int i = 0; i < 256; i++)
 			s_upper[i] = uint1(toupper(i));
-		if (MCuppercasingtable == nullptr)
-			MCuppercasingtable = s_upper;
+		if (OXTuppercasingtable == nullptr)
+			OXTuppercasingtable = s_upper;
 #endif
-		m_screen = MCscreen;
-		m_execution = MCeerror;
-		m_parsing = MCperror;
-		m_has_ui = MCStartupHasUI();
-		m_error_dialog = MCM_error_dialog;
-		MCUndoInitialize();
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCeerror = new MCError;
-		MCperror = new MCError;
-		MCStartupSetEnginePath(MCSTR("engine"));
-		MCStartupSetHasUI(true);
-		MCM_error_dialog = MCNAME("errorDialog");
-		MCDeletedObjectsSetup();
-		MCScreenReplace(new MCUIDC);
-		m_a = new Listener(MCNAME("a"), m_log);
-		m_b = new Listener(MCNAME("b"), m_log);
+		m_screen = OXTscreen;
+		m_execution = OXTeerror;
+		m_parsing = OXTperror;
+		m_has_ui = OXTStartupHasUI();
+		m_error_dialog = OXTM_error_dialog;
+		OXTUndoInitialize();
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTeerror = new OXTError;
+		OXTperror = new OXTError;
+		OXTStartupSetEnginePath(OXTSTR("engine"));
+		OXTStartupSetHasUI(true);
+		OXTM_error_dialog = OXTNAME("errorDialog");
+		OXTDeletedObjectsSetup();
+		OXTScreenReplace(new OXTUIDC);
+		m_a = new Listener(OXTNAME("a"), m_log);
+		m_b = new Listener(OXTNAME("b"), m_log);
 	}
 
 	void TearDown() override
 	{
 		delete m_a;
 		delete m_b;
-		MCErrorsSetObject(nil);
-		MCErrorDialogsSetReceiver(nil);
-		MCDeletedObjectsTeardown();
-		delete MCscreen;
-		delete MCeerror;
-		delete MCperror;
-		MCScriptResultFinalize();
-		MCUndoFinalize();
-		MCScreenReplace(m_screen);
-		MCeerror = m_execution;
-		MCperror = m_parsing;
-		MCStartupFinalize();
-		MCStartupSetHasUI(m_has_ui);
-		MCM_error_dialog = m_error_dialog;
-		MCFinalize();
+		OXTErrorsSetObject(nil);
+		OXTErrorDialogsSetReceiver(nil);
+		OXTDeletedObjectsTeardown();
+		delete OXTscreen;
+		delete OXTeerror;
+		delete OXTperror;
+		OXTScriptResultFinalize();
+		OXTUndoFinalize();
+		OXTScreenReplace(m_screen);
+		OXTeerror = m_execution;
+		OXTperror = m_parsing;
+		OXTStartupFinalize();
+		OXTStartupSetHasUI(m_has_ui);
+		OXTM_error_dialog = m_error_dialog;
+		OXTFinalize();
 	}
 
 	// What the objects have been told since the last time
@@ -161,7 +161,7 @@ protected:
 		do
 		{
 			t_count = m_log.size();
-			MCscreen->wait(0, True, False);
+			OXTscreen->wait(0, True, False);
 		}
 		while (m_log.size() > t_count);
 		Log t_log;
@@ -174,22 +174,22 @@ protected:
 	Listener *m_b = nullptr;
 
 private:
-	MCUIDC *m_screen;
-	MCError *m_execution;
-	MCError *m_parsing;
+	OXTUIDC *m_screen;
+	OXTError *m_execution;
+	OXTError *m_parsing;
 	bool m_has_ui;
-	MCNameRef m_error_dialog;
+	OXTNameRef m_error_dialog;
 };
 
 } // namespace
 
 TEST_F(errors, a_list_has_a_line_for_each_step)
 {
-	MCError t_error;
+	OXTError t_error;
 	EXPECT_TRUE(t_error.isclear());
 	t_error.add(153, 2, 5);
 	t_error.add(223, 2, 1);
-	t_error.add(241, 2, 1, MCNAME("x"));
+	t_error.add(241, 2, 1, OXTNAME("x"));
 	t_error.add(353, 0, 0, "button \"a\"");
 	EXPECT_EQ(text_of(t_error), "153,2,5\n223,2,1\n241,2,1,x\n353,0,0,button \"a\"");
 	EXPECT_FALSE(t_error.isempty());
@@ -198,7 +198,7 @@ TEST_F(errors, a_list_has_a_line_for_each_step)
 
 TEST_F(errors, its_place_is_that_of_the_first_step_that_has_one)
 {
-	MCError t_error;
+	OXTError t_error;
 	uint2 t_line, t_column;
 	t_error.add(77, 0, 0);
 	t_error.geterrorloc(t_line, t_column);
@@ -216,7 +216,7 @@ TEST_F(errors, its_place_is_that_of_the_first_step_that_has_one)
 
 TEST_F(errors, its_owner_has_the_script_that_its_place_is_in)
 {
-	MCError t_error;
+	OXTError t_error;
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
 	t_error.add(153, 7, 3);
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
@@ -226,7 +226,7 @@ TEST_F(errors, its_owner_has_the_script_that_its_place_is_in)
 	t_error.adderrorowner(m_b->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), m_a);
 
-	MCError t_copy;
+	OXTError t_copy;
 	t_copy.copyfrom(t_error);
 	EXPECT_EQ(t_copy.geterrorowner(), m_a);
 
@@ -241,8 +241,8 @@ TEST_F(errors, its_owner_has_the_script_that_its_place_is_in)
 
 TEST_F(errors, an_owner_that_is_no_more_is_none)
 {
-	MCError t_error;
-	Listener *t_deleted = new Listener(MCNAME("c"), m_log);
+	OXTError t_error;
+	Listener *t_deleted = new Listener(OXTNAME("c"), m_log);
 	t_error.add(153, 7, 3);
 	t_error.adderrorowner(t_deleted->GetHandle());
 	delete t_deleted;
@@ -255,7 +255,7 @@ TEST_F(errors, an_owner_that_is_no_more_is_none)
 
 TEST_F(errors, a_step_is_one_line)
 {
-	MCError t_error;
+	OXTError t_error;
 	t_error.add(161, 1, 1, "put (\nput 1");
 	EXPECT_EQ(text_of(t_error), "161,1,1,put (");
 }
@@ -263,7 +263,7 @@ TEST_F(errors, a_step_is_one_line)
 TEST_F(errors, there_are_1025_lines_at_most)
 {
 	// (an error of a handler that calls itself without end)
-	MCError t_error;
+	OXTError t_error;
 	for (int i = 0; i < 3000; i++)
 		t_error.add(241, 1, 1);
 	std::string t_text = text_of(t_error);
@@ -276,18 +276,18 @@ TEST_F(errors, there_are_1025_lines_at_most)
 TEST_F(errors, nothing_is_added_while_errors_are_locked)
 {
 	// ("there is a", say, looks for something and wants no word of it)
-	MCError t_error;
+	OXTError t_error;
 	{
-		MCErrorsLocked t_locked;
-		EXPECT_TRUE(MCErrorsLocked::Any());
+		OXTErrorsLocked t_locked;
+		EXPECT_TRUE(OXTErrorsLocked::Any());
 		t_error.add(153, 2, 1);
 		{
-			MCErrorsLocked t_inner;
-			EXPECT_EQ(2, MCErrorsLocked::Count());
+			OXTErrorsLocked t_inner;
+			EXPECT_EQ(2, OXTErrorsLocked::Count());
 		}
 		t_error.add(154, 2, 1);
 	}
-	EXPECT_FALSE(MCErrorsLocked::Any());
+	EXPECT_FALSE(OXTErrorsLocked::Any());
 	EXPECT_TRUE(t_error.isclear());
 	t_error.add(77, 3, 1);
 	EXPECT_EQ(text_of(t_error), "77,3,1");
@@ -297,66 +297,66 @@ TEST_F(errors, nothing_is_added_while_errors_are_locked)
 // script runs any more. A script that waits meanwhile has its own count
 TEST_F(errors, stay_locked_until_no_script_runs)
 {
-	MCErrorsLocked::StayLocked();
+	OXTErrorsLocked::StayLocked();
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 	}
-	EXPECT_TRUE(MCErrorsLocked::Any());
+	EXPECT_TRUE(OXTErrorsLocked::Any());
 
-	MCSaveprops t_props;
-	MCU_saveprops(t_props);
-	MCU_resetprops(False);
-	EXPECT_FALSE(MCErrorsLocked::Any());
-	MCU_restoreprops(t_props);
-	EXPECT_EQ(1, MCErrorsLocked::Count());
+	OXTSaveprops t_props;
+	OXTU_saveprops(t_props);
+	OXTU_resetprops(False);
+	EXPECT_FALSE(OXTErrorsLocked::Any());
+	OXTU_restoreprops(t_props);
+	EXPECT_EQ(1, OXTErrorsLocked::Count());
 
-	MCU_resetprops(False);
-	EXPECT_FALSE(MCErrorsLocked::Any());
+	OXTU_resetprops(False);
+	EXPECT_FALSE(OXTErrorsLocked::Any());
 }
 
 // While "do in" and "value" run what they were given, the debugger does not stop at its errors
 TEST_F(errors, dialogs_are_as_they_were_after_a_lock)
 {
-	EXPECT_FALSE(MCErrorDialogsAreLocked());
+	EXPECT_FALSE(OXTErrorDialogsAreLocked());
 	{
-		MCErrorDialogsLocked t_locked;
-		EXPECT_TRUE(MCErrorDialogsAreLocked());
-		MCErrorDialogsSetLocked(false);
+		OXTErrorDialogsLocked t_locked;
+		EXPECT_TRUE(OXTErrorDialogsAreLocked());
+		OXTErrorDialogsSetLocked(false);
 	}
-	EXPECT_FALSE(MCErrorDialogsAreLocked());
+	EXPECT_FALSE(OXTErrorDialogsAreLocked());
 
-	MCErrorDialogsSetLocked(true);
+	OXTErrorDialogsSetLocked(true);
 	{
-		MCErrorDialogsLocked t_locked;
+		OXTErrorDialogsLocked t_locked;
 	}
-	EXPECT_TRUE(MCErrorDialogsAreLocked());
+	EXPECT_TRUE(OXTErrorDialogsAreLocked());
 
-	MCU_resetprops(False);
-	EXPECT_FALSE(MCErrorDialogsAreLocked());
+	OXTU_resetprops(False);
+	EXPECT_FALSE(OXTErrorDialogsAreLocked());
 }
 
 TEST_F(errors, nobody_owns_one_that_is_locked)
 {
-	MCError t_error;
-	MCErrorsLocked t_locked;
+	OXTError t_error;
+	OXTErrorsLocked t_locked;
 	t_error.add(153, 2, 1);
 	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
 	// ...but a throw is written down all the same
-	t_error.copystringref(MCSTR("mine"), True);
+	t_error.copystringref(OXTSTR("mine"), True);
 	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), m_a);
 }
 
 TEST_F(errors, what_is_thrown_stays_as_it_is)
 {
-	MCError t_error;
-	t_error.copystringref(MCSTR("mine"), True);
+	OXTError t_error;
+	t_error.copystringref(OXTSTR("mine"), True);
 	EXPECT_TRUE(t_error.isthrown());
 	t_error.add(241, 2, 1);
 	EXPECT_EQ(text_of(t_error), "mine");
 	// "throw empty" too is an error
-	t_error.copystringref(kMCEmptyString, True);
+	t_error.copystringref(kOXTEmptyString, True);
 	EXPECT_TRUE(t_error.isempty());
 	EXPECT_FALSE(t_error.isclear());
 	t_error.clear();
@@ -365,7 +365,7 @@ TEST_F(errors, what_is_thrown_stays_as_it_is)
 
 TEST_F(errors, a_copy_is_the_same_and_its_own)
 {
-	MCError t_error, t_copy;
+	OXTError t_error, t_copy;
 	t_error.add(153, 2, 5);
 	t_copy.copyfrom(t_error);
 	t_error.add(241, 2, 1);
@@ -378,134 +378,134 @@ TEST_F(errors, a_copy_is_the_same_and_its_own)
 
 TEST_F(errors, the_object_goes_with_the_error)
 {
-	MCError t_other;
-	MCErrorsSetObject(m_a->GetHandle());
+	OXTError t_other;
+	OXTErrorsSetObject(m_a->GetHandle());
 	t_other.clear();
-	MCperror->clear();
-	EXPECT_TRUE(MCErrorsGetObject() == m_a);
-	MCeerror->clear();
-	EXPECT_TRUE(MCErrorsGetObject() == nil);
+	OXTperror->clear();
+	EXPECT_TRUE(OXTErrorsGetObject() == m_a);
+	OXTeerror->clear();
+	EXPECT_TRUE(OXTErrorsGetObject() == nil);
 }
 
 // While the debugger has a script, and while a message that waited is handled, these are
 // put aside. (An object that was deleted meanwhile was put back all the same)
 TEST_F(errors, an_object_that_is_gone_does_not_come_back)
 {
-	MCErrorsSetObject(m_a->GetHandle());
-	MCErrorDialogsSetReceiver(m_b->GetHandle());
+	OXTErrorsSetObject(m_a->GetHandle());
+	OXTErrorDialogsSetReceiver(m_b->GetHandle());
 	{
-		MCSaveprops t_props;
-		MCU_saveprops(t_props);
-		MCU_resetprops(False);
-		EXPECT_TRUE(MCErrorDialogsGetReceiver() == nil);
-		MCU_restoreprops(t_props);
-		EXPECT_TRUE(MCErrorsGetObject() == m_a);
-		EXPECT_TRUE(MCErrorDialogsGetReceiver() == m_b);
+		OXTSaveprops t_props;
+		OXTU_saveprops(t_props);
+		OXTU_resetprops(False);
+		EXPECT_TRUE(OXTErrorDialogsGetReceiver() == nil);
+		OXTU_restoreprops(t_props);
+		EXPECT_TRUE(OXTErrorsGetObject() == m_a);
+		EXPECT_TRUE(OXTErrorDialogsGetReceiver() == m_b);
 	}
 
-	MCSaveprops t_props;
-	MCU_saveprops(t_props);
+	OXTSaveprops t_props;
+	OXTU_saveprops(t_props);
 	delete m_a;
 	m_a = nullptr;
 	delete m_b;
 	m_b = nullptr;
-	MCU_restoreprops(t_props);
-	EXPECT_TRUE(MCErrorsGetObject() == nil);
-	EXPECT_TRUE(MCErrorDialogsGetReceiver() == nil);
+	OXTU_restoreprops(t_props);
+	EXPECT_TRUE(OXTErrorsGetObject() == nil);
+	EXPECT_TRUE(OXTErrorDialogsGetReceiver() == nil);
 }
 
 TEST_F(errors, are_told_to_the_object_that_has_the_script)
 {
-	MCeerror->add(153, 2, 1);
-	MCErrorsSetObject(m_a->GetHandle());
-	MCUncaughtErrorSendDialog(m_b);
-	EXPECT_TRUE(MCeerror->isclear());
-	EXPECT_TRUE(MCErrorsGetObject() == nil);
+	OXTeerror->add(153, 2, 1);
+	OXTErrorsSetObject(m_a->GetHandle());
+	OXTUncaughtErrorSendDialog(m_b);
+	EXPECT_TRUE(OXTeerror->isclear());
+	EXPECT_TRUE(OXTErrorsGetObject() == nil);
 	EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
 
 	// ...or to the one whose message it was
-	MCeerror->add(153, 2, 1);
-	MCUncaughtErrorSendDialog(m_b);
+	OXTeerror->add(153, 2, 1);
+	OXTUncaughtErrorSendDialog(m_b);
 	EXPECT_EQ(told(), Log({"b: errorDialog [153,2,1]"}));
 }
 
 TEST_F(errors, of_a_text_that_does_not_compile_come_with_what_is_wrong_with_it)
 {
-	MCeerror->add(161, 2, 1, "put (");
-	MCperror->add(114, 1, 5);
-	MCErrorsSetObject(m_a->GetHandle());
-	MCUncaughtErrorSendDialog(m_b);
-	EXPECT_TRUE(MCperror->isclear());
+	OXTeerror->add(161, 2, 1, "put (");
+	OXTperror->add(114, 1, 5);
+	OXTErrorsSetObject(m_a->GetHandle());
+	OXTUncaughtErrorSendDialog(m_b);
+	EXPECT_TRUE(OXTperror->isclear());
 	EXPECT_EQ(told(), Log({"a: errorDialog [161,2,1,put (] [114,1,5\n1,0,0,the templateControl]"}));
 
 	// (This ended the engine, when the object was not known)
-	MCperror->add(114, 1, 5);
-	MCUncaughtErrorSendDialog(m_b);
+	OXTperror->add(114, 1, 5);
+	OXTUncaughtErrorSendDialog(m_b);
 	EXPECT_EQ(told(), Log({"b: errorDialog [] [114,1,5\n1,0,0,the templateControl]"}));
 }
 
 TEST_F(errors, are_told_to_who_locked_the_error_dialogs)
 {
-	MCeerror->add(153, 2, 1);
-	MCErrorsSetObject(m_a->GetHandle());
-	MCErrorDialogsSetReceiver(m_b->GetHandle());
-	MCUncaughtErrorSendDialog(m_a);
+	OXTeerror->add(153, 2, 1);
+	OXTErrorsSetObject(m_a->GetHandle());
+	OXTErrorDialogsSetReceiver(m_b->GetHandle());
+	OXTUncaughtErrorSendDialog(m_a);
 	EXPECT_EQ(told(), Log({"b: errorDialog [153,2,1]"}));
 }
 
 TEST_F(errors, of_a_message_are_told_with_windows)
 {
-	MCeerror->add(153, 2, 1);
-	MCUncaughtErrorOfMessage(m_a, false);
-	EXPECT_TRUE(MCeerror->isclear());
+	OXTeerror->add(153, 2, 1);
+	OXTUncaughtErrorOfMessage(m_a, false);
+	EXPECT_TRUE(OXTeerror->isclear());
 	EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
 
 	// ...but not if its sender does that
-	MCeerror->add(153, 2, 1);
-	MCUncaughtErrorOfMessage(m_a, true);
+	OXTeerror->add(153, 2, 1);
+	OXTUncaughtErrorOfMessage(m_a, true);
 	EXPECT_EQ(told(), Log());
-	EXPECT_EQ(text_of(*MCeerror), "153,2,1");
+	EXPECT_EQ(text_of(*OXTeerror), "153,2,1");
 }
 
 TEST_F(errors, of_a_message_are_written_without_windows)
 {
-	MCStartupSetHasUI(false);
+	OXTStartupSetHasUI(false);
 	for (bool t_sender_tells : {false, true})
 	{
-		MCeerror->clear();
-		MCeerror->add(153, 2, 7);
+		OXTeerror->clear();
+		OXTeerror->add(153, 2, 7);
 		testing::internal::CaptureStderr();
-		MCUncaughtErrorOfMessage(m_a, t_sender_tells);
+		OXTUncaughtErrorOfMessage(m_a, t_sender_tells);
 		EXPECT_EQ(testing::internal::GetCapturedStderr(),
 		          "engine: Script execution error at line 2, column 7 in control \"a\"\n");
 		EXPECT_EQ(told(), Log());
-		EXPECT_EQ(text_of(*MCeerror), "153,2,7");
+		EXPECT_EQ(text_of(*OXTeerror), "153,2,7");
 	}
 }
 
 TEST_F(errors, without_windows_name_the_object_that_has_the_script)
 {
-	MCStartupSetHasUI(false);
-	MCeerror->add(153, 9, 1);
-	MCeerror->adderrorowner(m_b->GetHandle());
-	MCeerror->add(241, 2, 7);
-	MCeerror->adderrorowner(m_a->GetHandle());
+	OXTStartupSetHasUI(false);
+	OXTeerror->add(153, 9, 1);
+	OXTeerror->adderrorowner(m_b->GetHandle());
+	OXTeerror->add(241, 2, 7);
+	OXTeerror->adderrorowner(m_a->GetHandle());
 	testing::internal::CaptureStderr();
-	MCUncaughtErrorOfMessage(m_a, false);
+	OXTUncaughtErrorOfMessage(m_a, false);
 	EXPECT_EQ(testing::internal::GetCapturedStderr(),
 	          "engine: Script execution error at line 9, column 1 in control \"b\"\n");
 }
 
 TEST_F(errors, without_windows_say_what_a_script_has_thrown)
 {
-	MCStartupSetHasUI(false);
-	MCeerror->copystringref(MCSTR("mine"), True);
-	MCeerror->seterrorloc(4, 2);
+	OXTStartupSetHasUI(false);
+	OXTeerror->copystringref(OXTSTR("mine"), True);
+	OXTeerror->seterrorloc(4, 2);
 	testing::internal::CaptureStderr();
-	MCUncaughtErrorOfMessage(m_a, false);
+	OXTUncaughtErrorOfMessage(m_a, false);
 	// "throw empty"
-	MCeerror->copystringref(kMCEmptyString, True);
-	MCUncaughtErrorOfMessage(m_a, false);
+	OXTeerror->copystringref(kOXTEmptyString, True);
+	OXTUncaughtErrorOfMessage(m_a, false);
 	EXPECT_EQ(testing::internal::GetCapturedStderr(),
 	          "engine: Script execution error at line 4, column 2 in control \"a\": mine\n"
 	          "engine: Script execution error at line 4, column 2 in control \"a\"\n");
@@ -514,17 +514,17 @@ TEST_F(errors, without_windows_say_what_a_script_has_thrown)
 TEST_F(errors, of_a_script_that_does_not_compile_are_written_without_windows)
 {
 	testing::internal::CaptureStderr();
-	MCUncaughtErrorOfScript(m_a, 5, 3);
+	OXTUncaughtErrorOfScript(m_a, 5, 3);
 	// Whoever locks errors looks for something, and wants no word of it
-	MCStartupSetHasUI(false);
+	OXTStartupSetHasUI(false);
 	{
-		MCErrorsLocked t_locked;
-		MCUncaughtErrorOfScript(m_a, 5, 3);
+		OXTErrorsLocked t_locked;
+		OXTUncaughtErrorOfScript(m_a, 5, 3);
 	}
 	EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 
 	testing::internal::CaptureStderr();
-	MCUncaughtErrorOfScript(m_a, 5, 3);
+	OXTUncaughtErrorOfScript(m_a, 5, 3);
 	EXPECT_EQ(testing::internal::GetCapturedStderr(),
 	          "engine: Script parsing error at line 5, column 3 in control \"a\"\n");
 	EXPECT_EQ(told(), Log());
@@ -534,13 +534,13 @@ TEST_F(errors, of_a_message_that_was_sent_are_told)
 {
 	for (bool t_has_ui : {true, false})
 	{
-		MCStartupSetHasUI(t_has_ui);
-		MCeerror->add(153, 2, 1);
-		MCUncaughtErrorOfPendingMessage(m_a, MCNAME("x"));
+		OXTStartupSetHasUI(t_has_ui);
+		OXTeerror->add(153, 2, 1);
+		OXTUncaughtErrorOfPendingMessage(m_a, OXTNAME("x"));
 		EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
 		// "throw empty"
-		MCeerror->copystringref(kMCEmptyString, True);
-		MCUncaughtErrorOfPendingMessage(m_a, MCNAME("x"));
+		OXTeerror->copystringref(kOXTEmptyString, True);
+		OXTUncaughtErrorOfPendingMessage(m_a, OXTNAME("x"));
 		EXPECT_EQ(told(), Log({"a: errorDialog []"}));
 	}
 }
@@ -548,15 +548,15 @@ TEST_F(errors, of_a_message_that_was_sent_are_told)
 TEST_F(errors, of_errorDialog_are_told_to_nobody)
 {
 	// That would never end
-	MCeerror->add(153, 2, 1);
-	MCperror->add(114, 1, 5);
-	MCErrorsSetObject(m_a->GetHandle());
-	MCUncaughtErrorOfPendingMessage(m_a, MCNAME("ERRORDIALOG"));
+	OXTeerror->add(153, 2, 1);
+	OXTperror->add(114, 1, 5);
+	OXTErrorsSetObject(m_a->GetHandle());
+	OXTUncaughtErrorOfPendingMessage(m_a, OXTNAME("ERRORDIALOG"));
 	EXPECT_EQ(told(), Log());
 	// ...and nothing of it is in the next
-	EXPECT_TRUE(MCeerror->isclear());
-	EXPECT_TRUE(MCperror->isclear());
-	EXPECT_TRUE(MCErrorsGetObject() == nil);
+	EXPECT_TRUE(OXTeerror->isclear());
+	EXPECT_TRUE(OXTperror->isclear());
+	EXPECT_TRUE(OXTErrorsGetObject() == nil);
 }
 
 TEST_F(errors, of_idle_are_told_once)
@@ -564,13 +564,13 @@ TEST_F(errors, of_idle_are_told_once)
 	// As a control's timer does it: with windows the message itself has told of it
 	for (bool t_has_ui : {true, false})
 	{
-		MCStartupSetHasUI(t_has_ui);
-		MCeerror->add(153, 2, 1);
+		OXTStartupSetHasUI(t_has_ui);
+		OXTeerror->add(153, 2, 1);
 		testing::internal::CaptureStderr();
-		MCUncaughtErrorOfMessage(m_a, false);
+		OXTUncaughtErrorOfMessage(m_a, false);
 		testing::internal::GetCapturedStderr();
-		MCUncaughtErrorOfRepeatedMessage(m_a);
+		OXTUncaughtErrorOfRepeatedMessage(m_a);
 		EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
-		EXPECT_TRUE(MCeerror->isclear());
+		EXPECT_TRUE(OXTeerror->isclear());
 	}
 }

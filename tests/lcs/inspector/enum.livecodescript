@@ -88,7 +88,7 @@ private function shown pEditor, pValue
 end shown
 
 -- Picks the line pLine of the menu of the editor pEditor as a click on it
--- does (MCButton::mup: the menu's label becomes the line, then the menu
+-- does (OXTButton::mup: the menu's label becomes the line, then the menu
 -- gets menuPick), and returns what the editor then told the Inspector
 private function picked pEditor, pLine
    local tMenu, tItem

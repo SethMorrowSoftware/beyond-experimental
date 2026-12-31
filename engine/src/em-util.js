@@ -82,10 +82,10 @@ mergeInto(LibraryManager.library, {
 		
 		/*** ValueRef Support ***/
 		
-		// Release MCValueRef
+		// Release OXTValueRef
 		valueRelease: function(valueref)
 		{
-			Module.ccall('MCValueRelease', null, ['number'], [valueref]);
+			Module.ccall('OXTValueRelease', null, ['number'], [valueref]);
 		},
 		
 		/*** String Conversion ***/
@@ -120,48 +120,48 @@ mergeInto(LibraryManager.library, {
 			return resultPtr;
 		},
 		
-		// Convert an MCStringRef to a JavaScript string
-		stringFromMCStringRef: function(stringref)
+		// Convert an OXTStringRef to a JavaScript string
+		stringFromOXTStringRef: function(stringref)
 		{
 			var result = '';
-			var t_length = Module.ccall('MCStringGetLength', 'number', ['number'], [stringref]);
+			var t_length = Module.ccall('OXTStringGetLength', 'number', ['number'], [stringref]);
 			for (var i = 0; i < t_length; i++)
 			{
-				var codeUnit = Module.ccall('MCStringGetCharAtIndex', 'number', ['number', 'number'] , [stringref, i]);
+				var codeUnit = Module.ccall('OXTStringGetCharAtIndex', 'number', ['number', 'number'] , [stringref, i]);
 				result += String.fromCharCode(codeUnit);
 			}
 
 			return result;
 		},
 		
-		// Convert a JavaScript string to an MCStringRef
-		stringToMCStringRef: function(str)
+		// Convert a JavaScript string to an OXTStringRef
+		stringToOXTStringRef: function(str)
 		{
 			var charPtr = LiveCodeUtil.stringToUTF16(str);
-			return Module.ccall('MCEmscriptenUtilCreateStringWithCharsAndRelease', 'number', ['number', 'number'], [charPtr, str.length]);
+			return Module.ccall('OXTEmscriptenUtilCreateStringWithCharsAndRelease', 'number', ['number', 'number'], [charPtr, str.length]);
 		},
 		
 		/*** Number conversion ***/
 		
 		numberToJSValue: function(numberref)
 		{
-			return Module.ccall('MCNumberFetchAsReal', 'number', ['number'], [numberref]);
+			return Module.ccall('OXTNumberFetchAsReal', 'number', ['number'], [numberref]);
 		},
 		
 		numberFromJSValue: function(number)
 		{
-			return Module.ccall('MCEmscriptenUtilCreateNumberWithReal', 'number', ['number'], [number]);
+			return Module.ccall('OXTEmscriptenUtilCreateNumberWithReal', 'number', ['number'], [number]);
 		},
 
 		/*** Boolean conversion ***/
 		booleanToJSValue: function(booleanref)
 		{
-			return Module.ccall('MCEmscriptenUtilGetBooleanValue', 'number', ['number'], [booleanref]) ? true : false;
+			return Module.ccall('OXTEmscriptenUtilGetBooleanValue', 'number', ['number'], [booleanref]) ? true : false;
 		},
 		
 		booleanFromJSValue: function(boolean)
 		{
-			return Module.ccall('MCEmscriptenUtilCreateBoolean', 'number', ['number'], [boolean]);
+			return Module.ccall('OXTEmscriptenUtilCreateBoolean', 'number', ['number'], [boolean]);
 		},
 
 		/*** ProperList Support ***/
@@ -169,22 +169,22 @@ mergeInto(LibraryManager.library, {
 		// Create mutable (proper) list
 		properListCreateMutable: function()
 		{
-			return Module.ccall('MCEmscriptenUtilCreateMutableProperList', 'number', [], []);
+			return Module.ccall('OXTEmscriptenUtilCreateMutableProperList', 'number', [], []);
 		},
 		
 		properListPushElementOntoBack: function(listref, valueref)
 		{
-			return Module.ccall('MCProperListPushElementOntoBack', 'number', ['number', 'number'], [listref, valueref]);
+			return Module.ccall('OXTProperListPushElementOntoBack', 'number', ['number', 'number'], [listref, valueref]);
 		},
 		  
 		properListGetLength: function(listref)
 		{
-			return Module.ccall('MCProperListGetLength', 'number', ['number'], [listref]);
+			return Module.ccall('OXTProperListGetLength', 'number', ['number'], [listref]);
 		},
 		  
 		properListFetchElementAtIndex: function(listref, index)
 		{
-			return Module.ccall('MCProperListFetchElementAtIndex', 'number', ['number', 'number'], [listref, index]);
+			return Module.ccall('OXTProperListFetchElementAtIndex', 'number', ['number', 'number'], [listref, index]);
 		},
 
 		properListToJSArray: function(listref)
@@ -222,13 +222,13 @@ mergeInto(LibraryManager.library, {
 		{
 			var memPtr = Module._malloc(array.length);
 			Module.writeArrayToMemory(array, memPtr);
-			return Module.ccall('MCEmscriptenUtilCreateDataWithBytesAndRelease', 'number', ['number', 'number'], [memPtr, array.length]);
+			return Module.ccall('OXTEmscriptenUtilCreateDataWithBytesAndRelease', 'number', ['number', 'number'], [memPtr, array.length]);
 		},
 		
 		dataToJSUint8Array: function(dataRef)
 		{
-			var bytePtr = Module.ccall('MCDataGetBytePtr', 'number', ['number'], [dataRef]);
-			var byteCount = Module.ccall('MCDataGetLength', 'number', ['number'], [dataRef]);
+			var bytePtr = Module.ccall('OXTDataGetBytePtr', 'number', ['number'], [dataRef]);
+			var byteCount = Module.ccall('OXTDataGetLength', 'number', ['number'], [dataRef]);
 			return Module.HEAPU8.slice(bytePtr, bytePtr + byteCount);
 		},
 		
@@ -236,7 +236,7 @@ mergeInto(LibraryManager.library, {
 		
 		objectRefGetID: function(objRef)
 		{
-			return Module.ccall('MCEmscriptenJSObjectGetID', 'number', ['number'], [objRef]);
+			return Module.ccall('OXTEmscriptenJSObjectGetID', 'number', ['number'], [objRef]);
 		},
 		
 		objectRefToJSObject: function(objRef)
@@ -247,7 +247,7 @@ mergeInto(LibraryManager.library, {
 		
 		objectRefFromJSObjectID: function(jsObjID)
 		{
-			return Module.ccall('MCEmscriptenJSObjectFromID', 'number', ['number'], [jsObjID]);
+			return Module.ccall('OXTEmscriptenJSObjectFromID', 'number', ['number'], [jsObjID]);
 		},
 		
 		objectRefFromJSObject: function(jsObj)
@@ -258,31 +258,31 @@ mergeInto(LibraryManager.library, {
 		
 		valueIsObjectRef: function(valueRef)
 		{
-			return Module.ccall('MCEmscriptenIsJSObject', 'number', ['number'], [valueRef]);
+			return Module.ccall('OXTEmscriptenIsJSObject', 'number', ['number'], [valueRef]);
 		},
 		
 		/*** Type conversion ***/
 		
-		kMCValueTypeCodeNull:0,
-		kMCValueTypeCodeBoolean:1,
-		kMCValueTypeCodeNumber:2,
-		kMCValueTypeCodeName:3,
-		kMCValueTypeCodeString:4,
-		kMCValueTypeCodeData:5,
-		kMCValueTypeCodeArray:6,
-		kMCValueTypeCodeList:7,
-		kMCValueTypeCodeSet:8,
-		kMCValueTypeCodeProperList:9,
-		kMCValueTypeCodeCustom:10,
-		kMCValueTypeCodeRecord:11,
-		kMCValueTypeCodeHandler:12,
-		kMCValueTypeCodeTypeInfo:13,
-		kMCValueTypeCodeError:14,
-		kMCValueTypeCodeForeignValue:15,
+		kOXTValueTypeCodeNull:0,
+		kOXTValueTypeCodeBoolean:1,
+		kOXTValueTypeCodeNumber:2,
+		kOXTValueTypeCodeName:3,
+		kOXTValueTypeCodeString:4,
+		kOXTValueTypeCodeData:5,
+		kOXTValueTypeCodeArray:6,
+		kOXTValueTypeCodeList:7,
+		kOXTValueTypeCodeSet:8,
+		kOXTValueTypeCodeProperList:9,
+		kOXTValueTypeCodeCustom:10,
+		kOXTValueTypeCodeRecord:11,
+		kOXTValueTypeCodeHandler:12,
+		kOXTValueTypeCodeTypeInfo:13,
+		kOXTValueTypeCodeError:14,
+		kOXTValueTypeCodeForeignValue:15,
 		
 		valueGetTypeCode: function(valueref)
 		{
-			return Module.ccall('MCValueGetTypeCode', 'number', ['number'], [valueref]);
+			return Module.ccall('OXTValueGetTypeCode', 'number', ['number'], [valueref]);
 		},
 		
 		valueToJSValue: function(valueref)
@@ -293,17 +293,17 @@ mergeInto(LibraryManager.library, {
 			var typecode = this.valueGetTypeCode(valueref);
 			switch (typecode)
 			{
-				case this.kMCValueTypeCodeNull:
+				case this.kOXTValueTypeCodeNull:
 					return null;
-				case this.kMCValueTypeCodeBoolean:
+				case this.kOXTValueTypeCodeBoolean:
 					return this.booleanToJSValue(valueref);
-				case this.kMCValueTypeCodeNumber:
+				case this.kOXTValueTypeCodeNumber:
 					return this.numberToJSValue(valueref);
-				case this.kMCValueTypeCodeString:
-					return this.stringFromMCStringRef(valueref);
-				case this.kMCValueTypeCodeData:
+				case this.kOXTValueTypeCodeString:
+					return this.stringFromOXTStringRef(valueref);
+				case this.kOXTValueTypeCodeData:
 					return this.dataToJSUint8Array(valueref);
-				case this.kMCValueTypeCodeProperList:
+				case this.kOXTValueTypeCodeProperList:
 					return this.properListToJSArray(valueref);
 				/* TODO - support more value types */
 				default:
@@ -314,9 +314,9 @@ mergeInto(LibraryManager.library, {
 		valueFromJSValue: function(jsValue)
 		{
 			if (jsValue === undefined) // Return null value if undefined
-				return Module.ccall('MCEmscriptenUtilCreateNull', 'number', [], []);
+				return Module.ccall('OXTEmscriptenUtilCreateNull', 'number', [], []);
 			else if (jsValue === null)
-				return Module.ccall('MCEmscriptenUtilCreateNull', 'number', [], []);
+				return Module.ccall('OXTEmscriptenUtilCreateNull', 'number', [], []);
 			else if (Array.isArray(jsValue))
 				return this.properListFromJSArray(jsValue);
 			else if (jsValue instanceof Uint8Array)
@@ -330,29 +330,29 @@ mergeInto(LibraryManager.library, {
 					case "number":
 						return this.numberFromJSValue(jsValue);
 					case "string":
-						return this.stringToMCStringRef(jsValue);
+						return this.stringToOXTStringRef(jsValue);
 					case "function":
 					case "object":
 						/* TODO - for now, treat functions as objects but we may wish to differentiate them later */
 						return this.objectRefFromJSObject(jsValue);
 					default:
-						return this.stringToMCStringRef(String(jsValue));
+						return this.stringToOXTStringRef(String(jsValue));
 				}
 			}
 		},
 		
-		valueToMCStringRef: function(valueref)
+		valueToOXTStringRef: function(valueref)
 		{
-			return Module.ccall('MCEmscriptenUtilFormatAsString', 'number', ['number'], [valueref]);
+			return Module.ccall('OXTEmscriptenUtilFormatAsString', 'number', ['number'], [valueref]);
 		},
 		
 		valueToString: function(valueref)
 		{
 			var value = null;
-			var string = this.valueToMCStringRef(valueref);
+			var string = this.valueToOXTStringRef(valueref);
 			if (string)
 			{
-				value = this.stringFromMCStringRef(string);
+				value = this.stringFromOXTStringRef(string);
 				this.valueRelease(string);
 			}
 			return value;
@@ -396,8 +396,8 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 	
-	MCEmscriptenUtilReleaseObject__deps: ['$LiveCodeUtil'],
-	MCEmscriptenUtilReleaseObject: function(pObjectID)
+	OXTEmscriptenUtilReleaseObject__deps: ['$LiveCodeUtil'],
+	OXTEmscriptenUtilReleaseObject: function(pObjectID)
 	{
 		LiveCodeUtil.releaseObject(pObjectID);
 	},

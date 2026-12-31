@@ -27,15 +27,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // How many of each have come and are not answered
 static std::atomic<unsigned int> s_waiting[2];
 
-void MCUserSignalCame(int p_number)
+void OXTUserSignalCame(int p_number)
 {
 	s_waiting[p_number - 1]++;
 }
 
-bool MCUserSignalsAnswer(void)
+bool OXTUserSignalsAnswer(void)
 {
 	// (none before the first stack is there: they wait for it)
-	if (MCDefaultStackGet() == nil)
+	if (OXTDefaultStackGet() == nil)
 		return false;
 
 	bool t_any = false;
@@ -45,7 +45,7 @@ bool MCUserSignalsAnswer(void)
 		{
 			s_waiting[i]--;
 			t_any = true;
-			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_signal, i == 0 ? MCSTR("1") : MCSTR("2"));
+			OXTDefaultStackGet() -> getcurcard() -> message_with_valueref_args(OXTM_signal, i == 0 ? OXTSTR("1") : OXTSTR("2"));
 		}
 	}
 	return t_any;

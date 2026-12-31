@@ -51,23 +51,23 @@ protected:
 		EngineWithObjects::TearDown();
 	}
 
-	MCButton *make_button(void)
+	OXTButton *make_button(void)
 	{
-		MCButton *t_button = new MCButton;
+		OXTButton *t_button = new OXTButton;
 		t_button->setparent(m_card);
 		return t_button;
 	}
 
-	MCStack *m_stack;
-	MCCard *m_card;
+	OXTStack *m_stack;
+	OXTCard *m_card;
 };
 
 } // namespace
 
 TEST_F(object_handles, one_to_nothing)
 {
-	MCObjectHandle t_none, t_nil(nullptr), t_no_object(static_cast<MCObject *>(nullptr));
-	for (const MCObjectHandle *t_handle : { &t_none, &t_nil, &t_no_object })
+	OXTObjectHandle t_none, t_nil(nullptr), t_no_object(static_cast<OXTObject *>(nullptr));
+	for (const OXTObjectHandle *t_handle : { &t_none, &t_nil, &t_no_object })
 	{
 		EXPECT_FALSE(t_handle->IsBound());
 		EXPECT_FALSE(t_handle->IsValid());
@@ -81,20 +81,20 @@ TEST_F(object_handles, one_to_nothing)
 
 TEST_F(object_handles, tell_that_the_object_is_gone)
 {
-	MCButton *t_button = make_button();
-	MCObjectHandle t_handle(t_button), t_same = static_cast<MCObject *>(t_button)->GetHandle();
+	OXTButton *t_button = make_button();
+	OXTObjectHandle t_handle(t_button), t_same = static_cast<OXTObject *>(t_button)->GetHandle();
 	EXPECT_TRUE(t_handle.IsBound());
 	EXPECT_TRUE(t_handle.IsValid());
 	EXPECT_EQ(t_button, t_handle.Get());
-	EXPECT_EQ(t_button, t_handle.GetAs<MCButton>());
+	EXPECT_EQ(t_button, t_handle.GetAs<OXTButton>());
 	EXPECT_EQ(CT_BUTTON, t_handle->gettype());
 	EXPECT_TRUE(t_handle.IsBoundTo(t_button));
 	EXPECT_FALSE(t_handle.IsBoundTo(m_card));
 	EXPECT_TRUE(t_handle == t_same);
-	EXPECT_TRUE(t_handle != MCObjectHandle(m_card));
+	EXPECT_TRUE(t_handle != OXTObjectHandle(m_card));
 
 	delete t_button;
-	for (const MCObjectHandle *t_each : { &t_handle, &t_same })
+	for (const OXTObjectHandle *t_each : { &t_handle, &t_same })
 	{
 		// There was one, and it is gone
 		EXPECT_TRUE(t_each->IsBound());
@@ -106,17 +106,17 @@ TEST_F(object_handles, tell_that_the_object_is_gone)
 
 TEST_F(object_handles, are_copied_moved_and_changed)
 {
-	MCButton *t_one = make_button(), *t_two = make_button();
-	MCObjectHandle t_handle(t_one);
+	OXTButton *t_one = make_button(), *t_two = make_button();
+	OXTObjectHandle t_handle(t_one);
 	{
-		MCObjectHandle t_copy(t_handle), t_moved(std::move(t_copy));
+		OXTObjectHandle t_copy(t_handle), t_moved(std::move(t_copy));
 		EXPECT_FALSE(t_copy.IsBound());
 		EXPECT_EQ(t_one, t_moved.Get());
 		t_copy = t_two;
 		swap(t_copy, t_moved);
 		EXPECT_EQ(t_one, t_copy.Get());
 		EXPECT_EQ(t_two, t_moved.Get());
-		const MCObjectHandle& t_itself = t_moved;
+		const OXTObjectHandle& t_itself = t_moved;
 		t_moved = t_itself;
 		EXPECT_EQ(t_two, t_moved.Get());
 		t_copy = std::move(t_moved);
@@ -137,8 +137,8 @@ TEST_F(object_handles, are_copied_moved_and_changed)
 
 TEST_F(object_handles, outlive_the_object_in_a_list)
 {
-	std::vector<MCObjectHandle> t_handles;
-	std::vector<MCButton *> t_buttons;
+	std::vector<OXTObjectHandle> t_handles;
+	std::vector<OXTButton *> t_buttons;
 	for (int i = 0; i < 100; i++)
 	{
 		t_buttons.push_back(make_button());
@@ -156,36 +156,36 @@ TEST_F(object_handles, outlive_the_object_in_a_list)
 			delete t_buttons[i];
 		}
 	}
-	for (const MCObjectHandle& t_handle : t_handles)
+	for (const OXTObjectHandle& t_handle : t_handles)
 		EXPECT_FALSE(t_handle.IsValid());
 }
 
 TEST_F(object_handles, a_command_asks_whether_its_object_is_there)
 {
-	MCExecContext ctxt(nil, nil, nil);
-	MCButton *t_button = make_button();
-	MCObjectHandle t_handle(t_button), t_card(m_card);
+	OXTExecContext ctxt(nil, nil, nil);
+	OXTButton *t_button = make_button();
+	OXTObjectHandle t_handle(t_button), t_card(m_card);
 	EXPECT_TRUE(ctxt.EnsureObjectIsThere(t_handle, EE_CHUNK_NOTARGET));
 	EXPECT_TRUE(ctxt.EnsureObjectsAreThere({ t_card, t_handle }, EE_CHUNK_NOTARGET));
 	// (a command that does without an object)
-	EXPECT_TRUE(ctxt.EnsureObjectIsThere(MCObjectHandle(), EE_CHUNK_NOTARGET));
+	EXPECT_TRUE(ctxt.EnsureObjectIsThere(OXTObjectHandle(), EE_CHUNK_NOTARGET));
 	EXPECT_FALSE(ctxt.HasError());
 
 	delete t_button;
 	EXPECT_FALSE(ctxt.EnsureObjectIsThere(t_handle, EE_CHUNK_NOTARGET));
 	EXPECT_TRUE(ctxt.HasError());
 
-	MCExecContext t_other(nil, nil, nil);
+	OXTExecContext t_other(nil, nil, nil);
 	EXPECT_FALSE(t_other.EnsureObjectsAreThere({ t_card, t_handle }, EE_CHUNK_NOTARGET));
 	EXPECT_TRUE(t_other.HasError());
 }
 
 TEST_F(object_handles, a_card_knows_its_control)
 {
-	MCButton *t_button = make_button();
+	OXTButton *t_button = make_button();
 	t_button->setid(1005);
 	{
-		MCObjptr t_pointer;
+		OXTObjptr t_pointer;
 		t_pointer.setparent(m_card);
 		t_pointer.setref(t_button);
 		EXPECT_EQ(1005u, t_pointer.getid());
@@ -204,7 +204,7 @@ TEST_F(object_handles, a_card_knows_its_control)
 
 TEST_F(object_handles, a_card_finds_its_control_by_the_id)
 {
-	MCObjptr t_pointer;
+	OXTObjptr t_pointer;
 	EXPECT_EQ(nullptr, t_pointer.getref());
 	t_pointer.setid(1005);
 	EXPECT_EQ(nullptr, t_pointer.getref());
@@ -214,7 +214,7 @@ TEST_F(object_handles, a_card_finds_its_control_by_the_id)
 	EXPECT_EQ(nullptr, t_pointer.getref());
 	EXPECT_FALSE(t_pointer.Get().IsBound());
 
-	MCGroup *t_group = new MCGroup;
+	OXTGroup *t_group = new OXTGroup;
 	t_group->setparent(m_card);
 	t_group->setid(1005);
 	m_stack->appendcontrol(t_group);

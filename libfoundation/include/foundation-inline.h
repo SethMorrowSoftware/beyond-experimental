@@ -14,10 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_FOUNDATION_INLINE__
-#define __MC_FOUNDATION_INLINE__
+#ifndef __OXT_FOUNDATION_INLINE__
+#define __OXT_FOUNDATION_INLINE__
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include "foundation.h"
 #endif
 

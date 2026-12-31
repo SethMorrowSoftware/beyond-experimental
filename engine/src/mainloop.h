@@ -15,8 +15,8 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 
-#ifndef __MC_MAIN_LOOP__
-#define __MC_MAIN_LOOP__
+#ifndef __OXT_MAIN_LOOP__
+#define __OXT_MAIN_LOOP__
 
 // What the main loop of each desktop system (X_main_loop) does between two rounds, when no
 // handler runs any more (mainloop.cpp).
@@ -25,13 +25,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // it, and it has to wait until all handlers have ended. Only the engine of the IDE has it: that
 // one says here what there is to call.
 
-void MCMainLoopSetRespring(Boolean (*p_is_pending)(void), Boolean (*p_respring)(void));
+void OXTMainLoopSetRespring(Boolean (*p_is_pending)(void), Boolean (*p_respring)(void));
 
 // Runs the respring that a script has asked for. False if none did. The engine goes on after it,
 // also when it was about to quit: what a respring closes makes it do that.
-bool MCMainLoopRunRespring(void);
+bool OXTMainLoopRunRespring(void);
 
 // While one runs no stack is open for a moment, which does not end the engine
-bool MCMainLoopIsInRespring(void);
+bool OXTMainLoopIsInRespring(void);
 
 #endif

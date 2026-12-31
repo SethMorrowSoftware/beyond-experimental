@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //    defined in osspec.h and elsewhere for Linux.
 //
 //  Changes:
-//    2009-06-25 MW Added implementation of MCS_fakeopencustom and related
+//    2009-06-25 MW Added implementation of OXTS_fakeopencustom and related
 //                  changes to stream handling methods.
 //    2009-06-30 MW Refactored fake custom implementation to mcio.cpp and added
 //                  new hooks (tell, seek_cur).

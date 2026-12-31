@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCGImageDestroy(MCGImageRef self)
+static void OXTGImageDestroy(OXTGImageRef self)
 {
 	if (self != NULL)
 	{
@@ -28,19 +28,19 @@ static void MCGImageDestroy(MCGImageRef self)
             self -> bitmap -> unlockPixels();
 			delete self -> bitmap;
         }
-		MCMemoryDelete(self);
+		OXTMemoryDelete(self);
 	}
 }
 
-bool MCGImageCreateWithSkBitmap(const SkBitmap &p_bitmap, MCGImageRef &r_image)
+bool OXTGImageCreateWithSkBitmap(const SkBitmap &p_bitmap, OXTGImageRef &r_image)
 {
 	bool t_success;
 	t_success = true;
 	
-	__MCGImage *t_image;
+	__OXTGImage *t_image;
 	t_image = nil;
 	if (t_success)
-		t_success = MCMemoryNew(t_image);
+		t_success = OXTMemoryNew(t_image);
 	
 	SkBitmap *t_bitmap;
 	t_bitmap = nil;
@@ -62,57 +62,57 @@ bool MCGImageCreateWithSkBitmap(const SkBitmap &p_bitmap, MCGImageRef &r_image)
 	{
 		if (t_bitmap != nil)
 			delete t_bitmap;
-		MCMemoryDelete(t_image);
+		OXTMemoryDelete(t_image);
 	}
 	
 	return t_success;
 }
 
-bool MCGImageCreateWithRaster(const MCGRaster &p_raster, MCGPixelOwnershipType p_ownership, MCGImageRef &r_image)
+bool OXTGImageCreateWithRaster(const OXTGRaster &p_raster, OXTGPixelOwnershipType p_ownership, OXTGImageRef &r_image)
 {
 	bool t_success;
 	t_success = true;
 	
-	__MCGImage *t_image;
+	__OXTGImage *t_image;
 	t_image = nil;
 	
 	SkBitmap t_bitmap;
 	
 	if (t_success)
-		t_success = MCGRasterToSkBitmap(p_raster, p_ownership, t_bitmap);
+		t_success = OXTGRasterToSkBitmap(p_raster, p_ownership, t_bitmap);
 	
 	if (t_success)
-		t_success = MCGImageCreateWithSkBitmap(t_bitmap, t_image);
+		t_success = OXTGImageCreateWithSkBitmap(t_bitmap, t_image);
 	
 	if (t_success)
 		r_image = t_image;
 	else
-		MCMemoryDelete(t_image);
+		OXTMemoryDelete(t_image);
 	
 	return t_success;	
 }
 
-bool MCGImageCreateWithRasterAndRelease(const MCGRaster &p_raster, MCGImageRef &r_image)
+bool OXTGImageCreateWithRasterAndRelease(const OXTGRaster &p_raster, OXTGImageRef &r_image)
 {
-	return MCGImageCreateWithRaster(p_raster, kMCGPixelOwnershipTypeTake, r_image);
+	return OXTGImageCreateWithRaster(p_raster, kOXTGPixelOwnershipTypeTake, r_image);
 }
 
-bool MCGImageCreateWithRasterNoCopy(const MCGRaster& p_raster, MCGImageRef& r_image)
+bool OXTGImageCreateWithRasterNoCopy(const OXTGRaster& p_raster, OXTGImageRef& r_image)
 {
-	return MCGImageCreateWithRaster(p_raster, kMCGPixelOwnershipTypeBorrow, r_image);
+	return OXTGImageCreateWithRaster(p_raster, kOXTGPixelOwnershipTypeBorrow, r_image);
 }
 
-bool MCGImageCreateWithRaster(const MCGRaster& p_raster, MCGImageRef& r_image)
+bool OXTGImageCreateWithRaster(const OXTGRaster& p_raster, OXTGImageRef& r_image)
 {
-	return MCGImageCreateWithRaster(p_raster, kMCGPixelOwnershipTypeCopy, r_image);
+	return OXTGImageCreateWithRaster(p_raster, kOXTGPixelOwnershipTypeCopy, r_image);
 }
 
-bool MCGImageGetRaster(MCGImageRef p_image, MCGRaster &r_raster)
+bool OXTGImageGetRaster(OXTGImageRef p_image, OXTGRaster &r_raster)
 {
 	if (p_image == nil)
 		return false;
 
-	__MCGImage *t_image = (__MCGImage*)p_image;
+	__OXTGImage *t_image = (__OXTGImage*)p_image;
 	if (!t_image->is_valid || t_image->bitmap == nil)
 		return false;
 
@@ -121,7 +121,7 @@ bool MCGImageGetRaster(MCGImageRef p_image, MCGRaster &r_raster)
 	t_image->bitmap->lockPixels();
 	
 	// IM-2014-05-20: [[ GraphicsPerformance ]] Use bitmap opaqueness when setting the raster format.
-	r_raster.format = MCGRasterFormatFromSkImageInfo(t_image->bitmap->info(), t_image->bitmap->isOpaque());
+	r_raster.format = OXTGRasterFormatFromSkImageInfo(t_image->bitmap->info(), t_image->bitmap->isOpaque());
 	r_raster.width = t_image->bitmap->width();
 	r_raster.height = t_image->bitmap->height();
 	r_raster.pixels = t_image->bitmap->getPixels();
@@ -132,16 +132,16 @@ bool MCGImageGetRaster(MCGImageRef p_image, MCGRaster &r_raster)
 	return true;
 }
 
-bool MCGImageGetPixel(MCGImageRef p_image, uint32_t x, uint32_t y, uint32_t &r_pixel)
+bool OXTGImageGetPixel(OXTGImageRef p_image, uint32_t x, uint32_t y, uint32_t &r_pixel)
 {
-	MCGRaster t_raster;
-	if (!MCGImageGetRaster(p_image, t_raster) || x >= t_raster.width || y >= t_raster.height)
+	OXTGRaster t_raster;
+	if (!OXTGImageGetRaster(p_image, t_raster) || x >= t_raster.width || y >= t_raster.height)
 		return false;
 
 	uint8_t* t_row_ptr;
 	t_row_ptr = ((uint8_t*)t_raster.pixels) + y * t_raster.stride;
 
-	if (t_raster.format == kMCGRasterFormat_A)
+	if (t_raster.format == kOXTGRasterFormat_A)
 		r_pixel = t_row_ptr[x];
 	else
 		r_pixel = ((uint32_t*)t_row_ptr)[x];
@@ -149,13 +149,13 @@ bool MCGImageGetPixel(MCGImageRef p_image, uint32_t x, uint32_t y, uint32_t &r_p
 	return true;
 }
 
-bool MCGImageCreateWithData(const void *p_bytes, uindex_t p_byte_count, MCGImageRef& r_image)
+bool OXTGImageCreateWithData(const void *p_bytes, uindex_t p_byte_count, OXTGImageRef& r_image)
 {
 	// TODO: Implement
 	return false;
 }
 
-bool MCGImageCreateWithFilename(const char *p_filename, MCGImageRef& r_image)
+bool OXTGImageCreateWithFilename(const char *p_filename, OXTGImageRef& r_image)
 {
 	// TODO: Implement
 	return false;
@@ -163,63 +163,63 @@ bool MCGImageCreateWithFilename(const char *p_filename, MCGImageRef& r_image)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGImageRef MCGImageRetain(MCGImageRef self)
+OXTGImageRef OXTGImageRetain(OXTGImageRef self)
 {
 	if (self != NULL)
         sk_atomic_inc((int32_t *)&self -> references);
 	return self;	
 }
 
-void MCGImageRelease(MCGImageRef self)
+void OXTGImageRelease(OXTGImageRef self)
 {
 	if (self != NULL)
 	{
         if (sk_atomic_dec((int32_t *)&self -> references) == 1)
-			MCGImageDestroy(self);
+			OXTGImageDestroy(self);
 	}	
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGImageIsValid(MCGImageRef self)
+bool OXTGImageIsValid(OXTGImageRef self)
 {
 	return self != NULL && 	self -> is_valid;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int32_t MCGImageGetWidth(MCGImageRef self)
+int32_t OXTGImageGetWidth(OXTGImageRef self)
 {
 	return self -> bitmap -> width();
 }
 
-int32_t MCGImageGetHeight(MCGImageRef self)
+int32_t OXTGImageGetHeight(OXTGImageRef self)
 {
 	return self -> bitmap -> height();
 }
 
-MCGSize MCGImageGetSize(MCGImageRef self)
+OXTGSize OXTGImageGetSize(OXTGImageRef self)
 {
-	MCGSize t_size;
+	OXTGSize t_size;
 	t_size . width = 0;
 	t_size . height = 0;
 	
-	if (!MCGImageIsValid(self))
+	if (!OXTGImageIsValid(self))
 		return t_size;
 	
-	t_size . width = (MCGFloat) self -> bitmap -> width();
-	t_size . height = (MCGFloat) self -> bitmap -> height();	
+	t_size . width = (OXTGFloat) self -> bitmap -> width();
+	t_size . height = (OXTGFloat) self -> bitmap -> height();	
 	return t_size;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGImageIsOpaque(MCGImageRef self)
+bool OXTGImageIsOpaque(OXTGImageRef self)
 {
 	return self != nil && self -> bitmap -> isOpaque();
 }
 
-bool MCGImageHasPartialTransparency(MCGImageRef self)
+bool OXTGImageHasPartialTransparency(OXTGImageRef self)
 {
 	if (self == nil)
 		return false;
@@ -227,11 +227,11 @@ bool MCGImageHasPartialTransparency(MCGImageRef self)
 	if (self->bitmap->isOpaque())
 		return false;
 
-	MCGRaster t_raster;
-	if (!MCGImageGetRaster(self, t_raster))
+	OXTGRaster t_raster;
+	if (!OXTGImageGetRaster(self, t_raster))
         return false;
 
-	if (t_raster.format == kMCGRasterFormat_A)
+	if (t_raster.format == kOXTGRasterFormat_A)
 		return true;
 
 	uint8_t *t_row_ptr;
@@ -244,7 +244,7 @@ bool MCGImageHasPartialTransparency(MCGImageRef self)
 		for (uint32_t x = 0; x < t_raster.width; x++)
 		{
 			uint8_t t_alpha;
-			t_alpha = MCGPixelGetNativeAlpha(*t_pixel_ptr++);
+			t_alpha = OXTGPixelGetNativeAlpha(*t_pixel_ptr++);
 			if (t_alpha > 0 && t_alpha < 255)
 				return true;
 		}

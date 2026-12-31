@@ -43,18 +43,18 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // What no test has needed so far fails the test that asks for it.
 
-class SystemInMemory : public MCSystemInterface
+class SystemInMemory : public OXTSystemInterface
 {
 public:
 	SystemInMemory(void)
-		: m_before(MCsystem)
+		: m_before(OXTsystem)
 	{
-		MCsystem = this;
+		OXTsystem = this;
 	}
 
 	virtual ~SystemInMemory(void)
 	{
-		MCsystem = m_before;
+		OXTsystem = m_before;
 	}
 
 	// What is in the files, by their native paths. All of them are in folders that are there
@@ -76,7 +76,7 @@ public:
 	bool no_paths = false;
 
 	// What is in every folder
-	std::vector<MCSystemFolderEntry> entries;
+	std::vector<OXTSystemFolderEntry> entries;
 
 	// What a command gives, and the number it ends with. (The command is in "opened" too)
 	std::string output;
@@ -84,26 +84,26 @@ public:
 	bool no_commands = false;
 
 	// What only a Mac has
-	MCMacSystemServiceInterface *mac = nullptr;
+	OXTMacSystemServiceInterface *mac = nullptr;
 
 	double now = 1000;
 
-	static std::string Text(MCStringRef p_string)
+	static std::string Text(OXTStringRef p_string)
 	{
-		MCAutoStringRefAsUTF8String t_text;
+		OXTAutoStringRefAsUTF8String t_text;
 		if (p_string == nil || !t_text.Lock(p_string))
 			return "(none)";
 		return *t_text;
 	}
 
-	static bool Give(const std::string& p_text, MCStringRef& r_string)
+	static bool Give(const std::string& p_text, OXTStringRef& r_string)
 	{
-		return MCStringCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), kMCStringEncodingUTF8, false, r_string);
+		return OXTStringCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), kOXTStringEncodingUTF8, false, r_string);
 	}
 
 	////////////////////////////////////////////////////////////////////////////
 
-	class File : public MCSystemFileHandle
+	class File : public OXTSystemFileHandle
 	{
 	public:
 		File(SystemInMemory& p_system, const std::string& p_path)
@@ -125,7 +125,7 @@ public:
 		{
 			const std::string& t_contents = Contents();
 			size_t t_left = m_place < t_contents.size() ? t_contents.size() - m_place : 0;
-			r_read = (uint32_t)MCMin(size_t(p_length), t_left);
+			r_read = (uint32_t)OXTMin(size_t(p_length), t_left);
 			memcpy(p_buffer, t_contents.data() + m_place, r_read);
 			m_place += r_read;
 			m_exhausted = r_read < p_length;
@@ -142,7 +142,7 @@ public:
 
 		bool Flush(void) override
 		{
-			size_t t_fits = MCMin(m_held.size(), m_system.room);
+			size_t t_fits = OXTMin(m_held.size(), m_system.room);
 			Contents().replace(m_place, t_fits, m_held, 0, t_fits);
 			m_place += t_fits;
 			m_system.room -= t_fits;
@@ -154,9 +154,9 @@ public:
 		bool Seek(int64_t p_offset, int p_from) override
 		{
 			int64_t t_base = 0;
-			if (p_from == kMCSystemFileSeekCurrent)
+			if (p_from == kOXTSystemFileSeekCurrent)
 				t_base = m_place;
-			else if (p_from == kMCSystemFileSeekEnd)
+			else if (p_from == kOXTSystemFileSeekEnd)
 				t_base = Contents().size();
 			if (t_base + p_offset < 0)
 				return false;
@@ -191,7 +191,7 @@ public:
 		bool m_exhausted = false;
 	};
 
-	IO_handle OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean) override
+	IO_handle OpenFile(OXTStringRef p_path, intenum_t p_mode, Boolean) override
 	{
 		static const char *s_modes[] = { "read ", "write ", "update ", "append ", "create " };
 		std::string t_path = Text(p_path);
@@ -199,27 +199,27 @@ public:
 		for (const std::string& t_refused : refused)
 			if (t_refused == t_path)
 				return nullptr;
-		if (p_mode == kMCOpenFileModeRead && files.count(t_path) == 0)
+		if (p_mode == kOXTOpenFileModeRead && files.count(t_path) == 0)
 			return nullptr;
-		if (p_mode == kMCOpenFileModeWrite)
+		if (p_mode == kOXTOpenFileModeWrite)
 			files[t_path] = "";
 		return new File(*this, t_path);
 	}
 
 	////////////////////////////////////////////////////////////////////////////
 
-	bool PathToNative(MCStringRef p_path, MCStringRef& r_native) override
+	bool PathToNative(OXTStringRef p_path, OXTStringRef& r_native) override
 	{
 		return Exchange('/', '\\', p_path, r_native);
 	}
 
-	bool PathFromNative(MCStringRef p_native, MCStringRef& r_path) override
+	bool PathFromNative(OXTStringRef p_native, OXTStringRef& r_path) override
 	{
 		return Exchange('\\', '/', p_native, r_path);
 	}
 
 	// (the current folder is C:\here)
-	bool ResolvePath(MCStringRef p_path, MCStringRef& r_resolved) override
+	bool ResolvePath(OXTStringRef p_path, OXTStringRef& r_resolved) override
 	{
 		if (no_paths)
 			return false;
@@ -230,26 +230,26 @@ public:
 		return Give(t_path, r_resolved);
 	}
 
-	bool ListFolderEntries(MCStringRef, MCSystemListFolderEntriesCallback p_callback, void *p_context) override
+	bool ListFolderEntries(OXTStringRef, OXTSystemListFolderEntriesCallback p_callback, void *p_context) override
 	{
-		for (const MCSystemFolderEntry& t_entry : entries)
+		for (const OXTSystemFolderEntry& t_entry : entries)
 			if (!p_callback(p_context, &t_entry))
 				return false;
 		return true;
 	}
 
-	bool Shell(MCStringRef p_command, MCDataRef& r_output, int& r_exit_code) override
+	bool Shell(OXTStringRef p_command, OXTDataRef& r_output, int& r_exit_code) override
 	{
 		opened.push_back("shell " + Text(p_command));
 		if (no_commands)
 			return false;
 		r_exit_code = exit_code;
-		return MCDataCreateWithBytes((const byte_t *)output.data(), output.size(), r_output);
+		return OXTDataCreateWithBytes((const byte_t *)output.data(), output.size(), r_output);
 	}
 
-	MCServiceInterface *QueryService(MCServiceType p_type) override
+	OXTServiceInterface *QueryService(OXTServiceType p_type) override
 	{
-		return p_type == kMCServiceTypeMacSystem ? mac : nullptr;
+		return p_type == kOXTServiceTypeMacSystem ? mac : nullptr;
 	}
 
 	real64_t GetCurrentTime(void) override { return now; }
@@ -261,55 +261,55 @@ public:
 
 	bool Initialize(void) override { return Not("Initialize", false); }
 	void Finalize(void) override { Not("Finalize", false); }
-	void Debug(MCStringRef) override { Not("Debug", false); }
-	bool GetVersion(MCStringRef&) override { return Not("GetVersion", false); }
-	bool GetMachine(MCStringRef&) override { return Not("GetMachine", false); }
-	bool GetAddress(MCStringRef&) override { return Not("GetAddress", false); }
+	void Debug(OXTStringRef) override { Not("Debug", false); }
+	bool GetVersion(OXTStringRef&) override { return Not("GetVersion", false); }
+	bool GetMachine(OXTStringRef&) override { return Not("GetMachine", false); }
+	bool GetAddress(OXTStringRef&) override { return Not("GetAddress", false); }
 	uint32_t GetProcessId(void) override { return Not("GetProcessId", 0); }
 	void Alarm(real64_t) override { Not("Alarm", false); }
 	void Sleep(real64_t) override { Not("Sleep", false); }
-	void SetEnv(MCStringRef, MCStringRef) override { Not("SetEnv", false); }
-	bool GetEnv(MCStringRef, MCStringRef&) override { return Not("GetEnv", false); }
-	Boolean CreateFolder(MCStringRef) override { return Not("CreateFolder", False); }
-	Boolean DeleteFolder(MCStringRef) override { return Not("DeleteFolder", False); }
-	Boolean DeleteFile(MCStringRef) override { return Not("DeleteFile", False); }
-	Boolean RenameFileOrFolder(MCStringRef, MCStringRef) override { return Not("RenameFileOrFolder", False); }
-	Boolean BackupFile(MCStringRef, MCStringRef) override { return Not("BackupFile", False); }
-	Boolean UnbackupFile(MCStringRef, MCStringRef) override { return Not("UnbackupFile", False); }
-	Boolean CreateAlias(MCStringRef, MCStringRef) override { return Not("CreateAlias", False); }
-	Boolean ResolveAlias(MCStringRef, MCStringRef&) override { return Not("ResolveAlias", False); }
-	bool GetCurrentFolder(MCStringRef&) override { return Not("GetCurrentFolder", false); }
-	Boolean SetCurrentFolder(MCStringRef) override { return Not("SetCurrentFolder", False); }
-	Boolean GetStandardFolder(MCNameRef, MCStringRef&) override { return Not("GetStandardFolder", False); }
+	void SetEnv(OXTStringRef, OXTStringRef) override { Not("SetEnv", false); }
+	bool GetEnv(OXTStringRef, OXTStringRef&) override { return Not("GetEnv", false); }
+	Boolean CreateFolder(OXTStringRef) override { return Not("CreateFolder", False); }
+	Boolean DeleteFolder(OXTStringRef) override { return Not("DeleteFolder", False); }
+	Boolean DeleteFile(OXTStringRef) override { return Not("DeleteFile", False); }
+	Boolean RenameFileOrFolder(OXTStringRef, OXTStringRef) override { return Not("RenameFileOrFolder", False); }
+	Boolean BackupFile(OXTStringRef, OXTStringRef) override { return Not("BackupFile", False); }
+	Boolean UnbackupFile(OXTStringRef, OXTStringRef) override { return Not("UnbackupFile", False); }
+	Boolean CreateAlias(OXTStringRef, OXTStringRef) override { return Not("CreateAlias", False); }
+	Boolean ResolveAlias(OXTStringRef, OXTStringRef&) override { return Not("ResolveAlias", False); }
+	bool GetCurrentFolder(OXTStringRef&) override { return Not("GetCurrentFolder", false); }
+	Boolean SetCurrentFolder(OXTStringRef) override { return Not("SetCurrentFolder", False); }
+	Boolean GetStandardFolder(OXTNameRef, OXTStringRef&) override { return Not("GetStandardFolder", False); }
 	real8 GetFreeDiskSpace(void) override { return Not("GetFreeDiskSpace", 0); }
-	Boolean GetDevices(MCStringRef&) override { return Not("GetDevices", False); }
-	Boolean GetDrives(MCStringRef&) override { return Not("GetDrives", False); }
-	Boolean FileExists(MCStringRef) override { return Not("FileExists", False); }
-	Boolean FolderExists(MCStringRef) override { return Not("FolderExists", False); }
-	Boolean FileNotAccessible(MCStringRef) override { return Not("FileNotAccessible", False); }
-	Boolean ChangePermissions(MCStringRef, uint2) override { return Not("ChangePermissions", False); }
+	Boolean GetDevices(OXTStringRef&) override { return Not("GetDevices", False); }
+	Boolean GetDrives(OXTStringRef&) override { return Not("GetDrives", False); }
+	Boolean FileExists(OXTStringRef) override { return Not("FileExists", False); }
+	Boolean FolderExists(OXTStringRef) override { return Not("FolderExists", False); }
+	Boolean FileNotAccessible(OXTStringRef) override { return Not("FileNotAccessible", False); }
+	Boolean ChangePermissions(OXTStringRef, uint2) override { return Not("ChangePermissions", False); }
 	uint2 UMask(uint2) override { return Not("UMask", 0); }
 	IO_handle OpenFd(uint32_t, intenum_t) override { return Not("OpenFd", nullptr); }
-	IO_handle OpenDevice(MCStringRef, intenum_t) override { return Not("OpenDevice", nullptr); }
-	bool GetTemporaryFileName(MCStringRef&) override { return Not("GetTemporaryFileName", false); }
-	bool LongFilePath(MCStringRef, MCStringRef&) override { return Not("LongFilePath", false); }
-	bool ShortFilePath(MCStringRef, MCStringRef&) override { return Not("ShortFilePath", false); }
+	IO_handle OpenDevice(OXTStringRef, intenum_t) override { return Not("OpenDevice", nullptr); }
+	bool GetTemporaryFileName(OXTStringRef&) override { return Not("GetTemporaryFileName", false); }
+	bool LongFilePath(OXTStringRef, OXTStringRef&) override { return Not("LongFilePath", false); }
+	bool ShortFilePath(OXTStringRef, OXTStringRef&) override { return Not("ShortFilePath", false); }
 	uint32_t TextConvert(const void *, uint32_t, void *, uint32_t, uint32_t, uint32_t) override { return Not("TextConvert", 0); }
 	bool TextConvertToUnicode(uint32_t, const void *, uint4, void *, uint4&, uint4&) override { return Not("TextConvertToUnicode", false); }
 	void CheckProcesses(void) override { Not("CheckProcesses", false); }
 	uint32_t GetSystemError(void) override { return Not("GetSystemError", 0); }
-	bool StartProcess(MCNameRef, MCStringRef, intenum_t, Boolean) override { return Not("StartProcess", false); }
+	bool StartProcess(OXTNameRef, OXTStringRef, intenum_t, Boolean) override { return Not("StartProcess", false); }
 	void CloseProcess(uint2) override { Not("CloseProcess", false); }
 	void Kill(int4, int4) override { Not("Kill", false); }
 	void KillAll(void) override { Not("KillAll", false); }
 	Boolean Poll(real8, int) override { return Not("Poll", False); }
 	Boolean IsInteractiveConsole(int) override { return Not("IsInteractiveConsole", False); }
-	void LaunchDocument(MCStringRef) override { Not("LaunchDocument", false); }
-	void LaunchUrl(MCStringRef) override { Not("LaunchUrl", false); }
-	void DoAlternateLanguage(MCStringRef, MCStringRef) override { Not("DoAlternateLanguage", false); }
-	bool AlternateLanguages(MCListRef&) override { return Not("AlternateLanguages", false); }
-	bool GetDNSservers(MCListRef&) override { return Not("GetDNSservers", false); }
-	void ShowMessageDialog(MCStringRef, MCStringRef) override { Not("ShowMessageDialog", false); }
+	void LaunchDocument(OXTStringRef) override { Not("LaunchDocument", false); }
+	void LaunchUrl(OXTStringRef) override { Not("LaunchUrl", false); }
+	void DoAlternateLanguage(OXTStringRef, OXTStringRef) override { Not("DoAlternateLanguage", false); }
+	bool AlternateLanguages(OXTListRef&) override { return Not("AlternateLanguages", false); }
+	bool GetDNSservers(OXTListRef&) override { return Not("GetDNSservers", false); }
+	void ShowMessageDialog(OXTStringRef, OXTStringRef) override { Not("ShowMessageDialog", false); }
 
 private:
 	SystemInMemory(const SystemInMemory&);
@@ -321,7 +321,7 @@ private:
 		return p_answer;
 	}
 
-	static bool Exchange(char p_from, char p_to, MCStringRef p_path, MCStringRef& r_path)
+	static bool Exchange(char p_from, char p_to, OXTStringRef p_path, OXTStringRef& r_path)
 	{
 		std::string t_path = Text(p_path);
 		for (char& t_char : t_path)
@@ -330,7 +330,7 @@ private:
 		return Give(t_path, r_path);
 	}
 
-	MCSystemInterface *m_before;
+	OXTSystemInterface *m_before;
 	int m_errno = 0;
 };
 

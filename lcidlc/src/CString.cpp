@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCStringClone(const char *p_string, char *& r_new_string)
+bool OXTCStringClone(const char *p_string, char *& r_new_string)
 {
 	if (p_string == nil)
 	{
@@ -35,36 +35,36 @@ bool MCCStringClone(const char *p_string, char *& r_new_string)
 		return true;
 	}
 
-	if (!MCMemoryAllocate(strlen(p_string) + 1, r_new_string))
+	if (!OXTMemoryAllocate(strlen(p_string) + 1, r_new_string))
 		return false;
 	strcpy(r_new_string, p_string);
 	return true;
 }
 
-bool MCCStringAppend(char*& x_string, const char *p_extra_string)
+bool OXTCStringAppend(char*& x_string, const char *p_extra_string)
 {
 	uint32_t t_old_length, t_new_length;
-	t_old_length = MCCStringLength(x_string);
-	t_new_length = MCCStringLength(p_extra_string);
+	t_old_length = OXTCStringLength(x_string);
+	t_new_length = OXTCStringLength(p_extra_string);
 	
-	if (!MCMemoryReallocate(x_string, t_old_length + t_new_length + 1, x_string))
+	if (!OXTMemoryReallocate(x_string, t_old_length + t_new_length + 1, x_string))
 		return false;
 	
-	MCMemoryCopy(x_string + t_old_length, p_extra_string, t_new_length + 1);
+	OXTMemoryCopy(x_string + t_old_length, p_extra_string, t_new_length + 1);
 
 	return true;
 }
 
-bool MCCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string)
+bool OXTCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string)
 {
-	if (!MCMemoryAllocate(p_length + 1, r_new_string))
+	if (!OXTMemoryAllocate(p_length + 1, r_new_string))
 		return false;
-	MCMemoryCopy(r_new_string, p_string, p_length);
+	OXTMemoryCopy(r_new_string, p_string, p_length);
 	r_new_string[p_length] = '\0';
 	return true;
 }
 
-bool MCCStringFormat(char*& r_string, const char *p_format, ...)
+bool OXTCStringFormat(char*& r_string, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -77,11 +77,11 @@ bool MCCStringFormat(char*& r_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	char *t_new_string;
-	if (!MCMemoryAllocate(t_count + 1, t_new_string))
+	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
 		return false;
 
 	va_start(t_args, p_format);
@@ -93,7 +93,7 @@ bool MCCStringFormat(char*& r_string, const char *p_format, ...)
 	return true;
 }
 
-bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
+bool OXTCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 {
 	int t_count;
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
@@ -101,11 +101,11 @@ bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 #elif defined(_MACOSX) || defined(_LINUX) || defined(TARGET_SUBPLATFORM_IPHONE) || defined(TARGET_SUBPLATFORM_ANDROID) || defined(_MAC_SERVER)
 	t_count = vsnprintf(nil, 0, p_format, p_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	char *t_new_string;
-	if (!MCMemoryAllocate(t_count + 1, t_new_string))
+	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
 		return false;
 
 	vsprintf(t_new_string, p_format, p_args);
@@ -115,7 +115,7 @@ bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 	return true;
 }
 
-bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
+bool OXTCStringAppendFormat(char*& x_string, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -128,13 +128,13 @@ bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringAppendFormat"
+#error "Implement OXTCStringAppendFormat"
 #endif
 
 	uint32_t t_old_length;
-	t_old_length = MCCStringLength(x_string);
+	t_old_length = OXTCStringLength(x_string);
 	
-	if (!MCMemoryReallocate(x_string, t_old_length + t_count + 1, x_string))
+	if (!OXTMemoryReallocate(x_string, t_old_length + t_count + 1, x_string))
 		return false;
 	
 	va_start(t_args, p_format);
@@ -144,24 +144,24 @@ bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
 	return true;
 }
 
-void MCCStringFree(char *p_string)
+void OXTCStringFree(char *p_string)
 {
-	MCMemoryDeallocate(p_string);
+	OXTMemoryDeallocate(p_string);
 }
 
-uint32_t MCCStringLength(const char *p_string)
+uint32_t OXTCStringLength(const char *p_string)
 {
 	if (p_string == nil)
 		return 0;
 	return strlen(p_string);
 }
 
-bool MCCStringEqual(const char *p_left, const char *p_right)
+bool OXTCStringEqual(const char *p_left, const char *p_right)
 {
 	return strcmp(p_left, p_right) == 0;
 }
 
-bool MCCStringEqualCaseless(const char *p_left, const char *p_right)
+bool OXTCStringEqualCaseless(const char *p_left, const char *p_right)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _stricmp(p_left, p_right) == 0;
@@ -170,12 +170,12 @@ bool MCCStringEqualCaseless(const char *p_left, const char *p_right)
 #endif
 }
 
-bool MCCStringEqualSubstring(const char *p_left, const char *p_right, index_t p_length)
+bool OXTCStringEqualSubstring(const char *p_left, const char *p_right, index_t p_length)
 {
 	return strncmp(p_left, p_right, p_length) == 0;
 }
 
-bool MCCStringEqualSubstringCaseless(const char *p_left, const char *p_right, index_t p_length)
+bool OXTCStringEqualSubstringCaseless(const char *p_left, const char *p_right, index_t p_length)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _strnicmp(p_left, p_right, p_length) == 0;
@@ -184,27 +184,27 @@ bool MCCStringEqualSubstringCaseless(const char *p_left, const char *p_right, in
 #endif
 }
 
-bool MCCStringBeginsWith(const char *p_string, const char *p_prefix)
+bool OXTCStringBeginsWith(const char *p_string, const char *p_prefix)
 {
 	return strlen(p_string) >= strlen(p_prefix) && strncmp(p_string, p_prefix, strlen(p_prefix)) == 0;
 }
 
-bool MCCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
+bool OXTCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
 {
-	return strlen(p_string) >= strlen(p_prefix) && MCCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
+	return strlen(p_string) >= strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
 }
 
-bool MCCStringEndsWith(const char *p_string, const char *p_suffix)
+bool OXTCStringEndsWith(const char *p_string, const char *p_suffix)
 {
 	return strlen(p_string) >= strlen(p_suffix) && strcmp(p_string + strlen(p_string) - strlen(p_suffix), p_suffix) == 0;
 }
 
-bool MCCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
+bool OXTCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
 {
-	return strlen(p_string) >= strlen(p_suffix) && MCCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
+	return strlen(p_string) >= strlen(p_suffix) && OXTCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
 }
 
-bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
+bool OXTCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
 {
 	bool t_success;
 	t_success = true;
@@ -228,9 +228,9 @@ bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements,
 			t_next = strchr(t_ptr, p_split_char);
 			
 			// Add a new element to the array, and clone the substring
-			t_success = MCMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
+			t_success = OXTMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
 			if (t_success)
-				t_success = MCCStringCloneSubstring(t_ptr, (t_next == nil) ? MCCStringLength(t_ptr) : t_next - t_ptr, t_elements[t_element_count - 1]);
+				t_success = OXTCStringCloneSubstring(t_ptr, (t_next == nil) ? OXTCStringLength(t_ptr) : t_next - t_ptr, t_elements[t_element_count - 1]);
 			t_ptr = t_next + 1;
 		}
 	}
@@ -243,33 +243,33 @@ bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements,
 	else
 	{
 		for(uint32_t i = 0; i < t_element_count; i++)
-			MCCStringFree(t_elements[i]);
-		MCMemoryDeleteArray(t_elements);
+			OXTCStringFree(t_elements[i]);
+		OXTMemoryDeleteArray(t_elements);
 	}
 	
 	return t_success;
 }
 
-void MCCStringArrayFree(char **p_strings, uint32_t p_count)
+void OXTCStringArrayFree(char **p_strings, uint32_t p_count)
 {
 	if (p_strings == nil)
 		return;
 
 	for(uint32_t i = 0; i < p_count; i++)
-		MCCStringFree(p_strings[i]);
-	MCMemoryDeleteArray(p_strings);
+		OXTCStringFree(p_strings[i]);
+	OXTMemoryDeleteArray(p_strings);
 }
 
 
-bool MCCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
+bool OXTCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
 {
 	uint32_t t_cstring_length;
-	t_cstring_length = MCCStringLength(p_string);
+	t_cstring_length = OXTCStringLength(p_string);
 	
 	uint32_t t_length;
 	t_length = UTF8ToUnicode(p_string, t_cstring_length, nil, 0) / 2;
 	
-	if (!MCMemoryNewArray(t_length + 1, r_unicode_string))
+	if (!OXTMemoryNewArray(t_length + 1, r_unicode_string))
 		return false;
 	
 	t_length = UTF8ToUnicode(p_string, t_cstring_length, (uint16_t *)r_unicode_string, t_length * 2) / 2;
@@ -278,12 +278,12 @@ bool MCCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
 	return true;
 }
 
-bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string)
+bool OXTCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string)
 {
 	uint32_t t_length;
 	t_length = UnicodeToUTF8((const uint16_t *)p_chars, p_char_count * 2, nil, 0);
 	
-	if (!MCMemoryNewArray(t_length + 1, r_string))
+	if (!OXTMemoryNewArray(t_length + 1, r_string))
 		return false;
 
 	t_length = UnicodeToUTF8((const uint16_t *)p_chars, p_char_count * 2, r_string, t_length);
@@ -292,7 +292,7 @@ bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_cou
 	return true;
 }
 
-bool MCCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
+bool OXTCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
 {
 	if (NULL == p_unicode_string)
 		return false;
@@ -302,7 +302,7 @@ bool MCCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
 	while(p_unicode_string[t_wstring_length] != 0)
 		t_wstring_length++;
 	
-	return MCCStringFromUnicodeSubstring(p_unicode_string, t_wstring_length, r_string);
+	return OXTCStringFromUnicodeSubstring(p_unicode_string, t_wstring_length, r_string);
 }
 	
 ////////////////////////////////////////////////////////////////////////////////
@@ -510,7 +510,7 @@ int32_t UnicodeToUTF8(const uint16_t *p_src, int32_t p_src_count, char *p_dst, i
 	return t_made;
 }
 
-bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
+bool OXTCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
 {
 	bool t_success;
 	t_success = true;
@@ -558,9 +558,9 @@ bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_ele
 				break;
 			
 			// Add a new element to the array, and clone the substring
-			t_success = MCMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
+			t_success = OXTMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
 			if (t_success)
-				t_success = MCCStringCloneSubstring(t_token, t_ptr - t_token, t_elements[t_element_count - 1]);
+				t_success = OXTCStringCloneSubstring(t_token, t_ptr - t_token, t_elements[t_element_count - 1]);
 		}
 	}
 	
@@ -572,14 +572,14 @@ bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_ele
 	else
 	{
 		for(uint32_t i = 0; i < t_element_count; i++)
-			MCCStringFree(t_elements[i]);
-		MCMemoryDeleteArray(t_elements);
+			OXTCStringFree(t_elements[i]);
+		OXTMemoryDeleteArray(t_elements);
 	}
 	
 	return t_success;
 }
 
-bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index)
+bool OXTCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -595,7 +595,7 @@ bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_inde
 		return false;
 }
 
-bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
+bool OXTCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -611,7 +611,7 @@ bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t 
 		return false;
 }
 
-bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index)
+bool OXTCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -627,7 +627,7 @@ bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index
 		return false;
 }
 
-bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
+bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -649,20 +649,20 @@ bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &
 		return false;
 }
 
-bool MCCStringContains(const char *p_haystack, const char *p_needle)
+bool OXTCStringContains(const char *p_haystack, const char *p_needle)
 {
 	return strstr(p_haystack, p_needle) != nil;
 }
 
-bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
+bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
 {
 	uint32_t t_length;
 	t_length = 0;
 	for(uint32_t i = 0; i < p_element_count; i++)
-		t_length += MCCStringLength(p_elements[i]) + 1;
+		t_length += OXTCStringLength(p_elements[i]) + 1;
 	
 	char *t_string;
-	if (!MCMemoryNewArray(t_length, t_string))
+	if (!OXTMemoryNewArray(t_length, t_string))
 		return false;
 	
 	char *t_ptr;
@@ -673,8 +673,8 @@ bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, 
 			*t_ptr++ = p_separator;
 		
 		uint32_t t_element_length;
-		t_element_length = MCCStringLength(p_elements[i]);
-		MCMemoryCopy(t_ptr, p_elements[i], t_element_length);
+		t_element_length = OXTCStringLength(p_elements[i]);
+		OXTMemoryCopy(t_ptr, p_elements[i], t_element_length);
 		t_ptr += t_element_length;
 	}
 	*t_ptr = '\0';
@@ -684,12 +684,12 @@ bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, 
 	return true;
 }
 
-bool MCCStringIsEmpty(const char *p_string)
+bool OXTCStringIsEmpty(const char *p_string)
 {
 	return p_string == nil || *p_string == '\0';
 }
 
-bool MCCStringIsInteger(const char *p_string)
+bool OXTCStringIsInteger(const char *p_string)
 {
 	if (p_string == nil)
 		return false;

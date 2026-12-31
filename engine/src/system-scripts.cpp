@@ -41,39 +41,39 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2015-01-16: [[ Bug 14295 ]] Will return an error on Server
-void MCS_getresourcesfolder(bool p_standalone, MCStringRef &r_resources_folder)
+void OXTS_getresourcesfolder(bool p_standalone, OXTStringRef &r_resources_folder)
 {
 #ifdef _SERVER
-    r_resources_folder = MCValueRetain(kMCEmptyString);
+    r_resources_folder = OXTValueRetain(kOXTEmptyString);
 #else
-    // Add a check, in case MCS_getspecialfolder failed.
+    // Add a check, in case OXTS_getspecialfolder failed.
     if (p_standalone)
     {
-        if (!MCS_getspecialfolder(MCN_resources, r_resources_folder))
-            r_resources_folder = MCValueRetain(kMCEmptyString);
+        if (!OXTS_getspecialfolder(OXTN_resources, r_resources_folder))
+            r_resources_folder = OXTValueRetain(kOXTEmptyString);
     }
     else
     {
         // If we are not in a standalone, we return the folder in which sits 'this stack'
         uindex_t t_slash_index;
-        MCStringRef t_stack_filename;
-        t_stack_filename = MCDefaultStackGet() -> getfilename();
+        OXTStringRef t_stack_filename;
+        t_stack_filename = OXTDefaultStackGet() -> getfilename();
 		
 		// PM-2015-12-10: [[ Bug 16577 ]] If we are on a substack, use the parent stack filename
-		if (MCStringIsEmpty(t_stack_filename))
+		if (OXTStringIsEmpty(t_stack_filename))
 		{
-			MCStack *t_parent_stack;
-			t_parent_stack = static_cast<MCStack *>(MCDefaultStackGet() -> getparent());
+			OXTStack *t_parent_stack;
+			t_parent_stack = static_cast<OXTStack *>(OXTDefaultStackGet() -> getparent());
 			if (t_parent_stack != NULL)
 				t_stack_filename = t_parent_stack -> getfilename();
 		}
 
-        if (!MCStringLastIndexOfChar(t_stack_filename, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_slash_index))
-            t_slash_index = MCStringGetLength(t_stack_filename);
+        if (!OXTStringLastIndexOfChar(t_stack_filename, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_slash_index))
+            t_slash_index = OXTStringGetLength(t_stack_filename);
 
         // If we can't copy the name, then we assign an empty string.
-        if (!MCStringCopySubstring(t_stack_filename, MCRangeMake(0, t_slash_index), r_resources_folder))
-            r_resources_folder = MCValueRetain(kMCEmptyString);
+        if (!OXTStringCopySubstring(t_stack_filename, OXTRangeMake(0, t_slash_index), r_resources_folder))
+            r_resources_folder = OXTValueRetain(kOXTEmptyString);
     }
 #endif
 }
@@ -82,73 +82,73 @@ void MCS_getresourcesfolder(bool p_standalone, MCStringRef &r_resources_folder)
 
 // What the reading or writing of a whole file leaves in the result. It stays as it was when all
 // went well, and when there is no such path.
-static void MCS_setresultofwholefile(MCSWholeFileOutcome p_outcome)
+static void OXTS_setresultofwholefile(OXTSWholeFileOutcome p_outcome)
 {
 	switch (p_outcome)
 	{
-		case kMCSWholeFileNotOpened:
-			MCScriptResultSet("can't open file");
+		case kOXTSWholeFileNotOpened:
+			OXTScriptResultSet("can't open file");
 			break;
-		case kMCSWholeFilePartRead:
-		case kMCSWholeFileNotRead:
-			MCScriptResultSet("error reading file");
+		case kOXTSWholeFilePartRead:
+		case kOXTSWholeFileNotRead:
+			OXTScriptResultSet("error reading file");
 			break;
-		case kMCSWholeFileNotWritten:
-			MCScriptResultSet("error writing file");
+		case kOXTSWholeFileNotWritten:
+			OXTScriptResultSet("error writing file");
 			break;
-		case kMCSWholeFileDone:
-		case kMCSWholeFileNoPath:
+		case kOXTSWholeFileDone:
+		case kOXTSWholeFileNoPath:
 			break;
 	}
 }
 
 // (A file that was read empties the result)
-static bool MCS_endloadingfile(MCSWholeFileOutcome p_outcome)
+static bool OXTS_endloadingfile(OXTSWholeFileOutcome p_outcome)
 {
-	if (p_outcome == kMCSWholeFileDone)
-		MCScriptResultClear();
-	MCS_setresultofwholefile(p_outcome);
-	return p_outcome == kMCSWholeFileDone || p_outcome == kMCSWholeFilePartRead;
+	if (p_outcome == kOXTSWholeFileDone)
+		OXTScriptResultClear();
+	OXTS_setresultofwholefile(p_outcome);
+	return p_outcome == kOXTSWholeFileDone || p_outcome == kOXTSWholeFilePartRead;
 }
 
-bool MCS_loadtextfile(MCStringRef p_filename, MCStringRef& r_text)
+bool OXTS_loadtextfile(OXTStringRef p_filename, OXTStringRef& r_text)
 {
-	return MCS_endloadingfile(MCS_readtextfile(p_filename, r_text));
+	return OXTS_endloadingfile(OXTS_readtextfile(p_filename, r_text));
 }
 
-bool MCS_loadbinaryfile(MCStringRef p_filename, MCDataRef& r_data)
+bool OXTS_loadbinaryfile(OXTStringRef p_filename, OXTDataRef& r_data)
 {
-	return MCS_endloadingfile(MCS_readbinaryfile(p_filename, r_data));
+	return OXTS_endloadingfile(OXTS_readbinaryfile(p_filename, r_data));
 }
 
-bool MCS_savetextfile(MCStringRef p_filename, MCStringRef p_string)
+bool OXTS_savetextfile(OXTStringRef p_filename, OXTStringRef p_string)
 {
-	MCSWholeFileOutcome t_outcome;
-	t_outcome = MCS_writetextfile(p_filename, p_string, MCFilesTextLineEndingStyle());
-	MCS_setresultofwholefile(t_outcome);
+	OXTSWholeFileOutcome t_outcome;
+	t_outcome = OXTS_writetextfile(p_filename, p_string, OXTFilesTextLineEndingStyle());
+	OXTS_setresultofwholefile(t_outcome);
 	
 	// (What was in the result before it counts too)
-	return t_outcome == kMCSWholeFileDone && MCScriptResultIsClear();
+	return t_outcome == kOXTSWholeFileDone && OXTScriptResultIsClear();
 }
 
-bool MCS_savebinaryfile(MCStringRef p_filename, MCDataRef p_data)
+bool OXTS_savebinaryfile(OXTStringRef p_filename, OXTDataRef p_data)
 {
-	MCSWholeFileOutcome t_outcome;
-	t_outcome = MCS_writebinaryfile(p_filename, p_data);
-	MCS_setresultofwholefile(t_outcome);
-	return t_outcome == kMCSWholeFileDone;
+	OXTSWholeFileOutcome t_outcome;
+	t_outcome = OXTS_writebinaryfile(p_filename, p_data);
+	OXTS_setresultofwholefile(t_outcome);
+	return t_outcome == kOXTSWholeFileDone;
 }
 
-void MCS_loadresfile(MCStringRef p_filename, MCStringRef& r_data)
+void OXTS_loadresfile(OXTStringRef p_filename, OXTStringRef& r_data)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_resolved_path;
-        MCAutoStringRef t_native_path;
+        OXTAutoStringRef t_resolved_path;
+        OXTAutoStringRef t_native_path;
         
-        if (!MCS_resolvepath(p_filename, &t_resolved_path) || !MCS_pathtonative(*t_resolved_path, &t_native_path))
+        if (!OXTS_resolvepath(p_filename, &t_resolved_path) || !OXTS_pathtonative(*t_resolved_path, &t_native_path))
             return;
         
         t_service -> LoadResFile(*t_native_path, r_data);
@@ -156,19 +156,19 @@ void MCS_loadresfile(MCStringRef p_filename, MCStringRef& r_data)
 		return;
     }
     
-    MCScriptResultSet("not supported");
+    OXTScriptResultSet("not supported");
 }
 
-void MCS_saveresfile(MCStringRef p_path, MCDataRef p_data)
+void OXTS_saveresfile(OXTStringRef p_path, OXTDataRef p_data)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_resolved_path;
-        MCAutoStringRef t_native_path;
+        OXTAutoStringRef t_resolved_path;
+        OXTAutoStringRef t_native_path;
         
-        if (!MCS_resolvepath(p_path, &t_resolved_path) || !MCS_pathtonative(*t_resolved_path, &t_native_path))
+        if (!OXTS_resolvepath(p_path, &t_resolved_path) || !OXTS_pathtonative(*t_resolved_path, &t_native_path))
             return;
         
         t_service -> SaveResFile(*t_native_path, p_data);
@@ -176,31 +176,31 @@ void MCS_saveresfile(MCStringRef p_path, MCDataRef p_data)
 		return;
     }
     
-    MCScriptResultSet("not supported");
+    OXTScriptResultSet("not supported");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCS_runcmd(MCStringRef p_command, MCStringRef& r_output)
+IO_stat OXTS_runcmd(OXTStringRef p_command, OXTStringRef& r_output)
 {
 	int t_exit_code;
-	if (!MCS_shell(p_command, r_output, t_exit_code))
+	if (!OXTS_shell(p_command, r_output, t_exit_code))
 		return IO_ERROR;
 	
 	if (t_exit_code != 0)
-		MCScriptResultSetNumber(t_exit_code);
+		OXTScriptResultSetNumber(t_exit_code);
 	else
-		MCScriptResultClear();
+		OXTScriptResultClear();
 	
 	return IO_NORMAL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCS_send(MCStringRef p_message, MCStringRef p_program, MCStringRef p_eventtype, Boolean reply)
+void OXTS_send(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef p_eventtype, Boolean reply)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     
     if (t_service != nil)
     {
@@ -208,13 +208,13 @@ void MCS_send(MCStringRef p_message, MCStringRef p_program, MCStringRef p_eventt
 		return;
 	}
     
-	MCScriptResultSet("not supported");
+	OXTScriptResultSet("not supported");
 }
 
-void MCS_reply(MCStringRef p_message, MCStringRef p_keyword, Boolean p_error)
+void OXTS_reply(OXTStringRef p_message, OXTStringRef p_keyword, Boolean p_error)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     
     if (t_service != nil)
 	{
@@ -222,13 +222,13 @@ void MCS_reply(MCStringRef p_message, MCStringRef p_keyword, Boolean p_error)
 		return;
 	}
     
-	MCScriptResultSet("not supported");
+	OXTScriptResultSet("not supported");
 }
 
-void MCS_request_ae(MCStringRef p_message, uint2 p_ae, MCStringRef& r_value)
+void OXTS_request_ae(OXTStringRef p_message, uint2 p_ae, OXTStringRef& r_value)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     
     if (t_service != nil)
     {
@@ -237,45 +237,45 @@ void MCS_request_ae(MCStringRef p_message, uint2 p_ae, MCStringRef& r_value)
 	}
     
 	// (It is put into "it")
-	r_value = MCValueRetain(kMCEmptyString);
-	MCScriptResultSet("not supported");
+	r_value = OXTValueRetain(kOXTEmptyString);
+	OXTScriptResultSet("not supported");
 }
 
-bool MCS_request_program(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_result)
+bool OXTS_request_program(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef& r_result)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     
     if (t_service != nil)
         return t_service -> RequestProgram(p_message, p_program, r_result);
     
 	// (It is put into "it")
-	r_result = MCValueRetain(kMCEmptyString);
-	MCScriptResultSet("not supported");
+	r_result = OXTValueRetain(kOXTEmptyString);
+	OXTScriptResultSet("not supported");
 	return true;
 }
 
-bool MCS_changeprocesstype(bool p_to_foreground)
+bool OXTS_changeprocesstype(bool p_to_foreground)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface*) MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface*) OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     
     if (t_service != nil)
         return t_service -> ChangeProcessType(p_to_foreground);
     
-    MCScriptResultSet("not supported");
+    OXTScriptResultSet("not supported");
     return true;
 }
 
-bool MCS_processtypeisforeground(void)
+bool OXTS_processtypeisforeground(void)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface*) MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface*) OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     
     if (t_service != nil)
         return t_service -> ProcessTypeIsForeground();
     
-    MCScriptResultSet("not supported");
+    OXTScriptResultSet("not supported");
     return true;
 }
 

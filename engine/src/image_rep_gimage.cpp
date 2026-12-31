@@ -26,73 +26,73 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// Image representation using MCGImageRef
-class MCGImageImageRep : public MCImageRep
+// Image representation using OXTGImageRef
+class OXTGImageImageRep : public OXTImageRep
 {
 public:
-	MCGImageImageRep(MCGImageRef p_image);
-	virtual ~MCGImageImageRep();
+	OXTGImageImageRep(OXTGImageRef p_image);
+	virtual ~OXTGImageImageRep();
 	
-	virtual MCImageRepType GetType();
+	virtual OXTImageRepType GetType();
 	virtual uint32_t GetDataCompression();
 	
 	virtual uindex_t GetFrameCount();
 	virtual bool GetFrameDuration(uindex_t p_index, uint32_t &r_duration);
 	
-	virtual bool LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap);
-	virtual void UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap);
+	virtual bool LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap);
+	virtual void UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap);
 	
-	virtual bool LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGImageFrame& r_frame);
-	virtual void UnlockImageFrame(uindex_t p_index, MCGImageFrame& p_frame);
+	virtual bool LockImageFrame(uindex_t p_index, OXTGFloat p_density, OXTGImageFrame& r_frame);
+	virtual void UnlockImageFrame(uindex_t p_index, OXTGImageFrame& p_frame);
 	
 	virtual bool GetGeometry(uindex_t &r_width, uindex_t &r_height);
 	
 	//////////
 	
-	virtual bool GetMetadata(MCImageMetadata& r_metadata);
+	virtual bool GetMetadata(OXTImageMetadata& r_metadata);
 	
 private:
 	bool EnsureBitmap();
 	void ReleaseBitmap();
 	
-	MCGImageFrame m_frame;
-	MCImageBitmap *m_bitmap;
+	OXTGImageFrame m_frame;
+	OXTImageBitmap *m_bitmap;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGImageImageRep::MCGImageImageRep(MCGImageRef p_image) :
+OXTGImageImageRep::OXTGImageImageRep(OXTGImageRef p_image) :
     m_bitmap(nil)
 {
 	m_frame.x_scale = 1.0;
 	m_frame.y_scale = 1.0;
-	m_frame.image = MCGImageRetain(p_image);
+	m_frame.image = OXTGImageRetain(p_image);
 }
 
-MCGImageImageRep::~MCGImageImageRep()
+OXTGImageImageRep::~OXTGImageImageRep()
 {
 	ReleaseBitmap();
 	
-	MCGImageRelease(m_frame.image);
+	OXTGImageRelease(m_frame.image);
 	m_frame.image = nil;
 }
 
-MCImageRepType MCGImageImageRep::GetType()
+OXTImageRepType OXTGImageImageRep::GetType()
 {
-	return kMCImageRepGImage;
+	return kOXTImageRepGImage;
 }
 
-uint32_t MCGImageImageRep::GetDataCompression()
+uint32_t OXTGImageImageRep::GetDataCompression()
 {
 	return F_RLE;
 }
 
-uindex_t MCGImageImageRep::GetFrameCount()
+uindex_t OXTGImageImageRep::GetFrameCount()
 {
 	return 1;
 }
 
-bool MCGImageImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
+bool OXTGImageImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
 {
 	if (p_index > 0)
 		return false;
@@ -101,7 +101,7 @@ bool MCGImageImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
 	return true;
 }
 
-bool MCGImageImageRep::LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap)
+bool OXTGImageImageRep::LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap)
 {
 	if (p_index > 0)
 		return false;
@@ -116,7 +116,7 @@ bool MCGImageImageRep::LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageB
 	return true;
 }
 
-void MCGImageImageRep::UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap)
+void OXTGImageImageRep::UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap)
 {
 	if (p_index > 0)
 		return;
@@ -124,7 +124,7 @@ void MCGImageImageRep::UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap)
 	Release();
 }
 
-bool MCGImageImageRep::LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGImageFrame &r_frame)
+bool OXTGImageImageRep::LockImageFrame(uindex_t p_index, OXTGFloat p_density, OXTGImageFrame &r_frame)
 {
 	if (p_index > 0)
 		return false;
@@ -134,7 +134,7 @@ bool MCGImageImageRep::LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGI
 	return true;
 }
 
-void MCGImageImageRep::UnlockImageFrame(uindex_t p_index, MCGImageFrame &p_frame)
+void OXTGImageImageRep::UnlockImageFrame(uindex_t p_index, OXTGImageFrame &p_frame)
 {
 	if (p_index > 0)
 		return;
@@ -142,25 +142,25 @@ void MCGImageImageRep::UnlockImageFrame(uindex_t p_index, MCGImageFrame &p_frame
 	Release();
 }
 
-bool MCGImageImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
+bool OXTGImageImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
 {
-	r_width = MCGImageGetWidth(m_frame.image);
-	r_height = MCGImageGetHeight(m_frame.image);
+	r_width = OXTGImageGetWidth(m_frame.image);
+	r_height = OXTGImageGetHeight(m_frame.image);
 	
 	return true;
 }
 
-bool MCGImageImageRep::GetMetadata(MCImageMetadata &r_metadata)
+bool OXTGImageImageRep::GetMetadata(OXTImageMetadata &r_metadata)
 {
-	MCMemoryClear(&r_metadata, sizeof(MCImageMetadata));
+	OXTMemoryClear(&r_metadata, sizeof(OXTImageMetadata));
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCImageBitmapCreateWithPixels(void *p_pixels, uint32_t p_stride, uint32_t p_width, uint32_t p_height, MCImageBitmap *&r_bitmap);
+extern bool OXTImageBitmapCreateWithPixels(void *p_pixels, uint32_t p_stride, uint32_t p_width, uint32_t p_height, OXTImageBitmap *&r_bitmap);
 
-bool MCGImageImageRep::EnsureBitmap()
+bool OXTGImageImageRep::EnsureBitmap()
 {
 	if (m_bitmap != nil)
 		return true;
@@ -168,22 +168,22 @@ bool MCGImageImageRep::EnsureBitmap()
 	bool t_success;
 	t_success = true;
 	
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	if (t_success)
-		t_success = MCGImageGetRaster(m_frame.image, t_raster);
+		t_success = OXTGImageGetRaster(m_frame.image, t_raster);
 	
-	MCImageBitmap *t_bitmap;
+	OXTImageBitmap *t_bitmap;
 	t_bitmap = nil;
 	
 	if (t_success)
-		t_success = MCImageBitmapCreateWithPixels(t_raster.pixels, t_raster.stride, t_raster.width, t_raster.height, t_bitmap);
+		t_success = OXTImageBitmapCreateWithPixels(t_raster.pixels, t_raster.stride, t_raster.width, t_raster.height, t_bitmap);
 	
 	if (t_success)
 	{
-		t_bitmap->has_alpha = t_bitmap->has_transparency = t_raster.format == kMCGRasterFormat_ARGB;
+		t_bitmap->has_alpha = t_bitmap->has_transparency = t_raster.format == kOXTGRasterFormat_ARGB;
 		
 		if (t_bitmap->has_transparency)
-			MCImageBitmapUnpremultiply(t_bitmap);
+			OXTImageBitmapUnpremultiply(t_bitmap);
 	}
 	
 	if (t_success)
@@ -192,19 +192,19 @@ bool MCGImageImageRep::EnsureBitmap()
 	return t_success;
 }
 
-void MCGImageImageRep::ReleaseBitmap()
+void OXTGImageImageRep::ReleaseBitmap()
 {
 	if (m_bitmap != nil)
-		MCImageFreeBitmap(m_bitmap);
+		OXTImageFreeBitmap(m_bitmap);
 	m_bitmap = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageRepCreateWithGImage(MCGImageRef p_image, MCImageRep *&r_image_rep)
+bool OXTImageRepCreateWithGImage(OXTGImageRef p_image, OXTImageRep *&r_image_rep)
 {
-	MCGImageImageRep *t_rep;
-	t_rep = new (nothrow) MCGImageImageRep(p_image);
+	OXTGImageImageRep *t_rep;
+	t_rep = new (nothrow) OXTGImageImageRep(p_image);
 	
 	if (t_rep == nil)
 		return false;

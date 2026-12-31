@@ -37,12 +37,12 @@ class toolstate : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		MCToolsInitialize();
+		OXTToolsInitialize();
 	}
 
 	void TearDown() override
 	{
-		MCToolsInitialize();
+		OXTToolsInitialize();
 	}
 };
 
@@ -50,55 +50,55 @@ protected:
 
 TEST_F(toolstate, browse_at_the_start)
 {
-	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
-	EXPECT_FALSE(MCToolsReturnSelect());
+	EXPECT_EQ(T_BROWSE, OXTToolsGetCurrent());
+	EXPECT_FALSE(OXTToolsReturnSelect());
 
-	MCToolsBorrowSelect();
-	MCToolsRemember();
-	MCToolsInitialize();
-	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
-	EXPECT_FALSE(MCToolsReturnSelect());
-	MCToolsGoBack();
-	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
+	OXTToolsBorrowSelect();
+	OXTToolsRemember();
+	OXTToolsInitialize();
+	EXPECT_EQ(T_BROWSE, OXTToolsGetCurrent());
+	EXPECT_FALSE(OXTToolsReturnSelect());
+	OXTToolsGoBack();
+	EXPECT_EQ(T_BROWSE, OXTToolsGetCurrent());
 }
 
 TEST_F(toolstate, the_select_tool_is_borrowed_and_returned)
 {
-	MCToolsBorrowSelect();
-	EXPECT_EQ(T_SELECT, MCToolsGetCurrent());
+	OXTToolsBorrowSelect();
+	EXPECT_EQ(T_SELECT, OXTToolsGetCurrent());
 
 	// More of it changes nothing
-	MCToolsBorrowSelect();
-	EXPECT_EQ(T_SELECT, MCToolsGetCurrent());
+	OXTToolsBorrowSelect();
+	EXPECT_EQ(T_SELECT, OXTToolsGetCurrent());
 
-	EXPECT_TRUE(MCToolsReturnSelect());
-	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
+	EXPECT_TRUE(OXTToolsReturnSelect());
+	EXPECT_EQ(T_BROWSE, OXTToolsGetCurrent());
 }
 
 TEST_F(toolstate, the_select_tool_is_borrowed_and_kept)
 {
-	MCToolsBorrowSelect();
-	MCToolsKeepSelect();
-	EXPECT_EQ(T_SELECT, MCToolsGetCurrent());
-	EXPECT_FALSE(MCToolsReturnSelect());
-	EXPECT_EQ(T_SELECT, MCToolsGetCurrent());
+	OXTToolsBorrowSelect();
+	OXTToolsKeepSelect();
+	EXPECT_EQ(T_SELECT, OXTToolsGetCurrent());
+	EXPECT_FALSE(OXTToolsReturnSelect());
+	EXPECT_EQ(T_SELECT, OXTToolsGetCurrent());
 
 	// And then it is the one that is chosen
-	MCToolsBorrowSelect();
-	EXPECT_FALSE(MCToolsReturnSelect());
-	EXPECT_EQ(T_SELECT, MCToolsGetCurrent());
+	OXTToolsBorrowSelect();
+	EXPECT_FALSE(OXTToolsReturnSelect());
+	EXPECT_EQ(T_SELECT, OXTToolsGetCurrent());
 }
 
 TEST_F(toolstate, goes_back_to_what_was_remembered)
 {
-	MCToolsRemember();
-	MCToolsBorrowSelect();
-	MCToolsGoBack();
-	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
+	OXTToolsRemember();
+	OXTToolsBorrowSelect();
+	OXTToolsGoBack();
+	EXPECT_EQ(T_BROWSE, OXTToolsGetCurrent());
 
-	MCToolsBorrowSelect();
-	MCToolsRemember();
-	EXPECT_TRUE(MCToolsReturnSelect());
-	MCToolsGoBack();
-	EXPECT_EQ(T_SELECT, MCToolsGetCurrent());
+	OXTToolsBorrowSelect();
+	OXTToolsRemember();
+	EXPECT_TRUE(OXTToolsReturnSelect());
+	OXTToolsGoBack();
+	EXPECT_EQ(T_SELECT, OXTToolsGetCurrent());
 }

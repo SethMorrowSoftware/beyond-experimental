@@ -42,17 +42,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-typedef std::vector<MCGroupHandle> Groups;
+typedef std::vector<OXTGroupHandle> Groups;
 
 // The groups that are on a card, the lowest layer first
-void GetGroups(MCCard *p_card, Groups& r_groups)
+void GetGroups(OXTCard *p_card, Groups& r_groups)
 {
-	MCObjptr *t_control = p_card->getfirstref();
+	OXTObjptr *t_control = p_card->getfirstref();
 	if (t_control == nullptr)
 		return;
 	do
 	{
-		MCGroup *t_group = t_control->getrefasgroup();
+		OXTGroup *t_group = t_control->getrefasgroup();
 		if (t_group != nullptr)
 			r_groups.push_back(t_group->GetHandle());
 		t_control = t_control->next();
@@ -61,15 +61,15 @@ void GetGroups(MCCard *p_card, Groups& r_groups)
 }
 
 // Those that are in a group
-void GetGroups(MCGroup *p_group, Groups& r_groups)
+void GetGroups(OXTGroup *p_group, Groups& r_groups)
 {
-	MCControl *t_control = p_group->getfirstcontrol();
+	OXTControl *t_control = p_group->getfirstcontrol();
 	if (t_control == nullptr)
 		return;
 	do
 	{
 		if (t_control->gettype() == CT_GROUP)
-			r_groups.push_back(static_cast<MCGroup *>(t_control)->GetHandle());
+			r_groups.push_back(static_cast<OXTGroup *>(t_control)->GetHandle());
 		t_control = t_control->next();
 	}
 	while (t_control != p_group->getfirstcontrol());
@@ -89,7 +89,7 @@ Exec_stat ForEachGroup(Owner *p_owner, Order p_order, Tell p_tell)
 	// (The message before may have deleted it, and it can't get at its groups)
 	if (p_owner->isdeleted())
 		return ES_NORMAL;
-	MCObjectKeeper t_keeper(p_owner);
+	OXTObjectKeeper t_keeper(p_owner);
 
 	Groups t_groups;
 	GetGroups(p_owner, t_groups);
@@ -133,18 +133,18 @@ Exec_stat ForEachGroup(Owner *p_owner, Order p_order, Tell p_tell)
 }
 
 // The group first, then those in it
-Exec_stat OpenGroup(MCGroup *p_group, bool p_is_preopen, bool& r_ran)
+Exec_stat OpenGroup(OXTGroup *p_group, bool p_is_preopen, bool& r_ran)
 {
-	MCGroupHandle t_group = p_group->GetHandle();
+	OXTGroupHandle t_group = p_group->GetHandle();
 	if (p_group->hashandler(p_is_preopen ? HH_PREOPEN_CONTROL : HH_OPEN_CONTROL))
 	{
 		r_ran = true;
-		if (p_group->message(p_is_preopen ? MCM_preopen_control : MCM_open_control) == ES_ERROR)
+		if (p_group->message(p_is_preopen ? OXTM_preopen_control : OXTM_open_control) == ES_ERROR)
 			return ES_ERROR;
 		if (!t_group.IsValid())
 			return ES_NORMAL;
 	}
-	return ForEachGroup(p_group, kFromTheLowest, [&](MCGroup *p_inner, bool& r_inner_ran) {
+	return ForEachGroup(p_group, kFromTheLowest, [&](OXTGroup *p_inner, bool& r_inner_ran) {
 		Exec_stat t_stat = OpenGroup(p_inner, p_is_preopen, r_inner_ran);
 		r_ran = r_ran || r_inner_ran;
 		return t_stat;
@@ -152,10 +152,10 @@ Exec_stat OpenGroup(MCGroup *p_group, bool p_is_preopen, bool& r_ran)
 }
 
 // Those in it first, then the group
-Exec_stat CloseGroup(MCGroup *p_group, bool& r_ran)
+Exec_stat CloseGroup(OXTGroup *p_group, bool& r_ran)
 {
-	MCGroupHandle t_group = p_group->GetHandle();
-	Exec_stat t_stat = ForEachGroup(p_group, kFromTheLowest, [&](MCGroup *p_inner, bool& r_inner_ran) {
+	OXTGroupHandle t_group = p_group->GetHandle();
+	Exec_stat t_stat = ForEachGroup(p_group, kFromTheLowest, [&](OXTGroup *p_inner, bool& r_inner_ran) {
 		Exec_stat t_inner_stat = CloseGroup(p_inner, r_inner_ran);
 		r_ran = r_ran || r_inner_ran;
 		return t_inner_stat;
@@ -165,7 +165,7 @@ Exec_stat CloseGroup(MCGroup *p_group, bool& r_ran)
 	if (!t_group.IsValid() || !p_group->hashandler(HH_CLOSE_CONTROL))
 		return ES_NORMAL;
 	r_ran = true;
-	return p_group->message(MCM_close_control);
+	return p_group->message(OXTM_close_control);
 }
 
 } // namespace
@@ -174,15 +174,15 @@ Exec_stat CloseGroup(MCGroup *p_group, bool& r_ran)
 
 // A background that p_other, the card before or after this one, has too stays
 // open
-Exec_stat MCCard::openbackgrounds(bool p_is_preopen, MCCard *p_other)
+Exec_stat OXTCard::openbackgrounds(bool p_is_preopen, OXTCard *p_other)
 {
-	return ForEachGroup(this, kFromTheLowest, [&](MCGroup *p_group, bool& r_ran) {
+	return ForEachGroup(this, kFromTheLowest, [&](OXTGroup *p_group, bool& r_ran) {
 		if (!p_group->isbackground() || (p_other != nullptr && p_other->getchildid(p_group->getid())))
 			return ES_NORMAL;
 
-		MCGroupHandle t_group = p_group->GetHandle();
+		OXTGroupHandle t_group = p_group->GetHandle();
 		r_ran = true;
-		if (message_with_args(p_is_preopen ? MCM_preopen_background : MCM_open_background, p_group->getid()) == ES_ERROR)
+		if (message_with_args(p_is_preopen ? OXTM_preopen_background : OXTM_open_background, p_group->getid()) == ES_ERROR)
 			return ES_ERROR;
 		if (isdeleted() || !t_group.IsValid())
 			return ES_NORMAL;
@@ -190,32 +190,32 @@ Exec_stat MCCard::openbackgrounds(bool p_is_preopen, MCCard *p_other)
 	});
 }
 
-Exec_stat MCCard::closebackgrounds(MCCard *p_other)
+Exec_stat OXTCard::closebackgrounds(OXTCard *p_other)
 {
-	return ForEachGroup(this, kFromTheLowest, [&](MCGroup *p_group, bool& r_ran) {
+	return ForEachGroup(this, kFromTheLowest, [&](OXTGroup *p_group, bool& r_ran) {
 		if (!p_group->isbackground() || (p_other != nullptr && p_other->getchildid(p_group->getid())))
 			return ES_NORMAL;
 
-		MCGroupHandle t_group = p_group->GetHandle();
+		OXTGroupHandle t_group = p_group->GetHandle();
 		r_ran = true;
 		if (CloseGroup(p_group, r_ran) == ES_ERROR)
 			return ES_ERROR;
 		if (isdeleted() || !t_group.IsValid())
 			return ES_NORMAL;
-		return message_with_args(MCM_close_background, p_group->getid());
+		return message_with_args(OXTM_close_background, p_group->getid());
 	});
 }
 
-Exec_stat MCCard::opencontrols(bool p_is_preopen)
+Exec_stat OXTCard::opencontrols(bool p_is_preopen)
 {
-	return ForEachGroup(this, kFromTheLowest, [&](MCGroup *p_group, bool& r_ran) {
+	return ForEachGroup(this, kFromTheLowest, [&](OXTGroup *p_group, bool& r_ran) {
 		return p_group->isbackground() ? ES_NORMAL : OpenGroup(p_group, p_is_preopen, r_ran);
 	});
 }
 
-Exec_stat MCCard::closecontrols(void)
+Exec_stat OXTCard::closecontrols(void)
 {
-	return ForEachGroup(this, kFromTheHighest, [&](MCGroup *p_group, bool& r_ran) {
+	return ForEachGroup(this, kFromTheHighest, [&](OXTGroup *p_group, bool& r_ran) {
 		return p_group->isbackground() ? ES_NORMAL : CloseGroup(p_group, r_ran);
 	});
 }

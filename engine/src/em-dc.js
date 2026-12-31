@@ -52,7 +52,7 @@ mergeInto(LibraryManager.library, {
 		// OXT-Beyond: the browser's colour scheme, which is the
 		// systemAppearance only on a page that asks for it with
 		// <meta name="oxt-appearance" content="system"> (em-dc.cpp,
-		// MCScreenDC::getsystemappearance). Elsewhere it stays light, as it
+		// OXTScreenDC::getsystemappearance). Elsewhere it stays light, as it
 		// always was. When the scheme changes, the engine draws its stacks
 		// again and sends systemAppearanceChanged.
 		_appearanceQuery: null,
@@ -68,7 +68,7 @@ mergeInto(LibraryManager.library, {
 			LiveCodeDC._appearanceQuery = query;
 			var changed = function() {
 				LiveCodeAsync.delay(function() {
-					Module.ccall('MCEmscriptenHandleSystemAppearanceChanged', 'number', [], []);
+					Module.ccall('OXTEmscriptenHandleSystemAppearanceChanged', 'number', [], []);
 				});
 				LiveCodeAsync.resume();
 			};
@@ -603,7 +603,7 @@ mergeInto(LibraryManager.library, {
 
 		// OXT-Beyond: the window of a stack other than the main stack
 		// (whose window is the page's canvas) has a frame, as a desktop
-		// gives a window its decorations (MCStack::sethints(),
+		// gives a window its decorations (OXTStack::sethints(),
 		// em-stack.cpp): a border, a title bar above the stack with its
 		// title and a close box, which the user drags to move the window,
 		// and, for a resizable stack, edges outside its right and bottom
@@ -765,7 +765,7 @@ mergeInto(LibraryManager.library, {
 				e.stopPropagation();
 				if (window.enabled) {
 					LiveCodeAsync.delay(function() {
-						Module.ccall('MCEmscriptenHandleWindowClose', 'number', ['number'], [pID]);
+						Module.ccall('OXTEmscriptenHandleWindowClose', 'number', ['number'], [pID]);
 					});
 					LiveCodeAsync.resume();
 				}
@@ -812,7 +812,7 @@ mergeInto(LibraryManager.library, {
 									 window.rect.left + width, window.rect.top + height);
 		},
 
-		// What the window's frame has (MCStack::sethints()): <kind> 0, no
+		// What the window's frame has (OXTStack::sethints()): <kind> 0, no
 		// frame; 1, a title bar; 2, a palette's narrower one; a close box if
 		// <close>; edges that resize it if <resizable>. <layer> is its layer:
 		// 0, ordinary windows; 1, palettes; 2, modal dialogs; 3, menus and
@@ -858,7 +858,7 @@ mergeInto(LibraryManager.library, {
 		},
 
 		// Whether the window's stack takes the user's mouse and keys: not
-		// while a modal dialog is above it (MCStack::enablewindow())
+		// while a modal dialog is above it (OXTStack::enablewindow())
 		setWindowEnabled: function(pID, pEnabled) {
 			var window = LiveCodeUtil.fetchObject(pID);
 			if (window) {
@@ -1233,57 +1233,57 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 	
-	// OXT-Beyond: snapshots of the screen (MCScreenDC::snapshot(),
+	// OXT-Beyond: snapshots of the screen (OXTScreenDC::snapshot(),
 	// em-dc.cpp)
-	MCEmscriptenSnapshot__deps: ['$LiveCodeDC'],
-	MCEmscriptenSnapshot: function(pLeft, pTop, pWidth, pHeight, pOutWidth, pOutHeight, pPixels) {
+	OXTEmscriptenSnapshot__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSnapshot: function(pLeft, pTop, pWidth, pHeight, pOutWidth, pOutHeight, pPixels) {
 		return LiveCodeDC.snapshot(pLeft, pTop, pWidth, pHeight, pOutWidth, pOutHeight, pPixels);
 	},
 
-	MCEmscriptenSnapshotSelectBegin__deps: ['$LiveCodeDC'],
-	MCEmscriptenSnapshotSelectBegin: function() {
+	OXTEmscriptenSnapshotSelectBegin__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSnapshotSelectBegin: function() {
 		LiveCodeDC.snapshotSelectBegin();
 	},
 
-	MCEmscriptenSnapshotSelectState__deps: ['$LiveCodeDC'],
-	MCEmscriptenSnapshotSelectState: function(rRect, pCancel) {
+	OXTEmscriptenSnapshotSelectState__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSnapshotSelectState: function(rRect, pCancel) {
 		return LiveCodeDC.snapshotSelectState(rRect, pCancel);
 	},
 
-	// OXT-Beyond: the frames of the stacks' windows (MCStack::sethints(),
-	// em-stack.cpp, and MCScreenDC::setname(), em-dc.cpp)
-	MCEmscriptenSetWindowFrame__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowFrame: function(pWindowID, pKind, pClose, pResizable, pLayer) {
+	// OXT-Beyond: the frames of the stacks' windows (OXTStack::sethints(),
+	// em-stack.cpp, and OXTScreenDC::setname(), em-dc.cpp)
+	OXTEmscriptenSetWindowFrame__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowFrame: function(pWindowID, pKind, pClose, pResizable, pLayer) {
 		LiveCodeDC.setWindowFrame(pWindowID, pKind, pClose, pResizable, pLayer);
 	},
 
-	MCEmscriptenSetWindowTitle__deps: ['$LiveCodeDC', '$LiveCodeUtil'],
-	MCEmscriptenSetWindowTitle: function(pWindowID, pTitle, pLength) {
+	OXTEmscriptenSetWindowTitle__deps: ['$LiveCodeDC', '$LiveCodeUtil'],
+	OXTEmscriptenSetWindowTitle: function(pWindowID, pTitle, pLength) {
 		LiveCodeDC.setWindowTitle(pWindowID, LiveCodeUtil.stringFromUTF16(pTitle, pLength));
 	},
 
-	MCEmscriptenSetWindowEnabled__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowEnabled: function(pWindowID, pEnabled) {
+	OXTEmscriptenSetWindowEnabled__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowEnabled: function(pWindowID, pEnabled) {
 		LiveCodeDC.setWindowEnabled(pWindowID, pEnabled);
 	},
 
-	MCEmscriptenSetWindowSizeLimits__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowSizeLimits: function(pWindowID, pMinWidth, pMinHeight, pMaxWidth, pMaxHeight) {
+	OXTEmscriptenSetWindowSizeLimits__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowSizeLimits: function(pWindowID, pMinWidth, pMinHeight, pMaxWidth, pMaxHeight) {
 		LiveCodeDC.setWindowSizeLimits(pWindowID, pMinWidth, pMinHeight, pMaxWidth, pMaxHeight);
 	},
 
-	MCEmscriptenSetWindowOpacity__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowOpacity: function(pWindowID, pLevel) {
+	OXTEmscriptenSetWindowOpacity__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowOpacity: function(pWindowID, pLevel) {
 		LiveCodeDC.setWindowOpacity(pWindowID, pLevel);
 	},
 
-	MCEmscriptenSetWindowIgnoresMouse__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowIgnoresMouse: function(pWindowID, pIgnore) {
+	OXTEmscriptenSetWindowIgnoresMouse__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowIgnoresMouse: function(pWindowID, pIgnore) {
 		LiveCodeDC.setWindowIgnoresMouse(pWindowID, pIgnore);
 	},
 
-	MCEmscriptenGetWindowFrameRect__deps: ['$LiveCodeDC'],
-	MCEmscriptenGetWindowFrameRect: function(pWindowID, rLeft, rTop, rRight, rBottom) {
+	OXTEmscriptenGetWindowFrameRect__deps: ['$LiveCodeDC'],
+	OXTEmscriptenGetWindowFrameRect: function(pWindowID, rLeft, rTop, rRight, rBottom) {
 		var rect = LiveCodeDC.getWindowFrameRect(pWindowID);
 		{{{ makeSetValue('rLeft', '0', 'rect.left', 'i32') }}};
 		{{{ makeSetValue('rTop', '0', 'rect.top', 'i32') }}};
@@ -1291,49 +1291,49 @@ mergeInto(LibraryManager.library, {
 		{{{ makeSetValue('rBottom', '0', 'rect.bottom', 'i32') }}};
 	},
 
-	MCEmscriptenGetSystemAppearanceIsDark__deps: ['$LiveCodeDC'],
-	MCEmscriptenGetSystemAppearanceIsDark: function() {
+	OXTEmscriptenGetSystemAppearanceIsDark__deps: ['$LiveCodeDC'],
+	OXTEmscriptenGetSystemAppearanceIsDark: function() {
 		return LiveCodeDC.isAppearanceDark() ? 1 : 0;
 	},
 
-	MCEmscriptenGetFieldsLikeCard__deps: ['$LiveCodeDC'],
-	MCEmscriptenGetFieldsLikeCard: function() {
+	OXTEmscriptenGetFieldsLikeCard__deps: ['$LiveCodeDC'],
+	OXTEmscriptenGetFieldsLikeCard: function() {
 		return LiveCodeDC._fieldsLikeCard ? 1 : 0;
 	},
 
-	MCEmscriptenDCInitializeJS__deps: ['$LiveCodeDC'],
-	MCEmscriptenDCInitializeJS: function() {
+	OXTEmscriptenDCInitializeJS__deps: ['$LiveCodeDC'],
+	OXTEmscriptenDCInitializeJS: function() {
 		LiveCodeDC.initialize();
 		return true;
 	},
 
-	MCEmscriptenDCFinalizeJS__deps: ['$LiveCodeDC'],
-	MCEmscriptenDCFinalizeJS: function() {
+	OXTEmscriptenDCFinalizeJS__deps: ['$LiveCodeDC'],
+	OXTEmscriptenDCFinalizeJS: function() {
 		LiveCodeDC.finalize();
 	},
 
-	MCEmscriptenCreateWindow__deps: ['$LiveCodeDC'],
-	MCEmscriptenCreateWindow: function() {
+	OXTEmscriptenCreateWindow__deps: ['$LiveCodeDC'],
+	OXTEmscriptenCreateWindow: function() {
 		return LiveCodeDC.createWindow();
 	},
 	
-	MCEmscriptenDestroyWindow__deps: ['$LiveCodeDC'],
-	MCEmscriptenDestroyWindow: function(pWindowID) {
+	OXTEmscriptenDestroyWindow__deps: ['$LiveCodeDC'],
+	OXTEmscriptenDestroyWindow: function(pWindowID) {
 		LiveCodeDC.destroyWindow(pWindowID);
 	},
 	
-	MCEmscriptenRaiseWindow__deps: ['$LiveCodeDC'],
-	MCEmscriptenRaiseWindow: function(pWindowID) {
+	OXTEmscriptenRaiseWindow__deps: ['$LiveCodeDC'],
+	OXTEmscriptenRaiseWindow: function(pWindowID) {
 		LiveCodeDC.raiseWindow(pWindowID);
 	},
 	
-	MCEmscriptenSetWindowRect__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowRect: function(pWindowID, pLeft, pTop, pRight, pBottom) {
+	OXTEmscriptenSetWindowRect__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowRect: function(pWindowID, pLeft, pTop, pRight, pBottom) {
 		LiveCodeDC.setWindowRect(pWindowID, pLeft, pTop, pRight, pBottom);
 	},
 
-	MCEmscriptenGetWindowRect__deps: ['$LiveCodeDC'],
-	MCEmscriptenGetWindowRect: function(pWindowID, rLeft, rTop, rRight, rBottom) {
+	OXTEmscriptenGetWindowRect__deps: ['$LiveCodeDC'],
+	OXTEmscriptenGetWindowRect: function(pWindowID, rLeft, rTop, rRight, rBottom) {
 		// OXT-Beyond: a rect of nothing for a window that is not there
 		// (its stack's is gone, or it has none yet), as
 		// getWindowFrameRect() answers: reading the rect of none threw,
@@ -1347,18 +1347,18 @@ mergeInto(LibraryManager.library, {
 		{{{ makeSetValue('rBottom', '0', 'rect.bottom', 'i32') }}};
 	},
 	
-	MCEmscriptenSetWindowVisible__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowVisible: function(pWindowID, pVisible) {
+	OXTEmscriptenSetWindowVisible__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowVisible: function(pWindowID, pVisible) {
 		LiveCodeDC.setWindowVisible(pWindowID, pVisible);
 	},
 	
-	MCEmscriptenGetWindowVisible__deps: ['$LiveCodeDC'],
-	MCEmscriptenGetWindowVisible: function(pWindowID) {
+	OXTEmscriptenGetWindowVisible__deps: ['$LiveCodeDC'],
+	OXTEmscriptenGetWindowVisible: function(pWindowID) {
 		return LiveCodeDC.getWindowVisible(pWindowID);
 	},
 	
-	MCEmscriptenGetDisplayRect__deps: ['$LiveCodeDC'],
-	MCEmscriptenGetDisplayRect: function(rLeft, rTop, rRight, rBottom) {
+	OXTEmscriptenGetDisplayRect__deps: ['$LiveCodeDC'],
+	OXTEmscriptenGetDisplayRect: function(rLeft, rTop, rRight, rBottom) {
 		var rect = LiveCodeDC.getDisplayRect();
 		{{{ makeSetValue('rLeft', '0', 'rect.left', 'i32') }}};
 		{{{ makeSetValue('rTop', '0', 'rect.top', 'i32') }}};
@@ -1366,8 +1366,8 @@ mergeInto(LibraryManager.library, {
 		{{{ makeSetValue('rBottom', '0', 'rect.bottom', 'i32') }}};
 	},
 	
-	MCEmscriptenSyncCanvasSize__deps: ['$LiveCodeDC'],
-	MCEmscriptenSyncCanvasSize: function(p_window_id, p_width, p_height)
+	OXTEmscriptenSyncCanvasSize__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSyncCanvasSize: function(p_window_id, p_width, p_height)
 	{
 		var canvas = LiveCodeDC.getWindowCanvas(p_window_id);
 		if (!canvas)
@@ -1379,48 +1379,48 @@ mergeInto(LibraryManager.library, {
 			canvas.height = p_height;
 		}
 	},
-	MCEmscriptenElementSetRect__deps: ['$LiveCodeDC'],
-	MCEmscriptenElementSetRect: function(p_element, p_left, p_top, p_right, p_bottom) {
+	OXTEmscriptenElementSetRect__deps: ['$LiveCodeDC'],
+	OXTEmscriptenElementSetRect: function(p_element, p_left, p_top, p_right, p_bottom) {
 		LiveCodeDC.nativeElementSetRect(p_element, p_left, p_top, p_right, p_bottom);
 	},
-	MCEmscriptenElementSetClip__deps: ['$LiveCodeDC'],
-	MCEmscriptenElementSetClip: function(p_element, p_left, p_top, p_right, p_bottom) {
+	OXTEmscriptenElementSetClip__deps: ['$LiveCodeDC'],
+	OXTEmscriptenElementSetClip: function(p_element, p_left, p_top, p_right, p_bottom) {
 		LiveCodeDC.nativeElementSetClip(p_element, p_left, p_top, p_right, p_bottom);
 	},
-	MCEmscriptenElementSetVisible__deps: ['$LiveCodeDC'],
-	MCEmscriptenElementSetVisible: function(p_element, p_visible) {
+	OXTEmscriptenElementSetVisible__deps: ['$LiveCodeDC'],
+	OXTEmscriptenElementSetVisible: function(p_element, p_visible) {
 		LiveCodeDC.nativeElementSetVisible(p_element, p_visible);
 	},
-	MCEmscriptenElementAddToWindow__deps: ['$LiveCodeDC'],
-	MCEmscriptenElementAddToWindow: function(p_element, p_container) {
+	OXTEmscriptenElementAddToWindow__deps: ['$LiveCodeDC'],
+	OXTEmscriptenElementAddToWindow: function(p_element, p_container) {
 		LiveCodeDC.nativeElementAddToWindow(p_element, p_container);
 	},
-	MCEmscriptenElementRemoveFromWindow__deps: ['$LiveCodeDC'],
-	MCEmscriptenElementRemoveFromWindow: function(p_element, p_container) {
+	OXTEmscriptenElementRemoveFromWindow__deps: ['$LiveCodeDC'],
+	OXTEmscriptenElementRemoveFromWindow: function(p_element, p_container) {
 		LiveCodeDC.nativeElementRemoveFromWindow(p_element, p_container);
 	},
-	MCEmscriptenElementPlaceAbove__deps: ['$LiveCodeDC'],
-	MCEmscriptenElementPlaceAbove: function(p_element, p_above, p_container) {
+	OXTEmscriptenElementPlaceAbove__deps: ['$LiveCodeDC'],
+	OXTEmscriptenElementPlaceAbove: function(p_element, p_above, p_container) {
 		LiveCodeDC.nativeElementPlaceAbove(p_element, p_above, p_container);
 	},
 
-	MCEmscriptenCreateStandardCursor__deps: ['$LiveCodeDC'],
-	MCEmscriptenCreateStandardCursor: function(p_index) {
+	OXTEmscriptenCreateStandardCursor__deps: ['$LiveCodeDC'],
+	OXTEmscriptenCreateStandardCursor: function(p_index) {
 		return LiveCodeDC.createStandardCursor(p_index);
 	},
 
-	MCEmscriptenCreateCustomCursor__deps: ['$LiveCodeDC'],
-	MCEmscriptenCreateCustomCursor: function(p_pixels, p_width, p_height, p_stride, p_xhot, p_yhot) {
+	OXTEmscriptenCreateCustomCursor__deps: ['$LiveCodeDC'],
+	OXTEmscriptenCreateCustomCursor: function(p_pixels, p_width, p_height, p_stride, p_xhot, p_yhot) {
 		return LiveCodeDC.createCustomCursor(p_pixels, p_width, p_height, p_stride, p_xhot, p_yhot);
 	},
 
-	MCEmscriptenFreeCursor__deps: ['$LiveCodeDC'],
-	MCEmscriptenFreeCursor: function(p_cursor) {
+	OXTEmscriptenFreeCursor__deps: ['$LiveCodeDC'],
+	OXTEmscriptenFreeCursor: function(p_cursor) {
 		LiveCodeDC.freeCursor(p_cursor);
 	},
 
-	MCEmscriptenSetWindowCursor__deps: ['$LiveCodeDC'],
-	MCEmscriptenSetWindowCursor: function(p_window_id, p_cursor) {
+	OXTEmscriptenSetWindowCursor__deps: ['$LiveCodeDC'],
+	OXTEmscriptenSetWindowCursor: function(p_window_id, p_cursor) {
 		LiveCodeDC.setWindowCursor(p_window_id, p_cursor);
 	},
 

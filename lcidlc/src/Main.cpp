@@ -35,7 +35,7 @@ const char *g_input_filename = nil;
 
 int main(int argc, char *argv[])
 {
-    MCInitialize();
+    OXTInitialize();
     
 	bool t_success;
 	t_success = true;

@@ -36,16 +36,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptingEvalAlternateLanguages(MCExecContext& ctxt, MCStringRef& r_list)
+void OXTScriptingEvalAlternateLanguages(OXTExecContext& ctxt, OXTStringRef& r_list)
 {
-	if (!MCSecureModeCanAccessDoAlternate())
+	if (!OXTSecureModeCanAccessDoAlternate())
 	{
-		r_list = MCValueRetain(kMCEmptyString);
+		r_list = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 	
-	MCAutoListRef t_list;
-	if (MCS_alternatelanguages(&t_list) && MCListCopyAsString(*t_list, r_list))
+	OXTAutoListRef t_list;
+	if (OXTS_alternatelanguages(&t_list) && OXTListCopyAsString(*t_list, r_list))
 		return;
 	
 	ctxt.Throw();
@@ -53,11 +53,11 @@ void MCScriptingEvalAlternateLanguages(MCExecContext& ctxt, MCStringRef& r_list)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptingExecDoAsAlternateLanguage(MCExecContext& ctxt, MCStringRef p_script, MCStringRef p_language)
+void OXTScriptingExecDoAsAlternateLanguage(OXTExecContext& ctxt, OXTStringRef p_script, OXTStringRef p_language)
 {
-	if (MCSecureModeCheckDoAlternate())
+	if (OXTSecureModeCheckDoAlternate())
 	{
-		MCS_doalternatelanguage(p_script, p_language);
+		OXTS_doalternatelanguage(p_script, p_language);
 		return;
 	}
 
@@ -66,49 +66,49 @@ void MCScriptingExecDoAsAlternateLanguage(MCExecContext& ctxt, MCStringRef p_scr
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptingExecSendToProgram(MCExecContext& ctxt, MCStringRef p_message, MCStringRef p_program, MCStringRef p_event_type, bool p_wait_for_reply)
+void OXTScriptingExecSendToProgram(OXTExecContext& ctxt, OXTStringRef p_message, OXTStringRef p_program, OXTStringRef p_event_type, bool p_wait_for_reply)
 {
 	if (p_event_type != nil &&
-		MCStringGetLength(p_event_type) != 8)
+		OXTStringGetLength(p_event_type) != 8)
 	{
 		ctxt . LegacyThrow(EE_SEND_BADEXP);
 		return;
 	}
 	
-	if (!MCSecureModeCanStartProcesses())
+	if (!OXTSecureModeCanStartProcesses())
 	{
 		ctxt . LegacyThrow(EE_PROCESS_NOPERM);
 		return;
 	}
 	
-	MCS_send(p_message, p_program, p_event_type, p_wait_for_reply);
+	OXTS_send(p_message, p_program, p_event_type, p_wait_for_reply);
 }
 
-void MCScriptingExecReply(MCExecContext& ctxt, MCStringRef message, MCStringRef keyword)
+void OXTScriptingExecReply(OXTExecContext& ctxt, OXTStringRef message, OXTStringRef keyword)
 {
-	MCS_reply(message, keyword != nil ? keyword : nil, False);
+	OXTS_reply(message, keyword != nil ? keyword : nil, False);
 }
 
-void MCScriptingExecReplyError(MCExecContext& ctxt, MCStringRef message)
+void OXTScriptingExecReplyError(OXTExecContext& ctxt, OXTStringRef message)
 {
-	MCS_reply(message, nil, True);
+	OXTS_reply(message, nil, True);
 }
 
-void MCScriptingExecRequestAppleEvent(MCExecContext& ctxt, int p_type, MCStringRef p_program)
+void OXTScriptingExecRequestAppleEvent(OXTExecContext& ctxt, int p_type, OXTStringRef p_program)
 {
-	MCAutoStringRef t_result_value;
+	OXTAutoStringRef t_result_value;
 	if (p_program != nil)
-		MCS_request_ae(p_program, p_type, &t_result_value);
+		OXTS_request_ae(p_program, p_type, &t_result_value);
 	else
-		MCS_request_ae(kMCEmptyString, p_type, &t_result_value);
+		OXTS_request_ae(kOXTEmptyString, p_type, &t_result_value);
 	
 	ctxt . SetItToValue(*t_result_value);
 }
 
-void MCScriptingExecRequestFromProgram(MCExecContext& ctxt, MCStringRef p_message, MCStringRef p_program)
+void OXTScriptingExecRequestFromProgram(OXTExecContext& ctxt, OXTStringRef p_message, OXTStringRef p_program)
 {
-	MCAutoStringRef t_result;
-	MCS_request_program(p_message, p_program, &t_result);
+	OXTAutoStringRef t_result;
+	OXTS_request_program(p_message, p_program, &t_result);
 	
 	ctxt . SetItToValue(*t_result);
 }

@@ -27,13 +27,13 @@ public:
 	virtual ~LibfoundationEnvironment() {}
 
 	virtual void SetUp() {
-		ASSERT_TRUE(MCInitialize());
-        ASSERT_TRUE(MCSInitialize());
+		ASSERT_TRUE(OXTInitialize());
+        ASSERT_TRUE(OXTSInitialize());
 	}
 
 	virtual void TearDown() {
-        MCSFinalize();
-		MCFinalize();
+        OXTSFinalize();
+		OXTFinalize();
 	}
 };
 

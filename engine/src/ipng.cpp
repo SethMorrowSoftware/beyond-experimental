@@ -36,14 +36,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "imageloader.h"
 
-#define NATIVE_ALPHA_BEFORE ((kMCGPixelFormatNative & kMCGPixelAlphaPositionFirst) == kMCGPixelAlphaPositionFirst)
+#define NATIVE_ALPHA_BEFORE ((kOXTGPixelFormatNative & kOXTGPixelAlphaPositionFirst) == kOXTGPixelAlphaPositionFirst)
 
-#define NATIVE_ORDER_BGR ((kMCGPixelFormatNative & kMCGPixelOrderRGB) == 0)
+#define NATIVE_ORDER_BGR ((kOXTGPixelFormatNative & kOXTGPixelOrderRGB) == 0)
 
 #if NATIVE_ALPHA_BEFORE
-#define MCPNG_FILLER_POSITION PNG_FILLER_BEFORE
+#define OXTPNG_FILLER_POSITION PNG_FILLER_BEFORE
 #else
-#define MCPNG_FILLER_POSITION PNG_FILLER_AFTER
+#define OXTPNG_FILLER_POSITION PNG_FILLER_AFTER
 #endif
 
 extern "C" void fakeread(png_structp png_ptr, png_bytep data, png_size_t length)
@@ -56,7 +56,7 @@ extern "C" void fakeread(png_structp png_ptr, png_bytep data, png_size_t length)
 extern "C" void fakeflush(png_structp png_ptr)
 {}
 
-bool MCImageValidatePng(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
+bool OXTImageValidatePng(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
 {
 	png_structp png_ptr;
 	png_ptr = png_create_read_struct((char *)PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
@@ -100,7 +100,7 @@ extern "C" void stream_read(png_structp png_ptr, png_bytep data, png_size_t leng
 		png_error(png_ptr, (char *)"pnglib read error");
 }
 
-static void MCPNGSetNativePixelFormat(png_structp p_png)
+static void OXTPNGSetNativePixelFormat(png_structp p_png)
 {
 #if NATIVE_ORDER_BGR
 	png_set_bgr(p_png);
@@ -111,17 +111,17 @@ static void MCPNGSetNativePixelFormat(png_structp p_png)
 #endif
 }
 
-class MCPNGImageLoader : public MCImageLoader
+class OXTPNGImageLoader : public OXTImageLoader
 {
 public:
-	MCPNGImageLoader(IO_handle p_stream);
-	virtual ~MCPNGImageLoader();
+	OXTPNGImageLoader(IO_handle p_stream);
+	virtual ~OXTPNGImageLoader();
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatPNG; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatPNG; }
 	
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
 	png_structp m_png;
@@ -132,20 +132,20 @@ private:
 	int m_color_type;
 };
 
-MCPNGImageLoader::MCPNGImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
+OXTPNGImageLoader::OXTPNGImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
 {
 	m_png = nil;
 	m_info = nil;
 	m_end_info = nil;
 }
 
-MCPNGImageLoader::~MCPNGImageLoader()
+OXTPNGImageLoader::~OXTPNGImageLoader()
 {
 	if (m_png != nil)
 		png_destroy_read_struct(&m_png, &m_info, &m_end_info);
 }
 
-bool MCPNGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTPNGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success = true;
 	
@@ -190,8 +190,8 @@ bool MCPNGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
         
         if (png_get_pHYs(m_png, m_info, &t_X, &t_Y, &t_units) && t_units != PNG_RESOLUTION_UNKNOWN)
         {
-            MCImageMetadata t_metadata;
-            MCMemoryClear(&t_metadata, sizeof(t_metadata));
+            OXTImageMetadata t_metadata;
+            OXTMemoryClear(&t_metadata, sizeof(t_metadata));
             t_metadata.has_density = true;
             t_metadata.density = floor(t_X * 0.0254 + 0.5);
             
@@ -206,21 +206,21 @@ bool MCPNGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 		r_height = t_height;
 		
 		r_xhot = r_yhot = 0;
-		r_name = MCValueRetain(kMCEmptyString);
+		r_name = OXTValueRetain(kOXTEmptyString);
 		r_frame_count = 1;
 	}
 
 	return t_success;
 }
 
-bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success = true;
 	
-	MCBitmapFrame *t_frame;
+	OXTBitmapFrame *t_frame;
 	t_frame = nil;
 	
-	MCColorTransformRef t_color_xform;
+	OXTColorTransformRef t_color_xform;
 	t_color_xform = nil;
 	
 	if (setjmp(png_jmpbuf(m_png)))
@@ -236,10 +236,10 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		t_success = GetGeometry(t_width, t_height);
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_frame);
+		t_success = OXTMemoryNew(t_frame);
 
 	if (t_success)
-		t_success = MCImageBitmapCreate(t_width, t_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(t_width, t_height, t_frame->image);
 
 	if (t_success)
 	{
@@ -267,12 +267,12 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 			t_frame->image->has_alpha = t_frame->image->has_transparency = true;
 		}
 		else if (!t_need_alpha)
-			png_set_add_alpha(m_png, 0xFF, MCPNG_FILLER_POSITION);
+			png_set_add_alpha(m_png, 0xFF, OXTPNG_FILLER_POSITION);
 
 		if (m_bit_depth == 16)
 			png_set_strip_16(m_png);
 
-		MCPNGSetNativePixelFormat(m_png);
+		OXTPNGSetNativePixelFormat(m_png);
 	}
 
 	// MW-2009-12-10: Support for color profiles
@@ -285,11 +285,11 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		png_uint_32 t_ccp_profile_length;
 		png_get_iCCP(m_png, m_info, &t_ccp_name, &t_ccp_compression_type, &t_ccp_profile, &t_ccp_profile_length);
 		
-		MCColorSpaceInfo t_csinfo;
-		t_csinfo . type = kMCColorSpaceEmbedded;
+		OXTColorSpaceInfo t_csinfo;
+		t_csinfo . type = kOXTColorSpaceEmbedded;
 		t_csinfo . embedded . data = t_ccp_profile;
 		t_csinfo . embedded . data_size = t_ccp_profile_length;
-		t_color_xform = MCscreen -> createcolortransform(t_csinfo);
+		t_color_xform = OXTscreen -> createcolortransform(t_csinfo);
 	}
 
 	// Next try an sRGB style profile...
@@ -298,25 +298,25 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		int t_intent;
 		png_get_sRGB(m_png, m_info, &t_intent);
 
-		MCColorSpaceInfo t_csinfo;
-		t_csinfo . type = kMCColorSpaceStandardRGB;
-		t_csinfo . standard . intent = (MCColorSpaceIntent)t_intent;
-		t_color_xform = MCscreen -> createcolortransform(t_csinfo);
+		OXTColorSpaceInfo t_csinfo;
+		t_csinfo . type = kOXTColorSpaceStandardRGB;
+		t_csinfo . standard . intent = (OXTColorSpaceIntent)t_intent;
+		t_color_xform = OXTscreen -> createcolortransform(t_csinfo);
 	}
 
 	// Finally try for cHRM + gAMA...
 	if (t_success && t_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_cHRM) &&
 		png_get_valid(m_png, m_info, PNG_INFO_gAMA))
 	{
-		MCColorSpaceInfo t_csinfo;
-		t_csinfo . type = kMCColorSpaceCalibratedRGB;
+		OXTColorSpaceInfo t_csinfo;
+		t_csinfo . type = kOXTColorSpaceCalibratedRGB;
 		png_get_cHRM(m_png, m_info,
 			&t_csinfo . calibrated . white_x, &t_csinfo . calibrated . white_y,
 			&t_csinfo . calibrated . red_x, &t_csinfo . calibrated . red_y,
 			&t_csinfo . calibrated . green_x, &t_csinfo . calibrated . green_y,
 			&t_csinfo . calibrated . blue_x, &t_csinfo . calibrated . blue_y);
 		png_get_gAMA(m_png, m_info, &t_csinfo . calibrated . gamma);
-		t_color_xform = MCscreen -> createcolortransform(t_csinfo);
+		t_color_xform = OXTscreen -> createcolortransform(t_csinfo);
 	}
 
 	// Could not create any kind, so fallback to gamma transform.
@@ -324,9 +324,9 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 	{
 		double image_gamma;
 		if (png_get_gAMA(m_png, m_info, &image_gamma))
-			png_set_gamma(m_png, MCInterfaceFormatSettings() . screen_gamma, image_gamma);
+			png_set_gamma(m_png, OXTInterfaceFormatSettings() . screen_gamma, image_gamma);
 		else
-			png_set_gamma(m_png, MCInterfaceFormatSettings() . screen_gamma, 0.45);
+			png_set_gamma(m_png, OXTInterfaceFormatSettings() . screen_gamma, 0.45);
 	}
 
 	if (t_success)
@@ -347,10 +347,10 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 
 	// transform colours using extracted colour profile
 	if (t_success && t_color_xform != nil)
-		MCImageBitmapApplyColorTransform(t_frame->image,  t_color_xform);
+		OXTImageBitmapApplyColorTransform(t_frame->image,  t_color_xform);
 
 	if (t_color_xform != nil)
-		MCscreen -> destroycolortransform(t_color_xform);
+		OXTscreen -> destroycolortransform(t_color_xform);
 
 	if (t_success)
 	{
@@ -358,15 +358,15 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		r_count = 1;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
 	return t_success;
 }
 
-bool MCImageLoaderCreateForPNGStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForPNGStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCPNGImageLoader *t_loader;
-	t_loader = new (nothrow) MCPNGImageLoader(p_stream);
+	OXTPNGImageLoader *t_loader;
+	t_loader = new (nothrow) OXTPNGImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -380,7 +380,7 @@ bool MCImageLoaderCreateForPNGStream(IO_handle p_stream, MCImageLoader *&r_loade
 
 // embed stream within wrapper struct containing byte count
 // so we can update byte_count as we go
-struct MCPNGWriteContext
+struct OXTPNGWriteContext
 {
 	IO_handle stream;
 	uindex_t byte_count;
@@ -388,14 +388,14 @@ struct MCPNGWriteContext
 
 extern "C" void fakewrite(png_structp png_ptr, png_bytep data, png_size_t length)
 {
-	MCPNGWriteContext *t_context = (MCPNGWriteContext*)png_get_io_ptr(png_ptr);
+	OXTPNGWriteContext *t_context = (OXTPNGWriteContext*)png_get_io_ptr(png_ptr);
 	if (IO_write(data, sizeof(uint1), length, t_context->stream) != IO_NORMAL)
 		png_error(png_ptr, (char *)"pnglib write error");
 	t_context->byte_count += length;
 }
 
 // MERG-2014-07-16: [[ ImageMetadata ]] Parse the metadata array
-static void parsemetadata(png_structp png_ptr, png_infop info_ptr, MCImageMetadata *p_metadata)
+static void parsemetadata(png_structp png_ptr, png_infop info_ptr, OXTImageMetadata *p_metadata)
 {
     if (p_metadata == nil)
         return;
@@ -411,11 +411,11 @@ static void parsemetadata(png_structp png_ptr, png_infop info_ptr, MCImageMetada
     }
 }
 
-bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
-	MCPNGWriteContext t_context;
+	OXTPNGWriteContext t_context;
 	t_context.stream = p_stream;
 	t_context.byte_count = 0;
 
@@ -450,7 +450,7 @@ bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metada
 		png_set_IHDR(t_png_ptr, t_info_ptr, p_indexed->width, p_indexed->height, 8,
 					 PNG_COLOR_TYPE_PALETTE, PNG_INTERLACE_NONE,
 					 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
-		png_set_gAMA(t_png_ptr, t_info_ptr, 1/MCInterfaceFormatSettings() . screen_gamma);
+		png_set_gAMA(t_png_ptr, t_info_ptr, 1/OXTInterfaceFormatSettings() . screen_gamma);
 	}
 
     // MERG-2014-07-16: [[ ImageMetadata ]] Parse the metadata array
@@ -458,7 +458,7 @@ bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metada
         parsemetadata(t_png_ptr, t_info_ptr, p_metadata);
     
 	if (t_success)
-		t_success = MCMemoryNewArray(p_indexed->palette_size, t_png_palette);
+		t_success = OXTMemoryNewArray(p_indexed->palette_size, t_png_palette);
 
 	/*create palette for 8 bit*/
 	if (t_success)
@@ -473,10 +473,10 @@ bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metada
 		png_set_PLTE(t_png_ptr, t_info_ptr, t_png_palette, p_indexed->palette_size);
 	}
 
-	if (MCImageIndexedBitmapHasTransparency(p_indexed))
+	if (OXTImageIndexedBitmapHasTransparency(p_indexed))
 	{
 		if (t_success)
-			t_success = MCMemoryAllocate(p_indexed->palette_size, t_png_transparency);
+			t_success = OXTMemoryAllocate(p_indexed->palette_size, t_png_transparency);
 		if (t_success)
 		{
 			memset(t_png_transparency, 0xFF, p_indexed->palette_size);
@@ -508,9 +508,9 @@ bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metada
 	if (t_png_ptr != nil)
 		png_destroy_write_struct(&t_png_ptr, &t_info_ptr);
 	if (t_png_palette != nil)
-		MCMemoryDeleteArray(t_png_palette);
+		OXTMemoryDeleteArray(t_png_palette);
 	if (t_png_transparency != nil)
-		MCMemoryDeallocate(t_png_transparency);
+		OXTMemoryDeallocate(t_png_transparency);
 
 	if (t_success)
 		r_bytes_written = t_context.byte_count;
@@ -518,11 +518,11 @@ bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metada
 	return t_success;
 }
 
-bool MCImageEncodePNG(MCImageBitmap *p_bitmap, MCImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
-	MCPNGWriteContext t_context;
+	OXTPNGWriteContext t_context;
 	t_context.stream = p_stream;
 	t_context.byte_count = 0;
 
@@ -534,11 +534,11 @@ bool MCImageEncodePNG(MCImageBitmap *p_bitmap, MCImageMetadata *p_metadata, IO_h
 	png_bytep t_data_ptr = nil;
 	uindex_t t_stride = 0;
 
-	MCImageIndexedBitmap *t_indexed = nil;
-	if (MCImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
+	OXTImageIndexedBitmap *t_indexed = nil;
+	if (OXTImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
 	{
-		t_success = MCImageEncodePNG(t_indexed, p_metadata, p_stream, r_bytes_written);
-		MCImageFreeIndexedBitmap(t_indexed);
+		t_success = OXTImageEncodePNG(t_indexed, p_metadata, p_stream, r_bytes_written);
+		OXTImageFreeIndexedBitmap(t_indexed);
 		return t_success;
 	}
 
@@ -563,12 +563,12 @@ bool MCImageEncodePNG(MCImageBitmap *p_bitmap, MCImageMetadata *p_metadata, IO_h
 	bool t_fully_opaque = true;
 	if (t_success)
 	{
-		t_fully_opaque = !MCImageBitmapHasTransparency(p_bitmap);
+		t_fully_opaque = !OXTImageBitmapHasTransparency(p_bitmap);
 
 		png_set_IHDR(t_png_ptr, t_info_ptr, p_bitmap->width, p_bitmap->height, 8,
 			t_fully_opaque ? PNG_COLOR_TYPE_RGB : PNG_COLOR_TYPE_RGB_ALPHA, PNG_INTERLACE_NONE,
 			PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
-		png_set_gAMA(t_png_ptr, t_info_ptr, 1/MCInterfaceFormatSettings() . screen_gamma);
+		png_set_gAMA(t_png_ptr, t_info_ptr, 1/OXTInterfaceFormatSettings() . screen_gamma);
 	}
     
     // MERG-2014-07-16: [[ ImageMetadata ]] Parse the metadata array
@@ -580,9 +580,9 @@ bool MCImageEncodePNG(MCImageBitmap *p_bitmap, MCImageMetadata *p_metadata, IO_h
 		png_write_info(t_png_ptr, t_info_ptr);
 
 		if (t_fully_opaque)
-			png_set_filler(t_png_ptr, 0, MCPNG_FILLER_POSITION);
+			png_set_filler(t_png_ptr, 0, OXTPNG_FILLER_POSITION);
 		
-		MCPNGSetNativePixelFormat(t_png_ptr);
+		OXTPNGSetNativePixelFormat(t_png_ptr);
 	}
 
 	if (t_success)
@@ -606,9 +606,9 @@ bool MCImageEncodePNG(MCImageBitmap *p_bitmap, MCImageMetadata *p_metadata, IO_h
 	if (t_png_ptr != nil)
 		png_destroy_write_struct(&t_png_ptr, &t_info_ptr);
 	if (t_png_palette != nil)
-		MCMemoryDeleteArray(t_png_palette);
+		OXTMemoryDeleteArray(t_png_palette);
 	if (t_png_transparency != nil)
-		MCMemoryDeallocate(t_png_transparency);
+		OXTMemoryDeallocate(t_png_transparency);
 
 	if (t_success)
 		r_bytes_written = t_context.byte_count;

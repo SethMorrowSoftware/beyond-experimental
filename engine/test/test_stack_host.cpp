@@ -35,19 +35,19 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class TestHost : public MCStackHost
+class TestHost : public OXTStackHost
 {
 public:
 	std::vector<std::string> looked_for;
 	std::string there;
-	MCStack *loaded = nil;
+	OXTStack *loaded = nil;
 	int resolved = 0;
-	MCChunk *expression = nil;
-	MCObject *object = nil;
+	OXTChunk *expression = nil;
+	OXTObject *object = nil;
 	uint32_t card_id = 0;
-	std::vector<MCStack *> forgotten;
+	std::vector<OXTStack *> forgotten;
 
-	bool GetObject(MCChunk *p_expression, MCExecContext& ctxt, MCObject*& r_object, uint32_t& r_card_id) override
+	bool GetObject(OXTChunk *p_expression, OXTExecContext& ctxt, OXTObject*& r_object, uint32_t& r_card_id) override
 	{
 		resolved += 1;
 		expression = p_expression;
@@ -58,9 +58,9 @@ public:
 		return true;
 	}
 
-	bool LoadStack(MCStringRef p_filename, MCStack*& r_stack) override
+	bool LoadStack(OXTStringRef p_filename, OXTStack*& r_stack) override
 	{
-		MCAutoStringRefAsUTF8String t_name;
+		OXTAutoStringRefAsUTF8String t_name;
 		if (!t_name . Lock(p_filename))
 			return false;
 		looked_for . push_back(*t_name);
@@ -70,7 +70,7 @@ public:
 		return true;
 	}
 
-	void ForgetEvents(MCStack *p_stack) override
+	void ForgetEvents(OXTStack *p_stack) override
 	{
 		forgotten . push_back(p_stack);
 	}
@@ -83,44 +83,44 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		// (no script is told of what is made and done here)
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 		m_stack = add_stack("Host");
-		MCStackSetHost(&m_host);
+		OXTStackSetHost(&m_host);
 	}
 
 	void TearDown() override
 	{
-		MCEngineConnectStacks();
-		MCMessagesSetLocked(false);
+		OXTEngineConnectStacks();
+		OXTMessagesSetLocked(false);
 		EngineWithObjects::TearDown();
 	}
 
-	MCStack *add_stack(const char *p_name)
+	OXTStack *add_stack(const char *p_name)
 	{
-		MCStack *t_stack = make_stack();
-		t_stack -> setparent(MCdispatcher);
+		OXTStack *t_stack = make_stack();
+		t_stack -> setparent(OXTdispatcher);
 		t_stack -> setname_cstring(p_name);
 		t_stack -> appendcard(make_card(t_stack, "a"));
-		MCdispatcher -> appendstack(t_stack);
+		OXTdispatcher -> appendstack(t_stack);
 		return t_stack;
 	}
 
-	MCStack *find(const char *p_name)
+	OXTStack *find(const char *p_name)
 	{
-		MCNewAutoNameRef t_name;
-		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name);
+		OXTNewAutoNameRef t_name;
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name);
 		return m_stack -> findstackname(*t_name);
 	}
 
 	// "mark cards by finding ... in" an expression, which the host has to know
 	int cards_with(const char *p_text)
 	{
-		MCAutoStringRef t_text;
-		/* UNCHECKED */ MCStringCreateWithCString(p_text, &t_text);
-		MCExecContext ctxt(m_stack, nil, nil);
+		OXTAutoStringRef t_text;
+		/* UNCHECKED */ OXTStringCreateWithCString(p_text, &t_text);
+		OXTExecContext ctxt(m_stack, nil, nil);
 		m_stack -> markfind(ctxt, FM_NORMAL, *t_text, &m_expression, True);
 		int t_count = 0;
-		MCCard *t_card = m_stack -> getcards();
+		OXTCard *t_card = m_stack -> getcards();
 		do
 		{
 			t_count += t_card -> getmark() ? 1 : 0;
@@ -131,19 +131,19 @@ protected:
 	}
 
 	TestHost m_host;
-	MCStack *m_stack = nil;
-	MCChunk m_expression {False};
+	OXTStack *m_stack = nil;
+	OXTChunk m_expression {False};
 };
 
 }
 
 TEST_F(stack_host, a_stack_that_is_open_is_found_without_a_file)
 {
-	MCStack *t_other = add_stack("Other");
+	OXTStack *t_other = add_stack("Other");
 	EXPECT_EQ(t_other, find("Other"));
 	EXPECT_EQ(t_other, find("other"));
 	EXPECT_EQ(m_stack, find("Host"));
-	EXPECT_EQ(t_other, MCdispatcher -> findstackname(t_other -> getname()));
+	EXPECT_EQ(t_other, OXTdispatcher -> findstackname(t_other -> getname()));
 	EXPECT_EQ(0u, m_host . looked_for . size());
 }
 
@@ -162,7 +162,7 @@ TEST_F(stack_host, a_name_that_no_stack_has_is_a_file_or_begins_the_name_of_one)
 
 TEST_F(stack_host, the_stack_files_of_a_stack_come_before_a_file_of_that_name)
 {
-	m_stack -> setstackfiles(MCSTR("Other,/somewhere/other.oxtstack"));
+	m_stack -> setstackfiles(OXTSTR("Other,/somewhere/other.oxtstack"));
 	m_host . loaded = add_stack("Its main stack");
 	m_host . there = "/somewhere/other.oxtstack";
 	EXPECT_EQ(m_host . loaded, find("Other"));
@@ -188,7 +188,7 @@ TEST_F(stack_host, what_is_searched_is_asked_for_on_each_card)
 	EXPECT_EQ(&m_expression, m_host . expression);
 
 	// What is there is no field
-	MCButton *t_button = new MCButton;
+	OXTButton *t_button = new OXTButton;
 	t_button -> setparent(m_stack -> getcards());
 	m_stack -> appendcontrol(t_button);
 	m_stack -> getcards() -> newcontrol(t_button, False);
@@ -204,10 +204,10 @@ TEST_F(stack_host, what_is_searched_is_asked_for_on_each_card)
 
 TEST_F(stack_host, no_event_waits_for_a_stack_that_is_deleted)
 {
-	MCStack *t_other = add_stack("Other");
+	OXTStack *t_other = add_stack("Other");
 	EXPECT_EQ(0u, m_host . forgotten . size());
 	remove(t_other);
 	ASSERT_LE(1u, m_host . forgotten . size());
-	for (MCStack *t_stack : m_host . forgotten)
+	for (OXTStack *t_stack : m_host . forgotten)
 		EXPECT_EQ(t_other, t_stack);
 }

@@ -80,7 +80,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  Globals specific to INSTALLER mode
 //
 
-// The MCCapsule info structure records a block of data that has been inserted
+// The OXTCapsule info structure records a block of data that has been inserted
 // into the executable by the deploy command. The blocks of data are inserted
 // as distinct 'sections', and thus preserve the integrity of the executable.
 
@@ -90,7 +90,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // we cannot use the variable addresses directly, and must seach for the
 // section's address dynamically at runtime.
 
-struct MCCapsuleInfo
+struct OXTCapsuleInfo
 {
 	uint32_t size;
 	uint32_t data[3];
@@ -103,37 +103,37 @@ struct MCCapsuleInfo
 #define PROJECT_SECTION_NAME ".project"
 
 #pragma section(".payload", read, discard)
-__declspec(allocate(".payload")) volatile MCCapsuleInfo MCpayload = {};
+__declspec(allocate(".payload")) volatile OXTCapsuleInfo OXTpayload = {};
 #pragma section(".project", read, discard)
-__declspec(allocate(".project")) volatile MCCapsuleInfo MCcapsule = {};
+__declspec(allocate(".project")) volatile OXTCapsuleInfo OXTcapsule = {};
 
 #elif defined(_LINUX)
 
 #define PAYLOAD_SECTION_NAME ".payload"
 #define PROJECT_SECTION_NAME ".project"
 
-__attribute__((section(".payload"))) volatile MCCapsuleInfo MCpayload = {};
-__attribute__((section(".project"))) volatile MCCapsuleInfo MCcapsule = {};
+__attribute__((section(".payload"))) volatile OXTCapsuleInfo OXTpayload = {};
+__attribute__((section(".project"))) volatile OXTCapsuleInfo OXTcapsule = {};
 
 #elif defined(_MACOSX)
 
 #define PAYLOAD_SECTION_NAME "__PAYLOAD"
 #define PROJECT_SECTION_NAME "__PROJECT"
 
-__attribute__((section("__PROJECT,__project"),__used__)) volatile MCCapsuleInfo MCcapsule = {};
+__attribute__((section("__PROJECT,__project"),__used__)) volatile OXTCapsuleInfo OXTcapsule = {};
 
 #endif
 
 // This method is implemented per-platform and locates a named section in the 
 // current exe.
-static void *MCExecutableFindSection(const char *p_name);
+static void *OXTExecutableFindSection(const char *p_name);
 
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Property tables specific to INSTALLER mode
 //
 
-MCPropertyTable MCProperty::kModePropertyTable =
+OXTPropertyTable OXTProperty::kModePropertyTable =
 {
 	0,
 	nil,
@@ -144,7 +144,7 @@ MCPropertyTable MCProperty::kModePropertyTable =
 //  Implementation of internal payload commands
 //
 
-static MCMiniZipRef s_payload_minizip = nil;
+static OXTMiniZipRef s_payload_minizip = nil;
 
 #ifdef _MACOSX
 static void *s_payload_loaded_data = nil;
@@ -164,27 +164,27 @@ HANDLE s_payload_file_map = nil;
 static void *s_payload_mapped_data = nil;
 #endif
 
-class MCInternalPayloadOpen: public MCStatement
+class OXTInternalPayloadOpen: public OXTStatement
 {
 public:
-	MCInternalPayloadOpen(void)
+	OXTInternalPayloadOpen(void)
 	{
 		m_filename = nil;
 	}
 
-	~MCInternalPayloadOpen(void)
+	~OXTInternalPayloadOpen(void)
 	{
 		delete m_filename;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 		sp . parseexp(False, True, &m_filename);
 		return PS_NORMAL;
 	}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
 		// Do nothing if its already open
 		if (s_payload_minizip != nil)
@@ -199,11 +199,11 @@ public:
 		// MM-2011-03-23: If a file is specified, fetch the payload from the file.
 		if (m_filename != nullptr)
 		{
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
             if (!ctxt.EvalExprAsStringRef(m_filename, EE_UNDEFINED, &t_string))
                 return;
 
-            MCAutoStringRefAsCString t_filename;
+            OXTAutoStringRefAsCString t_filename;
             /* UNCHECKED */ t_filename.Lock(*t_string);
 
 			mmap_payload_from_file(*t_filename, t_payload_data, t_payload_size);
@@ -220,18 +220,18 @@ public:
 #ifdef _MACOSX		
             // Force a reference to the project section to prevent extra-clever
             // optimising linkers from discarding the section.
-            (void)MCcapsule.size;
+            (void)OXTcapsule.size;
             
             // On Mac OS X, the payload is in a separate file.
 			// MM-2011-03-23: Refactored code to use method call.
-			MCAutoStringRef t_payload_file;
+			OXTAutoStringRef t_payload_file;
             uindex_t t_last_slash;
-            if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCCompareExact, t_last_slash))
+            if (!OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), '/', UINDEX_MAX, kOXTCompareExact, t_last_slash))
                 t_last_slash = UINDEX_MAX;
-            MCRange t_range = MCRangeMake(0, t_last_slash);
-            /* FRAGILE */ if (MCStringFormat(&t_payload_file, "%*@/payload", &t_range, MCStartupGetEnginePath()))
+            OXTRange t_range = OXTRangeMake(0, t_last_slash);
+            /* FRAGILE */ if (OXTStringFormat(&t_payload_file, "%*@/payload", &t_range, OXTStartupGetEnginePath()))
 			{
-                MCAutoStringRefAsUTF8String t_utf8_payload_file;
+                OXTAutoStringRefAsUTF8String t_utf8_payload_file;
                 /* UNCHECKED */ t_utf8_payload_file . Lock(*t_payload_file);
                 mmap_payload_from_file(*t_utf8_payload_file, t_payload_data, t_payload_size);
 				if(t_payload_data == nil)
@@ -243,15 +243,15 @@ public:
 #else
             // Force references to the payload and project sections to prevent
             // extra-clever optimising linkers from discarding the sections.
-            (void)MCpayload.size;
-            (void)MCcapsule.size;
+            (void)OXTpayload.size;
+            (void)OXTcapsule.size;
             
 			// Search for the payload section - first see if there is a payload
 			// section of suitable size; then if in debug mode, try to load a stack
 			// via env var.
-			MCCapsuleInfo *t_info;
-			t_info = (MCCapsuleInfo *)MCExecutableFindSection(PAYLOAD_SECTION_NAME);
-			if (t_info != nil && t_info -> size > sizeof(MCCapsuleInfo))
+			OXTCapsuleInfo *t_info;
+			t_info = (OXTCapsuleInfo *)OXTExecutableFindSection(PAYLOAD_SECTION_NAME);
+			if (t_info != nil && t_info -> size > sizeof(OXTCapsuleInfo))
 			{
 				t_payload_data = t_info -> data;
 				t_payload_size = t_info -> size;
@@ -259,28 +259,28 @@ public:
 			else
 			{
 #ifdef _DEBUG
-				MCAutoStringRef t_payload_file;
-				MCAutoDataRef t_payload_dataref;
-				/* UNCHECKED */ MCStringCreateWithCString(getenv("TEST_PAYLOAD"), &t_payload_file);
-				/* UNCHECKED */ MCS_loadbinaryfile(*t_payload_file, &t_payload_dataref);
-				if (MCDataGetLength(*t_payload_dataref) == 0)
+				OXTAutoStringRef t_payload_file;
+				OXTAutoDataRef t_payload_dataref;
+				/* UNCHECKED */ OXTStringCreateWithCString(getenv("TEST_PAYLOAD"), &t_payload_file);
+				/* UNCHECKED */ OXTS_loadbinaryfile(*t_payload_file, &t_payload_dataref);
+				if (OXTDataGetLength(*t_payload_dataref) == 0)
 				{
-					MCScriptResultSet("could not load payload");
+					OXTScriptResultSet("could not load payload");
 					return;
 				}
 
-				if (!MCMemoryAllocate(MCDataGetLength(*t_payload_dataref), s_payload_data))
+				if (!OXTMemoryAllocate(OXTDataGetLength(*t_payload_dataref), s_payload_data))
 				{
-					MCScriptResultSet("out of memory while loading payload");
+					OXTScriptResultSet("out of memory while loading payload");
 					return;
 				}
 
-				MCMemoryCopy(s_payload_data, (void*)MCDataGetBytePtr(*t_payload_dataref), MCDataGetLength(*t_payload_dataref));
+				OXTMemoryCopy(s_payload_data, (void*)OXTDataGetBytePtr(*t_payload_dataref), OXTDataGetLength(*t_payload_dataref));
 
 				t_payload_data = s_payload_data;
-				t_payload_size = MCDataGetLength(*t_payload_dataref);
+				t_payload_size = OXTDataGetLength(*t_payload_dataref);
 #else
-				MCScriptResultSet("could not find payload");
+				OXTScriptResultSet("could not find payload");
 				return;
 #endif
 			}
@@ -289,7 +289,7 @@ public:
 		}
 
 		// Open the payload as a minizip
-		if (!MCMiniZipOpen(t_payload_data, t_payload_size, s_payload_minizip))
+		if (!OXTMiniZipOpen(t_payload_data, t_payload_size, s_payload_minizip))
 		{
 			ctxt . SetTheResultToCString("could not open payload");
 			return;
@@ -302,7 +302,7 @@ public:
 	}
 
 private:
-	MCExpression *m_filename;
+	OXTExpression *m_filename;
 
 	// MM-2011-03-23: Takes a file path and memory maps its contents to r_payload_data, also returning the file size.
 	static bool mmap_payload_from_file(const char *p_file_name, const void *&r_payload_data, uint32_t &r_payload_size)
@@ -396,20 +396,20 @@ private:
 	}
 };
 
-class MCInternalPayloadClose: public MCStatement
+class OXTInternalPayloadClose: public OXTStatement
 {
 public:
-	MCInternalPayloadClose(void) {}
-	~MCInternalPayloadClose(void) {}
+	OXTInternalPayloadClose(void) {}
+	~OXTInternalPayloadClose(void) {}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
 		// Don't do anything if the payload isn't open
 		if (s_payload_minizip == nil)
 			return;
 
 		// Close the payload
-		MCMiniZipClose(s_payload_minizip);
+		OXTMiniZipClose(s_payload_minizip);
 		s_payload_minizip = nil;
 
 #ifdef _MACOSX
@@ -430,7 +430,7 @@ public:
 #endif
 
 #ifdef _DEBUG
-		MCMemoryDeallocate(s_payload_data);
+		OXTMemoryDeallocate(s_payload_data);
 #endif
 		
 #endif
@@ -439,25 +439,25 @@ public:
 	}
 };
 
-class MCInternalPayloadList: public MCStatement
+class OXTInternalPayloadList: public OXTStatement
 {
 public:
-	MCInternalPayloadList(void)
+	OXTInternalPayloadList(void)
 	{
 	}
 	
-	~MCInternalPayloadList(void)
+	~OXTInternalPayloadList(void)
 	{
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
 		return PS_NORMAL;
 	}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
 		// Don't do anything if the payload isn't open
 		if (s_payload_minizip == nil)
@@ -466,37 +466,37 @@ public:
 			return;
 		}
 
-        MCListRef t_list;
-        /* UNCHECKED */ MCListCreateMutable(EC_RETURN, t_list);
-		MCMiniZipListItems(s_payload_minizip, list_items, t_list);
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCListCopyAsStringAndRelease(t_list, &t_string);
+        OXTListRef t_list;
+        /* UNCHECKED */ OXTListCreateMutable(EC_RETURN, t_list);
+		OXTMiniZipListItems(s_payload_minizip, list_items, t_list);
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTListCopyAsStringAndRelease(t_list, &t_string);
         ctxt . SetItToValue(*t_string);
 
 		return;
 	}
 
 private:
-	static bool list_items(void *r_list, MCStringRef p_item)
+	static bool list_items(void *r_list, OXTStringRef p_item)
 	{
-        return MCListAppend((MCListRef&)r_list, p_item);
+        return OXTListAppend((OXTListRef&)r_list, p_item);
 	}
 };
 
-class MCInternalPayloadDescribe: public MCStatement
+class OXTInternalPayloadDescribe: public OXTStatement
 {
 public:
-	MCInternalPayloadDescribe(void)
+	OXTInternalPayloadDescribe(void)
 	{
 		m_item_expr = nil;
 	}
 
-	~MCInternalPayloadDescribe(void)
+	~OXTInternalPayloadDescribe(void)
 	{
 		delete m_item_expr;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -509,9 +509,9 @@ public:
 		return PS_NORMAL;
 	}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
-        MCAutoStringRef t_name;
+        OXTAutoStringRef t_name;
 
         if (!ctxt . EvalExprAsStringRef(m_item_expr, EE_PUT_BADEXP, &t_name))
         {
@@ -520,11 +520,11 @@ public:
         
 		if (s_payload_minizip != nil)
 		{
-			MCMiniZipItemInfo t_info;
-			if (MCMiniZipDescribeItem(s_payload_minizip, *t_name, t_info))
+			OXTMiniZipItemInfo t_info;
+			if (OXTMiniZipDescribeItem(s_payload_minizip, *t_name, t_info))
 			{
-                MCAutoStringRef t_string;
-				MCStringFormat(&t_string, ",%u,%u,,%u,", t_info . checksum, t_info . uncompressed_size, t_info . compressed_size);
+                OXTAutoStringRef t_string;
+				OXTStringFormat(&t_string, ",%u,%u,,%u,", t_info . checksum, t_info . uncompressed_size, t_info . compressed_size);
                 
                 ctxt.SetTheResultToEmpty();
                 ctxt . SetItToValue(*t_string);
@@ -543,25 +543,25 @@ public:
 	}
 
 private:
-	MCExpression *m_item_expr;
+	OXTExpression *m_item_expr;
 };
 
-class MCInternalPayloadExtract: public MCStatement
+class OXTInternalPayloadExtract: public OXTStatement
 {
 public:
-	MCInternalPayloadExtract(void)
+	OXTInternalPayloadExtract(void)
 	{
 		m_item_expr = nil;
 		m_file_expr = nil;
 	}
 
-	~MCInternalPayloadExtract(void)
+	~OXTInternalPayloadExtract(void)
 	{
 		delete m_item_expr;
 		delete m_file_expr;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -581,32 +581,32 @@ public:
 		return PS_NORMAL;
 	}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
-		MCAutoStringRef t_item;
+		OXTAutoStringRef t_item;
         if (!ctxt . EvalExprAsStringRef(m_item_expr, EE_PUT_BADEXP, &t_item))
             return;
 				
-		MCAutoStringRef t_file;
-        if (!ctxt . EvalOptionalExprAsStringRef(m_file_expr, kMCEmptyString, EE_PUT_BADEXP, &t_file))
+		OXTAutoStringRef t_file;
+        if (!ctxt . EvalOptionalExprAsStringRef(m_file_expr, kOXTEmptyString, EE_PUT_BADEXP, &t_file))
             return;
 		
 		if (s_payload_minizip != nil)
 		{
 			ExtractContext t_context;
-			t_context . target = MCMessagePathGetTarget();
+			t_context . target = OXTMessagePathGetTarget();
 			t_context . name = *t_item;
             if (!ctxt.GetIt()->evalcontainer(ctxt, t_context.var))
                 return;
 			t_context . stream = nil;
 
-			if (!MCStringIsEmpty(*t_file))
-				t_context . stream = MCS_open(*t_file, kMCOpenFileModeWrite, False, False, 0);
+			if (!OXTStringIsEmpty(*t_file))
+				t_context . stream = OXTS_open(*t_file, kOXTOpenFileModeWrite, False, False, 0);
 
 			t_context.var.clear();
-			if (MCStringIsEmpty(*t_file) || t_context . stream != nil)
+			if (OXTStringIsEmpty(*t_file) || t_context . stream != nil)
 			{
-				if (MCMiniZipExtractItem(s_payload_minizip, t_context . name, extract_item, &t_context))
+				if (OXTMiniZipExtractItem(s_payload_minizip, t_context . name, extract_item, &t_context))
 					ctxt . SetTheResultToEmpty();
 				else
 					ctxt . SetTheResultToCString("extract failed");
@@ -615,7 +615,7 @@ public:
 				ctxt . SetTheResultToCString("could not open file");
 			
 			if (t_context . stream != nil)
-				MCS_close(t_context . stream);
+				OXTS_close(t_context . stream);
 		}
 		else
 			ctxt . SetTheResultToCString("payload not open");
@@ -624,10 +624,10 @@ public:
 private:
 	struct ExtractContext
 	{
-		MCObjectHandle target;
-		MCStringRef name;
+		OXTObjectHandle target;
+		OXTStringRef name;
 		IO_handle stream;
-		MCContainer var;
+		OXTContainer var;
 	};
 
 	static bool extract_item(void *p_context, const void *p_data, uint32_t p_data_length, uint32_t p_data_offset, uint32_t p_data_total)
@@ -637,54 +637,54 @@ private:
 
 		if (context -> stream != nil)
 		{
-			if (MCS_write(p_data, p_data_length, 1, context -> stream) != IO_NORMAL)
+			if (OXTS_write(p_data, p_data_length, 1, context -> stream) != IO_NORMAL)
 				return false;
 		}
 		else
 		{
-			MCExecContext ctxt;
-			MCAutoStringRef t_data;
-			/* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)p_data, p_data_length, kMCStringEncodingNative, false, &t_data);
-            context->var.set(ctxt, *t_data, kMCVariableSetAfter);
+			OXTExecContext ctxt;
+			OXTAutoStringRef t_data;
+			/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_data, p_data_length, kOXTStringEncodingNative, false, &t_data);
+            context->var.set(ctxt, *t_data, kOXTVariableSetAfter);
 		}
         
 		if (context->target.IsValid())
 		{
-			MCParameter p1, p2, p3;
+			OXTParameter p1, p2, p3;
 			p1 . setnext(&p2);
 			p2 . setnext(&p3);
 			p1 . setvalueref_argument(context -> name);
 			p2 . setn_argument(p_data_offset + p_data_length);
 			p3 . setn_argument(p_data_total);
 
-			context->target->message(MCNAME("payloadProgress"), &p1);
+			context->target->message(OXTNAME("payloadProgress"), &p1);
 		}
 
 		return true;
 	}
 
-	MCExpression *m_item_expr;
-	MCExpression *m_file_expr;
+	OXTExpression *m_item_expr;
+	OXTExpression *m_file_expr;
 };
 
-class MCInternalPayloadPatch: public MCStatement
+class OXTInternalPayloadPatch: public OXTStatement
 {
 public:
-	MCInternalPayloadPatch(void)
+	OXTInternalPayloadPatch(void)
 	{
 		m_patch_item_expr = nil;
 		m_base_item_expr = nil;
 		m_output_file_expr = nil;
 	}
 
-	~MCInternalPayloadPatch(void)
+	~OXTInternalPayloadPatch(void)
 	{
 		delete m_patch_item_expr;
 		delete m_base_item_expr;
 		delete m_output_file_expr;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -702,25 +702,25 @@ public:
 		return PS_NORMAL;
 	}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
 		bool t_success;
 		t_success = true;
 
-		MCAutoStringRef t_patch_item;
+		OXTAutoStringRef t_patch_item;
         if (t_success && ctxt . EvalExprAsStringRef(m_patch_item_expr, EE_INTERNAL_PATCH_BADITEM, &t_patch_item))
 			t_success = true;
 		else
 			t_success = false;
 
-		MCAutoStringRef t_base_item;
+		OXTAutoStringRef t_base_item;
 
 		if (t_success && ctxt . EvalExprAsStringRef(m_base_item_expr, EE_INTERNAL_BASE_BADITEM, &t_base_item))
 			t_success = true;
 		else
 			t_success = false;
 
-		MCAutoStringRef t_output_filename;
+		OXTAutoStringRef t_output_filename;
 		if (t_success && ctxt . EvalExprAsStringRef(m_output_file_expr, EE_OUTPUT_BADFILENAME, &t_output_filename))
 			t_success = true;
 		else
@@ -732,19 +732,19 @@ public:
 			uint32_t t_patch_data_size;
 			t_patch_data = nil;
 			if (t_success)
-				t_success = MCMiniZipExtractItemToMemory(s_payload_minizip, *t_patch_item, t_patch_data, t_patch_data_size);
+				t_success = OXTMiniZipExtractItemToMemory(s_payload_minizip, *t_patch_item, t_patch_data, t_patch_data_size);
 
 			void *t_base_data;
 			uint32_t t_base_data_size;
 			t_base_data = nil;
 			if (t_success)
-				t_success = MCMiniZipExtractItemToMemory(s_payload_minizip, *t_base_item, t_base_data, t_base_data_size);
+				t_success = OXTMiniZipExtractItemToMemory(s_payload_minizip, *t_base_item, t_base_data, t_base_data_size);
 
 			IO_handle t_output_handle;
 			t_output_handle = nil;
 			if (t_success)
 			{
-				t_output_handle = MCS_open(*t_output_filename, kMCOpenFileModeWrite, False, False, 0);
+				t_output_handle = OXTS_open(*t_output_filename, kOXTOpenFileModeWrite, False, False, 0);
 				if (t_output_handle == nil)
 					t_success = false;
 			}
@@ -760,17 +760,17 @@ public:
 				t_base_stream . data_size = t_base_data_size;
 				t_base_stream . data_ptr = 0;
 				t_output_stream . handle = t_output_handle;
-				t_success = MCBsDiffApply(&t_patch_stream, &t_base_stream, &t_output_stream);
+				t_success = OXTBsDiffApply(&t_patch_stream, &t_base_stream, &t_output_stream);
 			}
 
 			if (!t_success)
 				ctxt . SetTheResultToCString("patch failed");
 
 			if (t_output_handle != nil)
-				MCS_close(t_output_handle);
+				OXTS_close(t_output_handle);
 
-			MCMemoryDeallocate(t_base_data);
-			MCMemoryDeallocate(t_patch_data);
+			OXTMemoryDeallocate(t_base_data);
+			OXTMemoryDeallocate(t_patch_data);
 		}
 		else
 			ctxt . SetTheResultToCString("payload not open");
@@ -779,7 +779,7 @@ public:
 	}
 
 private:
-	struct InputStream: public MCBsDiffInputStream
+	struct InputStream: public OXTBsDiffInputStream
 	{
 		void *data;
 		uint32_t data_size;
@@ -796,8 +796,8 @@ private:
 			if (data_size - data_ptr < 4)
 				return false;
 
-			MCMemoryCopy(&r_value, (char *)data + data_ptr, 4);
-			r_value = (int32_t)MCSwapInt32NetworkToHost(r_value);
+			OXTMemoryCopy(&r_value, (char *)data + data_ptr, 4);
+			r_value = (int32_t)OXTSwapInt32NetworkToHost(r_value);
 
 			data_ptr += 4;
 
@@ -809,20 +809,20 @@ private:
 			if (data_size - data_ptr < p_count)
 				return false;
 
-			MCMemoryCopy(p_buffer, (char *)data + data_ptr, p_count);
+			OXTMemoryCopy(p_buffer, (char *)data + data_ptr, p_count);
 			data_ptr += p_count;
 
 			return true;
 		}
 	};
 
-	struct OutputStream: public MCBsDiffOutputStream
+	struct OutputStream: public OXTBsDiffOutputStream
 	{
 		IO_handle handle;
 
 		bool Rewind(void)
 		{
-			return MCS_seek_set(handle, 0) == IO_NORMAL;
+			return OXTS_seek_set(handle, 0) == IO_NORMAL;
 		}
 
 		bool WriteBytes(const void *buffer, uint32_t count)
@@ -836,33 +836,33 @@ private:
 		}
 	};
 
-	MCExpression *m_patch_item_expr;
-	MCExpression *m_base_item_expr;
-	MCExpression *m_output_file_expr;
+	OXTExpression *m_patch_item_expr;
+	OXTExpression *m_base_item_expr;
+	OXTExpression *m_output_file_expr;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCSystemListProcessesCallback)(void *context, uint32_t id, MCStringRef path, MCStringRef description);
-typedef bool (*MCSystemListProcessModulesCallback)(void *context, MCStringRef path);
+typedef bool (*OXTSystemListProcessesCallback)(void *context, uint32_t id, OXTStringRef path, OXTStringRef description);
+typedef bool (*OXTSystemListProcessModulesCallback)(void *context, OXTStringRef path);
 
-bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_context);
-bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModulesCallback p_callback, void *p_context);
+bool OXTSystemListProcesses(OXTSystemListProcessesCallback p_callback, void* p_context);
+bool OXTSystemListProcessModules(uint32_t p_process_id, OXTSystemListProcessModulesCallback p_callback, void *p_context);
 
-class MCInternalListTasksWithModule: public MCStatement
+class OXTInternalListTasksWithModule: public OXTStatement
 {
 public:
-	MCInternalListTasksWithModule(void)
+	OXTInternalListTasksWithModule(void)
 	{
 		m_module = nil;
 	}
 
-	~MCInternalListTasksWithModule(void)
+	~OXTInternalListTasksWithModule(void)
 	{
 		delete m_module;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -873,48 +873,48 @@ public:
 	}
     
     
-    void exec_ctxt(MCExecContext& ctxt)
+    void exec_ctxt(OXTExecContext& ctxt)
 	{
-        MCAutoStringRef t_module_str;
+        OXTAutoStringRef t_module_str;
         if (!ctxt . EvalExprAsStringRef(m_module, EE_INTERNAL_TASKS_BADMODULE, &t_module_str))
             return;
         
 		State t_state;
 		t_state . module = *t_module_str;
-		/* UNCHECKED */ MCListCreateMutable('\n', t_state.list);
+		/* UNCHECKED */ OXTListCreateMutable('\n', t_state.list);
     
-		MCSystemListProcesses(ListProcessCallback, &t_state);
+		OXTSystemListProcesses(ListProcessCallback, &t_state);
         
 		ctxt . SetTheResultToValue(t_state.list);
 	}
     
 private:
-	MCExpression *m_module;
+	OXTExpression *m_module;
 
 	struct State
 	{
-		MCStringRef module;
-		MCListRef list;
+		OXTStringRef module;
+		OXTListRef list;
 		bool found;
 	};
 
-	static bool ListProcessModulesCallback(void *p_state, MCStringRef p_module)
+	static bool ListProcessModulesCallback(void *p_state, OXTStringRef p_module)
 	{
 		State *state;
 		state = (State *)p_state;
-        state -> found = MCStringIsEqualTo(state -> module, p_module, kMCStringOptionCompareCaseless);
+        state -> found = OXTStringIsEqualTo(state -> module, p_module, kOXTStringOptionCompareCaseless);
 		return !state -> found;
 	}
 
-	static bool ListProcessCallback(void *p_state, uint32_t p_id, MCStringRef p_path, MCStringRef p_desc)
+	static bool ListProcessCallback(void *p_state, uint32_t p_id, OXTStringRef p_path, OXTStringRef p_desc)
 	{
 		State *state;
 		state = (State *)p_state;
 		state -> found = false;
-		MCSystemListProcessModules(p_id, ListProcessModulesCallback, state);
+		OXTSystemListProcessModules(p_id, ListProcessModulesCallback, state);
 		if (state -> found)
 		{
-            MCListAppendFormat(state ->list, "%@,%@", p_path, p_desc);
+            OXTListAppendFormat(state ->list, "%@,%@", p_path, p_desc);
         }
 
 		return true;
@@ -923,23 +923,23 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemCanDeleteKey(MCStringRef key);
-bool MCSystemCanDeleteFile(MCStringRef file);
+bool OXTSystemCanDeleteKey(OXTStringRef key);
+bool OXTSystemCanDeleteFile(OXTStringRef file);
 
-class MCInternalCanDeleteKey: public MCStatement
+class OXTInternalCanDeleteKey: public OXTStatement
 {
 public:
-	MCInternalCanDeleteKey(void)
+	OXTInternalCanDeleteKey(void)
 	{
 		m_key = nil;
 	}
 
-	~MCInternalCanDeleteKey(void)
+	~OXTInternalCanDeleteKey(void)
 	{
 		delete m_key;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -949,35 +949,35 @@ public:
 		return PS_NORMAL;
 	}
 
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         if (!ctxt . EvalExprAsStringRef(m_key, EE_INTERNAL_DELETE_BADKEY, &t_string))
             return;
         
-        MCScriptResultSetValue(MCSystemCanDeleteKey(*t_string) == true ? kMCTrue : kMCFalse);
+        OXTScriptResultSetValue(OXTSystemCanDeleteKey(*t_string) == true ? kOXTTrue : kOXTFalse);
 
 		return;
 	}
 
 private:
-	MCExpression *m_key;
+	OXTExpression *m_key;
 };
 
-class MCInternalCanDeleteFile: public MCStatement
+class OXTInternalCanDeleteFile: public OXTStatement
 {
 public:
-	MCInternalCanDeleteFile(void)
+	OXTInternalCanDeleteFile(void)
 	{
 		m_file = nil;
 	}
 
-	~MCInternalCanDeleteFile(void)
+	~OXTInternalCanDeleteFile(void)
 	{
 		delete m_file;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -988,77 +988,77 @@ public:
 	}
 
     
-    void exec_ctxt(MCExecContext& ctxt)
+    void exec_ctxt(OXTExecContext& ctxt)
 	{
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         if (!ctxt . EvalExprAsStringRef(m_file, EE_INTERNAL_DELETE_BADFILENAME, &t_string))
             return;
 
-        MCScriptResultSetValue(MCSystemCanDeleteFile(*t_string) == true ? kMCTrue : kMCFalse);
+        OXTScriptResultSetValue(OXTSystemCanDeleteFile(*t_string) == true ? kOXTTrue : kOXTFalse);
         
 		return;
 	}
 
 private:
-	MCExpression *m_file;
+	OXTExpression *m_file;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2011-03-16: Added internal verb bounce.  On OS X this makes the doc icon bounce.  Not implemented on Windows or Linux.
-void MCSystemRequestUserAttention(void);
-void MCSystemCancelRequestUserAttention(void);
+void OXTSystemRequestUserAttention(void);
+void OXTSystemCancelRequestUserAttention(void);
 
-class MCInternalRequestUserAttention: public MCStatement
+class OXTInternalRequestUserAttention: public OXTStatement
 {
 public:
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		return PS_NORMAL;
 	}
 	
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
-		MCSystemRequestUserAttention();
+		OXTSystemRequestUserAttention();
 		return;
 	}	
 };
 
-class MCInternalCancelRequestUserAttention: public MCStatement
+class OXTInternalCancelRequestUserAttention: public OXTStatement
 {
 public:	
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		return PS_NORMAL;
 	}
 	
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
-		MCSystemCancelRequestUserAttention();
+		OXTSystemCancelRequestUserAttention();
 		return;
 	}	
 };
 
 // MM-2011-03-24: Added internal verb showBalloon. Takes two params, a title and a message.
 // On Windows, this displays a balloon above the taskbar icon (if there is one). Not yet implemented on OS X and Linux.
-void MCSystemBalloonNotification(MCStringRef , MCStringRef);
+void OXTSystemBalloonNotification(OXTStringRef , OXTStringRef);
 
-class MCInternalBalloonNotification: public MCStatement
+class OXTInternalBalloonNotification: public OXTStatement
 {
 public:
-	MCInternalBalloonNotification(void)
+	OXTInternalBalloonNotification(void)
 	{
 		m_title = nil;
 		m_message = nil;
 	}
 
-	~MCInternalBalloonNotification(void)
+	~OXTInternalBalloonNotification(void)
 	{
 		delete m_title;
 		delete m_message;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 		if (sp . parseexp(False, True, &m_title) != PS_NORMAL)
@@ -1068,51 +1068,51 @@ public:
 		return PS_NORMAL;
 	}
 	
-	void exec_ctxt(MCExecContext& ctxt)
+	void exec_ctxt(OXTExecContext& ctxt)
 	{
-        MCAutoStringRef t_title;
+        OXTAutoStringRef t_title;
         if (!ctxt . EvalOptionalExprAsNullableStringRef(m_title, EE_UNDEFINED, &t_title))
             return;
     
-        MCAutoStringRef t_message;
+        OXTAutoStringRef t_message;
         if (!ctxt . EvalOptionalExprAsNullableStringRef(m_message, EE_UNDEFINED, &t_message))
             return;
 		
-		MCSystemBalloonNotification(*t_title, *t_message);
+		OXTSystemBalloonNotification(*t_title, *t_message);
 		return ;
 	}
 
 private:
-	MCExpression *m_title;
-	MCExpression *m_message;
+	OXTExpression *m_title;
+	OXTExpression *m_message;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Small helper template
-template<class T> inline MCStatement *class_factory(void) { return new T; }
+template<class T> inline OXTStatement *class_factory(void) { return new T; }
 
 // The internal verb table used by the '_internal' command
-MCInternalVerbInfo MCinternalverbs[] =
+OXTInternalVerbInfo OXTinternalverbs[] =
 {
-	{ "payload", "open", class_factory<MCInternalPayloadOpen> },
-	{ "payload", "close", class_factory<MCInternalPayloadClose> },
-	{ "payload", "list", class_factory<MCInternalPayloadList> },
-	{ "payload", "describe", class_factory<MCInternalPayloadDescribe> },
-	{ "payload", "extract", class_factory<MCInternalPayloadExtract> },
-	{ "payload", "patch", class_factory<MCInternalPayloadPatch> },
-	{ "listTasksWithModule", nil, class_factory<MCInternalListTasksWithModule> },
-	{ "canDeleteKey", nil, class_factory<MCInternalCanDeleteKey> },
-	{ "canDeleteFile", nil, class_factory<MCInternalCanDeleteFile> },
-	{ "bounce", nil, class_factory<MCInternalRequestUserAttention> },
-	{ "bounceCancel", nil, class_factory<MCInternalCancelRequestUserAttention> },
-	{ "showBalloon", nil, class_factory<MCInternalBalloonNotification> },
+	{ "payload", "open", class_factory<OXTInternalPayloadOpen> },
+	{ "payload", "close", class_factory<OXTInternalPayloadClose> },
+	{ "payload", "list", class_factory<OXTInternalPayloadList> },
+	{ "payload", "describe", class_factory<OXTInternalPayloadDescribe> },
+	{ "payload", "extract", class_factory<OXTInternalPayloadExtract> },
+	{ "payload", "patch", class_factory<OXTInternalPayloadPatch> },
+	{ "listTasksWithModule", nil, class_factory<OXTInternalListTasksWithModule> },
+	{ "canDeleteKey", nil, class_factory<OXTInternalCanDeleteKey> },
+	{ "canDeleteFile", nil, class_factory<OXTInternalCanDeleteFile> },
+	{ "bounce", nil, class_factory<OXTInternalRequestUserAttention> },
+	{ "bounceCancel", nil, class_factory<OXTInternalCancelRequestUserAttention> },
+	{ "showBalloon", nil, class_factory<OXTInternalBalloonNotification> },
 	{ nil, nil, nil }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  Implementation of MCDispatch::startup method for INSTALLER mode.
+//  Implementation of OXTDispatch::startup method for INSTALLER mode.
 //
 
 extern IO_stat readheader(IO_handle& stream, char *version);
@@ -1120,121 +1120,121 @@ extern void send_startup_message(bool p_do_relaunch = true);
 
 // This structure contains the information we collect from reading in the
 // project.
-struct MCStandaloneCapsuleInfo
+struct OXTStandaloneCapsuleInfo
 {
 	uint32_t origin;
-	MCStack *stack;
+	OXTStack *stack;
 	bool done;
 };
 
-bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsuleSectionType p_type, uint32_t p_length, IO_handle p_stream)
+bool OXTStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, OXTCapsuleSectionType p_type, uint32_t p_length, IO_handle p_stream)
 {
-	MCStandaloneCapsuleInfo *self;
-	self = static_cast<MCStandaloneCapsuleInfo *>(p_self);
+	OXTStandaloneCapsuleInfo *self;
+	self = static_cast<OXTStandaloneCapsuleInfo *>(p_self);
 
 	// If we've already seen the epilogue, we are done.
 	if (self -> done)
 	{
-		MCScriptResultSet("unexpected data encountered");
+		OXTScriptResultSet("unexpected data encountered");
 		return false;
 	}
 
 	switch(p_type)
 	{
-	case kMCCapsuleSectionTypeEpilogue:
+	case kOXTCapsuleSectionTypeEpilogue:
 		self -> done = true;
 		break;
 
-	case kMCCapsuleSectionTypePrologue:
+	case kOXTCapsuleSectionTypePrologue:
 	{
-		MCCapsulePrologueSection t_prologue;
+		OXTCapsulePrologueSection t_prologue;
 		if (IO_read(&t_prologue, sizeof(t_prologue), p_stream) != IO_NORMAL)
 		{
-			MCScriptResultSet("failed to read project prologue");
+			OXTScriptResultSet("failed to read project prologue");
 			return false;
 		}
 	}
 	break;
 
-	case kMCCapsuleSectionTypeMainStack:
-		if (MCdispatcher -> readstartupstack(p_stream, self -> stack) != IO_NORMAL)
+	case kOXTCapsuleSectionTypeMainStack:
+		if (OXTdispatcher -> readstartupstack(p_stream, self -> stack) != IO_NORMAL)
 		{
-			MCScriptResultSet("failed to read project stack");
+			OXTScriptResultSet("failed to read project stack");
 			return false;
 		}
             
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCDefaultStackSetForGood(self -> stack);
+        OXTDefaultStackSetForGood(self -> stack);
 	break;
             
-    case kMCCapsuleSectionTypeScriptOnlyMainStack:
-        if (MCdispatcher -> readscriptonlystartupstack(p_stream, p_length, self -> stack) != IO_NORMAL)
+    case kOXTCapsuleSectionTypeScriptOnlyMainStack:
+        if (OXTdispatcher -> readscriptonlystartupstack(p_stream, p_length, self -> stack) != IO_NORMAL)
         {
-            MCScriptResultSet("failed to read project stack");
+            OXTScriptResultSet("failed to read project stack");
             return false;
         }
         
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCDefaultStackSetForGood(self -> stack);
+        OXTDefaultStackSetForGood(self -> stack);
         break;
 
-	case kMCCapsuleSectionTypeDigest:
+	case kOXTCapsuleSectionTypeDigest:
 		uint8_t t_read_digest[16];
 		if (IO_read(t_read_digest, 16, p_stream) != IO_NORMAL)
 		{
-			MCScriptResultSet("failed to read project checksum");
+			OXTScriptResultSet("failed to read project checksum");
 			return false;
 		}
 		if (memcmp(t_read_digest, p_digest, 16) != 0)
 		{
-			MCScriptResultSet("project checksum mismatch");
+			OXTScriptResultSet("project checksum mismatch");
 			return false;
 		}
 		break;
             
-    case kMCCapsuleSectionTypeStartupScript:
+    case kOXTCapsuleSectionTypeStartupScript:
     {
         char *t_script;
         t_script = new (nothrow) char[p_length];
         if (IO_read(t_script, p_length, p_stream) != IO_NORMAL)
         {
-            MCScriptResultSet("failed to read startup script");
+            OXTScriptResultSet("failed to read startup script");
             return false;
         }
             
         // Execute the startup script at this point since we have loaded
         // all stacks.
-        MCAutoStringRef t_script_str;
-        /* UNCHECKED */ MCStringCreateWithCString(t_script, &t_script_str);
+        OXTAutoStringRef t_script_str;
+        /* UNCHECKED */ OXTStringCreateWithCString(t_script, &t_script_str);
         self -> stack -> domess(*t_script_str);
 
         delete[] t_script;
         }
         break;
 			
-    case kMCCapsuleSectionTypeAuxiliaryStack:
+    case kOXTCapsuleSectionTypeAuxiliaryStack:
     {
-        MCStack *t_aux_stack;
+        OXTStack *t_aux_stack;
         const char *t_result;
-        if (MCdispatcher -> trytoreadbinarystack(kMCEmptyString,
-                                                 kMCEmptyString,
+        if (OXTdispatcher -> trytoreadbinarystack(kOXTEmptyString,
+                                                 kOXTEmptyString,
                                                  p_stream, nullptr,
                                                  t_aux_stack, t_result) != IO_NORMAL)
         {
-            MCScriptResultSet("failed to read auxillary stack");
+            OXTScriptResultSet("failed to read auxillary stack");
             return false;
         }
-        MCdispatcher -> processstack(kMCEmptyString, t_aux_stack);
+        OXTdispatcher -> processstack(kOXTEmptyString, t_aux_stack);
     }
         break;
             
-    case kMCCapsuleSectionTypeScriptOnlyAuxiliaryStack:
+    case kOXTCapsuleSectionTypeScriptOnlyAuxiliaryStack:
     {
-        MCStack *t_aux_stack;
+        OXTStack *t_aux_stack;
         const char *t_result;
-        if (MCdispatcher -> trytoreadscriptonlystackofsize(kMCEmptyString,
+        if (OXTdispatcher -> trytoreadscriptonlystackofsize(kOXTEmptyString,
                                                            p_stream,
                                                            p_length,
                                                            nullptr,
@@ -1242,40 +1242,40 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
                                                            t_result)
             != IO_NORMAL)
         {
-            MCScriptResultSet("failed to read auxillary stack");
+            OXTScriptResultSet("failed to read auxillary stack");
             return false;
         }
-        MCdispatcher -> processstack(kMCEmptyString, t_aux_stack);
+        OXTdispatcher -> processstack(kOXTEmptyString, t_aux_stack);
     }
         break;
 			
-	case kMCCapsuleSectionTypeLicense:
+	case kOXTCapsuleSectionTypeLicense:
 	{
 		// Just read the license info and ignore it in installer mode.
 		uint8_t t_class;
-        MCAutoValueRef t_addons;
+        OXTAutoValueRef t_addons;
         if (IO_read(&t_class, 1, p_stream) != IO_NORMAL ||
             (p_length > 1 && IO_read_valueref_new(&t_addons, p_stream) != IO_NORMAL))
 		{
-			MCScriptResultSet("failed to read license");
+			OXTScriptResultSet("failed to read license");
 			return false;
 		}
 	}
 		break;
 			
 	default:
-		MCScriptResultSet("unrecognized section encountered");
+		OXTScriptResultSet("unrecognized section encountered");
 		return false;
 	}
 	
 	return true;
 }
 
-IO_stat MCDispatch::startup(void)
+IO_stat OXTDispatch::startup(void)
 {
     char *t_mccmd;
-    /* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), t_mccmd);
-	startdir = MCS_getcurdir();
+    /* UNCHECKED */ OXTStringConvertToCString(OXTStartupGetEnginePath(), t_mccmd);
+	startdir = OXTS_getcurdir();
 	enginedir = t_mccmd;
 	char *eptr = strrchr(enginedir, PATH_SEPARATOR);
 	if (eptr != NULL)
@@ -1284,7 +1284,7 @@ IO_stat MCDispatch::startup(void)
 		*enginedir = '\0';
 	
 	// set up image cache before the first stack is opened
-	MCCachedImageRep::init();
+	OXTCachedImageRep::init();
 	
 	// This little snippet of code allows an easy way to attach VS to a standalone
 	// instance to debug startup.
@@ -1302,52 +1302,52 @@ IO_stat MCDispatch::startup(void)
 
 	// Lookup the name of the project section - if this can't be found there's
 	// something up with the exe.
-	MCCapsuleInfo *t_project_info;
-	t_project_info = (MCCapsuleInfo *)MCExecutableFindSection(PROJECT_SECTION_NAME);
-	if (t_project_info == nil || t_project_info -> size <= sizeof(MCCapsuleInfo))
+	OXTCapsuleInfo *t_project_info;
+	t_project_info = (OXTCapsuleInfo *)OXTExecutableFindSection(PROJECT_SECTION_NAME);
+	if (t_project_info == nil || t_project_info -> size <= sizeof(OXTCapsuleInfo))
 	{
 #if DEBUG_INSTALLER_STARTUP
         char *openpath = t_mccmd; //point to the path of the engine
-        MCStack *t_stack;
+        OXTStack *t_stack;
 		IO_handle t_stream;
-		t_stream = MCS_open(getenv("TEST_STACK"), IO_READ_MODE, False, False, 0);
-		if (MCdispatcher -> readstartupstack(t_stream, t_stack) != IO_NORMAL)
+		t_stream = OXTS_open(getenv("TEST_STACK"), IO_READ_MODE, False, False, 0);
+		if (OXTdispatcher -> readstartupstack(t_stream, t_stack) != IO_NORMAL)
 		{
-			MCScriptResultSet("failed to read installer stack");
+			OXTScriptResultSet("failed to read installer stack");
 			return IO_ERROR;
 		}
-		MCS_close(t_stream);
+		OXTS_close(t_stream);
 		
-		MCAutoStringRef t_path;
-		/* UNCHECKED */ MCStringCreateWithCString(openpath, &t_path);
-		MCStartupSetEnginePath(*t_path);
-		MCDefaultStackSetForGood(t_stack);
+		OXTAutoStringRef t_path;
+		/* UNCHECKED */ OXTStringCreateWithCString(openpath, &t_path);
+		OXTStartupSetEnginePath(*t_path);
+		OXTDefaultStackSetForGood(t_stack);
 		
 		t_stack -> extraopen(false);
 		
-        MCdispatcher->resolveparentscripts();
+        OXTdispatcher->resolveparentscripts();
         
-		MCscreen->resetcursors();
-		MCImage::init();
+		OXTscreen->resetcursors();
+		OXTImage::init();
 		send_startup_message();
-		if (!MCEngineIsQuitting())
+		if (!OXTEngineIsQuitting())
 			t_stack -> open();
 
 		return IO_NORMAL;
 #else
-		MCScriptResultSet("installer corrupted");
+		OXTScriptResultSet("installer corrupted");
 		return IO_ERROR;
 #endif
 	}
 	
 	// The info structure that will be filled in while parsing the capsule.
-	MCStandaloneCapsuleInfo t_info;
-	memset(&t_info, 0, sizeof(MCStandaloneCapsuleInfo));
+	OXTStandaloneCapsuleInfo t_info;
+	memset(&t_info, 0, sizeof(OXTStandaloneCapsuleInfo));
 
 	// Create a capsule and fill with the standalone data
-	MCCapsuleRef t_capsule;
+	OXTCapsuleRef t_capsule;
 	t_capsule = nil;
-	if (!MCCapsuleOpen(MCStandaloneCapsuleCallback, &t_info, t_capsule))
+	if (!OXTCapsuleOpen(OXTStandaloneCapsuleCallback, &t_info, t_capsule))
 		return IO_ERROR;
 
 	// Decide where to fill from, depending on whether the project data was
@@ -1355,9 +1355,9 @@ IO_stat MCDispatch::startup(void)
 	if (((t_project_info -> size) & (1U << 31)) == 0)
 	{
 		// Capsule is not spilled - just use the project section.
-		if (!MCCapsuleFillNoCopy(t_capsule, (const void *)&t_project_info -> data, t_project_info -> size - 4, true))
+		if (!OXTCapsuleFillNoCopy(t_capsule, (const void *)&t_project_info -> data, t_project_info -> size - 4, true))
 		{
-			MCCapsuleClose(t_capsule);
+			OXTCapsuleClose(t_capsule);
 			return IO_ERROR;
 		}
 	}
@@ -1367,33 +1367,33 @@ IO_stat MCDispatch::startup(void)
         //   0..2044 from project section
         //   spill file
         //   rest from project section
-        MCAutoStringRef t_spill;
-        /* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCStartupGetEnginePath());
-        if (!MCCapsuleFillFromFile(t_capsule, *t_spill, 0, true))
+        OXTAutoStringRef t_spill;
+        /* UNCHECKED */ OXTStringFormat(&t_spill, "%@.dat", OXTStartupGetEnginePath());
+        if (!OXTCapsuleFillFromFile(t_capsule, *t_spill, 0, true))
         {
-            MCCapsuleClose(t_capsule);
+            OXTCapsuleClose(t_capsule);
             return IO_ERROR;
         }
     }
 
 	// Process the capsule
-	if (!MCCapsuleProcess(t_capsule))
+	if (!OXTCapsuleProcess(t_capsule))
 	{
-		MCCapsuleClose(t_capsule);
+		OXTCapsuleClose(t_capsule);
 		return IO_ERROR;
 	}
 
-	MCDefaultStackSetForGood(t_info . stack);
-	MCCapsuleClose(t_capsule);
+	OXTDefaultStackSetForGood(t_info . stack);
+	OXTCapsuleClose(t_capsule);
 
 	t_info . stack -> extraopen(false);
     
-    MCdispatcher->resolveparentscripts();
+    OXTdispatcher->resolveparentscripts();
     
-	MCscreen->resetcursors();
-	MCTemplatesGetImage()->init();
+	OXTscreen->resetcursors();
+	OXTTemplatesGetImage()->init();
 	send_startup_message();
-	if (!MCEngineIsQuitting())
+	if (!OXTEngineIsQuitting())
 		t_info . stack -> open();
 
 	return IO_NORMAL;
@@ -1406,11 +1406,11 @@ IO_stat MCDispatch::startup(void)
 
 // In standalone mode, the standalone stack built into the engine cannot
 // be saved.
-IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
+IO_stat OXTModeCheckSaveStack(OXTStack *sptr, const OXTStringRef filename)
 {
-	if (sptr == MCdispatcher -> getstacks())
+	if (sptr == OXTdispatcher -> getstacks())
 	{
-		MCScriptResultSet("can't save into installer");
+		OXTScriptResultSet("can't save into installer");
 		return IO_ERROR;
 	}
 
@@ -1418,84 +1418,84 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 }
 
 // In installer mode, we say what went wrong.
-void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
+void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_caption, OXTStringRef& r_text)
 {
-	r_caption = MCValueRetain(MCSTR("Initialization Error"));
-	r_text = MCValueRetain(p_reason);
+	r_caption = OXTValueRetain(OXTSTR("Initialization Error"));
+	r_text = OXTValueRetain(p_reason);
 }
 
 // The standalone mode causes a relaunch message.
-bool MCModeHandleRelaunch(MCStringRef &r_id)
+bool OXTModeHandleRelaunch(OXTStringRef &r_id)
 {
 #ifdef _WINDOWS
 	bool t_do_relaunch;
-    t_do_relaunch = MCDefaultStackGet() -> handlesmessage(MCM_relaunch) == True;
-    /* UNCHECKED */ MCStringCopy(MCNameGetString(MCDefaultStackGet() -> getname()), r_id);
+    t_do_relaunch = OXTDefaultStackGet() -> handlesmessage(OXTM_relaunch) == True;
+    /* UNCHECKED */ OXTStringCopy(OXTNameGetString(OXTDefaultStackGet() -> getname()), r_id);
     return t_do_relaunch;
 #else
 	return false;
 #endif
 }
 
-MCStatement *MCModeNewCommand(int2 which)
+OXTStatement *OXTModeNewCommand(int2 which)
 {
 	return NULL;
 }
 
-MCExpression *MCModeNewFunction(int2 which)
+OXTExpression *OXTModeNewFunction(int2 which)
 {
 	return NULL;
 }
 
-MCObject *MCModeGetU3MessageTarget(void)
+OXTObject *OXTModeGetU3MessageTarget(void)
 {
-	return MCDefaultStackGet() -> getcard();
+	return OXTDefaultStackGet() -> getcard();
 }
 
-bool MCModeShouldQueueOpeningStacks(void)
+bool OXTModeShouldQueueOpeningStacks(void)
 {
-	return MCscreen == NULL;
+	return OXTscreen == NULL;
 }
 
-Window MCModeGetParentWindow(void)
+Window OXTModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCDefaultStackGet() -> getwindow();
-	if (t_window == NULL && MCTopStackGet() != nil)
-		t_window = MCTopStackGet() -> getwindow();
+	t_window = OXTDefaultStackGet() -> getwindow();
+	if (t_window == NULL && OXTTopStackGet() != nil)
+		t_window = OXTTopStackGet() -> getwindow();
 	return t_window;
 }
 
-void MCModeQueueEvents(void)
+void OXTModeQueueEvents(void)
 {
 }
 
-void MCModeActivateIme(MCStack *p_stack, bool p_activate)
+void OXTModeActivateIme(OXTStack *p_stack, bool p_activate)
 {
-	MCscreen -> activateIME(p_activate);
+	OXTscreen -> activateIME(p_activate);
 }
 
-void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
+void OXTModeConfigureIme(OXTStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 {
 	if (!p_enabled)
-		MCscreen -> clearIME(p_stack -> getwindow());
+		OXTscreen -> clearIME(p_stack -> getwindow());
     else
-        MCscreen -> configureIME(x, y);
+        OXTscreen -> configureIME(x, y);
 }
 
 // Pixel scaling can be enabled in the installer
-bool MCModeCanEnablePixelScaling()
+bool OXTModeCanEnablePixelScaling()
 {
 	return true;
 }
 
 // IM-2014-08-08: [[ Bug 12372 ]] Pixel scaling is enabled for the installer
-bool MCModeGetPixelScalingEnabled(void)
+bool OXTModeGetPixelScalingEnabled(void)
 {
 	return true;
 }
 
-void MCModeFinalize(void)
+void OXTModeFinalize(void)
 {
     
 }
@@ -1511,7 +1511,7 @@ void MCModeFinalize(void)
 //
 
 #if defined(_WINDOWS)
-static void *MCExecutableFindSection(const char *p_name)
+static void *OXTExecutableFindSection(const char *p_name)
 {
 	// The 'module handle' is nothing more than the base address of the PE image
 	void *t_base;
@@ -1534,7 +1534,7 @@ static void *MCExecutableFindSection(const char *p_name)
 	// that the 'VirtualAddress' field is relative to ImageBase - hence the
 	// adjustment.
 	for(uint32_t i = 0; i < t_nt_headers -> FileHeader . NumberOfSections; i++)
-		if (memcmp(t_sections[i] . Name, p_name, MCU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, strlen(p_name))) == 0)
+		if (memcmp(t_sections[i] . Name, p_name, OXTU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, strlen(p_name))) == 0)
 			return (void *)(t_sections[i] . VirtualAddress + t_nt_headers -> OptionalHeader . ImageBase);
 
 	// We didn't find the section - oh dear.
@@ -1544,7 +1544,7 @@ static void *MCExecutableFindSection(const char *p_name)
 #include <mach-o/dyld.h>
 
 /* We only use the 64 bit engine for the installer so this function will only work on that engine */
-static void *MCExecutableFindSection(const char *p_name)
+static void *OXTExecutableFindSection(const char *p_name)
 {
 	const mach_header_64 *t_header;
 	t_header = reinterpret_cast<const struct mach_header_64 *>(_dyld_get_image_header(0));
@@ -1559,7 +1559,7 @@ static void *MCExecutableFindSection(const char *p_name)
 			const segment_command_64 *t_segment;
 			t_segment = reinterpret_cast<const segment_command_64 *>(t_command);
 			
-			if (MCMemoryEqual(t_segment -> segname, p_name, MCMin(16, strlen(p_name) + 1)))
+			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(16, strlen(p_name) + 1)))
 			{
 				const section_64 *t_section;
                 t_section =  reinterpret_cast<const section_64 *>(t_segment + 1);
@@ -1588,7 +1588,7 @@ typedef Elf32_Shdr Elf_Shdr;
 typedef Elf32_Phdr Elf_Phdr;
 #endif
 
-static void *MCExecutableFindSection(const char *p_name)
+static void *OXTExecutableFindSection(const char *p_name)
 {
 	bool t_success;
 	t_success = true;
@@ -1599,8 +1599,8 @@ static void *MCExecutableFindSection(const char *p_name)
 	t_exe = NULL;
 	if (t_success)
 	{
-        MCAutoStringRefAsUTF8String t_mccmd_utf8;
-        t_mccmd_utf8 . Lock(MCStartupGetEnginePath());
+        OXTAutoStringRefAsUTF8String t_mccmd_utf8;
+        t_mccmd_utf8 . Lock(OXTStartupGetEnginePath());
 		t_exe = fopen(*t_mccmd_utf8, "rb");
 		if (t_exe == NULL)
 			t_success = false;
@@ -1616,7 +1616,7 @@ static void *MCExecutableFindSection(const char *p_name)
 	Elf_Shdr *t_sections;
 	t_sections = nil;
 	if (t_success)
-		t_success = MCMemoryAllocate(sizeof(Elf_Shdr) * t_header . e_shnum, t_sections);
+		t_success = OXTMemoryAllocate(sizeof(Elf_Shdr) * t_header . e_shnum, t_sections);
 
 	// Now read in the sections
 	for(uint32_t i = 0; t_success && i < t_header . e_shnum; i++)
@@ -1631,7 +1631,7 @@ static void *MCExecutableFindSection(const char *p_name)
 	t_strings = nil;
 	if (t_success)
 		t_success =
-			MCMemoryAllocate(t_sections[t_header . e_shstrndx] . sh_size, t_strings) &&
+			OXTMemoryAllocate(t_sections[t_header . e_shstrndx] . sh_size, t_strings) &&
 			fseek(t_exe, t_sections[t_header . e_shstrndx] . sh_offset, SEEK_SET) == 0 &&
 			fread(t_strings, t_sections[t_header . e_shstrndx] . sh_size, 1, t_exe) == 1;
 
@@ -1646,8 +1646,8 @@ static void *MCExecutableFindSection(const char *p_name)
 		}
 
 	// Free up all the resources we allocated
-	MCMemoryDeallocate(t_strings);
-	MCMemoryDeallocate(t_sections);
+	OXTMemoryDeallocate(t_strings);
+	OXTMemoryDeallocate(t_sections);
 	if (t_exe != NULL)
 		fclose(t_exe);
 

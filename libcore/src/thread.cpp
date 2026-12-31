@@ -23,19 +23,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <windows.h>
 
-bool MCThreadEventCreate(MCThreadEventRef& r_event)
+bool OXTThreadEventCreate(OXTThreadEventRef& r_event)
 {
 	HANDLE t_event;
 	t_event = CreateEvent(NULL, FALSE, FALSE, NULL);
 	if (t_event == nil)
 		return false;
 
-	r_event = (MCThreadEventRef)t_event;
+	r_event = (OXTThreadEventRef)t_event;
 
 	return true;
 }
 
-void MCThreadEventDestroy(MCThreadEventRef self)
+void OXTThreadEventDestroy(OXTThreadEventRef self)
 {
 	if (self == nil)
 		return;
@@ -43,17 +43,17 @@ void MCThreadEventDestroy(MCThreadEventRef self)
 	CloseHandle((HANDLE)self);
 }
 
-void MCThreadEventTrigger(MCThreadEventRef self)
+void OXTThreadEventTrigger(OXTThreadEventRef self)
 {
 	SetEvent((HANDLE)self);
 }
 
-void MCThreadEventReset(MCThreadEventRef self)
+void OXTThreadEventReset(OXTThreadEventRef self)
 {
 	ResetEvent((HANDLE)self);
 }
 
-void MCThreadEventWait(MCThreadEventRef self)
+void OXTThreadEventWait(OXTThreadEventRef self)
 {
 	WaitForSingleObject((HANDLE)self, INFINITE);
 }
@@ -62,17 +62,17 @@ void MCThreadEventWait(MCThreadEventRef self)
 
 #include <pthread.h>
 
-struct MCThreadEvent
+struct OXTThreadEvent
 {
 	pthread_mutex_t mutex;
 	pthread_cond_t cond;
 	bool triggered;
 };
 
-bool MCThreadEventCreate(MCThreadEventRef& r_event)
+bool OXTThreadEventCreate(OXTThreadEventRef& r_event)
 {
-	MCThreadEvent *self;
-	if (!MCMemoryNew(self))
+	OXTThreadEvent *self;
+	if (!OXTMemoryNew(self))
 		return false;
 
 	pthread_mutex_init(&self -> mutex, 0);
@@ -83,7 +83,7 @@ bool MCThreadEventCreate(MCThreadEventRef& r_event)
 	return true;
 }
 
-void MCThreadEventDestroy(MCThreadEventRef self)
+void OXTThreadEventDestroy(OXTThreadEventRef self)
 {
 	if (self == nil)
 		return;
@@ -91,10 +91,10 @@ void MCThreadEventDestroy(MCThreadEventRef self)
 	pthread_cond_destroy(&self -> cond);
 	pthread_mutex_destroy(&self -> mutex);
 
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-void MCThreadEventTrigger(MCThreadEventRef self)
+void OXTThreadEventTrigger(OXTThreadEventRef self)
 {
 	// First lock the mutex - this ensures triggering is atomic from one thread
 	pthread_mutex_lock(&self -> mutex);
@@ -107,14 +107,14 @@ void MCThreadEventTrigger(MCThreadEventRef self)
 	pthread_mutex_unlock(&self -> mutex);
 }
 
-void MCThreadEventReset(MCThreadEventRef self)
+void OXTThreadEventReset(OXTThreadEventRef self)
 {
 	pthread_mutex_lock(&self -> mutex);
 	self -> triggered = false;
 	pthread_mutex_unlock(&self -> mutex);
 }
 
-void MCThreadEventWait(MCThreadEventRef self)
+void OXTThreadEventWait(OXTThreadEventRef self)
 {
 	// Lock the mutex so wait can atomically unlock and wait
 	pthread_mutex_lock(&self -> mutex);

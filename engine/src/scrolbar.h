@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCScrollbar class declarations
+// OXTScrollbar class declarations
 //
 #ifndef	SCROLLBAR_H
 #define	SCROLLBAR_H
@@ -38,14 +38,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define MOTIF_SCALE_THUMB_SIZE 30 //fixed thumb width for Motif's Scale
 #define MAC_SCALE_THUMB_SIZE 15 //fixed thumb width for Mac's Scale
 
-typedef MCObjectProxy<MCScrollbar>::Handle MCScrollbarHandle;
+typedef OXTObjectProxy<OXTScrollbar>::Handle OXTScrollbarHandle;
 
-class MCScrollbar : public MCControl, public MCMixinObjectHandle<MCScrollbar>
+class OXTScrollbar : public OXTControl, public OXTMixinObjectHandle<OXTScrollbar>
 {
 public:
     
     enum { kObjectType = CT_SCROLLBAR };
-    using MCMixinObjectHandle<MCScrollbar>::GetHandle;
+    using OXTMixinObjectHandle<OXTScrollbar>::GetHandle;
     
 private:
     
@@ -57,8 +57,8 @@ private:
 	uint2 nffw;
 	uint2 nftrailing;
 	uint2 nfforce;
-	MCStringRef startstring;
-	MCStringRef endstring;
+	OXTStringRef startstring;
+	OXTStringRef endstring;
 	real8 startvalue;
 	real8 endvalue;
 	uint1 hover_part;
@@ -68,70 +68,70 @@ private:
 	//   compositing mode.
 	bool m_embedded : 1;
 	
-	MCControl *linked_control;
+	OXTControl *linked_control;
 
 	static real8 markpos;
 	static uint2 mode;
     
 #ifdef _MAC_DESKTOP
-	// How often a progress bar ticks, in milliseconds (MCControl::tick)
+	// How often a progress bar ticks, in milliseconds (OXTControl::tick)
 	enum { kProgressTickRate = 1000 / 30 };
 #endif
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
-	MCScrollbar();
-	MCScrollbar(const MCScrollbar &sref);
+	OXTScrollbar();
+	OXTScrollbar(const OXTScrollbar &sref);
 
-	// virtual functions from MCObject
-	virtual ~MCScrollbar();
+	// virtual functions from OXTObject
+	virtual ~OXTScrollbar();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
-    virtual bool visit_self(MCObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor);
     
 	virtual void open();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void munfocus();
 	virtual Boolean mdown(uint2 which);
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
-	virtual void applyrect(const MCRectangle &nrect);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void applyrect(const OXTRectangle &nrect);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
 	
-	// virtual functions from MCControl
+	// virtual functions from OXTControl
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
-	virtual void getwidgetthemeinfo(MCWidgetInfo &widgetinfo);
-	// MCScrollbar functions
-	void DrawMacProgressBar(MCDC *dc, MCRectangle &rect, int2 endpos);
-	void DrawWinProgressBar(MCDC *dc, const MCRectangle &rect, const MCRectangle &p_done);
-	void DrawMacScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb);
-	void DrawWinScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb);
-	void DrawWinVerticalScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb);
-	void drawvalue(MCDC *dc, MCRectangle &thumb);
-	void drawticks(MCDC *dc, MCRectangle &thumb);
-	void drawverticalticks(MCDC *dc, MCRectangle &thumb);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual void getwidgetthemeinfo(OXTWidgetInfo &widgetinfo);
+	// OXTScrollbar functions
+	void DrawMacProgressBar(OXTDC *dc, OXTRectangle &rect, int2 endpos);
+	void DrawWinProgressBar(OXTDC *dc, const OXTRectangle &rect, const OXTRectangle &p_done);
+	void DrawMacScale(OXTDC *dc, OXTRectangle &trect, OXTRectangle &thumb);
+	void DrawWinScale(OXTDC *dc, OXTRectangle &trect, OXTRectangle &thumb);
+	void DrawWinVerticalScale(OXTDC *dc, OXTRectangle &trect, OXTRectangle &thumb);
+	void drawvalue(OXTDC *dc, OXTRectangle &thumb);
+	void drawticks(OXTDC *dc, OXTRectangle &thumb);
+	void drawverticalticks(OXTDC *dc, OXTRectangle &thumb);
 	uint2 countmarkparts(uint2 p_length) const;
 	void compute_barsize();
-	MCRectangle compute_bar();
-	MCRectangle compute_thumb(real8 pos);
-	void update(real8 newpos, MCNameRef mess);
+	OXTRectangle compute_bar();
+	OXTRectangle compute_thumb(real8 pos);
+	void update(real8 newpos, OXTNameRef mess);
 	uint2 getpressmode(int2 p_x, int2 p_y);
 	real8 getstep(real8 p_increment) const;
 	real8 getpresspage(void) const;
-	uint2 barthickness(const MCRectangle& p_bar) const;
+	uint2 barthickness(const OXTRectangle& p_bar) const;
 	bool isgone(void) const;
 	void getthumb(real8 &pos);
 	void setthumb(real8 pos, real8 size, real8 linc, real8 ev);
@@ -139,7 +139,7 @@ public:
 	void setborderwidth(uint1 nw);
 	void reset();
 	void redrawarrow(uint2 oldmode);
-	void drawmacthumb(MCDC *dc, MCRectangle &thumb);
+	void drawmacthumb(OXTDC *dc, OXTRectangle &thumb);
 	uint2 getwidgetthemetype();
 
 	bool issbdisabled(void) const;
@@ -148,7 +148,7 @@ public:
 	// look as a horizontal one is, on its side (only in the web engine)
 	bool iswinverticalscale(void) const;
 
-	void link(MCControl *p_control);
+	void link(OXTControl *p_control);
 
 	void setembedded(void);
 	void redrawall(void);
@@ -159,28 +159,28 @@ public:
 
 	////////// PROPERTY ACCESSORS
 
-	void GetStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetStyle(MCExecContext& ctxt, intenum_t p_style);
-	void GetThumbSize(MCExecContext& ctxt, double& r_size);
-	void SetThumbSize(MCExecContext& ctxt, double p_size);
-	void GetThumbPos(MCExecContext& ctxt, double& r_pos);
-	void SetThumbPos(MCExecContext& ctxt, double p_pos);
-	void GetLineInc(MCExecContext& ctxt, double& r_inc);
-	void SetLineInc(MCExecContext& ctxt, double p_inc);
-	void GetPageInc(MCExecContext& ctxt, double& r_inc);
-	void SetPageInc(MCExecContext& ctxt, double p_inc);
-	void GetOrientation(MCExecContext& ctxt, intenum_t& r_style);
-	void GetNumberFormat(MCExecContext& ctxt, MCStringRef& r_format);
-	void SetNumberFormat(MCExecContext& ctxt, MCStringRef p_format);
-	void GetStartValue(MCExecContext& ctxt, MCStringRef& r_value);
-	void SetStartValue(MCExecContext& ctxt, MCStringRef p_value);
-	void GetEndValue(MCExecContext& ctxt, MCStringRef& r_value);
-	void SetEndValue(MCExecContext& ctxt, MCStringRef p_value);
-	void GetShowValue(MCExecContext& ctxt, bool& r_setting);
-	void SetShowValue(MCExecContext& ctxt, bool setting);
+	void GetStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetStyle(OXTExecContext& ctxt, intenum_t p_style);
+	void GetThumbSize(OXTExecContext& ctxt, double& r_size);
+	void SetThumbSize(OXTExecContext& ctxt, double p_size);
+	void GetThumbPos(OXTExecContext& ctxt, double& r_pos);
+	void SetThumbPos(OXTExecContext& ctxt, double p_pos);
+	void GetLineInc(OXTExecContext& ctxt, double& r_inc);
+	void SetLineInc(OXTExecContext& ctxt, double p_inc);
+	void GetPageInc(OXTExecContext& ctxt, double& r_inc);
+	void SetPageInc(OXTExecContext& ctxt, double p_inc);
+	void GetOrientation(OXTExecContext& ctxt, intenum_t& r_style);
+	void GetNumberFormat(OXTExecContext& ctxt, OXTStringRef& r_format);
+	void SetNumberFormat(OXTExecContext& ctxt, OXTStringRef p_format);
+	void GetStartValue(OXTExecContext& ctxt, OXTStringRef& r_value);
+	void SetStartValue(OXTExecContext& ctxt, OXTStringRef p_value);
+	void GetEndValue(OXTExecContext& ctxt, OXTStringRef& r_value);
+	void SetEndValue(OXTExecContext& ctxt, OXTStringRef p_value);
+	void GetShowValue(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowValue(OXTExecContext& ctxt, bool setting);
     
 protected:
     
-    virtual MCPlatformControlType getcontroltype();
+    virtual OXTPlatformControlType getcontroltype();
 };
 #endif

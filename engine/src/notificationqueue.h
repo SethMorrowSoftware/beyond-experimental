@@ -32,14 +32,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // Nothing of the engine or of a system is used here. The main thread sleeps when
 // it has nothing to do, and what the queue is made with wakes it (wakeup.h).
-class MCNotificationQueue
+class OXTNotificationQueue
 {
 public:
 	typedef void (*Function)(void *context);
 
 	// p_wake is called on the thread that adds something, once it is there
-	explicit MCNotificationQueue(void (*p_wake)(void));
-	~MCNotificationQueue(void);
+	explicit OXTNotificationQueue(void (*p_wake)(void));
+	~OXTNotificationQueue(void);
 
 	// The thread that opens the queue is the main one from now on
 	void Open(void);
@@ -65,8 +65,8 @@ public:
 	bool Dispatch(bool p_safe);
 
 private:
-	MCNotificationQueue(const MCNotificationQueue&);
-	MCNotificationQueue& operator=(const MCNotificationQueue&);
+	OXTNotificationQueue(const OXTNotificationQueue&);
+	OXTNotificationQueue& operator=(const OXTNotificationQueue&);
 
 	struct Notification;
 	struct List

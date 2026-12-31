@@ -61,17 +61,17 @@ NSData *DataFrom(const std::string& p_bytes)
 	return [NSData dataWithBytes:p_bytes.data() length:p_bytes.size()];
 }
 
-std::string TextOf(MCStringRef p_string)
+std::string TextOf(OXTStringRef p_string)
 {
 	if (p_string == nil)
 		return "(nothing)";
-	MCAutoStringRefAsUTF8String t_text;
+	OXTAutoStringRefAsUTF8String t_text;
 	return t_text.Lock(p_string) ? *t_text : "(no text)";
 }
 
-std::string BytesOf(MCDataRef p_data)
+std::string BytesOf(OXTDataRef p_data)
 {
-	return p_data == nil ? "(nothing)" : std::string((const char *)MCDataGetBytePtr(p_data), MCDataGetLength(p_data));
+	return p_data == nil ? "(nothing)" : std::string((const char *)OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data));
 }
 
 class mac_clipboard : public ::testing::Test
@@ -79,7 +79,7 @@ class mac_clipboard : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		m_pool = [[NSAutoreleasePool alloc] init];
 		m_board = [[NSPasteboard pasteboardWithUniqueName] retain];
 	}
@@ -89,7 +89,7 @@ protected:
 		[m_board releaseGlobally];
 		[m_board release];
 		[m_pool release];
-		MCFinalize();
+		OXTFinalize();
 	}
 
 	// What another program has copied
@@ -111,17 +111,17 @@ protected:
 	std::vector<Item> Seen(void)
 	{
 		std::vector<Item> t_items;
-		MCAutoRefcounted<MCMacRawClipboard> t_clipboard(new MCMacRawClipboard(m_board));
+		OXTAutoRefcounted<OXTMacRawClipboard> t_clipboard(new OXTMacRawClipboard(m_board));
 		EXPECT_TRUE(t_clipboard->PullUpdates());
 		for (uindex_t i = 0; i < t_clipboard->GetItemCount(); i++)
 		{
 			Item t_forms;
-			MCAutoRefcounted<MCMacRawClipboardItem> t_item(t_clipboard->GetItemAtIndex(i));
+			OXTAutoRefcounted<OXTMacRawClipboardItem> t_item(t_clipboard->GetItemAtIndex(i));
 			for (uindex_t j = 0; j < t_item->GetRepresentationCount(); j++)
 			{
-				const MCRawClipboardItemRep *t_rep = t_item->FetchRepresentationAtIndex(j);
-				MCAutoStringRef t_type;
-				MCAutoDataRef t_data;
+				const OXTRawClipboardItemRep *t_rep = t_item->FetchRepresentationAtIndex(j);
+				OXTAutoStringRef t_type;
+				OXTAutoDataRef t_data;
 				t_type.Give(t_rep->CopyTypeString());
 				t_data.Give(t_rep->CopyData());
 				t_forms[TextOf(*t_type)] = BytesOf(*t_data);
@@ -132,13 +132,13 @@ protected:
 	}
 
 	// The engine copies this
-	bool Gives(MCMacRawClipboard *p_clipboard, const char *p_type, const char *p_bytes)
+	bool Gives(OXTMacRawClipboard *p_clipboard, const char *p_type, const char *p_bytes)
 	{
-		MCAutoStringRef t_type;
-		MCAutoDataRef t_data;
-		MCAutoRefcounted<MCMacRawClipboardItem> t_item(p_clipboard->CreateNewItem());
-		return MCStringCreateWithCString(p_type, &t_type) &&
-			MCDataCreateWithBytes((const byte_t *)p_bytes, strlen(p_bytes), &t_data) &&
+		OXTAutoStringRef t_type;
+		OXTAutoDataRef t_data;
+		OXTAutoRefcounted<OXTMacRawClipboardItem> t_item(p_clipboard->CreateNewItem());
+		return OXTStringCreateWithCString(p_type, &t_type) &&
+			OXTDataCreateWithBytes((const byte_t *)p_bytes, strlen(p_bytes), &t_data) &&
 			t_item->AddRepresentation(*t_type, *t_data) &&
 			p_clipboard->AddItem(t_item) &&
 			p_clipboard->PushUpdates();
@@ -194,7 +194,7 @@ TEST_F(mac_clipboard, form_with_a_name_that_macos_made_up)
 TEST_F(mac_clipboard, form_with_a_name_of_a_script)
 {
 	{
-		MCAutoRefcounted<MCMacRawClipboard> t_clipboard(new MCMacRawClipboard(m_board));
+		OXTAutoRefcounted<OXTMacRawClipboard> t_clipboard(new OXTMacRawClipboard(m_board));
 		ASSERT_TRUE(Gives(t_clipboard, "com.apple.nspboard-type:Of its own", "own"));
 	}
 	NSData *t_data = [m_board dataForType:@"Of its own"];
@@ -208,7 +208,7 @@ TEST_F(mac_clipboard, form_with_a_name_of_a_script)
 // (A name of which macOS makes nothing is refused)
 TEST_F(mac_clipboard, form_without_a_name)
 {
-	MCAutoRefcounted<MCMacRawClipboard> t_clipboard(new MCMacRawClipboard(m_board));
+	OXTAutoRefcounted<OXTMacRawClipboard> t_clipboard(new OXTMacRawClipboard(m_board));
 	for (const char *t_name : { ":", ":own", "com.apple.nspboard-type:", "no.such-class:own" })
 		Gives(t_clipboard, t_name, "own");
 	EXPECT_TRUE(Gives(t_clipboard, "org.example.own", "own"));
@@ -216,15 +216,15 @@ TEST_F(mac_clipboard, form_without_a_name)
 
 TEST_F(mac_clipboard, name_of_a_form_is_let_go)
 {
-	MCAutoStringRef t_type;
-	ASSERT_TRUE(MCStringFormat(&t_type, "org.example.%d", 1));
-	uindex_t t_before = MCValueGetRetainCount(*t_type);
+	OXTAutoStringRef t_type;
+	ASSERT_TRUE(OXTStringFormat(&t_type, "org.example.%d", 1));
+	uindex_t t_before = OXTValueGetRetainCount(*t_type);
 	{
-		MCAutoRefcounted<MCMacRawClipboard> t_clipboard(new MCMacRawClipboard(m_board));
-		MCAutoRefcounted<MCMacRawClipboardItem> t_item(t_clipboard->CreateNewItem());
-		ASSERT_TRUE(t_item->AddRepresentation(*t_type, kMCEmptyData));
+		OXTAutoRefcounted<OXTMacRawClipboard> t_clipboard(new OXTMacRawClipboard(m_board));
+		OXTAutoRefcounted<OXTMacRawClipboardItem> t_item(t_clipboard->CreateNewItem());
+		ASSERT_TRUE(t_item->AddRepresentation(*t_type, kOXTEmptyData));
 	}
-	EXPECT_EQ(MCValueGetRetainCount(*t_type), t_before);
+	EXPECT_EQ(OXTValueGetRetainCount(*t_type), t_before);
 }
 
 TEST_F(mac_clipboard, files_whose_names_look_encoded)
@@ -233,7 +233,7 @@ TEST_F(mac_clipboard, files_whose_names_look_encoded)
 	NSFileManager *t_files = [NSFileManager defaultManager];
 	ASSERT_TRUE([t_files createDirectoryAtPath:t_folder withIntermediateDirectories:NO attributes:nil error:nil]);
 
-	MCAutoRefcounted<MCMacRawClipboard> t_clipboard(new MCMacRawClipboard(m_board));
+	OXTAutoRefcounted<OXTMacRawClipboard> t_clipboard(new OXTMacRawClipboard(m_board));
 	for (NSString *t_name in @[ @"plain.txt", @"one file.txt", @"a+b%20%.txt", @"%41#?;.txt", @"Gr\u00fc\u00dfe.txt" ])
 	{
 		// (The pasteboard leaves out what is not there)
@@ -244,19 +244,19 @@ TEST_F(mac_clipboard, files_whose_names_look_encoded)
 		[m_board clearContents];
 		ASSERT_TRUE([m_board writeObjects:@[ [NSURL fileURLWithPath:t_path] ]]);
 		ASSERT_EQ(Seen().size(), 1u);
-		MCAutoDataRef t_data;
+		OXTAutoDataRef t_data;
 		std::string t_bytes = Seen()[0]["public.file-url"];
-		ASSERT_TRUE(MCDataCreateWithBytes((const byte_t *)t_bytes.data(), t_bytes.size(), &t_data));
-		MCAutoStringRef t_file;
+		ASSERT_TRUE(OXTDataCreateWithBytes((const byte_t *)t_bytes.data(), t_bytes.size(), &t_data));
+		OXTAutoStringRef t_file;
 		t_file.Give(t_clipboard->DecodeTransferredFileList(*t_data));
 		// (A file URL has an accent as a character of its own)
 		EXPECT_STREQ([[NSString stringWithUTF8String:TextOf(*t_file).c_str()] precomposedStringWithCanonicalMapping].UTF8String,
 				[t_path precomposedStringWithCanonicalMapping].UTF8String);
 
 		// And the engine's
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringCreateWithCFStringRef((CFStringRef)t_path, &t_string));
-		MCAutoDataRef t_url;
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringCreateWithCFStringRef((CFStringRef)t_path, &t_string));
+		OXTAutoDataRef t_url;
 		t_url.Give(t_clipboard->EncodeFileListForTransfer(*t_string));
 		EXPECT_TRUE([[[NSURL URLWithString:StringFrom(BytesOf(*t_url))] path] isEqualToString:t_path]) << BytesOf(*t_url);
 	}
@@ -265,13 +265,13 @@ TEST_F(mac_clipboard, files_whose_names_look_encoded)
 
 TEST_F(mac_clipboard, web_page_in_utf16)
 {
-	MCAutoRefcounted<MCMacRawClipboard> t_clipboard(new MCMacRawClipboard(m_board));
+	OXTAutoRefcounted<OXTMacRawClipboard> t_clipboard(new OXTMacRawClipboard(m_board));
 	const std::string t_page = "<p>Gr\u00fc\u00dfe</p>";
 	for (NSStringEncoding t_encoding : { NSUTF8StringEncoding, NSUTF16StringEncoding, NSUTF16LittleEndianStringEncoding })
 	{
 		NSData *t_bytes = [StringFrom(t_page) dataUsingEncoding:t_encoding];
-		MCAutoDataRef t_given, t_html;
-		ASSERT_TRUE(MCDataCreateWithBytes((const byte_t *)t_bytes.bytes, t_bytes.length, &t_given));
+		OXTAutoDataRef t_given, t_html;
+		ASSERT_TRUE(OXTDataCreateWithBytes((const byte_t *)t_bytes.bytes, t_bytes.length, &t_given));
 		t_html.Give(t_clipboard->DecodeTransferredHTML(*t_given));
 		EXPECT_EQ(BytesOf(*t_html), t_page) << t_encoding;
 	}
@@ -283,38 +283,38 @@ TEST_F(mac_clipboard, web_page_in_utf16)
 
 TEST(mac_drag, what_another_program_did)
 {
-	auto t_action = MCMacPlatformMapNSDragOperationToDragOperation;
-	EXPECT_EQ(t_action(NSDragOperationNone), kMCPlatformDragOperationNone);
-	EXPECT_EQ(t_action(NSDragOperationCopy), kMCPlatformDragOperationCopy);
-	EXPECT_EQ(t_action(NSDragOperationMove), kMCPlatformDragOperationMove);
-	EXPECT_EQ(t_action(NSDragOperationLink), kMCPlatformDragOperationLink);
+	auto t_action = OXTMacPlatformMapNSDragOperationToDragOperation;
+	EXPECT_EQ(t_action(NSDragOperationNone), kOXTPlatformDragOperationNone);
+	EXPECT_EQ(t_action(NSDragOperationCopy), kOXTPlatformDragOperationCopy);
+	EXPECT_EQ(t_action(NSDragOperationMove), kOXTPlatformDragOperationMove);
+	EXPECT_EQ(t_action(NSDragOperationLink), kOXTPlatformDragOperationLink);
 
 	// Some say all that they could have done
-	EXPECT_EQ(t_action(NSDragOperationEvery), kMCPlatformDragOperationCopy);
-	EXPECT_EQ(t_action(NSDragOperationMove | NSDragOperationGeneric), kMCPlatformDragOperationMove);
-	EXPECT_EQ(t_action(NSDragOperationGeneric), kMCPlatformDragOperationCopy);
-	EXPECT_EQ(t_action(NSDragOperationPrivate), kMCPlatformDragOperationCopy);
-	EXPECT_EQ(t_action(NSDragOperationDelete), kMCPlatformDragOperationNone);
+	EXPECT_EQ(t_action(NSDragOperationEvery), kOXTPlatformDragOperationCopy);
+	EXPECT_EQ(t_action(NSDragOperationMove | NSDragOperationGeneric), kOXTPlatformDragOperationMove);
+	EXPECT_EQ(t_action(NSDragOperationGeneric), kOXTPlatformDragOperationCopy);
+	EXPECT_EQ(t_action(NSDragOperationPrivate), kOXTPlatformDragOperationCopy);
+	EXPECT_EQ(t_action(NSDragOperationDelete), kOXTPlatformDragOperationNone);
 }
 
 TEST(mac_drag, what_another_program_is_told)
 {
-	auto t_told = MCMacPlatformDragOperationForSource;
+	auto t_told = OXTMacPlatformDragOperationForSource;
 	const NSDragOperation t_all = NSDragOperationCopy | NSDragOperationMove | NSDragOperationLink;
-	EXPECT_EQ(t_told(kMCPlatformDragOperationNone, t_all), NSDragOperationNone);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationCopy, t_all), NSDragOperationCopy);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationMove, t_all), NSDragOperationMove);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationLink, t_all), NSDragOperationLink);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationNone, t_all), NSDragOperationNone);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationCopy, t_all), NSDragOperationCopy);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationMove, t_all), NSDragOperationMove);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationLink, t_all), NSDragOperationLink);
 
 	// It lets only be copied what it has
-	EXPECT_EQ(t_told(kMCPlatformDragOperationNone, NSDragOperationCopy), NSDragOperationNone);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationMove, NSDragOperationCopy), NSDragOperationCopy);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationLink, NSDragOperationCopy), NSDragOperationCopy);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationMove, NSDragOperationCopy | NSDragOperationGeneric), NSDragOperationCopy);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationNone, NSDragOperationCopy), NSDragOperationNone);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationMove, NSDragOperationCopy), NSDragOperationCopy);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationLink, NSDragOperationCopy), NSDragOperationCopy);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationMove, NSDragOperationCopy | NSDragOperationGeneric), NSDragOperationCopy);
 
 	// Or not even that: the script says what it does, as ever
-	EXPECT_EQ(t_told(kMCPlatformDragOperationMove, NSDragOperationGeneric), NSDragOperationMove);
-	EXPECT_EQ(t_told(kMCPlatformDragOperationCopy, NSDragOperationMove), NSDragOperationCopy);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationMove, NSDragOperationGeneric), NSDragOperationMove);
+	EXPECT_EQ(t_told(kOXTPlatformDragOperationCopy, NSDragOperationMove), NSDragOperationCopy);
 }
 
 #endif

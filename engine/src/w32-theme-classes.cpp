@@ -21,33 +21,33 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 template<typename Function>
-static bool MCWin32ThemeFind(HMODULE p_module, const char *p_name, Function& r_function)
+static bool OXTWin32ThemeFind(HMODULE p_module, const char *p_name, Function& r_function)
 {
 	r_function = reinterpret_cast<Function>(GetProcAddress(p_module, p_name));
 	return r_function != nullptr;
 }
 
-const MCWin32ThemeLibrary *MCWin32ThemeGetLibrary(void)
+const OXTWin32ThemeLibrary *OXTWin32ThemeGetLibrary(void)
 {
-	static MCWin32ThemeLibrary s_library;
+	static OXTWin32ThemeLibrary s_library;
 	static const bool s_found = []
 	{
 		HMODULE t_module;
 		t_module = LoadLibraryW(L"UxTheme.dll");
 		return t_module != NULL &&
-			MCWin32ThemeFind(t_module, "OpenThemeData", s_library . open_class) &&
-			MCWin32ThemeFind(t_module, "CloseThemeData", s_library . close_class) &&
-			MCWin32ThemeFind(t_module, "DrawThemeBackground", s_library . draw_background) &&
-			MCWin32ThemeFind(t_module, "GetThemeBackgroundContentRect", s_library . get_content_rect) &&
-			MCWin32ThemeFind(t_module, "GetThemePartSize", s_library . get_part_size) &&
-			MCWin32ThemeFind(t_module, "GetThemeBackgroundRegion", s_library . get_region);
+			OXTWin32ThemeFind(t_module, "OpenThemeData", s_library . open_class) &&
+			OXTWin32ThemeFind(t_module, "CloseThemeData", s_library . close_class) &&
+			OXTWin32ThemeFind(t_module, "DrawThemeBackground", s_library . draw_background) &&
+			OXTWin32ThemeFind(t_module, "GetThemeBackgroundContentRect", s_library . get_content_rect) &&
+			OXTWin32ThemeFind(t_module, "GetThemePartSize", s_library . get_part_size) &&
+			OXTWin32ThemeFind(t_module, "GetThemeBackgroundRegion", s_library . get_region);
 	}();
 	return s_found ? &s_library : nullptr;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// (In the order of MCWin32ThemeClass)
+// (In the order of OXTWin32ThemeClass)
 static const wchar_t *const s_class_names[] =
 {
 	L"Button",
@@ -60,9 +60,9 @@ static const wchar_t *const s_class_names[] =
 	L"Tooltip",
 	L"Trackbar",
 };
-static_assert(sizeof(s_class_names) / sizeof(s_class_names[0]) == kMCWin32ThemeClassCount, "each class has a name");
+static_assert(sizeof(s_class_names) / sizeof(s_class_names[0]) == kOXTWin32ThemeClassCount, "each class has a name");
 
-MCWin32ThemeClass MCWin32ThemeGetClassOf(Widget_Type p_type)
+OXTWin32ThemeClass OXTWin32ThemeGetClassOf(Widget_Type p_type)
 {
 	switch (p_type)
 	{
@@ -73,26 +73,26 @@ MCWin32ThemeClass MCWin32ThemeGetClassOf(Widget_Type p_type)
 	case WTHEME_TYPE_GROUP_FILL:
 	case WTHEME_TYPE_SECONDARYGROUP_FRAME:
 	case WTHEME_TYPE_SECONDARYGROUP_FILL:
-		return kMCWin32ThemeClassButton;
+		return kOXTWin32ThemeClassButton;
 
 	case WTHEME_TYPE_COMBO:
 	case WTHEME_TYPE_COMBOBUTTON:
 	case WTHEME_TYPE_OPTIONBUTTON:
 	case WTHEME_TYPE_OPTIONBUTTONTEXT:
 	case WTHEME_TYPE_OPTIONBUTTONARROW:
-		return kMCWin32ThemeClassComboBox;
+		return kOXTWin32ThemeClassComboBox;
 
 	case WTHEME_TYPE_TEXTFIELD_FRAME:
 	case WTHEME_TYPE_TEXTFIELD_FILL:
 	case WTHEME_TYPE_COMBOTEXT:
-		return kMCWin32ThemeClassEdit;
+		return kOXTWin32ThemeClassEdit;
 
 	case WTHEME_TYPE_PROGRESSBAR:
 	case WTHEME_TYPE_PROGRESSBAR_HORIZONTAL:
 	case WTHEME_TYPE_PROGRESSBAR_VERTICAL:
 	case WTHEME_TYPE_PROGRESSBAR_CHUNK:
 	case WTHEME_TYPE_PROGRESSBAR_CHUNK_VERTICAL:
-		return kMCWin32ThemeClassProgress;
+		return kOXTWin32ThemeClassProgress;
 
 	case WTHEME_TYPE_SCROLLBAR:
 	case WTHEME_TYPE_SCROLLBAR_TRACK_VERTICAL:
@@ -105,37 +105,37 @@ MCWin32ThemeClass MCWin32ThemeGetClassOf(Widget_Type p_type)
 	case WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL:
 	case WTHEME_TYPE_SCROLLBAR_GRIPPER_VERTICAL:
 	case WTHEME_TYPE_SCROLLBAR_GRIPPER_HORIZONTAL:
-		return kMCWin32ThemeClassScrollbar;
+		return kOXTWin32ThemeClassScrollbar;
 
 	// The two arrows that a short scrollbar is
 	case WTHEME_TYPE_SMALLSCROLLBAR:
 	case WTHEME_TYPE_SPIN:
-		return kMCWin32ThemeClassSpin;
+		return kOXTWin32ThemeClassSpin;
 
 	case WTHEME_TYPE_TAB:
 	case WTHEME_TYPE_TABPANE:
-		return kMCWin32ThemeClassTab;
+		return kOXTWin32ThemeClassTab;
 
 	case WTHEME_TYPE_TOOLTIP:
-		return kMCWin32ThemeClassTooltip;
+		return kOXTWin32ThemeClassTooltip;
 
 	case WTHEME_TYPE_SLIDER:
 	case WTHEME_TYPE_SLIDER_TRACK_HORIZONTAL:
 	case WTHEME_TYPE_SLIDER_TRACK_VERTICAL:
 	case WTHEME_TYPE_SLIDER_THUMB_HORIZONTAL:
 	case WTHEME_TYPE_SLIDER_THUMB_VERTICAL:
-		return kMCWin32ThemeClassTrackbar;
+		return kOXTWin32ThemeClassTrackbar;
 
 	default:
-		return kMCWin32ThemeClassNone;
+		return kOXTWin32ThemeClassNone;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-HTHEME MCWin32ThemeClasses::Get(MCWin32ThemeClass p_class)
+HTHEME OXTWin32ThemeClasses::Get(OXTWin32ThemeClass p_class)
 {
-	if (m_library == nullptr || p_class >= kMCWin32ThemeClassCount)
+	if (m_library == nullptr || p_class >= kOXTWin32ThemeClassCount)
 		return NULL;
 
 	if (m_classes[p_class] == NULL)
@@ -143,7 +143,7 @@ HTHEME MCWin32ThemeClasses::Get(MCWin32ThemeClass p_class)
 	return m_classes[p_class];
 }
 
-void MCWin32ThemeClasses::Close(void)
+void OXTWin32ThemeClasses::Close(void)
 {
 	for (HTHEME& x_class : m_classes)
 	{

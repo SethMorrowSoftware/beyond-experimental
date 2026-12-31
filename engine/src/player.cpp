@@ -36,24 +36,24 @@
 // (multimedia-settings.h)
 static bool s_dont_use_qt = true;
 
-bool MCMultimediaDontUseQT(void)
+bool OXTMultimediaDontUseQT(void)
 {
 	return s_dont_use_qt;
 }
 
-void MCMultimediaChangeDontUseQT(bool p_value)
+void OXTMultimediaChangeDontUseQT(bool p_value)
 {
 	s_dont_use_qt = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPlayer::visit_self(MCObjectVisitor* p_visitor)
+bool OXTPlayer::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnPlayer(this);
 }
 
-void MCPlayer::removereferences()
+void OXTPlayer::removereferences()
 {
     // OK-2009-04-30: [[Bug 7517]] - Ensure the player is actually closed before deletion, otherwise dangling references may still exist.
     while (opened)
@@ -61,28 +61,28 @@ void MCPlayer::removereferences()
     
     playstop();
     
-    MCObject::removereferences();
+    OXTObject::removereferences();
 }
 
-MCPlayerHandle MCPlayer::players;
+OXTPlayerHandle OXTPlayer::players;
 
-MCPlayer *MCPlayer::getplayers(void)
+OXTPlayer *OXTPlayer::getplayers(void)
 {
     return players . IsValid() ? players . Get() : nil;
 }
 
-void MCPlayer::initializeplayers(void)
+void OXTPlayer::initializeplayers(void)
 {
     players = nil;
 }
 
-void MCPlayer::addtoplayers(void)
+void OXTPlayer::addtoplayers(void)
 {
     nextplayer = players;
     players = this;
 }
 
-void MCPlayer::removefromplayers()
+void OXTPlayer::removefromplayers()
 {
     if (players)
     {
@@ -90,7 +90,7 @@ void MCPlayer::removefromplayers()
             players = nextplayer;
         else
         {
-            MCPlayer *tptr = players;
+            OXTPlayer *tptr = players;
             while (tptr->nextplayer.IsValid() && tptr->nextplayer != this)
                 tptr = tptr->nextplayer;
             
@@ -101,9 +101,9 @@ void MCPlayer::removefromplayers()
      nextplayer = nullptr;
 }
 
-void MCPlayer::SyncPlayers(MCStack* p_stack, MCContext *p_context)
+void OXTPlayer::SyncPlayers(OXTStack* p_stack, OXTContext *p_context)
 {
-    for(MCPlayerHandle t_player = players;
+    for(OXTPlayerHandle t_player = players;
         t_player.IsValid();
         t_player = t_player -> getnextplayer())
     {
@@ -113,16 +113,16 @@ void MCPlayer::SyncPlayers(MCStack* p_stack, MCContext *p_context)
     }
 }
 
-void MCPlayer::StopPlayers(MCStack* p_stack)
+void OXTPlayer::StopPlayers(OXTStack* p_stack)
 {
-    MCPlayerHandle t_player = players;
+    OXTPlayerHandle t_player = players;
     while(t_player.IsValid())
     {
         if (t_player -> getstack() == p_stack)
         {
 #ifdef FEATURE_PLATFORM_PLAYER
             // (The player of a video clip is gone after this)
-            MCPlayerHandle t_next = t_player->getnextplayer();
+            OXTPlayerHandle t_next = t_player->getnextplayer();
             t_player->playstop();
             t_player = t_next;
             continue;
@@ -140,21 +140,21 @@ void MCPlayer::StopPlayers(MCStack* p_stack)
     }
 }
 
-void MCPlayer::ClosePlayers(MCStack* p_stack)
+void OXTPlayer::ClosePlayers(OXTStack* p_stack)
 {
-    MCPlayerHandle t_player = players;
+    OXTPlayerHandle t_player = players;
     while(t_player.IsValid())
     {
-        MCPlayer *oldptr = t_player;
+        OXTPlayer *oldptr = t_player;
         t_player = t_player->getnextplayer();
         if (oldptr->getstack() == p_stack)
             oldptr->close();
     }
 }
 
-MCPlayer* MCPlayer::FindPlayerByName(MCNameRef p_name)
+OXTPlayer* OXTPlayer::FindPlayerByName(OXTNameRef p_name)
 {
-    MCPlayerHandle t_player = players;
+    OXTPlayerHandle t_player = players;
     while (t_player.IsValid())
     {
         if (t_player -> hasname(p_name))
@@ -167,9 +167,9 @@ MCPlayer* MCPlayer::FindPlayerByName(MCNameRef p_name)
     return nil;
 }
 
-MCPlayer* MCPlayer::FindPlayerById(uint32_t p_id)
+OXTPlayer* OXTPlayer::FindPlayerById(uint32_t p_id)
 {
-    MCPlayerHandle t_player = players;
+    OXTPlayerHandle t_player = players;
     while (t_player.IsValid())
     {
         if (t_player -> getaltid() == p_id)
@@ -181,9 +181,9 @@ MCPlayer* MCPlayer::FindPlayerById(uint32_t p_id)
     return nil;
 }
 
-void MCPlayer::SetPlayersVolume(uinteger_t p_volume)
+void OXTPlayer::SetPlayersVolume(uinteger_t p_volume)
 {
-    MCPlayerHandle t_player = players;
+    OXTPlayerHandle t_player = players;
     while (t_player.IsValid())
     {
         t_player -> setvolume(p_volume);

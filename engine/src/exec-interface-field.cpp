@@ -54,156 +54,156 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCField::kProperties[] =
+OXTPropertyInfo OXTField::kProperties[] =
 {
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_TAB, Bool, MCField, AutoTab)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, MCField, DontSearch)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_WRAP, Bool, MCField, DontWrap)
-	DEFINE_RW_OBJ_PROPERTY(P_FIXED_HEIGHT, Bool, MCField, FixedHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_LOCK_TEXT, Bool, MCField, LockText)
-	DEFINE_RW_OBJ_PROPERTY(P_SHARED_TEXT, Bool, MCField, SharedText)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_LINES, Bool, MCField, ShowLines)
-	DEFINE_RW_OBJ_PROPERTY(P_HGRID, Bool, MCField, HGrid)
-	DEFINE_RW_OBJ_PROPERTY(P_VGRID, Bool, MCField, VGrid)
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceFieldStyle, MCField, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_HILITE, Bool, MCField, AutoHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_ARM, Bool, MCField, AutoArm)
-	DEFINE_RW_OBJ_PROPERTY(P_FIRST_INDENT, Int16, MCField, FirstIndent)
-	DEFINE_RW_OBJ_PROPERTY(P_WIDE_MARGINS, Bool, MCField, WideMargins)
-	DEFINE_RW_OBJ_PROPERTY(P_HSCROLL, Int32, MCField, HScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_VSCROLL, Int32, MCField, VScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_HSCROLLBAR, Bool, MCField, HScrollbar)
-	DEFINE_RW_OBJ_PROPERTY(P_VSCROLLBAR, Bool, MCField, VScrollbar)
-	DEFINE_RW_OBJ_PROPERTY(P_SCROLLBAR_WIDTH, UInt16, MCField, ScrollbarWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCField, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCField, FormattedHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_LIST_BEHAVIOR, Bool, MCField, ListBehavior)
-	DEFINE_RW_OBJ_PROPERTY(P_MULTIPLE_HILITES, Bool, MCField, MultipleHilites)
-	DEFINE_RW_OBJ_PROPERTY(P_NONCONTIGUOUS_HILITES, Bool, MCField, NoncontiguousHilites)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_CURSORMOVEMENT, InterfaceFieldCursorMovement, MCField, CursorMovement)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_TEXTDIRECTION, InterfaceTextDirection, MCField, TextDirection)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_TEXT, String, MCField, Text)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_UNICODE_TEXT, BinaryString, MCField, UnicodeText)
-	DEFINE_RW_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, HtmlText)
-	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, HtmlText)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_RTF_TEXT, String, MCField, RtfText)
-	DEFINE_RW_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, StyledText)
-	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, StyledText)
-	DEFINE_RO_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, FormattedStyledText)
-	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, FormattedStyledText)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_PLAIN_TEXT, String, MCField, PlainText)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_UNICODE_PLAIN_TEXT, BinaryString, MCField, UnicodePlainText)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_FORMATTED_TEXT, String, MCField, FormattedText)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_UNICODE_FORMATTED_TEXT, BinaryString, MCField, UnicodeFormattedText)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, MCField, Label)
-	DEFINE_RW_OBJ_PROPERTY(P_TOGGLE_HILITE, Bool, MCField, ToggleHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_3D_HILITE, Bool, MCField, ThreeDHilite)
-	DEFINE_RO_OBJ_PART_ENUM_PROPERTY(P_ENCODING, InterfaceEncoding, MCField, Encoding)
-	DEFINE_RW_OBJ_LIST_PROPERTY(P_HILITED_LINES, ItemsOfLooseUInt, MCField, HilitedLines)
-    DEFINE_RW_OBJ_PART_CUSTOM_PROPERTY(P_FLAGGED_RANGES, InterfaceFieldRanges, MCField, FlaggedRanges)
-    DEFINE_RW_OBJ_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, MCField, TabStops)
-    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, MCField, TabAlignments)
-    DEFINE_RW_OBJ_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, MCField, TabWidths)
-    DEFINE_RO_OBJ_LIST_PROPERTY(P_PAGE_HEIGHTS, LinesOfLooseUInt, MCField, PageHeights)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_PAGE_RANGES, InterfaceFieldRanges, MCField, PageRanges)
+	DEFINE_RW_OBJ_PROPERTY(P_AUTO_TAB, Bool, OXTField, AutoTab)
+	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, OXTField, DontSearch)
+	DEFINE_RW_OBJ_PROPERTY(P_DONT_WRAP, Bool, OXTField, DontWrap)
+	DEFINE_RW_OBJ_PROPERTY(P_FIXED_HEIGHT, Bool, OXTField, FixedHeight)
+	DEFINE_RW_OBJ_PROPERTY(P_LOCK_TEXT, Bool, OXTField, LockText)
+	DEFINE_RW_OBJ_PROPERTY(P_SHARED_TEXT, Bool, OXTField, SharedText)
+	DEFINE_RW_OBJ_PROPERTY(P_SHOW_LINES, Bool, OXTField, ShowLines)
+	DEFINE_RW_OBJ_PROPERTY(P_HGRID, Bool, OXTField, HGrid)
+	DEFINE_RW_OBJ_PROPERTY(P_VGRID, Bool, OXTField, VGrid)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceFieldStyle, OXTField, Style)
+	DEFINE_RW_OBJ_PROPERTY(P_AUTO_HILITE, Bool, OXTField, AutoHilite)
+	DEFINE_RW_OBJ_PROPERTY(P_AUTO_ARM, Bool, OXTField, AutoArm)
+	DEFINE_RW_OBJ_PROPERTY(P_FIRST_INDENT, Int16, OXTField, FirstIndent)
+	DEFINE_RW_OBJ_PROPERTY(P_WIDE_MARGINS, Bool, OXTField, WideMargins)
+	DEFINE_RW_OBJ_PROPERTY(P_HSCROLL, Int32, OXTField, HScroll)
+	DEFINE_RW_OBJ_PROPERTY(P_VSCROLL, Int32, OXTField, VScroll)
+	DEFINE_RW_OBJ_PROPERTY(P_HSCROLLBAR, Bool, OXTField, HScrollbar)
+	DEFINE_RW_OBJ_PROPERTY(P_VSCROLLBAR, Bool, OXTField, VScrollbar)
+	DEFINE_RW_OBJ_PROPERTY(P_SCROLLBAR_WIDTH, UInt16, OXTField, ScrollbarWidth)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, OXTField, FormattedWidth)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, OXTField, FormattedHeight)
+	DEFINE_RW_OBJ_PROPERTY(P_LIST_BEHAVIOR, Bool, OXTField, ListBehavior)
+	DEFINE_RW_OBJ_PROPERTY(P_MULTIPLE_HILITES, Bool, OXTField, MultipleHilites)
+	DEFINE_RW_OBJ_PROPERTY(P_NONCONTIGUOUS_HILITES, Bool, OXTField, NoncontiguousHilites)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_CURSORMOVEMENT, InterfaceFieldCursorMovement, OXTField, CursorMovement)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_TEXTDIRECTION, InterfaceTextDirection, OXTField, TextDirection)
+	DEFINE_RW_OBJ_PART_PROPERTY(P_TEXT, String, OXTField, Text)
+	DEFINE_RW_OBJ_PART_PROPERTY(P_UNICODE_TEXT, BinaryString, OXTField, UnicodeText)
+	DEFINE_RW_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, OXTField, HtmlText)
+	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, OXTField, HtmlText)
+	DEFINE_RW_OBJ_PART_PROPERTY(P_RTF_TEXT, String, OXTField, RtfText)
+	DEFINE_RW_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, OXTField, StyledText)
+	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, OXTField, StyledText)
+	DEFINE_RO_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, OXTField, FormattedStyledText)
+	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, OXTField, FormattedStyledText)
+	DEFINE_RO_OBJ_PART_PROPERTY(P_PLAIN_TEXT, String, OXTField, PlainText)
+	DEFINE_RO_OBJ_PART_PROPERTY(P_UNICODE_PLAIN_TEXT, BinaryString, OXTField, UnicodePlainText)
+	DEFINE_RW_OBJ_PART_PROPERTY(P_FORMATTED_TEXT, String, OXTField, FormattedText)
+	DEFINE_RW_OBJ_PART_PROPERTY(P_UNICODE_FORMATTED_TEXT, BinaryString, OXTField, UnicodeFormattedText)
+	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, OXTField, Label)
+	DEFINE_RW_OBJ_PROPERTY(P_TOGGLE_HILITE, Bool, OXTField, ToggleHilite)
+	DEFINE_RW_OBJ_PROPERTY(P_3D_HILITE, Bool, OXTField, ThreeDHilite)
+	DEFINE_RO_OBJ_PART_ENUM_PROPERTY(P_ENCODING, InterfaceEncoding, OXTField, Encoding)
+	DEFINE_RW_OBJ_LIST_PROPERTY(P_HILITED_LINES, ItemsOfLooseUInt, OXTField, HilitedLines)
+    DEFINE_RW_OBJ_PART_CUSTOM_PROPERTY(P_FLAGGED_RANGES, InterfaceFieldRanges, OXTField, FlaggedRanges)
+    DEFINE_RW_OBJ_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, OXTField, TabStops)
+    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, OXTField, TabAlignments)
+    DEFINE_RW_OBJ_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, OXTField, TabWidths)
+    DEFINE_RO_OBJ_LIST_PROPERTY(P_PAGE_HEIGHTS, LinesOfLooseUInt, OXTField, PageHeights)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_PAGE_RANGES, InterfaceFieldRanges, OXTField, PageRanges)
     
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_KEYBOARD_TYPE, InterfaceKeyboardType, MCField, KeyboardType)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_RETURN_KEY_TYPE, InterfaceReturnKeyType, MCField, ReturnKeyType)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_KEYBOARD_TYPE, InterfaceKeyboardType, OXTField, KeyboardType)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_RETURN_KEY_TYPE, InterfaceReturnKeyType, OXTField, ReturnKeyType)
 
-    DEFINE_RW_OBJ_NON_EFFECTIVE_OPTIONAL_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
+    DEFINE_RW_OBJ_NON_EFFECTIVE_OPTIONAL_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, OXTField, TextAlign)
+	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, OXTField, TextAlign)
     
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_TEXT, String, MCField, Text)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_TEXT, BinaryString, MCField, UnicodeText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_PLAIN_TEXT, String, MCField, PlainText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_PLAIN_TEXT, BinaryString, MCField, UnicodePlainText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_TEXT, String, MCField, FormattedText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_FORMATTED_TEXT, BinaryString, MCField, UnicodeFormattedText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_RTF_TEXT, String, MCField, RtfText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, HtmlText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, EffectiveHtmlText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, StyledText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, EffectiveStyledText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, FormattedStyledText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, EffectiveFormattedStyledText)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_TEXT, String, OXTField, Text)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_TEXT, BinaryString, OXTField, UnicodeText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_PLAIN_TEXT, String, OXTField, PlainText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_PLAIN_TEXT, BinaryString, OXTField, UnicodePlainText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_TEXT, String, OXTField, FormattedText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_FORMATTED_TEXT, BinaryString, OXTField, UnicodeFormattedText)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_RTF_TEXT, String, OXTField, RtfText)
+	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, OXTField, HtmlText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, OXTField, EffectiveHtmlText)
+	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, OXTField, StyledText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, OXTField, EffectiveStyledText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, OXTField, FormattedStyledText)
+	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, OXTField, EffectiveFormattedStyledText)
 
     // AL-2014-05-27: [[ Bug 12511 ]] charIndex is a char chunk property
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_CHAR_INDEX, UInt32, MCField, CharIndex)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_LINE_INDEX, UInt32, MCField, LineIndex)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_TOP, Int32, MCField, FormattedTop)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_LEFT, Int32, MCField, FormattedLeft)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_WIDTH, Int32, MCField, FormattedWidth)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_HEIGHT, Int32, MCField, FormattedHeight)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_RECT, Rectangle32, MCField, FormattedRect)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_LINK_TEXT, String, MCField, LinkText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_IMAGE_SOURCE, String, MCField, ImageSource)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_METADATA, String, MCField, Metadata)
-	DEFINE_RW_OBJ_LINE_CHUNK_PROPERTY(P_METADATA, String, MCField, Metadata)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_CHAR_INDEX, UInt32, OXTField, CharIndex)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_LINE_INDEX, UInt32, OXTField, LineIndex)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_TOP, Int32, OXTField, FormattedTop)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_LEFT, Int32, OXTField, FormattedLeft)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_WIDTH, Int32, OXTField, FormattedWidth)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_HEIGHT, Int32, OXTField, FormattedHeight)
+	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_RECT, Rectangle32, OXTField, FormattedRect)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_LINK_TEXT, String, OXTField, LinkText)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_IMAGE_SOURCE, String, OXTField, ImageSource)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_METADATA, String, OXTField, Metadata)
+	DEFINE_RW_OBJ_LINE_CHUNK_PROPERTY(P_METADATA, String, OXTField, Metadata)
 	// PM-2015-07-06: [[ Bug 15577 ]] "visited" property should be RW
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_VISITED, Bool, MCField, Visited)
-	DEFINE_RO_OBJ_CHAR_CHUNK_ENUM_PROPERTY(P_ENCODING, InterfaceEncoding, MCField, Encoding)
-	DEFINE_RW_OBJ_CHAR_CHUNK_MIXED_PROPERTY(P_FLAGGED, Bool, MCField, Flagged)
-	DEFINE_RW_OBJ_CHAR_CHUNK_CUSTOM_PROPERTY(P_FLAGGED_RANGES, InterfaceFieldRanges, MCField, FlaggedRanges)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_ENUM_PROPERTY(P_LIST_STYLE, InterfaceListStyle, MCField, ListStyle)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_LIST_DEPTH, OptionalUInt16, MCField, ListDepth)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_LIST_INDENT, OptionalInt16, MCField, ListIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_LIST_INDEX, OptionalUInt16, MCField, ListIndex)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_LIST_INDEX, UInt16, MCField, ListIndex)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_FIRST_INDENT, OptionalInt16, MCField, FirstIndent)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_FIRST_INDENT, Int16, MCField, FirstIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_LEFT_INDENT, OptionalInt16, MCField, LeftIndent)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_LEFT_INDENT, Int16, MCField, LeftIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_RIGHT_INDENT, OptionalInt16, MCField, RightIndent)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_RIGHT_INDENT, Int16, MCField, RightIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_OPTIONAL_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_SPACE_ABOVE, OptionalUInt16, MCField, SpaceAbove)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_SPACE_ABOVE, UInt16, MCField, SpaceAbove)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_SPACE_BELOW, OptionalUInt16, MCField, SpaceBelow)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_SPACE_BELOW, UInt16, MCField, SpaceBelow)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, MCField, TabStops)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, MCField, TabStops)
-    DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, MCField, TabAlignments)
-    DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, MCField, TabAlignments)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_BORDER_WIDTH, OptionalUInt8, MCField, BorderWidth)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_BORDER_WIDTH, UInt8, MCField, BorderWidth)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, MCField, BorderColor)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, MCField, BorderColor)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_HGRID, OptionalBool, MCField, HGrid)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_HGRID, Bool, MCField, HGrid)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_VGRID, OptionalBool, MCField, VGrid)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_VGRID, Bool, MCField, VGrid)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_DONT_WRAP, OptionalBool, MCField, DontWrap)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_DONT_WRAP, Bool, MCField, DontWrap)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_PADDING, OptionalUInt8, MCField, Padding)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_PADDING, UInt8, MCField, Padding)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, MCField, TabWidths)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, MCField, TabWidths)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_INVISIBLE, Bool, MCField, Invisible)
-    DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_VISIBLE, Bool, MCField, Visible)
+	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_VISITED, Bool, OXTField, Visited)
+	DEFINE_RO_OBJ_CHAR_CHUNK_ENUM_PROPERTY(P_ENCODING, InterfaceEncoding, OXTField, Encoding)
+	DEFINE_RW_OBJ_CHAR_CHUNK_MIXED_PROPERTY(P_FLAGGED, Bool, OXTField, Flagged)
+	DEFINE_RW_OBJ_CHAR_CHUNK_CUSTOM_PROPERTY(P_FLAGGED_RANGES, InterfaceFieldRanges, OXTField, FlaggedRanges)
+	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_ENUM_PROPERTY(P_LIST_STYLE, InterfaceListStyle, OXTField, ListStyle)
+	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_LIST_DEPTH, OptionalUInt16, OXTField, ListDepth)
+	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_LIST_INDENT, OptionalInt16, OXTField, ListIndent)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_LIST_INDEX, OptionalUInt16, OXTField, ListIndex)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_LIST_INDEX, UInt16, OXTField, ListIndex)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_FIRST_INDENT, OptionalInt16, OXTField, FirstIndent)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_FIRST_INDENT, Int16, OXTField, FirstIndent)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_LEFT_INDENT, OptionalInt16, OXTField, LeftIndent)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_LEFT_INDENT, Int16, OXTField, LeftIndent)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_RIGHT_INDENT, OptionalInt16, OXTField, RightIndent)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_RIGHT_INDENT, Int16, OXTField, RightIndent)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_OPTIONAL_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, OXTField, TextAlign)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, OXTField, TextAlign)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_SPACE_ABOVE, OptionalUInt16, OXTField, SpaceAbove)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_SPACE_ABOVE, UInt16, OXTField, SpaceAbove)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_SPACE_BELOW, OptionalUInt16, OXTField, SpaceBelow)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_SPACE_BELOW, UInt16, OXTField, SpaceBelow)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, OXTField, TabStops)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, OXTField, TabStops)
+    DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, OXTField, TabAlignments)
+    DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, OXTField, TabAlignments)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_BORDER_WIDTH, OptionalUInt8, OXTField, BorderWidth)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_BORDER_WIDTH, UInt8, OXTField, BorderWidth)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, OXTField, BackColor)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, OXTField, BackColor)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, OXTField, BorderColor)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, OXTField, BorderColor)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_HGRID, OptionalBool, OXTField, HGrid)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_HGRID, Bool, OXTField, HGrid)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_VGRID, OptionalBool, OXTField, VGrid)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_VGRID, Bool, OXTField, VGrid)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_DONT_WRAP, OptionalBool, OXTField, DontWrap)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_DONT_WRAP, Bool, OXTField, DontWrap)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_PADDING, OptionalUInt8, OXTField, Padding)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_PADDING, UInt8, OXTField, Padding)
+	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, OXTField, TabWidths)
+	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, OXTField, TabWidths)
+	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_INVISIBLE, Bool, OXTField, Invisible)
+    DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_VISIBLE, Bool, OXTField, Visible)
     
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, MCField, ForeColor)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, MCField, ForeColor)
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_FONT, OptionalString, MCField, TextFont)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_FONT, OptionalString, MCField, TextFont)
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SIZE, OptionalUInt16, MCField, TextSize)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SIZE, UInt16, MCField, TextSize)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, MCField, TextStyle)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, MCField, TextStyle)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SHIFT, OptionalInt16, MCField, TextShift)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SHIFT, Int16, MCField, TextShift)
+	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, OXTField, ForeColor)
+    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, OXTField, ForeColor)
+    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, OXTField, BackColor)
+    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, OXTField, BackColor)
+    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_FONT, OptionalString, OXTField, TextFont)
+    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_FONT, OptionalString, OXTField, TextFont)
+    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SIZE, OptionalUInt16, OXTField, TextSize)
+    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SIZE, UInt16, OXTField, TextSize)
+	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, OXTField, TextStyle)
+	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, OXTField, TextStyle)
+	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SHIFT, OptionalInt16, OXTField, TextShift)
+	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SHIFT, Int16, OXTField, TextShift)
     
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_ARRAY_PROPERTY(P_TEXT_STYLE, OptionalBool, MCField, TextStyleElement)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_ARRAY_PROPERTY(P_TEXT_STYLE, Bool, MCField, TextStyleElement)
+    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_ARRAY_PROPERTY(P_TEXT_STYLE, OptionalBool, OXTField, TextStyleElement)
+	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_ARRAY_PROPERTY(P_TEXT_STYLE, Bool, OXTField, TextStyleElement)
 };
 
-MCObjectPropertyTable MCField::kPropertyTable =
+OXTObjectPropertyTable OXTField::kPropertyTable =
 {
-	&MCControl::kPropertyTable,
+	&OXTControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -211,115 +211,115 @@ MCObjectPropertyTable MCField::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCInterfaceFieldStyle
+enum OXTInterfaceFieldStyle
 {
-	kMCFieldStyleScrolling,
-	kMCFieldStyleRectangle,
-	kMCFieldStyleTransparent,
-	kMCFieldStyleShadow,
-	kMCFieldStyleShowBorder,
+	kOXTFieldStyleScrolling,
+	kOXTFieldStyleRectangle,
+	kOXTFieldStyleTransparent,
+	kOXTFieldStyleShadow,
+	kOXTFieldStyleShowBorder,
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceFieldStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceFieldStyleElementInfo[] =
 {	
-	{ MCscrollingstring, kMCFieldStyleScrolling, false },
-	{ MCrectanglestring, kMCFieldStyleRectangle, false },
-	{ MCtransparentstring, kMCFieldStyleTransparent, false },
-	{ MCshadowstring, kMCFieldStyleShadow, false },
-	{ MCopaquestring, kMCFieldStyleShowBorder, false },
+	{ OXTscrollingstring, kOXTFieldStyleScrolling, false },
+	{ OXTrectanglestring, kOXTFieldStyleRectangle, false },
+	{ OXTtransparentstring, kOXTFieldStyleTransparent, false },
+	{ OXTshadowstring, kOXTFieldStyleShadow, false },
+	{ OXTopaquestring, kOXTFieldStyleShowBorder, false },
 };
 
-static MCExecEnumTypeElementInfo _kMCInterfaceFieldCursorMovementElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceFieldCursorMovementElementInfo[] =
 {
-    { "default", kMCFieldCursorMovementDefault, false },
-    { "visual", kMCFieldCursorMovementVisual, false },
-    { "logical", kMCFieldCursorMovementLogical, false },
+    { "default", kOXTFieldCursorMovementDefault, false },
+    { "visual", kOXTFieldCursorMovementVisual, false },
+    { "logical", kOXTFieldCursorMovementLogical, false },
 };
 
-static MCExecEnumTypeElementInfo _kMCInterfaceTextDirectionElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceTextDirectionElementInfo[] =
 {
-    { "auto", kMCTextDirectionAuto, false },
-    { "rtl", kMCTextDirectionRTL, false },
-    { "ltr", kMCTextDirectionLTR, false },
+    { "auto", kOXTTextDirectionAuto, false },
+    { "rtl", kOXTTextDirectionRTL, false },
+    { "ltr", kOXTTextDirectionLTR, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceFieldStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceFieldStyleTypeInfo =
 {
 	"Interface.FieldStyle",
-	sizeof(_kMCInterfaceFieldStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceFieldStyleElementInfo
+	sizeof(_kOXTInterfaceFieldStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceFieldStyleElementInfo
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceFieldCursorMovementTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceFieldCursorMovementTypeInfo =
 {
     "Interface.CursorMovement",
-    sizeof(_kMCInterfaceFieldCursorMovementElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCInterfaceFieldCursorMovementElementInfo
+    sizeof(_kOXTInterfaceFieldCursorMovementElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTInterfaceFieldCursorMovementElementInfo
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceTextDirectionTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceTextDirectionTypeInfo =
 {
     "Interface.TextDirection",
-    sizeof(_kMCInterfaceTextDirectionElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCInterfaceTextDirectionElementInfo
+    sizeof(_kOXTInterfaceTextDirectionElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTInterfaceTextDirectionElementInfo
 };
 
-static MCExecEnumTypeElementInfo _kMCInterfaceKeyboardTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceKeyboardTypeElementInfo[] =
 {
-    { "", kMCInterfaceKeyboardTypeNone, false},
-    { "default", kMCInterfaceKeyboardTypeDefault, false},
-    { "alphabet", kMCInterfaceKeyboardTypeAlphabet, false},
-    { "numeric", kMCInterfaceKeyboardTypeNumeric, false},
-    { "decimal", kMCInterfaceKeyboardTypeDecimal, false},
-    { "number", kMCInterfaceKeyboardTypeNumber, false},
-    { "phone", kMCInterfaceKeyboardTypePhone, false},
-    { "email", kMCInterfaceKeyboardTypeEmail, false},
-    { "url", kMCInterfaceKeyboardTypeUrl, false},
-    { "contact", kMCInterfaceKeyboardTypeContact, false}
+    { "", kOXTInterfaceKeyboardTypeNone, false},
+    { "default", kOXTInterfaceKeyboardTypeDefault, false},
+    { "alphabet", kOXTInterfaceKeyboardTypeAlphabet, false},
+    { "numeric", kOXTInterfaceKeyboardTypeNumeric, false},
+    { "decimal", kOXTInterfaceKeyboardTypeDecimal, false},
+    { "number", kOXTInterfaceKeyboardTypeNumber, false},
+    { "phone", kOXTInterfaceKeyboardTypePhone, false},
+    { "email", kOXTInterfaceKeyboardTypeEmail, false},
+    { "url", kOXTInterfaceKeyboardTypeUrl, false},
+    { "contact", kOXTInterfaceKeyboardTypeContact, false}
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceKeyboardTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceKeyboardTypeTypeInfo =
 {
     "Interface.KeyboardType",
-    sizeof(_kMCInterfaceKeyboardTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCInterfaceKeyboardTypeElementInfo
+    sizeof(_kOXTInterfaceKeyboardTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTInterfaceKeyboardTypeElementInfo
 };
 
-MCExecEnumTypeInfo* kMCInterfaceKeyboardTypeTypeInfo = &_kMCInterfaceKeyboardTypeTypeInfo;
+OXTExecEnumTypeInfo* kOXTInterfaceKeyboardTypeTypeInfo = &_kOXTInterfaceKeyboardTypeTypeInfo;
 
-static MCExecEnumTypeElementInfo _kMCInterfaceReturnKeyTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceReturnKeyTypeElementInfo[] =
 {
-    { "", kMCInterfaceReturnKeyTypeNone, false},
-    { "default", kMCInterfaceReturnKeyTypeDefault, false},
-    { "go", kMCInterfaceReturnKeyTypeGo, false},
-    { "google", kMCInterfaceReturnKeyTypeGoogle, false},
-    { "join", kMCInterfaceReturnKeyTypeJoin, false},
-    { "next", kMCInterfaceReturnKeyTypeNext, false},
-    { "route", kMCInterfaceReturnKeyTypeRoute, false},
-    { "search", kMCInterfaceReturnKeyTypeSearch, false},
-    { "send", kMCInterfaceReturnKeyTypeSend, false},
-    { "yahoo", kMCInterfaceReturnKeyTypeYahoo, false},
-    { "done", kMCInterfaceReturnKeyTypeDone, false},
-    { "emergency call", kMCInterfaceReturnKeyTypeEmergencyCall, false}
+    { "", kOXTInterfaceReturnKeyTypeNone, false},
+    { "default", kOXTInterfaceReturnKeyTypeDefault, false},
+    { "go", kOXTInterfaceReturnKeyTypeGo, false},
+    { "google", kOXTInterfaceReturnKeyTypeGoogle, false},
+    { "join", kOXTInterfaceReturnKeyTypeJoin, false},
+    { "next", kOXTInterfaceReturnKeyTypeNext, false},
+    { "route", kOXTInterfaceReturnKeyTypeRoute, false},
+    { "search", kOXTInterfaceReturnKeyTypeSearch, false},
+    { "send", kOXTInterfaceReturnKeyTypeSend, false},
+    { "yahoo", kOXTInterfaceReturnKeyTypeYahoo, false},
+    { "done", kOXTInterfaceReturnKeyTypeDone, false},
+    { "emergency call", kOXTInterfaceReturnKeyTypeEmergencyCall, false}
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceReturnKeyTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceReturnKeyTypeTypeInfo =
 {
     "Interface.ReturnKeyType",
-    sizeof(_kMCInterfaceReturnKeyTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCInterfaceReturnKeyTypeElementInfo
+    sizeof(_kOXTInterfaceReturnKeyTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTInterfaceReturnKeyTypeElementInfo
 };
 
-MCExecEnumTypeInfo* kMCInterfaceReturnKeyTypeTypeInfo = &_kMCInterfaceReturnKeyTypeTypeInfo;
+OXTExecEnumTypeInfo* kOXTInterfaceReturnKeyTypeTypeInfo = &_kOXTInterfaceReturnKeyTypeTypeInfo;
 
 //////////
 
-static void MCInterfaceFieldRangesParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceFieldRanges& r_output)
+static void OXTInterfaceFieldRangesParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceFieldRanges& r_output)
 {
     uindex_t t_length;
-	t_length = MCStringGetLength(p_input);
+	t_length = OXTStringGetLength(p_input);
     
     if (t_length == 0)
     {
@@ -327,7 +327,7 @@ static void MCInterfaceFieldRangesParse(MCExecContext& ctxt, MCStringRef p_input
         return;
     }
     
-	MCAutoArray<MCInterfaceFieldRange> t_list;
+	OXTAutoArray<OXTInterfaceFieldRange> t_list;
     
     bool t_success;
     t_success = true;
@@ -339,20 +339,20 @@ static void MCInterfaceFieldRangesParse(MCExecContext& ctxt, MCStringRef p_input
 	
 	while (t_success && t_old_offset <= t_length)
 	{
-		MCAutoStringRef t_uintx2_string;
-		MCInterfaceFieldRange t_range;
+		OXTAutoStringRef t_uintx2_string;
+		OXTInterfaceFieldRange t_range;
 		
-		if (!MCStringFirstIndexOfChar(p_input, '\n', t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(p_input, '\n', t_old_offset, kOXTCompareExact, t_new_offset))
 			t_new_offset = t_length;
 		
         if (t_new_offset <= t_old_offset)
             break;
         
 		if (t_success)
-            t_success = MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_old_offset, t_new_offset), &t_uintx2_string);
+            t_success = OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_old_offset, t_new_offset), &t_uintx2_string);
 		
 		if (t_success)
-			t_success = MCU_stoui4x2(*t_uintx2_string, t_range . start, t_range . end);
+			t_success = OXTU_stoui4x2(*t_uintx2_string, t_range . start, t_range . end);
 		
 		if (t_success)
 			t_success = t_list . Push(t_range);
@@ -369,31 +369,31 @@ static void MCInterfaceFieldRangesParse(MCExecContext& ctxt, MCStringRef p_input
 	ctxt . Throw();
 }
 
-static void MCInterfaceFieldRangesFormat(MCExecContext& ctxt, const MCInterfaceFieldRanges& p_input, MCStringRef& r_output)
+static void OXTInterfaceFieldRangesFormat(OXTExecContext& ctxt, const OXTInterfaceFieldRanges& p_input, OXTStringRef& r_output)
 {
     if (p_input . count == 0)
     {
-        r_output = MCValueRetain(kMCEmptyString);
+        r_output = OXTValueRetain(kOXTEmptyString);
         return;
     }
     
-	MCAutoStringRef t_list;
+	OXTAutoStringRef t_list;
 	bool t_success;
-	t_success = MCStringCreateMutable(0, &t_list);
+	t_success = OXTStringCreateMutable(0, &t_list);
 	
 	for (uindex_t i = 0; i < p_input . count && t_success; i++)
 	{
         if (t_success && i != 0)
-			t_success = MCStringAppendNativeChar(*t_list, '\n');
+			t_success = OXTStringAppendNativeChar(*t_list, '\n');
 		
 		if (t_success)
-			t_success = MCStringAppendFormat(*t_list, "%d,%d",
+			t_success = OXTStringAppendFormat(*t_list, "%d,%d",
 			                                 p_input . ranges[i] . start,
 			                                 p_input . ranges[i] . end);
 	}
 	
 	if (t_success)
-        t_success = MCStringCopy(*t_list, r_output);
+        t_success = OXTStringCopy(*t_list, r_output);
 	
 	if (t_success)
         return;
@@ -401,60 +401,60 @@ static void MCInterfaceFieldRangesFormat(MCExecContext& ctxt, const MCInterfaceF
     ctxt . Throw();
 }
 
-static void MCInterfaceFieldRangesFree(MCExecContext& ctxt, MCInterfaceFieldRanges& p_input)
+static void OXTInterfaceFieldRangesFree(OXTExecContext& ctxt, OXTInterfaceFieldRanges& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceFieldRangesTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceFieldRangesTypeInfo =
 {
 	"Interface.FieldRanges",
-	sizeof(MCInterfaceFieldRanges),
-	(void *)MCInterfaceFieldRangesParse,
-	(void *)MCInterfaceFieldRangesFormat,
-	(void *)MCInterfaceFieldRangesFree
+	sizeof(OXTInterfaceFieldRanges),
+	(void *)OXTInterfaceFieldRangesParse,
+	(void *)OXTInterfaceFieldRangesFormat,
+	(void *)OXTInterfaceFieldRangesFree
 };
 
 //////////
 
-static void MCInterfaceFieldTabAlignmentsParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceFieldTabAlignments& r_output)
+static void OXTInterfaceFieldTabAlignmentsParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceFieldTabAlignments& r_output)
 {
-	if (!MCField::parsetabalignments(p_input, r_output.m_alignments, r_output.m_count))
+	if (!OXTField::parsetabalignments(p_input, r_output.m_alignments, r_output.m_count))
 		ctxt.Throw();
 }
 
-static void MCInterfaceFieldTabAlignmentsFormat(MCExecContext& ctxt, const MCInterfaceFieldTabAlignments& p_input, MCStringRef& r_output)
+static void OXTInterfaceFieldTabAlignmentsFormat(OXTExecContext& ctxt, const OXTInterfaceFieldTabAlignments& p_input, OXTStringRef& r_output)
 {
-	if (!MCField::formattabalignments(p_input.m_alignments, p_input.m_count, r_output))
+	if (!OXTField::formattabalignments(p_input.m_alignments, p_input.m_count, r_output))
 		ctxt.Throw();
 }
 
-static void MCInterfaceFieldTabAlignmentsFree(MCExecContext& ctxt, MCInterfaceFieldTabAlignments& p_input)
+static void OXTInterfaceFieldTabAlignmentsFree(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments& p_input)
 {
-    MCMemoryDelete(p_input.m_alignments);
+    OXTMemoryDelete(p_input.m_alignments);
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceFieldTabAlignmentsTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceFieldTabAlignmentsTypeInfo =
 {
     "Interface.FieldTabAlignments",
-    sizeof(MCInterfaceFieldTabAlignments),
-    (void *)MCInterfaceFieldTabAlignmentsParse,
-    (void *)MCInterfaceFieldTabAlignmentsFormat,
-    (void *)MCInterfaceFieldTabAlignmentsFree
+    sizeof(OXTInterfaceFieldTabAlignments),
+    (void *)OXTInterfaceFieldTabAlignmentsParse,
+    (void *)OXTInterfaceFieldTabAlignmentsFormat,
+    (void *)OXTInterfaceFieldTabAlignmentsFree
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCInterfaceFieldStyleTypeInfo = &_kMCInterfaceFieldStyleTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceFieldRangesTypeInfo = &_kMCInterfaceFieldRangesTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceFieldCursorMovementTypeInfo = &_kMCInterfaceFieldCursorMovementTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceTextDirectionTypeInfo = &_kMCInterfaceTextDirectionTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceFieldTabAlignmentsTypeInfo = &_kMCInterfaceFieldTabAlignmentsTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceFieldStyleTypeInfo = &_kOXTInterfaceFieldStyleTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceFieldRangesTypeInfo = &_kOXTInterfaceFieldRangesTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceFieldCursorMovementTypeInfo = &_kOXTInterfaceFieldCursorMovementTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceTextDirectionTypeInfo = &_kOXTInterfaceTextDirectionTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceFieldTabAlignmentsTypeInfo = &_kOXTInterfaceFieldTabAlignmentsTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCField::Relayout(bool reset, int4 xoffset, int4 yoffset)
+void OXTField::Relayout(bool reset, int4 xoffset, int4 yoffset)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
     // SN-2014-11-24: [[ Bug 14053 ]] do_recompute was always called with true in 6.x (needed for the text alignment)
     // SN-2014-12-18: [[ Bug 14161 ]] We don't want to recompute all the paragraphs of a field at any change
@@ -467,7 +467,7 @@ void MCField::Relayout(bool reset, int4 xoffset, int4 yoffset)
 	resetscrollbars(True);
 }
 
-void MCField::Redraw(bool reset, int4 xoffset, int4 yoffset)
+void OXTField::Redraw(bool reset, int4 xoffset, int4 yoffset)
 {
 	if (!opened)
 		return;
@@ -477,12 +477,12 @@ void MCField::Redraw(bool reset, int4 xoffset, int4 yoffset)
 	layer_redrawall();
 }
 
-void MCField::Rewrap(void)
+void OXTField::Rewrap(void)
 {
 	if (!opened)
 		return;
 
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	int4 t_textx, t_texty;
 	t_textx = textx;
@@ -499,12 +499,12 @@ void MCField::Rewrap(void)
 	layer_redrawall();
 
 	if (textx != t_textx)
-		MCScrollMessagesScrolled(this, textx);
+		OXTScrollMessagesScrolled(this, textx);
 	if (!isdeleted() && texty != t_texty)
-		MCScrollMessagesScrolled(this, texty);
+		OXTScrollMessagesScrolled(this, texty);
 }
 
-void MCField::UpdateScrollbars()
+void OXTField::UpdateScrollbars()
 {
     if (vscrollbar != NULL)
     {
@@ -522,32 +522,32 @@ void MCField::UpdateScrollbars()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCField::GetAutoTab(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetAutoTab(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_AUTO_TAB);
 }
 
-void MCField::SetAutoTab(MCExecContext& ctxt, bool setting)
+void OXTField::SetAutoTab(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_AUTO_TAB);
 }
 
-void MCField::GetDontSearch(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetDontSearch(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_F_DONT_SEARCH);
 }
 
-void MCField::SetDontSearch(MCExecContext& ctxt, bool setting)
+void OXTField::SetDontSearch(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_F_DONT_SEARCH);
 }
 
-void MCField::GetDontWrap(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetDontWrap(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DONT_WRAP);
 }
 
-void MCField::SetDontWrap(MCExecContext& ctxt, bool setting)
+void OXTField::SetDontWrap(OXTExecContext& ctxt, bool setting)
 {
 	bool t_dirty;
 	t_dirty = changeflag(setting, F_DONT_WRAP);
@@ -559,24 +559,24 @@ void MCField::SetDontWrap(MCExecContext& ctxt, bool setting)
 		Redraw(true, textx, texty);
 }
 
-void MCField::GetFixedHeight(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetFixedHeight(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_FIXED_HEIGHT);
 }
 
-void MCField::SetFixedHeight(MCExecContext& ctxt, bool setting)
+void OXTField::SetFixedHeight(OXTExecContext& ctxt, bool setting)
 {
 	// MW-2012-12-25: [[ Bug ]] Changing the fixedHeight requires a recalculation.
 	if (changeflag(setting, F_FIXED_HEIGHT))
 		Redraw(true, textx, texty);
 }
 
-void MCField::GetLockText(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetLockText(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_LOCK_TEXT);
 }
 
-void MCField::DoSetInputControl(MCExecContext& ctxt, Properties which, bool setting)
+void OXTField::DoSetInputControl(OXTExecContext& ctxt, Properties which, bool setting)
 {
     uint4 tflags = flags;
 	bool t_dirty = false;
@@ -604,18 +604,18 @@ void MCField::DoSetInputControl(MCExecContext& ctxt, Properties which, bool sett
 		if (state & CS_IBEAM)
 		{
 			state &= ~CS_IBEAM;
-			MCFieldGetHost() -> SetIBeam(getstack(), false);
+			OXTFieldGetHost() -> SetIBeam(getstack(), false);
 		}
 		if (state & CS_KFOCUSED && !(flags & F_TRAVERSAL_ON))
 		{
 			unselect(True, True);
-			MCFieldGetHost() -> ClearKeyFocus(getcard());
+			OXTFieldGetHost() -> ClearKeyFocus(getcard());
 		}
 		
 		// MW-2011-09-28: [[ Bug 9610 ]] If the lockText has changed then make sure
 		//   keyboard state is in sync.
 		if (t_was_locked != (getflag(F_LOCK_TEXT) == True) && getstate(CS_KFOCUSED))
-			MCFieldGetHost() -> SetInputMethod(getstack(), !getflag(F_LOCK_TEXT));
+			OXTFieldGetHost() -> SetInputMethod(getstack(), !getflag(F_LOCK_TEXT));
 		
 		if (vscrollbar != NULL)
 			vscrollbar->setflag(False, F_TRAVERSAL_ON);
@@ -626,36 +626,36 @@ void MCField::DoSetInputControl(MCExecContext& ctxt, Properties which, bool sett
 	}
 }
 
-void MCField::SetLockText(MCExecContext& ctxt, bool setting)
+void OXTField::SetLockText(OXTExecContext& ctxt, bool setting)
 {
     DoSetInputControl(ctxt, P_LOCK_TEXT, setting);
 }
 
-void MCField::SetTraversalOn(MCExecContext& ctxt, bool setting)
+void OXTField::SetTraversalOn(OXTExecContext& ctxt, bool setting)
 {
     DoSetInputControl(ctxt, P_TRAVERSAL_ON, setting);
 }
 
-void MCField::GetSharedText(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetSharedText(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHARED_TEXT);
 }
 
-void MCField::SetSharedText(MCExecContext& ctxt, bool setting)
+void OXTField::SetSharedText(OXTExecContext& ctxt, bool setting)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (changeflag(setting, F_SHARED_TEXT) && opened)
 	{
         int4 t_oldx = textx;
         int4 t_oldy = texty;
         
-		MCCdata *fptr;
+		OXTCdata *fptr;
 		if (flags & F_SHARED_TEXT)
 			fptr = getcarddata(fdata, 0, True);
 		else
 			fptr = getcarddata(fdata, getcard()->getid(), True);
-		MCParagraph *pgptr = fptr->getparagraphs();
+		OXTParagraph *pgptr = fptr->getparagraphs();
 		fdata->setparagraphs(pgptr);
 		fdata = fptr;
 		fdata->setparagraphs(paragraphs);
@@ -663,24 +663,24 @@ void MCField::SetSharedText(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCField::GetShowLines(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetShowLines(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHOW_LINES);
 }
 
-void MCField::SetShowLines(MCExecContext& ctxt, bool setting)
+void OXTField::SetShowLines(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_SHOW_LINES))
 		Redraw();
 }
 
-void MCField::GetHGrid(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetHGrid(OXTExecContext& ctxt, bool& r_setting)
 {
     // AL-2014-03-31: [[ Bug 12070 ]] Get the F_HGRID flag.
 	r_setting = getflag(F_HGRID);
 }
 
-void MCField::SetHGrid(MCExecContext& ctxt, bool setting)
+void OXTField::SetHGrid(OXTExecContext& ctxt, bool setting)
 {
 	// MW-2012-12-25: [[ Bug ]] Changing the hGrid requires a recalculation.
     // AL-2014-03-31: [[ Bug 12070 ]] Set the F_HGRID flag.
@@ -688,13 +688,13 @@ void MCField::SetHGrid(MCExecContext& ctxt, bool setting)
 		Redraw(true, textx, texty);
 }
 
-void MCField::GetVGrid(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetVGrid(OXTExecContext& ctxt, bool& r_setting)
 {
     // AL-2014-03-31: [[ Bug 12070 ]] Get the F_VGRID flag.
 	r_setting = getflag(F_VGRID);
 }
 
-void MCField::SetVGrid(MCExecContext& ctxt, bool setting)
+void OXTField::SetVGrid(OXTExecContext& ctxt, bool setting)
 {
     // AL-2014-03-31: [[ Bug 12070 ]] Set the F_VGRID flag.
 	bool t_dirty;
@@ -709,21 +709,21 @@ void MCField::SetVGrid(MCExecContext& ctxt, bool setting)
 		Redraw(true, textx, texty);
 }
 
-void MCField::GetStyle(MCExecContext& ctxt, intenum_t& r_style)
+void OXTField::GetStyle(OXTExecContext& ctxt, intenum_t& r_style)
 {
 	if (flags & F_VSCROLLBAR)
-		r_style = kMCFieldStyleScrolling;
+		r_style = kOXTFieldStyleScrolling;
 	else if (!(flags & F_OPAQUE))
-		r_style = kMCFieldStyleTransparent;
+		r_style = kOXTFieldStyleTransparent;
 	else if (flags & F_SHADOW)
-		r_style = kMCFieldStyleShadow;
+		r_style = kOXTFieldStyleShadow;
 	else if (!(flags & F_SHOW_BORDER))
-		r_style = kMCFieldStyleShowBorder;
+		r_style = kOXTFieldStyleShowBorder;
 	else
-		r_style = kMCFieldStyleRectangle;
+		r_style = kOXTFieldStyleRectangle;
 }
 
-void MCField::SetStyle(MCExecContext& ctxt, intenum_t p_style)
+void OXTField::SetStyle(OXTExecContext& ctxt, intenum_t p_style)
 {
 	uint4 tflags = flags;
 
@@ -731,7 +731,7 @@ void MCField::SetStyle(MCExecContext& ctxt, intenum_t p_style)
     int4 t_oldx = textx;
     int4 t_oldy = texty;
     
-	if (p_style == kMCFieldStyleScrolling)
+	if (p_style == kOXTFieldStyleScrolling)
 	{
 		Boolean dummy;
 		if (!(flags & F_VSCROLLBAR))
@@ -753,13 +753,13 @@ void MCField::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 		}
 		switch (p_style)
 		{
-		case kMCFieldStyleTransparent:
+		case kOXTFieldStyleTransparent:
 			flags |= F_3D;
 			break;
-		case kMCFieldStyleShadow:
+		case kOXTFieldStyleShadow:
 			flags |= F_SHOW_BORDER | F_OPAQUE | F_SHADOW;
 			break;
-		case kMCFieldStyleShowBorder:
+		case kOXTFieldStyleShowBorder:
 			flags |= F_OPAQUE;
 			break;
 		default:
@@ -776,33 +776,33 @@ void MCField::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 	}
 }
 
-void MCField::GetAutoHilite(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetAutoHilite(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = (flags & F_NO_AUTO_HILITE) == 0;
 }
 
-void MCField::SetAutoHilite(MCExecContext& ctxt, bool setting)
+void OXTField::SetAutoHilite(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_NO_AUTO_HILITE);
 	flags ^= F_NO_AUTO_HILITE;
 }
 
-void MCField::GetAutoArm(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetAutoArm(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_F_AUTO_ARM);
 }
 
-void MCField::SetAutoArm(MCExecContext& ctxt, bool setting)
+void OXTField::SetAutoArm(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_F_AUTO_ARM);
 }
 
-void MCField::GetFirstIndent(MCExecContext& ctxt, integer_t& r_indent)
+void OXTField::GetFirstIndent(OXTExecContext& ctxt, integer_t& r_indent)
 {
 	r_indent = indent;
 }
 
-void MCField::SetFirstIndent(MCExecContext& ctxt, integer_t p_indent)
+void OXTField::SetFirstIndent(OXTExecContext& ctxt, integer_t p_indent)
 {
 	indent = p_indent;
 	// OXT-Beyond: the lines are laid out again, as for every other indent and
@@ -811,12 +811,12 @@ void MCField::SetFirstIndent(MCExecContext& ctxt, integer_t p_indent)
 	Rewrap();
 }
 
-void MCField::GetWideMargins(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetWideMargins(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = leftmargin >= widemargin;
 }
 
-void MCField::SetWideMargins(MCExecContext& ctxt, bool setting)
+void OXTField::SetWideMargins(OXTExecContext& ctxt, bool setting)
 {
 	if (setting)
 	{
@@ -837,32 +837,32 @@ void MCField::SetWideMargins(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCField::GetHScroll(MCExecContext& ctxt, integer_t& r_scroll)
+void OXTField::GetHScroll(OXTExecContext& ctxt, integer_t& r_scroll)
 {
 	r_scroll = textx;
 }
 
-void MCField::SetHScroll(MCExecContext& ctxt, integer_t scroll)
+void OXTField::SetHScroll(OXTExecContext& ctxt, integer_t scroll)
 {
 	DoSetHScroll(ctxt, textx, scroll);
 }
 
-void MCField::GetVScroll(MCExecContext& ctxt, integer_t& r_scroll)
+void OXTField::GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll)
 {
 	r_scroll = texty;
 }
 
-void MCField::SetVScroll(MCExecContext& ctxt, integer_t scroll)
+void OXTField::SetVScroll(OXTExecContext& ctxt, integer_t scroll)
 {
 	DoSetVScroll(ctxt, texty, scroll);
 }
 
-void MCField::GetHScrollbar(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetHScrollbar(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_HSCROLLBAR);
 }
 
-void MCField::SetHScrollbar(MCExecContext& ctxt, bool setting)
+void OXTField::SetHScrollbar(OXTExecContext& ctxt, bool setting)
 {
     if (changeflag(setting, F_HSCROLLBAR))
 	{
@@ -872,12 +872,12 @@ void MCField::SetHScrollbar(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCField::GetVScrollbar(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetVScrollbar(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_VSCROLLBAR);
 }
 
-void MCField::SetVScrollbar(MCExecContext& ctxt, bool setting)
+void OXTField::SetVScrollbar(OXTExecContext& ctxt, bool setting)
 {
     if (changeflag(setting, F_VSCROLLBAR))
 	{	
@@ -886,12 +886,12 @@ void MCField::SetVScrollbar(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCField::GetScrollbarWidth(MCExecContext& ctxt, uinteger_t& r_width)
+void OXTField::GetScrollbarWidth(OXTExecContext& ctxt, uinteger_t& r_width)
 {
 	r_width = scrollbarwidth;
 }
 
-void MCField::SetScrollbarWidth(MCExecContext& ctxt, uinteger_t p_width)
+void OXTField::SetScrollbarWidth(OXTExecContext& ctxt, uinteger_t p_width)
 {
 	if (scrollbarwidth != p_width)
 	{
@@ -900,7 +900,7 @@ void MCField::SetScrollbarWidth(MCExecContext& ctxt, uinteger_t p_width)
 	}
 }
 
-void MCField::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
+void OXTField::GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width)
 {
 	if (opened)
 	{
@@ -912,7 +912,7 @@ void MCField::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
 		r_width = 0;
 }
 
-void MCField::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height)
+void OXTField::GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height)
 {
 	if (opened)
 	{
@@ -933,12 +933,12 @@ void MCField::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height)
 		r_height = 0;
 }
 
-void MCField::GetListBehavior(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetListBehavior(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_LIST_BEHAVIOR);
 }
 
-void MCField::SetListBehavior(MCExecContext& ctxt, bool setting)
+void OXTField::SetListBehavior(OXTExecContext& ctxt, bool setting)
 {
 	// OXT-Beyond: when it takes the hilites away, they are drawn anew here. That
 	// was left to the change of the flag, and a field that had it set to that
@@ -951,32 +951,32 @@ void MCField::SetListBehavior(MCExecContext& ctxt, bool setting)
 			flags |= F_DONT_WRAP | F_LOCK_TEXT;
 		else
 			if (state & CS_KFOCUSED)
-				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
+				OXTscreen->addtimer(this, OXTM_internal, OXTInterfaceRateSettings() . blink_rate);
 		Redraw(true, textx, texty);
 	}
 }
 
-void MCField::GetMultipleHilites(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetMultipleHilites(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_MULTIPLE_HILITES);
 }
 
-void MCField::SetMultipleHilites(MCExecContext& ctxt, bool setting)
+void OXTField::SetMultipleHilites(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_MULTIPLE_HILITES);
 }
 
-void MCField::GetNoncontiguousHilites(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetNoncontiguousHilites(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_NONCONTIGUOUS_HILITES);
 }
 
-void MCField::SetNoncontiguousHilites(MCExecContext& ctxt, bool setting)
+void OXTField::SetNoncontiguousHilites(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_NONCONTIGUOUS_HILITES);
 }
 
-void MCField::GetText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text)
+void OXTField::GetText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_text)
 {
 	if (exportastext(part, 0, INT32_MAX, r_text))
 		return;
@@ -984,27 +984,27 @@ void MCField::GetText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text)
 	ctxt . Throw();
 }
 
-void MCField::SetText(MCExecContext& ctxt, uint32_t part, MCStringRef p_text)
+void OXTField::SetText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_text)
 {
     // SN-2014-07-24: [[ Bug 12948 ]]  Fix for the horrendous slow-down:
     //  P_TEXT property for a field should call settext, not setpartialtext (avoid text formatting)
     settext(part, p_text, False);
 }
 
-void MCField::GetUnicodeText(MCExecContext& ctxt, uint32_t part, MCDataRef& r_text)
+void OXTField::GetUnicodeText(OXTExecContext& ctxt, uint32_t part, OXTDataRef& r_text)
 {
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 	if (exportastext(part, 0, INT32_MAX, &t_text))
-		if (MCStringEncode(*t_text, kMCStringEncodingUTF16, false, r_text))
+		if (OXTStringEncode(*t_text, kOXTStringEncodingUTF16, false, r_text))
 			return;
 	
 	ctxt . Throw();
 }
 
-void MCField::SetUnicodeText(MCExecContext& ctxt, uint32_t part, MCDataRef p_text)
+void OXTField::SetUnicodeText(OXTExecContext& ctxt, uint32_t part, OXTDataRef p_text)
 {
-	MCAutoStringRef t_string;
-	if (MCStringDecode(p_text, kMCStringEncodingUTF16, false, &t_string))
+	OXTAutoStringRef t_string;
+	if (OXTStringDecode(p_text, kOXTStringEncodingUTF16, false, &t_string))
 	{
 		SetText(ctxt, part, *t_string);
 		return;
@@ -1013,28 +1013,28 @@ void MCField::SetUnicodeText(MCExecContext& ctxt, uint32_t part, MCDataRef p_tex
 	ctxt . Throw();
 }
 
-void MCField::GetHtmlText(MCExecContext& ctxt, uint32_t part, MCValueRef& r_text)
+void OXTField::GetHtmlText(OXTExecContext& ctxt, uint32_t part, OXTValueRef& r_text)
 {
-	if (exportashtmltext(part, 0, INT32_MAX, false, (MCDataRef&)r_text))
+	if (exportashtmltext(part, 0, INT32_MAX, false, (OXTDataRef&)r_text))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCField::SetHtmlText(MCExecContext& ctxt, uint32_t part, MCValueRef p_text)
+void OXTField::SetHtmlText(OXTExecContext& ctxt, uint32_t part, OXTValueRef p_text)
 {
 	sethtml(part, p_text);
 }
 
-void MCField::GetEffectiveHtmlText(MCExecContext& ctxt, uint32_t part, MCValueRef& r_text)
+void OXTField::GetEffectiveHtmlText(OXTExecContext& ctxt, uint32_t part, OXTValueRef& r_text)
 {
-	if (exportashtmltext(part, 0, INT32_MAX, true, (MCDataRef&)r_text))
+	if (exportashtmltext(part, 0, INT32_MAX, true, (OXTDataRef&)r_text))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCField::GetRtfText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text)
+void OXTField::GetRtfText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_text)
 {
 	if (exportasrtftext(part, 0, INT32_MAX, r_text))
 		return;
@@ -1042,14 +1042,14 @@ void MCField::GetRtfText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text
 	ctxt . Throw();
 }
 
-void MCField::SetRtfText(MCExecContext& ctxt, uint32_t part, MCStringRef p_text)
+void OXTField::SetRtfText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_text)
 {
 	setrtf(part, p_text);
 }
 
 // OXT-Beyond: the markdownText, from HyperXTalk (Emily-Elizabeth Howard,
-//   commit 6d114085), called from MCChunk::getsetmarkdowntext (chunk.cpp)
-void MCField::GetMarkdownText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text)
+//   commit 6d114085), called from OXTChunk::getsetmarkdowntext (chunk.cpp)
+void OXTField::GetMarkdownText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_text)
 {
 	if (exportasmarkdowntext(part, 0, INT32_MAX, r_text))
 		return;
@@ -1057,12 +1057,12 @@ void MCField::GetMarkdownText(MCExecContext& ctxt, uint32_t part, MCStringRef& r
 	ctxt . Throw();
 }
 
-void MCField::SetMarkdownText(MCExecContext& ctxt, uint32_t part, MCStringRef p_text)
+void OXTField::SetMarkdownText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_text)
 {
 	setmarkdown(part, p_text);
 }
 
-void MCField::GetStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array)
+void OXTField::GetStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array)
 {
 	if (exportasstyledtext(part, 0, INT32_MAX, false, false, r_array))
 		return;
@@ -1070,12 +1070,12 @@ void MCField::GetStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_ar
 	ctxt . Throw();
 }
 
-void MCField::SetStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef p_array)
+void OXTField::SetStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef p_array)
 {
 	setstyledtext(part, p_array);
 }
 
-void MCField::GetEffectiveStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array)
+void OXTField::GetEffectiveStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array)
 {
 	if (exportasstyledtext(part, 0, INT32_MAX, false, true, r_array))
 		return;
@@ -1083,7 +1083,7 @@ void MCField::GetEffectiveStyledText(MCExecContext& ctxt, uint32_t part, MCArray
 	ctxt . Throw();
 }
 
-void MCField::GetFormattedStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array)
+void OXTField::GetFormattedStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array)
 {
 	if (exportasstyledtext(part, 0, INT32_MAX, true, false, r_array))
 		return;
@@ -1091,7 +1091,7 @@ void MCField::GetFormattedStyledText(MCExecContext& ctxt, uint32_t part, MCArray
 	ctxt . Throw();
 }
 
-void MCField::GetEffectiveFormattedStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array)
+void OXTField::GetEffectiveFormattedStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array)
 {
 	if (exportasstyledtext(part, 0, INT32_MAX, true, true, r_array))
 		return;
@@ -1099,7 +1099,7 @@ void MCField::GetEffectiveFormattedStyledText(MCExecContext& ctxt, uint32_t part
 	ctxt . Throw();
 }
 
-void MCField::GetPlainText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_string)
+void OXTField::GetPlainText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_string)
 {
 	if (exportasplaintext(part, 0, INT32_MAX, r_string))
 		return;
@@ -1107,20 +1107,20 @@ void MCField::GetPlainText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_st
 	ctxt . Throw();
 }
 
-void MCField::GetUnicodePlainText(MCExecContext& ctxt, uint32_t part, MCDataRef& r_string)
+void OXTField::GetUnicodePlainText(OXTExecContext& ctxt, uint32_t part, OXTDataRef& r_string)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	GetPlainText(ctxt, part, &t_string);
 	if (ctxt . HasError())
 		return;
 	
-	if (MCStringEncode(*t_string, kMCStringEncodingUTF16, false, r_string))
+	if (OXTStringEncode(*t_string, kOXTStringEncodingUTF16, false, r_string))
 		return;
 	
 	ctxt . Throw();
 }
 
-void MCField::GetFormattedText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_string)
+void OXTField::GetFormattedText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_string)
 {
 	if (exportasformattedtext(part, 0, INT32_MAX, r_string))
 		return;
@@ -1128,7 +1128,7 @@ void MCField::GetFormattedText(MCExecContext& ctxt, uint32_t part, MCStringRef& 
 	ctxt . Throw();
 }
 
-void MCField::SetFormattedText(MCExecContext& ctxt, uint32_t part, MCStringRef p_string)
+void OXTField::SetFormattedText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_string)
 {
     int4 t_oldx = textx;
     int4 t_oldy = texty;
@@ -1136,23 +1136,23 @@ void MCField::SetFormattedText(MCExecContext& ctxt, uint32_t part, MCStringRef p
 	Redraw(true, t_oldx, t_oldy);
 }
 
-void MCField::GetUnicodeFormattedText(MCExecContext& ctxt, uint32_t part, MCDataRef& r_string)
+void OXTField::GetUnicodeFormattedText(OXTExecContext& ctxt, uint32_t part, OXTDataRef& r_string)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	GetFormattedText(ctxt, part, &t_string);
 	if (ctxt . HasError())
 		return;
 	
-	if (MCStringEncode(*t_string, kMCStringEncodingUTF16, false, r_string))
+	if (OXTStringEncode(*t_string, kOXTStringEncodingUTF16, false, r_string))
 		return;
 	
 	ctxt . Throw();
 }
 
-void MCField::SetUnicodeFormattedText(MCExecContext& ctxt, uint32_t part, MCDataRef p_string)
+void OXTField::SetUnicodeFormattedText(OXTExecContext& ctxt, uint32_t part, OXTDataRef p_string)
 {
-	MCAutoStringRef t_text;
-	if (MCStringDecode(p_string, kMCStringEncodingUTF16, false, &t_text))
+	OXTAutoStringRef t_text;
+	if (OXTStringDecode(p_string, kOXTStringEncodingUTF16, false, &t_text))
 	{
 		SetFormattedText(ctxt, part, *t_text);
 		return;
@@ -1161,40 +1161,40 @@ void MCField::SetUnicodeFormattedText(MCExecContext& ctxt, uint32_t part, MCData
 	ctxt . Throw();
 }
 
-void MCField::GetLabel(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTField::GetLabel(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	r_string = MCValueRetain(label);
+	r_string = OXTValueRetain(label);
 }
 
-void MCField::SetLabel(MCExecContext& ctxt, MCStringRef p_string)
+void OXTField::SetLabel(OXTExecContext& ctxt, OXTStringRef p_string)
 {
-	MCValueAssign(label, p_string);
+	OXTValueAssign(label, p_string);
 }
 
-void MCField::GetToggleHilite(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetToggleHilite(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_TOGGLE_HILITE);
 }
 
-void MCField::SetToggleHilite(MCExecContext& ctxt, bool setting)
+void OXTField::SetToggleHilite(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_TOGGLE_HILITE);
 }
 
-void MCField::GetThreeDHilite(MCExecContext& ctxt, bool& r_setting)
+void OXTField::GetThreeDHilite(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_3D_HILITE);
 }
 
-void MCField::SetThreeDHilite(MCExecContext& ctxt, bool setting)
+void OXTField::SetThreeDHilite(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_3D_HILITE))
 		Redraw();
 }
 
-void MCField::GetEncoding(MCExecContext& ctxt, uint32_t part, intenum_t& r_encoding)
+void OXTField::GetEncoding(OXTExecContext& ctxt, uint32_t part, intenum_t& r_encoding)
 {
-    MCParagraph *pgptr = paragraphs;
+    OXTParagraph *pgptr = paragraphs;
     intenum_t t_encoding, t_next;
 
     // The templateField has none: what a field without text gives
@@ -1220,37 +1220,37 @@ void MCField::GetEncoding(MCExecContext& ctxt, uint32_t part, intenum_t& r_encod
     r_encoding = t_encoding;
 }
 
-void MCField::SetCursorMovement(MCExecContext& ctxt, intenum_t p_movement)
+void OXTField::SetCursorMovement(OXTExecContext& ctxt, intenum_t p_movement)
 {
-    cursor_movement = (MCInterfaceFieldCursorMovement)p_movement;
+    cursor_movement = (OXTInterfaceFieldCursorMovement)p_movement;
 }
 
-void MCField::GetCursorMovement(MCExecContext& ctxt, intenum_t &r_movement)
+void OXTField::GetCursorMovement(OXTExecContext& ctxt, intenum_t &r_movement)
 {
     r_movement = intenum_t(cursor_movement);
 }
 
-void MCField::SetTextDirection(MCExecContext& ctxt, intenum_t p_direction)
+void OXTField::SetTextDirection(OXTExecContext& ctxt, intenum_t p_direction)
 {
-    text_direction = (MCTextDirection)p_direction;
+    text_direction = (OXTTextDirection)p_direction;
     
     // AL-2014-16-07: [[ Bug 12814 ]] Redraw after setting text direction
     Redraw(true);
 }
 
-void MCField::GetTextDirection(MCExecContext& ctxt, intenum_t &r_direction)
+void OXTField::GetTextDirection(OXTExecContext& ctxt, intenum_t &r_direction)
 {
     r_direction = intenum_t(text_direction);
 }
 
-void MCField::GetTextAlign(MCExecContext& ctxt, intenum_t*& r_align)
+void OXTField::GetTextAlign(OXTExecContext& ctxt, intenum_t*& r_align)
 {
 	intenum_t align;
 	align = (intenum_t)(flags & F_ALIGNMENT);
 	*r_align = align;
 }
 
-void MCField::SetTextAlign(MCExecContext& ctxt, intenum_t* align)
+void OXTField::SetTextAlign(OXTExecContext& ctxt, intenum_t* align)
 {
 	flags &= ~F_ALIGNMENT;
 	if (align == nil)
@@ -1261,14 +1261,14 @@ void MCField::SetTextAlign(MCExecContext& ctxt, intenum_t* align)
 	Redraw(true);
 }
 
-void MCField::GetEffectiveTextAlign(MCExecContext& ctxt, intenum_t& r_align)
+void OXTField::GetEffectiveTextAlign(OXTExecContext& ctxt, intenum_t& r_align)
 {
 	r_align = (flags & F_ALIGNMENT);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
 
-void MCField::GetHilitedLines(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_lines)
+void OXTField::GetHilitedLines(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_lines)
 {
 	if (!opened || !(flags & F_LIST_BEHAVIOR))
     {
@@ -1277,9 +1277,9 @@ void MCField::GetHilitedLines(MCExecContext& ctxt, uindex_t& r_count, uinteger_t
     }
     
 	uint4 line = 0;
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 
-    MCAutoArray<uinteger_t> t_lines;
+    OXTAutoArray<uinteger_t> t_lines;
 	do
 	{
 		line++;
@@ -1292,7 +1292,7 @@ void MCField::GetHilitedLines(MCExecContext& ctxt, uindex_t& r_count, uinteger_t
     t_lines . Take(r_lines, r_count);
 }
 
-void MCField::SetHilitedLines(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_lines)
+void OXTField::SetHilitedLines(OXTExecContext& ctxt, uindex_t p_count, uinteger_t* p_lines)
 {
     if (!opened)
         return;
@@ -1300,17 +1300,17 @@ void MCField::SetHilitedLines(MCExecContext& ctxt, uindex_t p_count, uinteger_t*
         sethilitedlines(p_lines, p_count, True);
     
     // MW-2011-08-18: [[ Layers ]] Just redraw the content (we don't need a recompute).
-    MCControl::Redraw();
+    OXTControl::Redraw();
 }
 
-void MCField::GetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, MCInterfaceFieldRanges& r_ranges)
+void OXTField::GetFlaggedRanges(OXTExecContext& ctxt, uint32_t p_part, OXTInterfaceFieldRanges& r_ranges)
 {
     if (flags & F_SHARED_TEXT)
 		p_part = 0;
     GetFlaggedRangesOfCharChunk(ctxt, p_part, 0, INDEX_MAX, r_ranges);
 }
 
-void MCField::SetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, const MCInterfaceFieldRanges& p_ranges)
+void OXTField::SetFlaggedRanges(OXTExecContext& ctxt, uint32_t p_part, const OXTInterfaceFieldRanges& p_ranges)
 {
     // MW-2012-02-08: [[ FlaggedField ]] Special case the 'flaggedRanges' property.
     int4 si, ei;
@@ -1333,8 +1333,8 @@ void MCField::SetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, const MCInt
         
         // MW-2012-03-23: [[ Bug 10118 ]] Both range_start and range_end are already
         //   offset from the start of the field.
-        t_range_start = MCU_max(si, t_range_start);
-        t_range_end = MCU_min(ei, t_range_end);
+        t_range_start = OXTU_max(si, t_range_start);
+        t_range_end = OXTU_min(ei, t_range_end);
 
         // OXT-Beyond: a range that ends before it starts ("5,2") has no chars. It
         //   crashed the engine.
@@ -1343,9 +1343,9 @@ void MCField::SetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, const MCInt
     }
 }
 
-void MCInterfaceTabStopsParse(MCExecContext& ctxt, bool p_is_relative, uinteger_t* p_tabs, uindex_t p_tab_count, uint2*& r_new_stops, uindex_t& r_new_stop_count)
+void OXTInterfaceTabStopsParse(OXTExecContext& ctxt, bool p_is_relative, uinteger_t* p_tabs, uindex_t p_tab_count, uint2*& r_new_stops, uindex_t& r_new_stop_count)
 {
-    MCAutoArray<uint2> t_new_tabs;
+    OXTAutoArray<uint2> t_new_tabs;
     
     uint2 t_previous_tab_stop;
     t_previous_tab_stop = 0;
@@ -1377,7 +1377,7 @@ void MCInterfaceTabStopsParse(MCExecContext& ctxt, bool p_is_relative, uinteger_
     t_new_tabs . Take(r_new_stops, r_new_stop_count);
 }
 
-void MCField::DoSetTabStops(MCExecContext& ctxt, bool is_relative, uindex_t p_count, uinteger_t *p_tabs)
+void OXTField::DoSetTabStops(OXTExecContext& ctxt, bool is_relative, uindex_t p_count, uinteger_t *p_tabs)
 {
     int4 t_oldx = textx;
     int4 t_oldy = texty;
@@ -1385,11 +1385,11 @@ void MCField::DoSetTabStops(MCExecContext& ctxt, bool is_relative, uindex_t p_co
     uint2 *t_new_tabs = nil;
     uindex_t t_count = 0;
     
-    MCInterfaceTabStopsParse(ctxt, is_relative, p_tabs, p_count, t_new_tabs, t_count);
+    OXTInterfaceTabStopsParse(ctxt, is_relative, p_tabs, p_count, t_new_tabs, t_count);
     
-    // OXT-Beyond: the tab stops are C heap memory (MCAutoArray made these),
-    //   so they are freed with MCMemoryDeleteArray, not delete.
-    MCMemoryDeleteArray(tabs);
+    // OXT-Beyond: the tab stops are C heap memory (OXTAutoArray made these),
+    //   so they are freed with OXTMemoryDeleteArray, not delete.
+    OXTMemoryDeleteArray(tabs);
     
     if (t_new_tabs != nil)
     {
@@ -1407,14 +1407,14 @@ void MCField::DoSetTabStops(MCExecContext& ctxt, bool is_relative, uindex_t p_co
     Redraw(true, t_oldx, t_oldy);
 }
 
-void MCField::SetTabStops(MCExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs)
+void OXTField::SetTabStops(OXTExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs)
 {
     DoSetTabStops(ctxt, false, p_count, p_tabs);
 }
 
-void MCField::GetTabStops(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs)
+void OXTField::GetTabStops(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs)
 {
-    MCAutoArray<uinteger_t> t_tabs;
+    OXTAutoArray<uinteger_t> t_tabs;
     
     for (uindex_t i = 0; i < ntabs; i++)
         t_tabs . Push(tabs[i]);
@@ -1422,14 +1422,14 @@ void MCField::GetTabStops(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r
     t_tabs . Take(r_tabs, r_count);
 }
 
-void MCField::SetTabWidths(MCExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs)
+void OXTField::SetTabWidths(OXTExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs)
 {
     DoSetTabStops(ctxt, true, p_count, p_tabs);
 }
 
-void MCField::GetTabWidths(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs)
+void OXTField::GetTabWidths(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs)
 {
-    MCAutoArray<uinteger_t> t_tabs;
+    OXTAutoArray<uinteger_t> t_tabs;
     uinteger_t t_previous_tab;
     t_previous_tab = 0;
     
@@ -1442,34 +1442,34 @@ void MCField::GetTabWidths(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& 
     t_tabs . Take(r_tabs, r_count);
 }
 
-void MCField::SetTabAlignments(MCExecContext& ctxt, const MCInterfaceFieldTabAlignments& t_alignments)
+void OXTField::SetTabAlignments(OXTExecContext& ctxt, const OXTInterfaceFieldTabAlignments& t_alignments)
 {
-    MCMemoryDelete(alignments);
-    MCMemoryAllocateCopy(t_alignments.m_alignments, t_alignments.m_count * sizeof(intenum_t), alignments);
+    OXTMemoryDelete(alignments);
+    OXTMemoryAllocateCopy(t_alignments.m_alignments, t_alignments.m_count * sizeof(intenum_t), alignments);
     nalignments = t_alignments.m_count;
     
     Redraw(true);
 }
 
-void MCField::GetTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlignments& r_alignments)
+void OXTField::GetTabAlignments(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments& r_alignments)
 {
-    MCMemoryAllocateCopy(alignments, nalignments * sizeof(intenum_t), r_alignments.m_alignments);
+    OXTMemoryAllocateCopy(alignments, nalignments * sizeof(intenum_t), r_alignments.m_alignments);
     r_alignments.m_count = nalignments;
 }
 
-void MCField::GetPageHeights(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_heights)
+void OXTField::GetPageHeights(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_heights)
 {
-    MCAutoArray<uinteger_t> t_heights;
+    OXTAutoArray<uinteger_t> t_heights;
     if (opened)
     {
-        MCParagraph *pgptr = paragraphs;
+        OXTParagraph *pgptr = paragraphs;
         uint2 height = getfheight();
         uint2 theight = height;
-        MCLine *lastline = nil;
+        OXTLine *lastline = nil;
         uint2 j = 0;
         while (true)
         {
-            MCLine *oldlast = lastline;
+            OXTLine *oldlast = lastline;
             if (!pgptr->pageheight(fixedheight, theight, lastline))
             {
                 if (theight == height)
@@ -1505,22 +1505,22 @@ void MCField::GetPageHeights(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*
     t_heights . Take(r_heights, r_count);
 }
 
-void MCField::GetPageRanges(MCExecContext& ctxt, MCInterfaceFieldRanges& r_ranges)
+void OXTField::GetPageRanges(OXTExecContext& ctxt, OXTInterfaceFieldRanges& r_ranges)
 {
-    MCAutoArray<MCInterfaceFieldRange> t_ranges;
+    OXTAutoArray<OXTInterfaceFieldRange> t_ranges;
     if (opened)
     {
-        MCParagraph *pgptr = paragraphs;
+        OXTParagraph *pgptr = paragraphs;
         uint2 height = getfheight();
         uint2 theight = height;
         // MW-2014-04-11: [[ Bug 12182 ]] Make sure we use uint4 for field indices.
         uint4 tstart = 1;
         uint4 tend = 0;
-        MCLine *lastline = NULL;
+        OXTLine *lastline = NULL;
         while (True)
         {
-            MCInterfaceFieldRange t_range;
-            MCLine *oldlast = lastline;
+            OXTInterfaceFieldRange t_range;
+            OXTLine *oldlast = lastline;
             if (!pgptr->pagerange(fixedheight, theight, tend, lastline))
             {
                 t_range . start = tstart;
@@ -1544,7 +1544,7 @@ void MCField::GetPageRanges(MCExecContext& ctxt, MCInterfaceFieldRanges& r_range
                 break;
         }
         if (theight != height) {
-            MCInterfaceFieldRange t_range;
+            OXTInterfaceFieldRange t_range;
             t_range . start = tstart;
             t_range . end = tend;
             t_ranges . Push(t_range);
@@ -1554,9 +1554,9 @@ void MCField::GetPageRanges(MCExecContext& ctxt, MCInterfaceFieldRanges& r_range
 }
 ////////////////////////////////////////////////////////////////////////////////////////
 
-void MCField::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow)
+void OXTField::SetShadow(OXTExecContext& ctxt, const OXTInterfaceShadow& p_shadow)
 {
-    MCControl::SetShadow(ctxt, p_shadow);
+    OXTControl::SetShadow(ctxt, p_shadow);
     // (OXT-Beyond: the scrollbars are beside the shadow)
     setsbrects();
     Redraw(true, textx, texty);
@@ -1564,51 +1564,51 @@ void MCField::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow)
 
 // OXT-Beyond: a wider shadow leaves less room for the text and the scrollbars. They
 // stayed as they were until the field was opened again.
-void MCField::SetShadowOffset(MCExecContext& ctxt, integer_t p_offset)
+void OXTField::SetShadowOffset(OXTExecContext& ctxt, integer_t p_offset)
 {
-    MCControl::SetShadowOffset(ctxt, p_offset);
+    OXTControl::SetShadowOffset(ctxt, p_offset);
     setsbrects();
     Rewrap();
 }
 
-void MCField::SetShowBorder(MCExecContext& ctxt, bool setting)
+void OXTField::SetShowBorder(OXTExecContext& ctxt, bool setting)
 {
-    MCControl::SetShowBorder(ctxt, setting);
+    OXTControl::SetShowBorder(ctxt, setting);
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetTextHeight(MCExecContext& ctxt, uinteger_t* height)
+void OXTField::SetTextHeight(OXTExecContext& ctxt, uinteger_t* height)
 {
-    MCObject::SetTextHeight(ctxt, height);
+    OXTObject::SetTextHeight(ctxt, height);
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetTextFont(MCExecContext& ctxt, MCStringRef font)
+void OXTField::SetTextFont(OXTExecContext& ctxt, OXTStringRef font)
 {
-    MCObject::SetTextFont(ctxt, font);
+    OXTObject::SetTextFont(ctxt, font);
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetTextSize(MCExecContext& ctxt, uinteger_t* size)
+void OXTField::SetTextSize(OXTExecContext& ctxt, uinteger_t* size)
 {
-    MCObject::SetTextSize(ctxt, size);
+    OXTObject::SetTextSize(ctxt, size);
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style)
+void OXTField::SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style)
 {
-    MCObject::SetTextStyle(ctxt, p_style);
+    OXTObject::SetTextStyle(ctxt, p_style);
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetBorderWidth(MCExecContext& ctxt, uinteger_t width)
+void OXTField::SetBorderWidth(OXTExecContext& ctxt, uinteger_t width)
 {
-    MCObject::SetBorderWidth(ctxt, width);
+    OXTObject::SetBorderWidth(ctxt, width);
 
     // OXT-Beyond: the scrollbars lie inside the border. They stayed where they
     //   were, over the border or away from it, until the field was opened again.
@@ -1619,118 +1619,118 @@ void MCField::SetBorderWidth(MCExecContext& ctxt, uinteger_t width)
 }
 
 
-void MCField::Set3D(MCExecContext& ctxt, bool setting)
+void OXTField::Set3D(OXTExecContext& ctxt, bool setting)
 {
-    MCObject::Set3D(ctxt, setting);
+    OXTObject::Set3D(ctxt, setting);
     UpdateScrollbars();
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetOpaque(MCExecContext& ctxt, bool setting)
+void OXTField::SetOpaque(OXTExecContext& ctxt, bool setting)
 {
-    MCControl::SetOpaque(ctxt, setting);
+    OXTControl::SetOpaque(ctxt, setting);
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetEnabled(MCExecContext& ctxt, uint32_t part, bool setting)
+void OXTField::SetEnabled(OXTExecContext& ctxt, uint32_t part, bool setting)
 {
-    MCObject::SetEnabled(ctxt, part, setting);
+    OXTObject::SetEnabled(ctxt, part, setting);
     UpdateScrollbars();
     Redraw(true, textx, texty);
 }
 
 
-void MCField::SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
+void OXTField::SetDisabled(OXTExecContext& ctxt, uint32_t part, bool setting)
 {
-    MCObject::SetDisabled(ctxt, part, setting);
+    OXTObject::SetDisabled(ctxt, part, setting);
     UpdateScrollbars();
     Redraw(true, textx, texty);
 }
 
-void MCField::SetLeftMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTField::SetLeftMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
-    MCControl::SetLeftMargin(ctxt, p_margin);
+    OXTControl::SetLeftMargin(ctxt, p_margin);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetRightMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTField::SetRightMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
-    MCControl::SetRightMargin(ctxt, p_margin);
+    OXTControl::SetRightMargin(ctxt, p_margin);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetTopMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTField::SetTopMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
-    MCControl::SetTopMargin(ctxt, p_margin);
+    OXTControl::SetTopMargin(ctxt, p_margin);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetBottomMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTField::SetBottomMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
-    MCControl::SetBottomMargin(ctxt, p_margin);
+    OXTControl::SetBottomMargin(ctxt, p_margin);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins)
+void OXTField::SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins)
 {
-    MCControl::SetMargins(ctxt, p_margins);
+    OXTControl::SetMargins(ctxt, p_margins);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetWidth(MCExecContext& ctxt, uinteger_t value)
+void OXTField::SetWidth(OXTExecContext& ctxt, uinteger_t value)
 {
-    MCObject::SetWidth(ctxt, value);
+    OXTObject::SetWidth(ctxt, value);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetHeight(MCExecContext& ctxt, uinteger_t value)
+void OXTField::SetHeight(OXTExecContext& ctxt, uinteger_t value)
 {
-    MCObject::SetHeight(ctxt, value);
+    OXTObject::SetHeight(ctxt, value);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetEffectiveWidth(MCExecContext& ctxt, uinteger_t value)
+void OXTField::SetEffectiveWidth(OXTExecContext& ctxt, uinteger_t value)
 {
-    MCObject::SetEffectiveWidth(ctxt, value);
+    OXTObject::SetEffectiveWidth(ctxt, value);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetEffectiveHeight(MCExecContext& ctxt, uinteger_t value)
+void OXTField::SetEffectiveHeight(OXTExecContext& ctxt, uinteger_t value)
 {
-    MCObject::SetEffectiveHeight(ctxt, value);
+    OXTObject::SetEffectiveHeight(ctxt, value);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetRectangle(MCExecContext& ctxt, MCRectangle p_rect)
+void OXTField::SetRectangle(OXTExecContext& ctxt, OXTRectangle p_rect)
 {
-    MCObject::SetRectangle(ctxt, p_rect);
+    OXTObject::SetRectangle(ctxt, p_rect);
     Redraw(true, textx, texty);
 }
 
-void MCField::SetEffectiveRectangle(MCExecContext& ctxt, MCRectangle p_rect)
+void OXTField::SetEffectiveRectangle(OXTExecContext& ctxt, OXTRectangle p_rect)
 {
-    MCObject::SetEffectiveRectangle(ctxt, p_rect);
+    OXTObject::SetEffectiveRectangle(ctxt, p_rect);
     Redraw(true, textx, texty);
 }
 
-void MCField::GetKeyboardType(MCExecContext& ctxt, intenum_t& r_type)
+void OXTField::GetKeyboardType(OXTExecContext& ctxt, intenum_t& r_type)
 {
     r_type = static_cast<intenum_t>(keyboard_type);
 }
 
-void MCField::SetKeyboardType(MCExecContext& ctxt, intenum_t p_type)
+void OXTField::SetKeyboardType(OXTExecContext& ctxt, intenum_t p_type)
 {
-    keyboard_type = static_cast<MCInterfaceKeyboardType>(p_type);
+    keyboard_type = static_cast<OXTInterfaceKeyboardType>(p_type);
 }
 
-void MCField::GetReturnKeyType(MCExecContext& ctxt, intenum_t& r_type)
+void OXTField::GetReturnKeyType(OXTExecContext& ctxt, intenum_t& r_type)
 {
     r_type = static_cast<intenum_t>(return_key_type);
 }
 
-void MCField::SetReturnKeyType(MCExecContext& ctxt, intenum_t p_type)
+void OXTField::SetReturnKeyType(OXTExecContext& ctxt, intenum_t p_type)
 {
-    return_key_type = static_cast<MCInterfaceReturnKeyType>(p_type);
+    return_key_type = static_cast<OXTInterfaceReturnKeyType>(p_type);
 }

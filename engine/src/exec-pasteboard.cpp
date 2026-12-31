@@ -49,13 +49,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ///////////////////////////////////////////////////////////////////////////////
 //
 //  Enumeration:
-//    MCTransferType
+//    OXTTransferType
 //
 //  Type:
 //    Platform independent enumeration
 //
 //  Description:
-//    The MCTransferType enumeration describes the type of data that is being
+//    The OXTTransferType enumeration describes the type of data that is being
 //    passed around in the transfer mechanism.
 //
 //    The types are as follows:
@@ -88,10 +88,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //    additional class 'derived'.
 //
 //    The derived types and PRIVATE type are never passed to a method of
-//    MCScreenDC and as such lower-level interfaces need not take them into
+//    OXTScreenDC and as such lower-level interfaces need not take them into
 //    account.
 //
-enum MCTransferType
+enum OXTTransferType
 {
     TRANSFER_TYPE_NULL,
     
@@ -120,7 +120,7 @@ enum MCTransferType
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCPasteboardDragActionElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPasteboardDragActionElementInfo[] =
 {
 	{ "none", DRAG_ACTION_NONE, false },
 	{ "move", DRAG_ACTION_MOVE, false },
@@ -128,52 +128,52 @@ static MCExecEnumTypeElementInfo _kMCPasteboardDragActionElementInfo[] =
 	{ "link", DRAG_ACTION_LINK, false },
 };
 
-static MCExecEnumTypeInfo _kMCPasteboardDragActionTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPasteboardDragActionTypeInfo =
 {
 	"Pasteboard.DragAction",
-	sizeof(_kMCPasteboardDragActionElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPasteboardDragActionElementInfo
+	sizeof(_kOXTPasteboardDragActionElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPasteboardDragActionElementInfo
 };
 
 //////////
 
-static MCExecSetTypeElementInfo _kMCPasteboardAllowableDragActionsElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTPasteboardAllowableDragActionsElementInfo[] =
 {
 	{ "move", DRAG_ACTION_MOVE_BIT },
 	{ "copy", DRAG_ACTION_COPY_BIT },
 	{ "link", DRAG_ACTION_LINK_BIT },
 };
 
-static MCExecSetTypeInfo _kMCPasteboardAllowableDragActionsTypeInfo =
+static OXTExecSetTypeInfo _kOXTPasteboardAllowableDragActionsTypeInfo =
 {
 	"Pasteboard.AllowableDragActions",
-	sizeof(_kMCPasteboardAllowableDragActionsElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCPasteboardAllowableDragActionsElementInfo
+	sizeof(_kOXTPasteboardAllowableDragActionsElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTPasteboardAllowableDragActionsElementInfo
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCPasteboardDragActionTypeInfo = &_kMCPasteboardDragActionTypeInfo;
-MCExecSetTypeInfo *kMCPasteboardAllowableDragActionsTypeInfo = &_kMCPasteboardAllowableDragActionsTypeInfo;
+OXTExecEnumTypeInfo *kOXTPasteboardDragActionTypeInfo = &_kOXTPasteboardDragActionTypeInfo;
+OXTExecSetTypeInfo *kOXTPasteboardAllowableDragActionsTypeInfo = &_kOXTPasteboardAllowableDragActionsTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Forward declarations of internal utility functions
-static MCTransferType MCPasteboardFindTransferTypeForLegacyClipboard(const MCClipboard* p_clipboard);
-static bool MCPasteboardCopyAsTypeForLegacyClipboard(const MCClipboard* p_clipboard, MCTransferType p_as_type, MCValueRef& r_value);
-static bool MCPasteboardListKeysLegacy(MCClipboard *p_clipboard, char_t p_delimiter, MCListRef& r_list);
-static void MCPasteboardGetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, const MCClipboard* p_clipboard, MCValueRef& r_data);
-static void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, MCClipboard* p_clipboard, MCValueRef p_data);
-static void MCPasteboardGetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, const MCClipboard* p_clipboard, MCValueRef& r_data);
-static void MCPasteboardSetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, MCClipboard* p_clipboard, MCValueRef p_data, bool p_keep_styles = false);
-static void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCStringRef& r_keys);
-static void MCPasteboardEvalFullClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCStringRef& r_keys);
-static void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_key, const MCClipboard* p_clipboard, bool& r_result);
-static void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_key, const MCClipboard* p_clipboard, bool& r_result);
-static void MCPasteboardGetRawClipboardOrDragTextData(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCValueRef& r_value);
-static void MCPasteboardSetRawClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard* p_clipboard, MCValueRef p_value);
-static void MCPasteboardGetFullClipboardOrDragTextData(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCValueRef& r_value);
-static void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard* p_clipboard, MCValueRef p_value);
+static OXTTransferType OXTPasteboardFindTransferTypeForLegacyClipboard(const OXTClipboard* p_clipboard);
+static bool OXTPasteboardCopyAsTypeForLegacyClipboard(const OXTClipboard* p_clipboard, OXTTransferType p_as_type, OXTValueRef& r_value);
+static bool OXTPasteboardListKeysLegacy(OXTClipboard *p_clipboard, char_t p_delimiter, OXTListRef& r_list);
+static void OXTPasteboardGetRawClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, const OXTClipboard* p_clipboard, OXTValueRef& r_data);
+static void OXTPasteboardSetRawClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTClipboard* p_clipboard, OXTValueRef p_data);
+static void OXTPasteboardGetFullClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, const OXTClipboard* p_clipboard, OXTValueRef& r_data);
+static void OXTPasteboardSetFullClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTClipboard* p_clipboard, OXTValueRef p_data, bool p_keep_styles = false);
+static void OXTPasteboardEvalRawClipboardOrDragKeys(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTStringRef& r_keys);
+static void OXTPasteboardEvalFullClipboardOrDragKeys(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTStringRef& r_keys);
+static void OXTPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_key, const OXTClipboard* p_clipboard, bool& r_result);
+static void OXTPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_key, const OXTClipboard* p_clipboard, bool& r_result);
+static void OXTPasteboardGetRawClipboardOrDragTextData(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTValueRef& r_value);
+static void OXTPasteboardSetRawClipboardOrDragTextData(OXTExecContext& ctxt, OXTClipboard* p_clipboard, OXTValueRef p_value);
+static void OXTPasteboardGetFullClipboardOrDragTextData(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTValueRef& r_value);
+static void OXTPasteboardSetFullClipboardOrDragTextData(OXTExecContext& ctxt, OXTClipboard* p_clipboard, OXTValueRef p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -201,7 +201,7 @@ static void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCCl
 //
 
 
-MCTransferType MCPasteboardFindTransferTypeForLegacyClipboard(const MCClipboard* p_clipboard)
+OXTTransferType OXTPasteboardFindTransferTypeForLegacyClipboard(const OXTClipboard* p_clipboard)
 {
     if (p_clipboard->HasLiveCodeObjects())
         return TRANSFER_TYPE_OBJECTS;
@@ -243,17 +243,17 @@ MCTransferType MCPasteboardFindTransferTypeForLegacyClipboard(const MCClipboard*
     return TRANSFER_TYPE_NULL;
 }
 
-bool MCPasteboardCopyAsTypeForLegacyClipboard(const MCClipboard* p_clipboard, MCTransferType p_as_type, MCValueRef& r_value)
+bool OXTPasteboardCopyAsTypeForLegacyClipboard(const OXTClipboard* p_clipboard, OXTTransferType p_as_type, OXTValueRef& r_value)
 {
     // Get the legacy transfer type class for the clipboard
-    MCTransferType t_clipboard_type = MCPasteboardFindTransferTypeForLegacyClipboard(p_clipboard);
+    OXTTransferType t_clipboard_type = OXTPasteboardFindTransferTypeForLegacyClipboard(p_clipboard);
     
     // Highest priority: the clipboard contains LiveCode objects
     if (t_clipboard_type == TRANSFER_TYPE_OBJECTS)
     {
         // The only type supported is objects
         if (p_as_type == TRANSFER_TYPE_OBJECTS)
-            return p_clipboard->CopyAsLiveCodeObjects((MCDataRef&)r_value);
+            return p_clipboard->CopyAsLiveCodeObjects((OXTDataRef&)r_value);
     }
     
     // Next priority: the clipboard contains files
@@ -262,7 +262,7 @@ bool MCPasteboardCopyAsTypeForLegacyClipboard(const MCClipboard* p_clipboard, MC
         // Conversion to either "files" or "text" is supported - either way, it
         // is a newline-separated list of files.
         if (p_as_type == TRANSFER_TYPE_TEXT || p_as_type == TRANSFER_TYPE_FILES)
-            return p_clipboard->CopyAsFileList((MCStringRef&)r_value);
+            return p_clipboard->CopyAsFileList((OXTStringRef&)r_value);
     }
     
     // Does the clipboard contain images or text? The relative priority of these
@@ -272,39 +272,39 @@ bool MCPasteboardCopyAsTypeForLegacyClipboard(const MCClipboard* p_clipboard, MC
     {
         // Can only convert to the "image" type
         if (p_as_type == TRANSFER_TYPE_IMAGE)
-            return p_clipboard->CopyAsImage((MCDataRef&)r_value);
+            return p_clipboard->CopyAsImage((OXTDataRef&)r_value);
     }
     else if (t_clipboard_type == TRANSFER_TYPE_TEXT)
     {
         // Multiple conversion types are supported for text. Which is requested?
         if (p_as_type == TRANSFER_TYPE_TEXT)
         {
-            return p_clipboard->CopyAsText((MCStringRef&)r_value);
+            return p_clipboard->CopyAsText((OXTStringRef&)r_value);
         }
         else if (p_as_type == TRANSFER_TYPE_UNICODE_TEXT)
         {
             // Copy as text and then encode to UTF-16
-            MCAutoStringRef t_as_text;
+            OXTAutoStringRef t_as_text;
             if (p_clipboard->CopyAsText(&t_as_text))
-                return MCStringEncode(*t_as_text, kMCStringEncodingUTF16, false, (MCDataRef&)r_value);
+                return OXTStringEncode(*t_as_text, kOXTStringEncodingUTF16, false, (OXTDataRef&)r_value);
         }
         else if (p_as_type == TRANSFER_TYPE_STYLED_TEXT)
         {
-            return p_clipboard->CopyAsLiveCodeStyledText((MCDataRef&)r_value);
+            return p_clipboard->CopyAsLiveCodeStyledText((OXTDataRef&)r_value);
         }
         else if (p_as_type == TRANSFER_TYPE_STYLED_TEXT_ARRAY)
         {
-            return p_clipboard->CopyAsLiveCodeStyledTextArray((MCArrayRef&)r_value);
+            return p_clipboard->CopyAsLiveCodeStyledTextArray((OXTArrayRef&)r_value);
         }
         else if (p_as_type == TRANSFER_TYPE_RTF_TEXT)
         {
             // Copy as the round-tripped form of RTF
-            return p_clipboard->CopyAsRTFText((MCDataRef&)r_value);
+            return p_clipboard->CopyAsRTFText((OXTDataRef&)r_value);
         }
         else if (p_as_type == TRANSFER_TYPE_HTML_TEXT)
         {
             // Copy as the round-tripped form of HTML
-            return p_clipboard->CopyAsHTMLText((MCStringRef&)r_value);
+            return p_clipboard->CopyAsHTMLText((OXTStringRef&)r_value);
         }
     }
     
@@ -313,7 +313,7 @@ bool MCPasteboardCopyAsTypeForLegacyClipboard(const MCClipboard* p_clipboard, MC
     {
         // Private data cannot be converted to anything else
         if (p_as_type == TRANSFER_TYPE_PRIVATE)
-            return p_clipboard->CopyAsPrivateData((MCDataRef&)r_value);
+            return p_clipboard->CopyAsPrivateData((OXTDataRef&)r_value);
     }
     
     // Couldn't copy the data in the requested format
@@ -323,155 +323,155 @@ bool MCPasteboardCopyAsTypeForLegacyClipboard(const MCClipboard* p_clipboard, MC
 ////////////////////////////////////////////////////////////////////////////////
 
 
-MCTransferType MCPasteboardTransferTypeFromName(MCNameRef p_key, bool p_legacy = false)
+OXTTransferType OXTPasteboardTransferTypeFromName(OXTNameRef p_key, bool p_legacy = false)
 {
-	if (MCNameIsEqualToCaseless(p_key, MCN_text))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_text))
 		return TRANSFER_TYPE_TEXT;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_unicode))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_unicode))
 		return TRANSFER_TYPE_UNICODE_TEXT;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_styles))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_styles))
 		return TRANSFER_TYPE_STYLED_TEXT;
 
-    if (MCNameIsEqualToCaseless(p_key, MCN_styledtext))
+    if (OXTNameIsEqualToCaseless(p_key, OXTN_styledtext))
         return TRANSFER_TYPE_STYLED_TEXT_ARRAY;
     
-	if (MCNameIsEqualToCaseless(p_key, MCN_rtf))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_rtf))
         return p_legacy ? TRANSFER_TYPE_RTF_TEXT : TRANSFER_TYPE_RTF;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_html))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_html))
         return p_legacy ? TRANSFER_TYPE_HTML_TEXT : TRANSFER_TYPE_HTML;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_files))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_files))
 		return TRANSFER_TYPE_FILES;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_private))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_private))
 		return TRANSFER_TYPE_PRIVATE;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_image))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_image))
 		return TRANSFER_TYPE_IMAGE;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_objects))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_objects))
 		return TRANSFER_TYPE_OBJECTS;
     
-    if (MCNameIsEqualToCaseless(p_key, MCN_rtftext))
+    if (OXTNameIsEqualToCaseless(p_key, OXTN_rtftext))
         return TRANSFER_TYPE_RTF_TEXT;
     
-    if (MCNameIsEqualToCaseless(p_key, MCN_htmltext))
+    if (OXTNameIsEqualToCaseless(p_key, OXTN_htmltext))
         return TRANSFER_TYPE_HTML_TEXT;
     
-    if (MCNameIsEqualToCaseless(p_key, MCN_png))
+    if (OXTNameIsEqualToCaseless(p_key, OXTN_png))
         return TRANSFER_TYPE_PNG;
     
-    if (MCNameIsEqualToCaseless(p_key, MCN_gif))
+    if (OXTNameIsEqualToCaseless(p_key, OXTN_gif))
         return TRANSFER_TYPE_GIF;
     
-    if (MCNameIsEqualToCaseless(p_key, MCN_jpeg))
+    if (OXTNameIsEqualToCaseless(p_key, OXTN_jpeg))
         return TRANSFER_TYPE_JPEG;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_win_bitmap))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_win_bitmap))
 		return TRANSFER_TYPE_BMP;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_win_metafile))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_win_metafile))
 		return TRANSFER_TYPE_WIN_METAFILE;
 
-	if (MCNameIsEqualToCaseless(p_key, MCN_win_enh_metafile))
+	if (OXTNameIsEqualToCaseless(p_key, OXTN_win_enh_metafile))
 		return TRANSFER_TYPE_WIN_ENH_METAFILE;
 
 	return TRANSFER_TYPE_NULL;
 }
 
-MCNameRef MCPasteboardTransferTypeToName(MCTransferType p_type, bool p_legacy = false)
+OXTNameRef OXTPasteboardTransferTypeToName(OXTTransferType p_type, bool p_legacy = false)
 {
 	switch(p_type)
 	{
 	case TRANSFER_TYPE_TEXT:
-		return MCN_text;
+		return OXTN_text;
 	case TRANSFER_TYPE_UNICODE_TEXT:
-		return MCN_unicode;
+		return OXTN_unicode;
 	case TRANSFER_TYPE_STYLED_TEXT:
-		return MCN_styles;
+		return OXTN_styles;
     case TRANSFER_TYPE_STYLED_TEXT_ARRAY:
-        return MCN_styledtext;
+        return OXTN_styledtext;
 	case TRANSFER_TYPE_RTF_TEXT:
-        return p_legacy ? MCN_rtf : MCN_rtftext;
+        return p_legacy ? OXTN_rtf : OXTN_rtftext;
 	case TRANSFER_TYPE_HTML_TEXT:
-        return p_legacy ? MCN_html : MCN_htmltext;
+        return p_legacy ? OXTN_html : OXTN_htmltext;
     case TRANSFER_TYPE_HTML:
-        return MCN_html;
+        return OXTN_html;
     case TRANSFER_TYPE_RTF:
-        return MCN_rtf;
+        return OXTN_rtf;
 	case TRANSFER_TYPE_IMAGE:
-		return MCN_image;
+		return OXTN_image;
     case TRANSFER_TYPE_PNG:
-        return MCN_png;
+        return OXTN_png;
     case TRANSFER_TYPE_GIF:
-        return MCN_gif;
+        return OXTN_gif;
     case TRANSFER_TYPE_JPEG:
-        return MCN_jpeg;
+        return OXTN_jpeg;
 	case TRANSFER_TYPE_BMP:
-		return MCN_win_bitmap;
+		return OXTN_win_bitmap;
 	case TRANSFER_TYPE_WIN_METAFILE:
-		return MCN_win_metafile;
+		return OXTN_win_metafile;
 	case TRANSFER_TYPE_WIN_ENH_METAFILE:
-		return MCN_win_enh_metafile;
+		return OXTN_win_enh_metafile;
 	case TRANSFER_TYPE_FILES:
-		return MCN_files;
+		return OXTN_files;
 	case TRANSFER_TYPE_PRIVATE:
-		return MCN_private;
+		return OXTN_private;
 	case TRANSFER_TYPE_OBJECTS:
-		return MCN_objects;
+		return OXTN_objects;
     case TRANSFER_TYPE_NULL:
     default:
         break;
 	}
 
-	return kMCEmptyName;
+	return kOXTEmptyName;
 }
 
-bool MCPasteboardListKeysLegacy(MCClipboard *p_clipboard, char_t p_delimiter, MCListRef& r_list)
+bool OXTPasteboardListKeysLegacy(OXTClipboard *p_clipboard, char_t p_delimiter, OXTListRef& r_list)
 {
     // Create the output list
-    MCAutoListRef t_list;
-    if (!MCListCreateMutable(p_delimiter, &t_list))
+    OXTAutoListRef t_list;
+    if (!OXTListCreateMutable(p_delimiter, &t_list))
         return false;
     
     // The set of keys for each transfer type is fixed. Get the transfer type
     // and add the appropriate keys.
-    MCClipboard::AutoLock t_lock(p_clipboard);
+    OXTClipboard::AutoLock t_lock(p_clipboard);
     bool t_success = true;
-    MCTransferType t_clipboard_type = MCPasteboardFindTransferTypeForLegacyClipboard(p_clipboard);
+    OXTTransferType t_clipboard_type = OXTPasteboardFindTransferTypeForLegacyClipboard(p_clipboard);
     if (t_clipboard_type == TRANSFER_TYPE_OBJECTS)
-        t_success = MCListAppend(*t_list, MCN_objects);
+        t_success = OXTListAppend(*t_list, OXTN_objects);
     else if (t_clipboard_type == TRANSFER_TYPE_FILES)
-        t_success = MCListAppend(*t_list, MCN_files)
-                    && MCListAppend(*t_list, MCN_text);
+        t_success = OXTListAppend(*t_list, OXTN_files)
+                    && OXTListAppend(*t_list, OXTN_text);
     else if (t_clipboard_type == TRANSFER_TYPE_IMAGE)
-        t_success = MCListAppend(*t_list, MCN_image);
+        t_success = OXTListAppend(*t_list, OXTN_image);
     else if (t_clipboard_type == TRANSFER_TYPE_PRIVATE)
-        t_success = MCListAppend(*t_list, MCN_private);
+        t_success = OXTListAppend(*t_list, OXTN_private);
     else if (t_clipboard_type == TRANSFER_TYPE_TEXT)
-        t_success = MCListAppend(*t_list, MCN_text)
-                    && MCListAppend(*t_list, MCN_unicode)
-                    && MCListAppend(*t_list, MCN_styles)
-                    && MCListAppend(*t_list, MCN_rtf)
-                    && MCListAppend(*t_list, MCN_html);
+        t_success = OXTListAppend(*t_list, OXTN_text)
+                    && OXTListAppend(*t_list, OXTN_unicode)
+                    && OXTListAppend(*t_list, OXTN_styles)
+                    && OXTListAppend(*t_list, OXTN_rtf)
+                    && OXTListAppend(*t_list, OXTN_html);
     
     // Copy the list to the output and return
     if (t_success)
-        t_success = MCListCopy(*t_list, r_list);
+        t_success = OXTListCopy(*t_list, r_list);
     return t_success;
 }
 
-void MCPasteboardEvalIsAmongTheKeysOfLegacy(MCExecContext& ctxt, MCClipboard* p_clipboard, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfLegacy(OXTExecContext& ctxt, OXTClipboard* p_clipboard, OXTNameRef p_key, bool& r_result)
 {
     // Turn the array index into a tranfer type
-    MCTransferType t_type = MCPasteboardTransferTypeFromName(p_key, true);
+    OXTTransferType t_type = OXTPasteboardTransferTypeFromName(p_key, true);
     
     // Get the type of the data  on the clipboard
-    MCClipboard::AutoLock t_lock(p_clipboard);
-    MCTransferType t_clipboard_type = MCPasteboardFindTransferTypeForLegacyClipboard(p_clipboard);
+    OXTClipboard::AutoLock t_lock(p_clipboard);
+    OXTTransferType t_clipboard_type = OXTPasteboardFindTransferTypeForLegacyClipboard(p_clipboard);
     
     // If either of the types is NULL, then the key isn't present
     if (t_type == TRANSFER_TYPE_NULL || t_clipboard_type == TRANSFER_TYPE_NULL)
@@ -502,39 +502,39 @@ void MCPasteboardEvalIsAmongTheKeysOfLegacy(MCExecContext& ctxt, MCClipboard* p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalClipboard(MCExecContext& ctxt, MCNameRef& r_type)
+void OXTPasteboardEvalClipboard(OXTExecContext& ctxt, OXTNameRef& r_type)
 {
     // We need to ensure that the clipboard contents are consistent while
     // checking for multiple data types
-    MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard());
+    OXTClipboard::AutoLock t_lock(OXTClipboard::GetSystemClipboard());
     if (t_lock.IsCurrent())
     {
         // Only one data type can be returned by this function. The order of
         // these is fixed and cannot be changed without breaking compatibility.
-        MCTransferType t_type = MCPasteboardFindTransferTypeForLegacyClipboard(MCClipboard::GetSystemClipboard());
+        OXTTransferType t_type = OXTPasteboardFindTransferTypeForLegacyClipboard(OXTClipboard::GetSystemClipboard());
         if (t_type == TRANSFER_TYPE_NULL)
-            r_type = MCValueRetain(MCN_empty);
+            r_type = OXTValueRetain(OXTN_empty);
         else
-            r_type = MCValueRetain(MCPasteboardTransferTypeToName(t_type, true));
+            r_type = OXTValueRetain(OXTPasteboardTransferTypeToName(t_type, true));
     }
 	else
 	{
         // Could not gain access to the clipboard.
-        r_type = MCValueRetain(kMCEmptyName);
+        r_type = OXTValueRetain(kOXTEmptyName);
 		ctxt . SetTheResultToCString("unable to access clipboard");
 	}
 }
 
-void MCPasteboardEvalClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalClipboardKeys(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (!MCPasteboardListKeysLegacy(MCClipboard::GetSystemClipboard(), '\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTPasteboardListKeysLegacy(OXTClipboard::GetSystemClipboard(), '\n', &t_list))
 	{
 		ctxt . SetTheResultToCString("unable to query clipboard");
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
-	if (MCListCopyAsString(*t_list, r_string))
+	if (OXTListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
@@ -542,17 +542,17 @@ void MCPasteboardEvalClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalRawClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalRawClipboardKeys(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-    MCPasteboardEvalRawClipboardOrDragKeys(ctxt, MCClipboard::GetSystemClipboard(), r_string);
+    OXTPasteboardEvalRawClipboardOrDragKeys(ctxt, OXTClipboard::GetSystemClipboard(), r_string);
 }
 
-void MCPasteboardEvalRawDragKeys(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalRawDragKeys(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-    MCPasteboardEvalRawClipboardOrDragKeys(ctxt, MCClipboard::GetSystemDragboard(), r_string);
+    OXTPasteboardEvalRawClipboardOrDragKeys(ctxt, OXTClipboard::GetSystemDragboard(), r_string);
 }
 
-void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCStringRef& r_string)
+void OXTPasteboardEvalRawClipboardOrDragKeys(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTStringRef& r_string)
 {
     // Ensure there is an active script clipboard
     if (!p_clipboard->IsLocked())
@@ -563,31 +563,31 @@ void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboa
     
     // TODO: support multiple items
     // Get the first item on the clipboard
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = p_clipboard->GetRawClipboard()->GetItemAtIndex(0);
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = p_clipboard->GetRawClipboard()->GetItemAtIndex(0);
     if (t_item == NULL)
     {
-        r_string = MCValueRetain(kMCEmptyString);
+        r_string = OXTValueRetain(kOXTEmptyString);
 		return;
     }
 	
-	MCAutoListRef t_list;
-	bool t_success = MCListCreateMutable('\n', &t_list);
+	OXTAutoListRef t_list;
+	bool t_success = OXTListCreateMutable('\n', &t_list);
 	
 	uindex_t t_type_count = t_item->GetRepresentationCount();
 	for (uindex_t i = 0; t_success && i < t_type_count; i++)
 	{
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(t_item->FetchRepresentationAtIndex(i)->CopyTypeString());
         if (!t_type.IsSet())
         {
             continue;
         }
         
-		t_success = MCListAppend(*t_list, *t_type);
+		t_success = OXTListAppend(*t_list, *t_type);
 	}
 	
 	if (t_success)
-		t_success = MCListCopyAsString(*t_list, r_string);
+		t_success = OXTListCopyAsString(*t_list, r_string);
 	
 	if (t_success)
 		return;
@@ -597,57 +597,57 @@ void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalDropChunk(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalDropChunk(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	const MCFieldHandle& t_field = MCDragDropGetDropField();
+	const OXTFieldHandle& t_field = OXTDragDropGetDropField();
 	if (!t_field)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
 	findex_t t_index;
-	t_index = MCDragDropGetDropIndex();
+	t_index = OXTDragDropGetDropIndex();
 	if (t_field -> returnchunk(t_index, t_index, r_string))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCPasteboardEvalDragDestination(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalDragDestination(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	const MCObjectHandle& t_destination = MCDragDropGetDestination();
+	const OXTObjectHandle& t_destination = OXTDragDropGetDestination();
 	if (!t_destination)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
 	t_destination->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
-void MCPasteboardEvalDragSource(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalDragSource(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	const MCObjectHandle& t_source = MCDragDropGetSource();
+	const OXTObjectHandle& t_source = OXTDragDropGetSource();
 	if (!t_source)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
 	t_source->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
-void MCPasteboardEvalDragDropKeys(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTPasteboardEvalDragDropKeys(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (!MCPasteboardListKeysLegacy(MCClipboard::GetSystemDragboard(), '\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTPasteboardListKeysLegacy(OXTClipboard::GetSystemDragboard(), '\n', &t_list))
 	{
 		ctxt . SetTheResultToCString("unable to query clipboard");
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
-	if (MCListCopyAsString(*t_list, r_string))
+	if (OXTListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
@@ -659,34 +659,34 @@ namespace
 {
 
 // What the script language asks for "is among the keys of" (clipboard-keys.h)
-class EngineClipboardKeys : public MCClipboardKeysHost
+class EngineClipboardKeys : public OXTClipboardKeysHost
 {
 public:
-	void IsAmongTheKeys(MCExecContext& ctxt, bool p_dragged, MCNameRef p_key, bool& r_result) override
+	void IsAmongTheKeys(OXTExecContext& ctxt, bool p_dragged, OXTNameRef p_key, bool& r_result) override
 	{
-		MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, get_clipboard(p_dragged), p_key, r_result);
+		OXTPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, get_clipboard(p_dragged), p_key, r_result);
 	}
 
-	void IsAmongTheRawKeys(MCExecContext& ctxt, bool p_dragged, MCNameRef p_key, bool& r_result) override
+	void IsAmongTheRawKeys(OXTExecContext& ctxt, bool p_dragged, OXTNameRef p_key, bool& r_result) override
 	{
-		MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, get_clipboard(p_dragged), r_result);
+		OXTPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, get_clipboard(p_dragged), r_result);
 	}
 
-	void IsAmongTheFullKeys(MCExecContext& ctxt, bool p_dragged, MCNameRef p_key, bool& r_result) override
+	void IsAmongTheFullKeys(OXTExecContext& ctxt, bool p_dragged, OXTNameRef p_key, bool& r_result) override
 	{
-		MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, get_clipboard(p_dragged), r_result);
+		OXTPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, get_clipboard(p_dragged), r_result);
 	}
 
 private:
-	static MCClipboard *get_clipboard(bool p_dragged)
+	static OXTClipboard *get_clipboard(bool p_dragged)
 	{
-		return p_dragged ? MCClipboard::GetSystemDragboard() : MCClipboard::GetSystemClipboard();
+		return p_dragged ? OXTClipboard::GetSystemDragboard() : OXTClipboard::GetSystemClipboard();
 	}
 };
 
 } // namespace
 
-MCClipboardKeysHost *MCEngineGetClipboardKeys(void)
+OXTClipboardKeysHost *OXTEngineGetClipboardKeys(void)
 {
 	static EngineClipboardKeys s_clipboard_keys;
 	return &s_clipboard_keys;
@@ -694,7 +694,7 @@ MCClipboardKeysHost *MCEngineGetClipboardKeys(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_key, const MCClipboard* p_clipboard, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_key, const OXTClipboard* p_clipboard, bool& r_result)
 {
     // Ensure there is an active script clipboard
     if (!p_clipboard->IsLocked())
@@ -705,7 +705,7 @@ void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(MCExecContext& ct
     
     // TODO: support multiple items
     // Get the first item on the clipboard
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = p_clipboard->GetRawClipboard()->GetItemAtIndex(0);
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = p_clipboard->GetRawClipboard()->GetItemAtIndex(0);
     if (t_item == NULL)
     {
         // Clipboard is empty so the key is not present
@@ -714,87 +714,87 @@ void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(MCExecContext& ct
     else
     {
         // Check whether the key is a valid representation for this item
-        r_result = t_item->HasRepresentation(MCNameGetString(p_key));
+        r_result = t_item->HasRepresentation(OXTNameGetString(p_key));
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalFullClipboardKeys(MCExecContext& ctxt, MCStringRef& r_keys)
+void OXTPasteboardEvalFullClipboardKeys(OXTExecContext& ctxt, OXTStringRef& r_keys)
 {
-    MCPasteboardEvalFullClipboardOrDragKeys(ctxt, MCClipboard::GetSystemClipboard(), r_keys);
+    OXTPasteboardEvalFullClipboardOrDragKeys(ctxt, OXTClipboard::GetSystemClipboard(), r_keys);
 }
 
-void MCPasteboardEvalFullDragKeys(MCExecContext& ctxt, MCStringRef& r_keys)
+void OXTPasteboardEvalFullDragKeys(OXTExecContext& ctxt, OXTStringRef& r_keys)
 {
-    MCPasteboardEvalFullClipboardOrDragKeys(ctxt, MCClipboard::GetSystemDragboard(), r_keys);
+    OXTPasteboardEvalFullClipboardOrDragKeys(ctxt, OXTClipboard::GetSystemDragboard(), r_keys);
 }
 
-void MCPasteboardEvalFullClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCStringRef& r_keys)
+void OXTPasteboardEvalFullClipboardOrDragKeys(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTStringRef& r_keys)
 {
     // Create a list for the keys
-    MCAutoListRef t_list;
-    if (!MCListCreateMutable('\n', &t_list))
+    OXTAutoListRef t_list;
+    if (!OXTListCreateMutable('\n', &t_list))
     {
         ctxt.Throw();
         return;
     }
     
     // Lock the clipboard
-    MCClipboard::AutoLock t_lock(p_clipboard);
+    OXTClipboard::AutoLock t_lock(p_clipboard);
     
     // Check for the auto-converted text types
     bool t_success = true;
     if (t_success && (p_clipboard->HasTextOrCompatible() || p_clipboard->HasFileList()))
-        t_success = MCListAppend(*t_list, MCN_text);
+        t_success = OXTListAppend(*t_list, OXTN_text);
     if (t_success && p_clipboard->HasLiveCodeStyledTextOrCompatible())
     {
-        t_success = MCListAppend(*t_list, MCN_rtftext)
-                    && MCListAppend(*t_list, MCN_htmltext)
-                    && MCListAppend(*t_list, MCN_styles)
-                    && MCListAppend(*t_list, MCN_styledtext);
+        t_success = OXTListAppend(*t_list, OXTN_rtftext)
+                    && OXTListAppend(*t_list, OXTN_htmltext)
+                    && OXTListAppend(*t_list, OXTN_styles)
+                    && OXTListAppend(*t_list, OXTN_styledtext);
     }
     
     // Check for any image type
     if (t_success && p_clipboard->HasImage())
-        t_success = MCListAppend(*t_list, MCN_image);
+        t_success = OXTListAppend(*t_list, OXTN_image);
     
     // Check for specific image types
     if (t_success && p_clipboard->HasPNG())
-        t_success = MCListAppend(*t_list, MCN_png);
+        t_success = OXTListAppend(*t_list, OXTN_png);
     if (t_success && p_clipboard->HasGIF())
-        t_success = MCListAppend(*t_list, MCN_gif);
+        t_success = OXTListAppend(*t_list, OXTN_gif);
     if (t_success && p_clipboard->HasJPEG())
-        t_success = MCListAppend(*t_list, MCN_jpeg);
+        t_success = OXTListAppend(*t_list, OXTN_jpeg);
 	if (t_success && p_clipboard->HasBMP())
-		t_success = MCListAppend(*t_list, MCN_win_bitmap);
+		t_success = OXTListAppend(*t_list, OXTN_win_bitmap);
 	if (t_success && p_clipboard->HasWinMetafile())
-		t_success = MCListAppend(*t_list, MCN_win_metafile);
+		t_success = OXTListAppend(*t_list, OXTN_win_metafile);
 	if (t_success && p_clipboard->HasWinEnhMetafile())
-		t_success = MCListAppend(*t_list, MCN_win_enh_metafile);
+		t_success = OXTListAppend(*t_list, OXTN_win_enh_metafile);
     
     // Check for specific styled text formats. These are the "true" formats and
     // aren't round-tripped via a LiveCode field.
     if (t_success && p_clipboard->HasRTF())
-        t_success = MCListAppend(*t_list, MCN_rtf);
+        t_success = OXTListAppend(*t_list, OXTN_rtf);
     if (t_success && p_clipboard->HasHTML())
-        t_success = MCListAppend(*t_list, MCN_html);
+        t_success = OXTListAppend(*t_list, OXTN_html);
     
     // Check for serialised LiveCode objects
     if (t_success && p_clipboard->HasLiveCodeObjects())
-        t_success = MCListAppend(*t_list, MCN_objects);
+        t_success = OXTListAppend(*t_list, OXTN_objects);
     
     // Check for a file list
     if (t_success && p_clipboard->HasFileList())
-        t_success = MCListAppend(*t_list, MCN_files);
+        t_success = OXTListAppend(*t_list, OXTN_files);
     
     // Check for private data
     if (t_success && p_clipboard->HasPrivateData())
-        t_success = MCListAppend(*t_list, MCN_private);
+        t_success = OXTListAppend(*t_list, OXTN_private);
     
     // Copy the list to the output
     if (t_success)
-        t_success = MCListCopyAsString(*t_list, r_keys);
+        t_success = OXTListCopyAsString(*t_list, r_keys);
     
     // Final check for errors
     if (!t_success)
@@ -803,15 +803,15 @@ void MCPasteboardEvalFullClipboardOrDragKeys(MCExecContext& ctxt, const MCClipbo
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_key, const MCClipboard* p_clipboard, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_key, const OXTClipboard* p_clipboard, bool& r_result)
 {
     // Convert the key into a transfer type
-    MCTransferType t_type = MCPasteboardTransferTypeFromName(p_key);
+    OXTTransferType t_type = OXTPasteboardTransferTypeFromName(p_key);
     if (t_type == TRANSFER_TYPE_NULL)
         r_result = false;
     
     // Lock the clipboard
-    MCClipboard::AutoLock t_lock(p_clipboard);
+    OXTClipboard::AutoLock t_lock(p_clipboard);
     
     // Is this transfer type present on the clipboard?
     switch (t_type)
@@ -887,10 +887,10 @@ void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(MCExecContext& c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardExecPaste(MCExecContext& ctxt)
+void OXTPasteboardExecPaste(OXTExecContext& ctxt)
 {
-	MCObject *p_object;
-	if (!MCdispatcher -> dopaste(p_object, true))
+	OXTObject *p_object;
+	if (!OXTdispatcher -> dopaste(p_object, true))
 	{
 		ctxt . SetTheResultToStaticCString("can't paste (empty clipboard or locked destination)");
 		return;
@@ -900,7 +900,7 @@ void MCPasteboardExecPaste(MCExecContext& ctxt)
 			return;
 		else
 		{
-			MCAutoValueRef t_target;
+			OXTAutoValueRef t_target;
 			if (p_object->names(P_LONG_ID, &t_target))
 			{
 				ctxt . SetItToValue(*t_target);
@@ -912,15 +912,15 @@ void MCPasteboardExecPaste(MCExecContext& ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_object_count, bool p_cut)
+void OXTPasteboardProcessToClipboard(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_object_count, bool p_cut)
 {
 	// Pickle the list of objects. The only reason this could fail is due to lack of
 	// memory.
-	MCPickleContext *t_context;
+	OXTPickleContext *t_context;
 
 	// AL-2014-02-14: [[ UnicodeFileFormat ]] When pickling for the clipboard, make sure it
 	//   includes 2.7, 5.5 and 7.0 stackfile formats.
-	t_context = MCObject::startpickling(true);
+	t_context = OXTObject::startpickling(true);
 	if (t_context == NULL)
 	{
 		ctxt . LegacyThrow(EE_NO_MEMORY);
@@ -928,10 +928,10 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 	}
 
 	for(uindex_t i = 0; i < p_object_count; ++i)
-		MCObject::continuepickling(t_context, p_targets[i] . object, p_targets[i] . part_id);
+		OXTObject::continuepickling(t_context, p_targets[i] . object, p_targets[i] . part_id);
 
-	MCAutoDataRef t_pickle;
-	MCObject::stoppickling(t_context, &t_pickle);
+	OXTAutoDataRef t_pickle;
+	OXTObject::stoppickling(t_context, &t_pickle);
 	if (*t_pickle == nil)
 	{
 		ctxt . LegacyThrow(EE_NO_MEMORY);
@@ -942,12 +942,12 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 	//
 	// OXT-Beyond: what this program had copied before is replaced. It stayed
 	// beside the objects, and other programs could paste that.
-	MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
-	MCClipboard::GetSystemClipboard()->Clear();
+	OXTClipboard::AutoLock t_lock(OXTClipboard::GetSystemClipboard(), true);
+	OXTClipboard::GetSystemClipboard()->Clear();
 
 	// Attempt to store the objects onto the clipboard
 	bool t_success;
-	t_success = MCClipboard::GetSystemClipboard()->AddLiveCodeObjects(*t_pickle);
+	t_success = OXTClipboard::GetSystemClipboard()->AddLiveCodeObjects(*t_pickle);
 
 	// If we've managed to store objects, and we are only copying/cutting one
 	// image object, attempt to copy the image data.
@@ -955,9 +955,9 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 	if (t_success)
 		if (p_object_count == 1 && p_targets[0] . object -> gettype() == CT_IMAGE)
 		{
-			MCAutoDataRef t_image_data;
-			if (static_cast<MCImage *>(p_targets[0] . object) -> getclipboardtext(&t_image_data))
-                /* UNCHECKED */ MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
+			OXTAutoDataRef t_image_data;
+			if (static_cast<OXTImage *>(p_targets[0] . object) -> getclipboardtext(&t_image_data))
+                /* UNCHECKED */ OXTClipboard::GetSystemClipboard()->AddImage(*t_image_data);
 		}
 
 	// Close the clipboard. If this returns false, then it means the
@@ -971,15 +971,15 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 		if (p_cut)
 		{
 			// OXT-Beyond: the messages about one of them can take the others away
-			MCObjectKeeper t_keeper(nullptr);
+			OXTObjectKeeper t_keeper(nullptr);
 			for(uindex_t i = 0; i < p_object_count; ++i)
-				t_keeper . keep(p_targets[i] . object, MCObjectKeeper::kIsFreed);
+				t_keeper . keep(p_targets[i] . object, OXTObjectKeeper::kIsFreed);
 
 			for(uint4 i = 0; i < p_object_count; ++i)
 			{
                 if (p_targets[i] . object -> del(true))
                     p_targets[i] . object -> scheduledelete();
-                else if (!MCeerror -> isempty())
+                else if (!OXTeerror -> isempty())
                 {
                     ctxt . Throw();
                     return;
@@ -991,10 +991,10 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 		ctxt . SetTheResultToStaticCString("unable to write to clipboard");
 }
 
-void MCPasteboardProcessTextToClipboard(MCExecContext &ctxt, MCObjectChunkPtr p_target, bool p_cut)
+void OXTPasteboardProcessTextToClipboard(OXTExecContext &ctxt, OXTObjectChunkPtr p_target, bool p_cut)
 {
-    MCField *t_field;
-    t_field = static_cast<MCField *>(p_target . object);
+    OXTField *t_field;
+    t_field = static_cast<OXTField *>(p_target . object);
     
     findex_t t_si, t_ei;
     // AL-2014-07-14: [[ Bug 12777 ]] t_ei is end index, not length of chunk.
@@ -1007,156 +1007,156 @@ void MCPasteboardProcessTextToClipboard(MCExecContext &ctxt, MCObjectChunkPtr p_
 		t_field -> copytextindex(p_target . part_id, t_si, t_ei);
 }
 
-void MCPasteboardExecCopy(MCExecContext& ctxt)
+void OXTPasteboardExecCopy(OXTExecContext& ctxt)
 {
-	if (MCField *t_field = MCField::getactive())
+	if (OXTField *t_field = OXTField::getactive())
 		t_field -> copytext();
-	else if (MCImage *t_image = MCImage::getactive())
+	else if (OXTImage *t_image = OXTImage::getactive())
 		t_image -> copyimage();
-	else if (!MCSelectedObjectsCopy() && !MCeerror->isempty())
+	else if (!OXTSelectedObjectsCopy() && !OXTeerror->isempty())
         ctxt . Throw();
 }
 
-void MCPasteboardExecCopyTextToClipboard(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+void OXTPasteboardExecCopyTextToClipboard(OXTExecContext& ctxt, OXTObjectChunkPtr p_target)
 {
-	MCPasteboardProcessTextToClipboard(ctxt, p_target, false);
+	OXTPasteboardProcessTextToClipboard(ctxt, p_target, false);
 }
 
-void MCPasteboardExecCopyObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count)
+void OXTPasteboardExecCopyObjectsToClipboard(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_target_count)
 {
-	MCPasteboardProcessToClipboard(ctxt, p_targets, p_target_count, false);
+	OXTPasteboardProcessToClipboard(ctxt, p_targets, p_target_count, false);
 }
 
-void MCPasteboardExecCut(MCExecContext& ctxt)
+void OXTPasteboardExecCut(OXTExecContext& ctxt)
 {
-	if (MCField *t_field = MCField::getactive())
+	if (OXTField *t_field = OXTField::getactive())
 		t_field -> cuttext();
-	else if (MCImage *t_image = MCImage::getactive())
+	else if (OXTImage *t_image = OXTImage::getactive())
 		t_image -> cutimage();
-    else if (!MCSelectedObjectsCut() && !MCeerror->isempty())
+    else if (!OXTSelectedObjectsCut() && !OXTeerror->isempty())
         ctxt . Throw();
 }
 
-void MCPasteboardExecCutTextToClipboard(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+void OXTPasteboardExecCutTextToClipboard(OXTExecContext& ctxt, OXTObjectChunkPtr p_target)
 {
-	MCPasteboardProcessTextToClipboard(ctxt, p_target, true);
+	OXTPasteboardProcessTextToClipboard(ctxt, p_target, true);
 }
 
-void MCPasteboardExecCutObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count)
+void OXTPasteboardExecCutObjectsToClipboard(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_target_count)
 {
-	MCPasteboardProcessToClipboard(ctxt, p_targets, p_target_count, true);
+	OXTPasteboardProcessToClipboard(ctxt, p_targets, p_target_count, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardGetAcceptDrop(MCExecContext& ctxt, bool& r_value)
+void OXTPasteboardGetAcceptDrop(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCDragDropGetAction() != DRAG_ACTION_NONE;
+	r_value = OXTDragDropGetAction() != DRAG_ACTION_NONE;
 }
 
-void MCPasteboardSetAcceptDrop(MCExecContext& ctxt, bool p_value)
+void OXTPasteboardSetAcceptDrop(OXTExecContext& ctxt, bool p_value)
 {
-	MCDragDropSetAction(p_value ? DRAG_ACTION_COPY : DRAG_ACTION_NONE);
+	OXTDragDropSetAction(p_value ? DRAG_ACTION_COPY : DRAG_ACTION_NONE);
 }
 
-void MCPasteboardGetDragAction(MCExecContext& ctxt, intenum_t& r_value)
+void OXTPasteboardGetDragAction(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = (intenum_t)MCDragDropGetAction();
+	r_value = (intenum_t)OXTDragDropGetAction();
 }
 
-void MCPasteboardSetDragAction(MCExecContext& ctxt, intenum_t p_value)
+void OXTPasteboardSetDragAction(OXTExecContext& ctxt, intenum_t p_value)
 {
-	MCDragDropSetAction((MCDragAction)p_value);
+	OXTDragDropSetAction((OXTDragAction)p_value);
 }
 
-void MCPasteboardGetDragImage(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTPasteboardGetDragImage(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCDragDropGetOptions() . image_id;
+	r_value = OXTDragDropGetOptions() . image_id;
 }
 
-void MCPasteboardSetDragImage(MCExecContext& ctxt, uinteger_t p_value)
+void OXTPasteboardSetDragImage(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCDragDropSetImageId(p_value);
+	OXTDragDropSetImageId(p_value);
 }
 
-void MCPasteboardGetDragImageOffset(MCExecContext& ctxt, MCPoint*& r_value)
+void OXTPasteboardGetDragImageOffset(OXTExecContext& ctxt, OXTPoint*& r_value)
 {
-	const MCDragDropOptions& t_options = MCDragDropGetOptions();
+	const OXTDragDropOptions& t_options = OXTDragDropGetOptions();
 	if (t_options . image_id != 0)
 		*r_value = t_options . image_offset;
 	else
 		r_value = nil;
 }
 
-void MCPasteboardSetDragImageOffset(MCExecContext& ctxt, MCPoint *p_value)
+void OXTPasteboardSetDragImageOffset(OXTExecContext& ctxt, OXTPoint *p_value)
 {
     if (p_value != nil)
-        MCDragDropSetImageOffset(*p_value);
+        OXTDragDropSetImageOffset(*p_value);
 }
 
-void MCPasteboardGetAllowableDragActions(MCExecContext& ctxt, intset_t& r_value)
+void OXTPasteboardGetAllowableDragActions(OXTExecContext& ctxt, intset_t& r_value)
 {
-	r_value = MCDragDropGetOptions() . allowed_actions;
+	r_value = OXTDragDropGetOptions() . allowed_actions;
 }
 
-void MCPasteboardSetAllowableDragActions(MCExecContext& ctxt, intset_t p_value)
+void OXTPasteboardSetAllowableDragActions(OXTExecContext& ctxt, intset_t p_value)
 {
-	MCDragDropSetAllowedActions((MCDragActionSet)p_value);
+	OXTDragDropSetAllowedActions((OXTDragActionSet)p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardGetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_index, bool p_is_clipboard, MCValueRef& r_data)
+void OXTPasteboardGetClipboardOrDragDataLegacy(OXTExecContext& ctxt, OXTNameRef p_index, bool p_is_clipboard, OXTValueRef& r_data)
 {
     // Clipboard or drag board?
-    MCClipboard* t_clipboard;
+    OXTClipboard* t_clipboard;
 	if (p_is_clipboard)
-		t_clipboard = MCClipboard::GetSystemClipboard();
+		t_clipboard = OXTClipboard::GetSystemClipboard();
 	else
-		t_clipboard = MCClipboard::GetSystemDragboard();
+		t_clipboard = OXTClipboard::GetSystemDragboard();
 
     // Lock the clipboard so it doesn't change while we're querying it.
-    MCClipboard::AutoLock t_lock(t_clipboard);
+    OXTClipboard::AutoLock t_lock(t_clipboard);
 	bool t_success;
 	t_success = t_lock.IsCurrent();
 
 	if (t_success)
 	{
         // Convert the key name into a transfer type
-        MCTransferType t_type;
+        OXTTransferType t_type;
         if (p_index == nil)
             t_type = TRANSFER_TYPE_TEXT;
         else
-            t_type = MCPasteboardTransferTypeFromName(p_index, true);
+            t_type = OXTPasteboardTransferTypeFromName(p_index, true);
         
         // Get the requested data from the clipboard
-        t_success = MCPasteboardCopyAsTypeForLegacyClipboard(t_clipboard, t_type, r_data);
+        t_success = OXTPasteboardCopyAsTypeForLegacyClipboard(t_clipboard, t_type, r_data);
     }
     
     // If the clipboard could not be had, or the requested data format was not
     // on it, set the result to indicate this.
 	if (!t_success)
 	{
-		r_data = MCValueRetain(kMCEmptyData);
+		r_data = OXTValueRetain(kOXTEmptyData);
 		ctxt . SetTheResultToStaticCString("unable to query clipboard");
 	}
 }
 
-void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_index, bool p_is_clipboard, MCValueRef p_data)
+void OXTPasteboardSetClipboardOrDragDataLegacy(OXTExecContext& ctxt, OXTNameRef p_index, bool p_is_clipboard, OXTValueRef p_data)
 {
     // Clipboard or drag board?
-    MCClipboard* t_clipboard;
+    OXTClipboard* t_clipboard;
 	if (p_is_clipboard)
-		t_clipboard = MCClipboard::GetSystemClipboard();
+		t_clipboard = OXTClipboard::GetSystemClipboard();
 	else
-		t_clipboard = MCClipboard::GetSystemDragboard();
+		t_clipboard = OXTClipboard::GetSystemDragboard();
 	
     // What type of data are we being asked to place on the clipboard?
-	MCTransferType t_type;
+	OXTTransferType t_type;
 	if (p_index == nil)
         t_type = TRANSFER_TYPE_TEXT;
 	else
-        t_type = MCPasteboardTransferTypeFromName(p_index, true);
+        t_type = OXTPasteboardTransferTypeFromName(p_index, true);
 
     bool t_success;
     t_success = true;
@@ -1164,21 +1164,21 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
     // Lock the clipboard so no other changes happen as we modify it, and clear
     // its contents - only one representation can be placed onto the legacy
     // clipboard.
-    MCClipboard::AutoLock t_lock(t_clipboard, true);
+    OXTClipboard::AutoLock t_lock(t_clipboard, true);
     t_clipboard->Clear();
     
     // If we have both a valid transfer type and some data, add it to the
     // clipboard under the appropriate type.
     //
     // If either of these is missing, do nothing but don't throw an error.
-	if (t_type != TRANSFER_TYPE_NULL && p_data != nil && !MCValueIsEmpty(p_data))
+	if (t_type != TRANSFER_TYPE_NULL && p_data != nil && !OXTValueIsEmpty(p_data))
 	{
 		switch (t_type)
 		{
 			case TRANSFER_TYPE_TEXT:
             {
                 // Add as text
-                MCAutoStringRef t_string;
+                OXTAutoStringRef t_string;
                 t_success = ctxt.ConvertToString(p_data, &t_string);
                 if (t_success)
                     t_success = t_clipboard->AddText(*t_string);
@@ -1189,7 +1189,7 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_FILES:
 			{
 				// Add as a newline-separated file list
-				MCAutoStringRef t_string;
+				OXTAutoStringRef t_string;
 				t_success = ctxt.ConvertToString(p_data, &t_string);
 				if (t_success)
                     t_success = t_clipboard->AddFileList(*t_string);
@@ -1200,11 +1200,11 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_UNICODE_TEXT:
             {
                 // Decode from UTF-16 and add as text
-                MCAutoDataRef t_data;
-                MCAutoStringRef t_string;
+                OXTAutoDataRef t_data;
+                OXTAutoStringRef t_string;
                 t_success = ctxt.ConvertToData(p_data, &t_data);
                 if (t_success)
-                    t_success = MCStringDecode(*t_data, kMCStringEncodingUTF16, false, &t_string);
+                    t_success = OXTStringDecode(*t_data, kOXTStringEncodingUTF16, false, &t_string);
                 if (t_success)
                     t_success = t_clipboard->AddText(*t_string);
                 
@@ -1214,7 +1214,7 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_STYLED_TEXT:
             {
                 // Add to the clipboard as serialised styled text
-                MCAutoDataRef t_data;
+                OXTAutoDataRef t_data;
                 t_success = ctxt.ConvertToData(p_data, &t_data);
                 if (t_success)
                     t_success = t_clipboard->AddLiveCodeStyledText(*t_data);
@@ -1225,7 +1225,7 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_RTF_TEXT:
             {
                 // Add to the clipboard as RTF data
-                MCAutoDataRef t_data;
+                OXTAutoDataRef t_data;
                 t_success = ctxt.ConvertToData(p_data, &t_data);
                 if (t_success)
                     t_success = t_clipboard->AddRTFText(*t_data);
@@ -1236,7 +1236,7 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_IMAGE:
             {
                 // Add to the clipboard as image data
-                MCAutoDataRef t_data;
+                OXTAutoDataRef t_data;
                 t_success = ctxt.ConvertToData(p_data, &t_data);
                 if (t_success)
                     t_success = t_clipboard->AddImage(*t_data);
@@ -1247,7 +1247,7 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_PRIVATE:
             {
                 // Add to the clipboard as private data
-                MCAutoDataRef t_data;
+                OXTAutoDataRef t_data;
                 t_success = ctxt.ConvertToData(p_data, &t_data);
                 if (t_success)
                     t_success = t_clipboard->AddPrivateData(*t_data);
@@ -1257,7 +1257,7 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			case TRANSFER_TYPE_OBJECTS:
 			{
 				// Add to the clipboard as serialised LiveCode objects
-				MCAutoDataRef t_data;
+				OXTAutoDataRef t_data;
 				t_success = ctxt.ConvertToData(p_data, &t_data);
 				if (t_success)
                     t_success = t_clipboard->AddLiveCodeObjects(*t_data);
@@ -1269,17 +1269,17 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			{
 				// For backwards compatibility, HTML can be added to the
                 // clipboard as either data or text.
-				if (MCValueGetTypeCode(p_data) != kMCValueTypeCodeString)
+				if (OXTValueGetTypeCode(p_data) != kOXTValueTypeCodeString)
 				{
 					// Legacy behaviour: treat data as native-encoded text
-					MCAutoStringRef t_html;
+					OXTAutoStringRef t_html;
 					t_success = ctxt.ConvertToString(p_data, &t_html);
 					if (t_success)
 						t_success = t_clipboard->AddHTMLText(*t_html);
 				}
 				else
 				{
-                        t_success = t_clipboard->AddHTMLText(static_cast<MCStringRef>(p_data));
+                        t_success = t_clipboard->AddHTMLText(static_cast<OXTStringRef>(p_data));
 				}
 				
 				break;
@@ -1289,17 +1289,17 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
 			{
 				// If the incoming data is an array, add it. If it isn't, add
                 // an empty array in its place.
-				if (MCValueGetTypeCode(p_data) == kMCValueTypeCodeArray)
-                    t_success = t_clipboard->AddLiveCodeStyledTextArray(static_cast<MCArrayRef>(p_data));
+				if (OXTValueGetTypeCode(p_data) == kOXTValueTypeCodeArray)
+                    t_success = t_clipboard->AddLiveCodeStyledTextArray(static_cast<OXTArrayRef>(p_data));
 				else
-                    t_success = t_clipboard->AddLiveCodeStyledTextArray(kMCEmptyArray);
+                    t_success = t_clipboard->AddLiveCodeStyledTextArray(kOXTEmptyArray);
 				
 				break;
 			}
 				
 			case TRANSFER_TYPE_NULL:
             default:
-				MCUnreachable();
+				OXTUnreachable();
 		}
 	}
 
@@ -1310,69 +1310,69 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
         ctxt.Throw();
 }
 
-void MCPasteboardGetClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data)
+void OXTPasteboardGetClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data)
 {
-	MCPasteboardGetClipboardOrDragDataLegacy(ctxt, p_index, true, r_data);
+	OXTPasteboardGetClipboardOrDragDataLegacy(ctxt, p_index, true, r_data);
 }
 
-void MCPasteboardSetClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data)
+void OXTPasteboardSetClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data)
 {
-	MCPasteboardSetClipboardOrDragDataLegacy(ctxt, p_index, true, p_data);
+	OXTPasteboardSetClipboardOrDragDataLegacy(ctxt, p_index, true, p_data);
 }
 
-void MCPasteboardGetDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data)
+void OXTPasteboardGetDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data)
 {
-	MCPasteboardGetClipboardOrDragDataLegacy(ctxt, p_index, false, r_data);
+	OXTPasteboardGetClipboardOrDragDataLegacy(ctxt, p_index, false, r_data);
 }
 
-void MCPasteboardSetDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data)
+void OXTPasteboardSetDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data)
 {
-	MCPasteboardSetClipboardOrDragDataLegacy(ctxt, p_index, false, p_data);
+	OXTPasteboardSetClipboardOrDragDataLegacy(ctxt, p_index, false, p_data);
 }
 
-void MCPasteboardGetClipboardTextData(MCExecContext& ctxt, MCValueRef& r_data)
+void OXTPasteboardGetClipboardTextData(OXTExecContext& ctxt, OXTValueRef& r_data)
 {
-	MCPasteboardGetClipboardOrDragDataLegacy(ctxt, nil, true, r_data);
+	OXTPasteboardGetClipboardOrDragDataLegacy(ctxt, nil, true, r_data);
 }
 
-void MCPasteboardSetClipboardTextData(MCExecContext& ctxt, MCValueRef p_data)
+void OXTPasteboardSetClipboardTextData(OXTExecContext& ctxt, OXTValueRef p_data)
 {
-	MCPasteboardSetClipboardOrDragDataLegacy(ctxt, nil, true, p_data);
+	OXTPasteboardSetClipboardOrDragDataLegacy(ctxt, nil, true, p_data);
 }
 
-void MCPasteboardGetDragTextData(MCExecContext& ctxt, MCValueRef& r_data)
+void OXTPasteboardGetDragTextData(OXTExecContext& ctxt, OXTValueRef& r_data)
 {
-	MCPasteboardGetClipboardOrDragDataLegacy(ctxt, nil, false, r_data);
+	OXTPasteboardGetClipboardOrDragDataLegacy(ctxt, nil, false, r_data);
 }
 
-void MCPasteboardSetDragTextData(MCExecContext& ctxt, MCValueRef p_data)
+void OXTPasteboardSetDragTextData(OXTExecContext& ctxt, OXTValueRef p_data)
 {
-	MCPasteboardSetClipboardOrDragDataLegacy(ctxt, nil, false, p_data);
+	OXTPasteboardSetClipboardOrDragDataLegacy(ctxt, nil, false, p_data);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardGetRawClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data)
+void OXTPasteboardGetRawClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data)
 {
-    MCPasteboardGetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), r_data);
+    OXTPasteboardGetRawClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemClipboard(), r_data);
 }
 
-void MCPasteboardSetRawClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data)
+void OXTPasteboardSetRawClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data)
 {
-    MCPasteboardSetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), p_data);
+    OXTPasteboardSetRawClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemClipboard(), p_data);
 }
 
-void MCPasteboardGetRawDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data)
+void OXTPasteboardGetRawDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data)
 {
-    MCPasteboardGetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), r_data);
+    OXTPasteboardGetRawClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemDragboard(), r_data);
 }
 
-void MCPasteboardSetRawDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data)
+void OXTPasteboardSetRawDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data)
 {
-    MCPasteboardSetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), p_data);
+    OXTPasteboardSetRawClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemDragboard(), p_data);
 }
 
-void MCPasteboardGetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, const MCClipboard* p_clipboard, MCValueRef& r_data)
+void OXTPasteboardGetRawClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, const OXTClipboard* p_clipboard, OXTValueRef& r_data)
 {
     // Ensure there is an active script clipboard
     if (!p_clipboard->IsLocked())
@@ -1383,7 +1383,7 @@ void MCPasteboardGetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     
     // TODO: support multiple items
     // Get the first item on the clipboard
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = p_clipboard->GetRawClipboard()->GetItemAtIndex(0);
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = p_clipboard->GetRawClipboard()->GetItemAtIndex(0);
     if (t_item == NULL)
     {
         // Clipboard is empty so the key is not present
@@ -1392,13 +1392,13 @@ void MCPasteboardGetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     else
     {
         // Attempt to get the data for this item
-        const MCRawClipboardItemRep* t_rep = t_item->FetchRepresentationByType(MCNameGetString(p_index));
+        const OXTRawClipboardItemRep* t_rep = t_item->FetchRepresentationByType(OXTNameGetString(p_index));
         if (t_rep == NULL)
             ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
         else
         {
             // Get the data for this representation
-            MCDataRef t_data = t_rep->CopyData();
+            OXTDataRef t_data = t_rep->CopyData();
             if (t_data == NULL)
                 ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
             r_data = t_data;
@@ -1406,7 +1406,7 @@ void MCPasteboardGetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     }
 }
 
-void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, MCClipboard* p_clipboard, MCValueRef p_data)
+void OXTPasteboardSetRawClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTClipboard* p_clipboard, OXTValueRef p_data)
 {
     // Ensure there is an active script clipboard
     if (!p_clipboard->IsLocked())
@@ -1416,7 +1416,7 @@ void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     }
     
     // We cannot write to the clipboard if it contains externally-sourced data
-    MCRawClipboard* t_raw_clipboard = p_clipboard->GetRawClipboard();
+    OXTRawClipboard* t_raw_clipboard = p_clipboard->GetRawClipboard();
     if (t_raw_clipboard->IsExternalData())
     {
         ctxt.LegacyThrow(EE_CLIPBOARD_EXTERNALDATA);
@@ -1425,7 +1425,7 @@ void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     
     // TODO: support multiple items
     // Get the first item in the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = t_raw_clipboard->GetItemAtIndex(0);
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = t_raw_clipboard->GetItemAtIndex(0);
     
     // If there is no item on the clipboard yet, we will have to allocate one
     if (t_item == NULL)
@@ -1439,7 +1439,7 @@ void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     }
     
     // Convert the incoming valueref to data
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
     if (!ctxt.ConvertToData(p_data, &t_data))
     {
         ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
@@ -1447,7 +1447,7 @@ void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
     }
     
     // Add the representation to the clipboard item
-    if (!t_item->AddRepresentation(MCNameGetString(p_index), *t_data))
+    if (!t_item->AddRepresentation(OXTNameGetString(p_index), *t_data))
     {
         ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
         return;
@@ -1456,104 +1456,104 @@ void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardGetFullClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_value)
+void OXTPasteboardGetFullClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), r_value);
+    OXTPasteboardGetFullClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemClipboard(), r_value);
 }
 
-void MCPasteboardSetFullClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_value)
+void OXTPasteboardSetFullClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), p_value);
+    OXTPasteboardSetFullClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemClipboard(), p_value);
 }
 
-void MCPasteboardGetFullDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_value)
+void OXTPasteboardGetFullDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), r_value);
+    OXTPasteboardGetFullClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemDragboard(), r_value);
 }
 
-void MCPasteboardSetFullDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_value)
+void OXTPasteboardSetFullDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), p_value);
+    OXTPasteboardSetFullClipboardOrDragData(ctxt, p_index, OXTClipboard::GetSystemDragboard(), p_value);
 }
 
-void MCPasteboardGetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, const MCClipboard* p_clipboard, MCValueRef& r_value)
+void OXTPasteboardGetFullClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, const OXTClipboard* p_clipboard, OXTValueRef& r_value)
 {
     // Convert the key to a transfer type
-    MCTransferType t_type = MCPasteboardTransferTypeFromName(p_index);
+    OXTTransferType t_type = OXTPasteboardTransferTypeFromName(p_index);
     
     // Lock the clipboard
-    MCClipboard::AutoLock t_lock(p_clipboard);
+    OXTClipboard::AutoLock t_lock(p_clipboard);
     
     // Try to copy the data from the clipboard, as requested.
-    MCAutoValueRef t_data;
+    OXTAutoValueRef t_data;
     switch (t_type)
     {
         case TRANSFER_TYPE_TEXT:
-            p_clipboard->CopyAsText((MCStringRef&)&t_data);
+            p_clipboard->CopyAsText((OXTStringRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_RTF_TEXT:
-            p_clipboard->CopyAsRTFText((MCDataRef&)&t_data);
+            p_clipboard->CopyAsRTFText((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_HTML_TEXT:
-            p_clipboard->CopyAsHTMLText((MCStringRef&)&t_data);
+            p_clipboard->CopyAsHTMLText((OXTStringRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_STYLED_TEXT:
-            p_clipboard->CopyAsLiveCodeStyledText((MCDataRef&)&t_data);
+            p_clipboard->CopyAsLiveCodeStyledText((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_STYLED_TEXT_ARRAY:
-            p_clipboard->CopyAsLiveCodeStyledTextArray((MCArrayRef&)&t_data);
+            p_clipboard->CopyAsLiveCodeStyledTextArray((OXTArrayRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_RTF:
-            p_clipboard->CopyAsRTF((MCDataRef&)&t_data);
+            p_clipboard->CopyAsRTF((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_HTML:
-            p_clipboard->CopyAsHTML((MCStringRef&)&t_data);
+            p_clipboard->CopyAsHTML((OXTStringRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_IMAGE:
-            p_clipboard->CopyAsImage((MCDataRef&)&t_data);
+            p_clipboard->CopyAsImage((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_PNG:
-            p_clipboard->CopyAsPNG((MCDataRef&)&t_data);
+            p_clipboard->CopyAsPNG((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_GIF:
-            p_clipboard->CopyAsGIF((MCDataRef&)&t_data);
+            p_clipboard->CopyAsGIF((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_JPEG:
-            p_clipboard->CopyAsJPEG((MCDataRef&)&t_data);
+            p_clipboard->CopyAsJPEG((OXTDataRef&)&t_data);
             break;
 
 		case TRANSFER_TYPE_BMP:
-			p_clipboard->CopyAsBMP((MCDataRef&)&t_data);
+			p_clipboard->CopyAsBMP((OXTDataRef&)&t_data);
 			break;
 
 		case TRANSFER_TYPE_WIN_METAFILE:
-			p_clipboard->CopyAsWinMetafile((MCDataRef&)&t_data);
+			p_clipboard->CopyAsWinMetafile((OXTDataRef&)&t_data);
 			break;
 
 		case TRANSFER_TYPE_WIN_ENH_METAFILE:
-			p_clipboard->CopyAsWinEnhMetafile((MCDataRef&)&t_data);
+			p_clipboard->CopyAsWinEnhMetafile((OXTDataRef&)&t_data);
 			break;
             
         case TRANSFER_TYPE_OBJECTS:
-            p_clipboard->CopyAsLiveCodeObjects((MCDataRef&)&t_data);
+            p_clipboard->CopyAsLiveCodeObjects((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_FILES:
-            p_clipboard->CopyAsFileList((MCStringRef&)&t_data);
+            p_clipboard->CopyAsFileList((OXTStringRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_PRIVATE:
-            p_clipboard->CopyAsPrivateData((MCDataRef&)&t_data);
+            p_clipboard->CopyAsPrivateData((OXTDataRef&)&t_data);
             break;
             
         case TRANSFER_TYPE_NULL:
@@ -1566,13 +1566,13 @@ void MCPasteboardGetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_ind
     if (*t_data == NULL)
         ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
     else
-        r_value = MCValueRetain(*t_data);
+        r_value = OXTValueRetain(*t_data);
 }
 
-void MCPasteboardSetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, MCClipboard* p_clipboard, MCValueRef p_value, bool p_keep_styles)
+void OXTPasteboardSetFullClipboardOrDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTClipboard* p_clipboard, OXTValueRef p_value, bool p_keep_styles)
 {
     // Lock the clipboard
-    MCClipboard::AutoLock t_lock(p_clipboard);
+    OXTClipboard::AutoLock t_lock(p_clipboard);
     
     // We can't write to the clipboard if it contains external data -- it needs
     // to be cleared first. Do that automatically.
@@ -1580,12 +1580,12 @@ void MCPasteboardSetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_ind
         p_clipboard->Clear();
 
     // What transfer type is desired?
-    MCTransferType t_type = MCPasteboardTransferTypeFromName(p_index);
+    OXTTransferType t_type = OXTPasteboardTransferTypeFromName(p_index);
     
     // Attempt to copy the data to the clipboard
-    MCAutoStringRef t_string;
-    MCAutoDataRef t_data;
-    MCAutoArrayRef t_array;
+    OXTAutoStringRef t_string;
+    OXTAutoDataRef t_data;
+    OXTAutoArrayRef t_array;
     bool t_success = false;
     switch (t_type)
     {
@@ -1687,27 +1687,27 @@ void MCPasteboardSetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_ind
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardGetRawClipboardTextData(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTPasteboardGetRawClipboardTextData(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-    MCPasteboardGetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), r_value);
+    OXTPasteboardGetRawClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemClipboard(), r_value);
 }
 
-void MCPasteboardSetRawClipboardTextData(MCExecContext& ctxt, MCValueRef p_value)
+void OXTPasteboardSetRawClipboardTextData(OXTExecContext& ctxt, OXTValueRef p_value)
 {
-    MCPasteboardSetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), p_value);
+    OXTPasteboardSetRawClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemClipboard(), p_value);
 }
 
-void MCPasteboardGetRawDragTextData(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTPasteboardGetRawDragTextData(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-    MCPasteboardGetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), r_value);
+    OXTPasteboardGetRawClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemDragboard(), r_value);
 }
 
-void MCPasteboardSetRawDragTextData(MCExecContext& ctxt, MCValueRef p_value)
+void OXTPasteboardSetRawDragTextData(OXTExecContext& ctxt, OXTValueRef p_value)
 {
-    MCPasteboardSetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), p_value);
+    OXTPasteboardSetRawClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemDragboard(), p_value);
 }
 
-void MCPasteboardGetRawClipboardOrDragTextData(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCValueRef& r_value)
+void OXTPasteboardGetRawClipboardOrDragTextData(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTValueRef& r_value)
 {
     // Ensure there is an active script clipboard
     if (!p_clipboard->IsLocked())
@@ -1720,7 +1720,7 @@ void MCPasteboardGetRawClipboardOrDragTextData(MCExecContext& ctxt, const MCClip
     ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
 }
 
-void MCPasteboardSetRawClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard* p_clipboard, MCValueRef p_value)
+void OXTPasteboardSetRawClipboardOrDragTextData(OXTExecContext& ctxt, OXTClipboard* p_clipboard, OXTValueRef p_value)
 {
     // Ensure there is an active script clipboard
     if (!p_clipboard->IsLocked())
@@ -1730,7 +1730,7 @@ void MCPasteboardSetRawClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard*
     }
     
     // Ensure that the incoming value is an array
-    MCAutoArrayRef t_array;
+    OXTAutoArrayRef t_array;
     if (!ctxt.ConvertToArray(p_value, &t_array))
     {
         ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
@@ -1742,15 +1742,15 @@ void MCPasteboardSetRawClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard*
     p_clipboard->Clear();
     
     // Place each item in the array onto the clipboard
-    if (!MCValueIsEmpty(*t_array))
+    if (!OXTValueIsEmpty(*t_array))
     {
         uintptr_t t_iterator = 0;
-        MCNameRef t_key;
-        MCValueRef t_value;
-        while (MCArrayIterate(*t_array, t_iterator, t_key, t_value))
+        OXTNameRef t_key;
+        OXTValueRef t_value;
+        while (OXTArrayIterate(*t_array, t_iterator, t_key, t_value))
         {
             // Attempt to add this item to the clipboard
-            MCPasteboardSetRawClipboardOrDragData(ctxt, t_key, p_clipboard, t_value);
+            OXTPasteboardSetRawClipboardOrDragData(ctxt, t_key, p_clipboard, t_value);
             if (ctxt.HasError())
                 break;
         }
@@ -1763,36 +1763,36 @@ void MCPasteboardSetRawClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard*
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardGetFullClipboardTextData(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTPasteboardGetFullClipboardTextData(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), r_value);
+    OXTPasteboardGetFullClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemClipboard(), r_value);
 }
 
-void MCPasteboardSetFullClipboardTextData(MCExecContext& ctxt, MCValueRef p_value)
+void OXTPasteboardSetFullClipboardTextData(OXTExecContext& ctxt, OXTValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), p_value);
+    OXTPasteboardSetFullClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemClipboard(), p_value);
 }
 
-void MCPasteboardGetFullDragTextData(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTPasteboardGetFullDragTextData(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), r_value);
+    OXTPasteboardGetFullClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemDragboard(), r_value);
 }
 
-void MCPasteboardSetFullDragTextData(MCExecContext& ctxt, MCValueRef p_value)
+void OXTPasteboardSetFullDragTextData(OXTExecContext& ctxt, OXTValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), p_value);
+    OXTPasteboardSetFullClipboardOrDragTextData(ctxt, OXTClipboard::GetSystemDragboard(), p_value);
 }
 
-void MCPasteboardGetFullClipboardOrDragTextData(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCValueRef& r_value)
+void OXTPasteboardGetFullClipboardOrDragTextData(OXTExecContext& ctxt, const OXTClipboard* p_clipboard, OXTValueRef& r_value)
 {
     // Calling this method is always an error
     ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
 }
 
-void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard* p_clipboard, MCValueRef p_value)
+void OXTPasteboardSetFullClipboardOrDragTextData(OXTExecContext& ctxt, OXTClipboard* p_clipboard, OXTValueRef p_value)
 {
     // Ensure that the incoming value is an array
-    MCAutoArrayRef t_array;
+    OXTAutoArrayRef t_array;
     if (!ctxt.ConvertToArray(p_value, &t_array))
     {
         ctxt.LegacyThrow(EE_CLIPBOARD_BADREP);
@@ -1803,7 +1803,7 @@ void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard
     // we will guarantee that the old clipboard contents have been removed.
     //
     // The changes are confirmed when it is unlocked, at the end.
-    MCClipboard::AutoLock t_lock(p_clipboard, true);
+    OXTClipboard::AutoLock t_lock(p_clipboard, true);
     p_clipboard->Clear();
     
     // Place each item in the array onto the clipboard, the text last: others
@@ -1814,13 +1814,13 @@ void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard
     for (bool t_is_text : { false, true })
     {
         uintptr_t t_iterator = 0;
-        MCNameRef t_key;
-        MCValueRef t_value;
-        while (!ctxt.HasError() && MCArrayIterate(*t_array, t_iterator, t_key, t_value))
+        OXTNameRef t_key;
+        OXTValueRef t_value;
+        while (!ctxt.HasError() && OXTArrayIterate(*t_array, t_iterator, t_key, t_value))
         {
             // Attempt to add this item to the clipboard
-            if ((MCPasteboardTransferTypeFromName(t_key) == TRANSFER_TYPE_TEXT) == t_is_text)
-                MCPasteboardSetFullClipboardOrDragData(ctxt, t_key, p_clipboard, t_value, true);
+            if ((OXTPasteboardTransferTypeFromName(t_key) == TRANSFER_TYPE_TEXT) == t_is_text)
+                OXTPasteboardSetFullClipboardOrDragData(ctxt, t_key, p_clipboard, t_value, true);
         }
     }
     
@@ -1831,11 +1831,11 @@ void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTPasteboardEvalDragSourceAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCDragDropGetSource())
+    if (OXTDragDropGetSource())
     {
-        r_object . object = MCDragDropGetSource();
+        r_object . object = OXTDragDropGetSource();
         r_object . part_id = 0;
         return;
     }
@@ -1843,11 +1843,11 @@ void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_obje
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTPasteboardEvalDragDestinationAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCDragDropGetDestination())
+    if (OXTDragDropGetDestination())
     {
-        r_object . object = MCDragDropGetDestination();
+        r_object . object = OXTDragDropGetDestination();
         r_object . part_id = 0;
         return;
     }
@@ -1855,11 +1855,11 @@ void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCPasteboardEvalDropChunkAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTPasteboardEvalDropChunkAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCDragDropGetDestination())
+    if (OXTDragDropGetDestination())
     {
-        r_object . object = MCDragDropGetDropField();
+        r_object . object = OXTDragDropGetDropField();
         r_object . part_id = 0;
         return;
     }

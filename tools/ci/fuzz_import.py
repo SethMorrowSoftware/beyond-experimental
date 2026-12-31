@@ -47,7 +47,7 @@ caused it (for a resource fork, the fork; the stack beside it is the seed's
 own), and a .txt with its seed file, how the engine ended and what it
 printed. Each case is written into a folder of its own, emptied first: the
 importer reads a bare stack's resource fork from beside it
-(MCHcstak::readsidecarresources), so a fork an earlier case left there
+(OXTHcstak::readsidecarresources), so a fork an earlier case left there
 would be read with the next stack, and a crash it caused kept without it.
 Before the workers start, the engine is run once on a picture that is not
 changed, and must run the loader to its end: if it does not, the fuzzing
@@ -321,7 +321,7 @@ def write_case(folder, kind, seed_name, data, stacks):
     """Writes a case into folder, made empty first, so that it holds only
     this case: its file for the engine to open (the returned path), and for
     a resource fork the stack it is beside. (The importer reads a bare
-    stack's fork from beside it, MCHcstak::readsidecarresources: one an
+    stack's fork from beside it, OXTHcstak::readsidecarresources: one an
     earlier case left would be read with this one's stack.)"""
     if os.path.isdir(folder):
         shutil.rmtree(folder)

@@ -25,36 +25,36 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCScriptObjectHost *s_object_host = nil;
+static OXTScriptObjectHost *s_object_host = nil;
 
-void MCScriptObjectSetHost(MCScriptObjectHost *p_host)
+void OXTScriptObjectSetHost(OXTScriptObjectHost *p_host)
 {
 	s_object_host = p_host;
 }
 
-MCObjectHandle MCScriptObjectGetHandle(MCObject *p_object)
+OXTObjectHandle OXTScriptObjectGetHandle(OXTObject *p_object)
 {
 	if (s_object_host == nil)
 		return nil;
 	return s_object_host -> GetHandle(p_object);
 }
 
-void MCScriptObjectGetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id)
+void OXTScriptObjectGetLongId(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef& r_long_id)
 {
 	if (s_object_host == nil)
 	{
-		r_long_id = MCValueRetain(kMCEmptyString);
+		r_long_id = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 	s_object_host -> GetLongId(ctxt, p_object, r_long_id);
 }
 
-bool MCScriptObjectIsHyperTalkCompatible(MCObject *p_object)
+bool OXTScriptObjectIsHyperTalkCompatible(OXTObject *p_object)
 {
 	return s_object_host != nil && s_object_host -> IsHyperTalkCompatible(p_object);
 }
 
-MCVarref *MCScriptObjectGetIt(MCObject *p_object)
+OXTVarref *OXTScriptObjectGetIt(OXTObject *p_object)
 {
 	if (s_object_host == nil)
 		return nil;
@@ -63,24 +63,24 @@ MCVarref *MCScriptObjectGetIt(MCObject *p_object)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScriptObjectIsBehavior(MCObject *p_object, MCHandlerlist *p_handlers)
+bool OXTScriptObjectIsBehavior(OXTObject *p_object, OXTHandlerlist *p_handlers)
 {
 	return s_object_host != nil && s_object_host -> IsBehavior(p_object, p_handlers);
 }
 
-void MCScriptObjectKeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count)
+void OXTScriptObjectKeepBehaviorVariables(OXTObject *p_behavior, uint32_t *p_map, OXTVariable *p_variables, OXTValueRef *p_initial_values, uint32_t p_count)
 {
 	if (s_object_host != nil)
 		s_object_host -> KeepBehaviorVariables(p_behavior, p_map, p_variables, p_initial_values, p_count);
 }
 
-void MCScriptObjectClearBehaviorVariables(MCObject *p_behavior)
+void OXTScriptObjectClearBehaviorVariables(OXTObject *p_behavior)
 {
 	if (s_object_host != nil)
 		s_object_host -> ClearBehaviorVariables(p_behavior);
 }
 
-MCVariable *MCScriptObjectGetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index)
+OXTVariable *OXTScriptObjectGetBehaviorVariable(OXTParentScriptUse *p_use, OXTObject *p_behavior, uint32_t p_index)
 {
 	if (s_object_host == nil)
 		return nil;

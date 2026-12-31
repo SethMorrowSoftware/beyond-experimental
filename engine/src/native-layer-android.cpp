@@ -60,7 +60,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidViewSetRect(jobject p_view, const MCGRectangle &p_rect)
+void OXTAndroidViewSetRect(jobject p_view, const OXTGRectangle &p_rect)
 {
 	int16_t x, y, w, h;
 	x = (int16_t) roundf(p_rect . origin . x);
@@ -68,57 +68,57 @@ void MCAndroidViewSetRect(jobject p_view, const MCGRectangle &p_rect)
 	w = (int16_t) roundf(p_rect . size . width);
 	h = (int16_t) roundf(p_rect . size . height);
 
-	MCAndroidEngineRemoteCall("setNativeViewRect", "voiiii", nil, p_view, x, y, w, h);
+	OXTAndroidEngineRemoteCall("setNativeViewRect", "voiiii", nil, p_view, x, y, w, h);
 }
 
-void MCAndroidViewSetRect(jobject p_view, const MCRectangle& p_rect)
+void OXTAndroidViewSetRect(jobject p_view, const OXTRectangle& p_rect)
 {
     // MM-2013-11-26: [[ Bug 11485 ]] The rect of the control is passed in user space. Convert to device space when setting on view.
-	MCAndroidViewSetRect(p_view, MCNativeControlUserRectToDeviceRect(MCRectangleToMCGRectangle(p_rect)));
+	OXTAndroidViewSetRect(p_view, OXTNativeControlUserRectToDeviceRect(OXTRectangleToOXTGRectangle(p_rect)));
 }
 
-void MCAndroidViewSetRect(jobject p_view, const MCRectangle &p_rect, const MCRectangle &p_parent_rect)
+void OXTAndroidViewSetRect(jobject p_view, const OXTRectangle &p_rect, const OXTRectangle &p_parent_rect)
 {
-	MCGRectangle t_rect = MCNativeControlUserRectToDeviceRect(MCRectangleToMCGRectangle(p_rect));
-	MCGRectangle t_parent_rect = MCNativeControlUserRectToDeviceRect(MCRectangleToMCGRectangle(p_parent_rect));
+	OXTGRectangle t_rect = OXTNativeControlUserRectToDeviceRect(OXTRectangleToOXTGRectangle(p_rect));
+	OXTGRectangle t_parent_rect = OXTNativeControlUserRectToDeviceRect(OXTRectangleToOXTGRectangle(p_parent_rect));
 	
 	t_rect.origin.x -= t_parent_rect.origin.x;
 	t_rect.origin.y -= t_parent_rect.origin.y;
 
-	MCAndroidViewSetRect(p_view, t_rect);
+	OXTAndroidViewSetRect(p_view, t_rect);
 }
 
-void MCAndroidViewAddToContainer(jobject p_view, jobject p_view_above, jobject p_container)
+void OXTAndroidViewAddToContainer(jobject p_view, jobject p_view_above, jobject p_container)
 {
-    MCAndroidEngineRemoteCall("addNativeViewToContainer", "vooo", nil, p_view, p_view_above, p_container);
+    OXTAndroidEngineRemoteCall("addNativeViewToContainer", "vooo", nil, p_view, p_view_above, p_container);
 }
 
-void MCAndroidViewRemoveFromContainer(jobject p_view)
+void OXTAndroidViewRemoveFromContainer(jobject p_view)
 {
-	MCAndroidEngineRemoteCall("removeNativeViewFromContainer", "vo", nil, p_view);
+	OXTAndroidEngineRemoteCall("removeNativeViewFromContainer", "vo", nil, p_view);
 }
 
-void MCAndroidViewSetVisible(jobject p_view, bool p_visible)
+void OXTAndroidViewSetVisible(jobject p_view, bool p_visible)
 {
-    MCAndroidObjectRemoteCall(p_view, "setVisibility", "vi", nil, p_visible ? 0 : 4);
+    OXTAndroidObjectRemoteCall(p_view, "setVisibility", "vi", nil, p_visible ? 0 : 4);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayerAndroid::MCNativeLayerAndroid(MCObject *p_object, jobject p_view) :
+OXTNativeLayerAndroid::OXTNativeLayerAndroid(OXTObject *p_object, jobject p_view) :
   m_view(NULL)
 {
 	m_object = p_object;
-	m_view = MCJavaGetThreadEnv()->NewGlobalRef(p_view);
+	m_view = OXTJavaGetThreadEnv()->NewGlobalRef(p_view);
 }
 
-MCNativeLayerAndroid::~MCNativeLayerAndroid()
+OXTNativeLayerAndroid::~OXTNativeLayerAndroid()
 {
 	if (m_view != nil)
-		MCJavaGetThreadEnv()->DeleteGlobalRef(m_view);
+		OXTJavaGetThreadEnv()->DeleteGlobalRef(m_view);
 }
 
-void MCNativeLayerAndroid::doAttach()
+void OXTNativeLayerAndroid::doAttach()
 {
 	if (m_view == nil)
 		return;
@@ -129,32 +129,32 @@ void MCNativeLayerAndroid::doAttach()
 	doSetVisible(ShouldShowLayer());
 }
 
-void MCNativeLayerAndroid::doDetach()
+void OXTNativeLayerAndroid::doDetach()
 {
     if (m_view == NULL)
         return;
     
     // Remove the view from the stack's content view
-    MCAndroidViewRemoveFromContainer(m_view);
+    OXTAndroidViewRemoveFromContainer(m_view);
 }
 
 // Rendering view to context not supported on Android.
-bool MCNativeLayerAndroid::GetCanRenderToContext()
+bool OXTNativeLayerAndroid::GetCanRenderToContext()
 {
 	return false;
 }
 
-bool MCNativeLayerAndroid::doPaint(MCGContextRef p_context)
+bool OXTNativeLayerAndroid::doPaint(OXTGContextRef p_context)
 {
 	return false;
 }
 
-void MCNativeLayerAndroid::doSetViewportGeometry(const MCRectangle& p_rect)
+void OXTNativeLayerAndroid::doSetViewportGeometry(const OXTRectangle& p_rect)
 {
 	doSetGeometry(m_rect);
 }
 
-void MCNativeLayerAndroid::doSetGeometry(const MCRectangle &p_rect)
+void OXTNativeLayerAndroid::doSetGeometry(const OXTRectangle &p_rect)
 {
     if (m_view == NULL)
         return;
@@ -162,18 +162,18 @@ void MCNativeLayerAndroid::doSetGeometry(const MCRectangle &p_rect)
 	if (m_object->getparent()->gettype() == CT_GROUP)
 	{
 		// Set rectangle relative to parent object
-		MCAndroidViewSetRect(m_view, p_rect, m_object->getparent()->getrect());
+		OXTAndroidViewSetRect(m_view, p_rect, m_object->getparent()->getrect());
 	}
 	else
-		MCAndroidViewSetRect(m_view, p_rect);
+		OXTAndroidViewSetRect(m_view, p_rect);
 }
 
-void MCNativeLayerAndroid::doSetVisible(bool p_visible)
+void OXTNativeLayerAndroid::doSetVisible(bool p_visible)
 {
     if (m_view == NULL)
         return;
 
-	MCAndroidViewSetVisible(m_view, p_visible);
+	OXTAndroidViewSetVisible(m_view, p_visible);
 
 	if (p_visible)
 	{
@@ -181,10 +181,10 @@ void MCNativeLayerAndroid::doSetVisible(bool p_visible)
 	}
 }
 
-void MCNativeLayerAndroid::doRelayer()
+void OXTNativeLayerAndroid::doRelayer()
 {
     // Find which native layer this should be inserted below
-    MCObject *t_before;
+    OXTObject *t_before;
     t_before = findNextLayerAbove(m_object);
 	
 	jobject t_parent_view;
@@ -196,7 +196,7 @@ void MCNativeLayerAndroid::doRelayer()
     // Insert the widget in the correct place (but only if the card is current)
     if (isAttached() && m_object->getstack()->getcard() == m_object->getstack()->getcurcard())
     {
-		MCAndroidViewRemoveFromContainer(m_view);
+		OXTAndroidViewRemoveFromContainer(m_view);
 		
 		jobject t_before_view;
 		t_before_view = nil;
@@ -204,19 +204,19 @@ void MCNativeLayerAndroid::doRelayer()
         if (t_before != NULL)
 			/* UNCHECKED */t_before->GetNativeView((void*&)t_before_view);
 		
-		MCAndroidViewAddToContainer(m_view, t_before_view, t_parent_view);
+		OXTAndroidViewAddToContainer(m_view, t_before_view, t_parent_view);
 		doSetGeometry(m_object->getrect());
     }
 }
 
-bool MCNativeLayerAndroid::getParentView(jobject &r_view)
+bool OXTNativeLayerAndroid::getParentView(jobject &r_view)
 {
 	if (m_object->getparent()->gettype() == CT_GROUP)
 	{
-		MCNativeLayer *t_container;
+		OXTNativeLayer *t_container;
 		t_container = nil;
 		
-		if (!((MCGroup*)m_object->getparent())->getNativeContainerLayer(t_container))
+		if (!((OXTGroup*)m_object->getparent())->getNativeContainerLayer(t_container))
 			return false;
 		
 		return t_container->GetNativeView((void*&)r_view);
@@ -225,7 +225,7 @@ bool MCNativeLayerAndroid::getParentView(jobject &r_view)
 	{
 		jobject t_view;
 		t_view = nil;
-		MCAndroidEngineRemoteCall("getNativeLayerContainer", "o", &t_view);
+		OXTAndroidEngineRemoteCall("getNativeLayerContainer", "o", &t_view);
 		if (t_view == nil)
 			return false;
 		
@@ -234,7 +234,7 @@ bool MCNativeLayerAndroid::getParentView(jobject &r_view)
 	}
 }
 
-bool MCNativeLayerAndroid::GetNativeView(void *&r_view)
+bool OXTNativeLayerAndroid::GetNativeView(void *&r_view)
 {
 	if (m_view == nil)
 		return false;
@@ -246,29 +246,29 @@ bool MCNativeLayerAndroid::GetNativeView(void *&r_view)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayer* MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_view)
+OXTNativeLayer* OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_view)
 {
-    return new MCNativeLayerAndroid(p_object, (jobject)p_view);
+    return new OXTNativeLayerAndroid(p_object, (jobject)p_view);
 }
 
-bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_view)
+bool OXTNativeLayer::CreateNativeContainer(OXTObject *p_object, void *&r_view)
 {
 	jobject t_view;
 	t_view = nil;
 	
-	MCAndroidEngineRemoteCall("createNativeLayerContainer", "o", &t_view);
+	OXTAndroidEngineRemoteCall("createNativeLayerContainer", "o", &t_view);
 	
 	if (t_view == nil)
 		return false;
 	
-	r_view = MCJavaGetThreadEnv()->NewGlobalRef(t_view);
+	r_view = OXTJavaGetThreadEnv()->NewGlobalRef(t_view);
 	return true;
 }
 
-void MCNativeLayer::ReleaseNativeView(void *p_view)
+void OXTNativeLayer::ReleaseNativeView(void *p_view)
 {
 	if (p_view != nil)
-		MCJavaGetThreadEnv()->DeleteGlobalRef((jobject)p_view);
+		OXTJavaGetThreadEnv()->DeleteGlobalRef((jobject)p_view);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

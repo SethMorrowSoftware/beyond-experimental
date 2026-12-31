@@ -44,32 +44,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The dropper tool: the color of a place on the screen is given to who asks for it, or is that of
 // the pen or the brush from now on
 
-void MCInterfacePickPenColor(const MCColor& p_color)
+void OXTInterfacePickPenColor(const OXTColor& p_color)
 {
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
-	MCInterfaceChangeSettings() . paint_tools . pen_color = p_color;
+	OXTPatternFree(OXTInterfaceChangeSettings() . paint_tools . pen_pattern);
+	OXTInterfaceChangeSettings() . paint_tools . pen_color = p_color;
 }
 
-void MCInterfacePickBrushColor(const MCColor& p_color)
+void OXTInterfacePickBrushColor(const OXTColor& p_color)
 {
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
-	MCInterfaceChangeSettings() . paint_tools . brush_color = p_color;
+	OXTPatternFree(OXTInterfaceChangeSettings() . paint_tools . brush_pattern);
+	OXTInterfaceChangeSettings() . paint_tools . brush_color = p_color;
 }
 
-void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
+void OXTUIDC::dropper(Window w, int2 mx, int2 my, OXTColor *cptr)
 {
-	MCColor newcolor;
+	OXTColor newcolor;
 	// MW-2012-03-30: [[ Bug ]] On Mac, use the snapshot method to get the mouseColor
 	//   otherwise things fail on Lion.
-	MCRectangle t_rect;
-	MCU_set_rect(t_rect, mx, my, 1, 1);
+	OXTRectangle t_rect;
+	OXTU_set_rect(t_rect, mx, my, 1, 1);
 	
 	// IM-2013-07-30: [[ Bug 11018 ]] if the target is a window, then convert local coords to global
 	if (w != nil)
 	{
-		MCRectangle t_stack_rect;
-		MCStack *t_stack;
-		t_stack = MCdispatcher->findstackd(w);
+		OXTRectangle t_stack_rect;
+		OXTStack *t_stack;
+		t_stack = OXTdispatcher->findstackd(w);
 		if (t_stack != nil)
 		{
 			t_stack_rect = t_stack->getrect();
@@ -78,30 +78,30 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 		}
 	}
 	
-	MCImageBitmap *image = snapshot(t_rect, 0, nil, nil);
+	OXTImageBitmap *image = snapshot(t_rect, 0, nil, nil);
 
 	// If fetching the mouse pixel fails, then just return black.
 	// (A click with the dropper picks nothing then.)
 	if (image == NULL)
 	{
 		if (cptr != NULL)
-			*cptr = MCscreen -> getblack();
+			*cptr = OXTscreen -> getblack();
 		return;
 	}
 
-	MCColorSetPixel(newcolor, MCImageBitmapGetPixel(image, 0, 0));
-	MCImageFreeBitmap(image);
+	OXTColorSetPixel(newcolor, OXTImageBitmapGetPixel(image, 0, 0));
+	OXTImageFreeBitmap(image);
 	if (cptr != NULL)
 		*cptr = newcolor;
 	else
 	{
-		if (MCInputGetModifiers() & MS_CONTROL)
+		if (OXTInputGetModifiers() & MS_CONTROL)
 		{
-			MCInterfacePickBrushColor(newcolor);
+			OXTInterfacePickBrushColor(newcolor);
 		}
 		else
 		{
-			MCInterfacePickPenColor(newcolor);
+			OXTInterfacePickPenColor(newcolor);
 		}
 	}
 }

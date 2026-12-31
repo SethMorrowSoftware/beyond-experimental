@@ -55,7 +55,7 @@ extern "C" gint gdk_screen_get_primary_monitor(GdkScreen *screen);
 // The values of a property of an X window that is a list of numbers (of windows, even): up to
 // p_limit of them, in r_values, which are to be freed with XFree. False when there is no such
 // property of that type
-static bool MCX11GetWindowNumbers(GdkDisplay *p_display, x11::Window p_window, const char *p_property, const char *p_type, long p_limit, unsigned long*& r_values, unsigned long& r_count)
+static bool OXTX11GetWindowNumbers(GdkDisplay *p_display, x11::Window p_window, const char *p_property, const char *p_type, long p_limit, unsigned long*& r_values, unsigned long& r_count)
 {
 	x11::Atom t_wanted_type, t_type;
 	t_wanted_type = x11::gdk_x11_atom_to_xatom_for_display(p_display, gdk_atom_intern(p_type, FALSE));
@@ -83,24 +83,24 @@ static bool MCX11GetWindowNumbers(GdkDisplay *p_display, x11::Window p_window, c
 }
 
 // What the window manager says that its bars leave of the X screen
-static bool MCX11GetWorkarea(GdkDisplay *p_display, x11::Window p_root, MCRectangle& r_workarea)
+static bool OXTX11GetWorkarea(GdkDisplay *p_display, x11::Window p_root, OXTRectangle& r_workarea)
 {
 	unsigned long *t_values, t_count;
-	if (!MCX11GetWindowNumbers(p_display, p_root, "_NET_WORKAREA", "CARDINAL", 4, t_values, t_count))
+	if (!OXTX11GetWindowNumbers(p_display, p_root, "_NET_WORKAREA", "CARDINAL", 4, t_values, t_count))
 		return false;
 
 	if (t_count == 4)
-		r_workarea = MCRectangleMake(t_values[0], t_values[1], t_values[2], t_values[3]);
+		r_workarea = OXTRectangleMake(t_values[0], t_values[1], t_values[2], t_values[3]);
 
 	x11::XFree(t_values);
 	return t_count == 4;
 }
 
-void MCLinuxApplyStrut(const unsigned long p_strut[12], int32_t p_width, int32_t p_height, MCRectangle& x_workarea)
+void OXTLinuxApplyStrut(const unsigned long p_strut[12], int32_t p_width, int32_t p_height, OXTRectangle& x_workarea)
 {
 	// Where the strut leaves room, and the part of that which is beside the panel
-	MCRectangle t_room = {0, 0, 0, 0};
-	MCRectangle t_beside = {0, 0, 0, 0};
+	OXTRectangle t_room = {0, 0, 0, 0};
+	OXTRectangle t_beside = {0, 0, 0, 0};
 
 	if (p_strut[0] > 0)
 	{
@@ -151,27 +151,27 @@ void MCLinuxApplyStrut(const unsigned long p_strut[12], int32_t p_width, int32_t
 		t_beside.width = p_strut[11] - t_beside.x;
 	}
 
-	MCRectangle t_test = MCU_intersect_rect(t_beside, x_workarea);
+	OXTRectangle t_test = OXTU_intersect_rect(t_beside, x_workarea);
 	if (t_test.width != 0 && t_test.height != 0)
-		x_workarea = MCU_intersect_rect(t_room, x_workarea);
+		x_workarea = OXTU_intersect_rect(t_room, x_workarea);
 }
 
 // What the panels and docks of the desktop leave of each monitor
-static void MCX11ApplyStruts(GdkDisplay *p_display, x11::Window p_root, int32_t p_width, int32_t p_height, std::vector<MCRectangle>& x_workareas)
+static void OXTX11ApplyStruts(GdkDisplay *p_display, x11::Window p_root, int32_t p_width, int32_t p_height, std::vector<OXTRectangle>& x_workareas)
 {
 	unsigned long *t_windows, t_window_count;
-	if (!MCX11GetWindowNumbers(p_display, p_root, "_NET_CLIENT_LIST", "WINDOW", -1, t_windows, t_window_count))
+	if (!OXTX11GetWindowNumbers(p_display, p_root, "_NET_CLIENT_LIST", "WINDOW", -1, t_windows, t_window_count))
 		return;
 
 	for (unsigned long i = 0; i < t_window_count; i++)
 	{
 		unsigned long *t_strut, t_count;
-		if (!MCX11GetWindowNumbers(p_display, t_windows[i], "_NET_WM_STRUT_PARTIAL", "CARDINAL", 12, t_strut, t_count))
+		if (!OXTX11GetWindowNumbers(p_display, t_windows[i], "_NET_WM_STRUT_PARTIAL", "CARDINAL", 12, t_strut, t_count))
 			continue;
 
 		if (t_count == 12)
-			for (MCRectangle& t_workarea : x_workareas)
-				MCLinuxApplyStrut(t_strut, p_width, p_height, t_workarea);
+			for (OXTRectangle& t_workarea : x_workareas)
+				OXTLinuxApplyStrut(t_strut, p_width, p_height, t_workarea);
 
 		x11::XFree(t_strut);
 	}
@@ -179,53 +179,53 @@ static void MCX11ApplyStruts(GdkDisplay *p_display, x11::Window p_root, int32_t 
 	x11::XFree(t_windows);
 }
 
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+bool OXTScreenDC::platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 {
 	// NOTE: this code assumes that there is only one GdkScreen!
 	GdkScreen *t_screen;
 	t_screen = gdk_display_get_default_screen(dpy);
 
-	std::vector<MCRectangle> t_viewports;
+	std::vector<OXTRectangle> t_viewports;
 	for (gint i = 0; i < gdk_screen_get_n_monitors(t_screen); i++)
 	{
 		GdkRectangle t_rect;
 		gdk_screen_get_monitor_geometry(t_screen, i, &t_rect);
-		t_viewports . push_back(MCRectangleMake(t_rect.x, t_rect.y, t_rect.width, t_rect.height));
+		t_viewports . push_back(OXTRectangleMake(t_rect.x, t_rect.y, t_rect.width, t_rect.height));
 	}
 
 	// The window manager says one work area for all monitors together. It is that of the
 	// monitor only where there is one, and otherwise the bars themselves say where they are
-	std::vector<MCRectangle> t_workareas = t_viewports;
+	std::vector<OXTRectangle> t_workareas = t_viewports;
 	x11::Window t_root;
 	t_root = x11::gdk_x11_drawable_get_xid(getroot());
-	MCRectangle t_workarea;
-	if (t_viewports . size() == 1 && MCX11GetWorkarea(dpy, t_root, t_workarea))
-		t_workareas[0] = MCU_intersect_rect(t_workarea, t_viewports[0]);
+	OXTRectangle t_workarea;
+	if (t_viewports . size() == 1 && OXTX11GetWorkarea(dpy, t_root, t_workarea))
+		t_workareas[0] = OXTU_intersect_rect(t_workarea, t_viewports[0]);
 	else
-		MCX11ApplyStruts(dpy, t_root, device_getwidth(), device_getheight(), t_workareas);
+		OXTX11ApplyStruts(dpy, t_root, device_getwidth(), device_getheight(), t_workareas);
 
 	// OXT-Beyond: [[ HiDPI ]] The displays in logical coords, each with the
 	// desktop's scale, on a desktop that scales; unchanged where it does not.
 	const size_t t_primary = gdk_screen_get_primary_monitor(t_screen);
 	for (size_t i = 0; i < t_viewports . size(); i++)
-		x_displays . add(screentologicalrect(t_viewports[i]), screentologicalrect(t_workareas[i]), MCLinuxGetLogicalToScreenScale(), i == t_primary);
+		x_displays . add(screentologicalrect(t_viewports[i]), screentologicalrect(t_workareas[i]), OXTLinuxGetLogicalToScreenScale(), i == t_primary);
 
 	return true;
 }
 
 static void monitors_changed(GdkScreen *p_screen, gpointer p_context)
 {
-	if (MCDefaultStackGet() != nil)
-		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
+	if (OXTDefaultStackGet() != nil)
+		OXTscreen -> delaymessage(OXTDefaultStackGet() -> getcurcard(), OXTM_desktop_changed);
 }
 
 // All of the screens together are larger or smaller than before
 static void size_changed(GdkScreen *p_screen, gpointer p_context)
 {
-	MCscreen -> placebackdrop();
+	OXTscreen -> placebackdrop();
 }
 
-void MCScreenDC::watchdisplays(void)
+void OXTScreenDC::watchdisplays(void)
 {
 	GdkScreen *t_screen = gdk_display_get_default_screen(dpy);
 	g_signal_connect(t_screen, "monitors-changed", G_CALLBACK(&monitors_changed), nil);
@@ -237,47 +237,47 @@ void MCScreenDC::watchdisplays(void)
 // OXT-Beyond: [[ HiDPI ]] The conversions as on Windows (w32dc.cpp), at the
 // desktop's scale. At a scale of 1 each returns its input untouched, so a
 // desktop that does not scale sees exactly the coordinates it saw before.
-MCPoint MCScreenDC::logicaltoscreenpoint(const MCPoint &p_point)
+OXTPoint OXTScreenDC::logicaltoscreenpoint(const OXTPoint &p_point)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 		return p_point;
-	return MCPointTransform(p_point, MCGAffineTransformMakeScale(t_scale, t_scale));
+	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
 }
 
-MCPoint MCScreenDC::screentologicalpoint(const MCPoint &p_point)
+OXTPoint OXTScreenDC::screentologicalpoint(const OXTPoint &p_point)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 		return p_point;
-	return MCPointTransform(p_point, MCGAffineTransformMakeScale(1 / t_scale, 1 / t_scale));
+	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(1 / t_scale, 1 / t_scale));
 }
 
-MCRectangle MCScreenDC::logicaltoscreenrect(const MCRectangle &p_rect)
+OXTRectangle OXTScreenDC::logicaltoscreenrect(const OXTRectangle &p_rect)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 		return p_rect;
 	// The scaled floor and ceiling functions, as on Windows (IM-2014-04-21:
 	// [[ Bug 12236 ]]), give the same width and height wherever the rect is.
-	return MCRectangleGetScaledFloorRect(p_rect, t_scale);
+	return OXTRectangleGetScaledFloorRect(p_rect, t_scale);
 }
 
-MCRectangle MCScreenDC::screentologicalrect(const MCRectangle &p_rect)
+OXTRectangle OXTScreenDC::screentologicalrect(const OXTRectangle &p_rect)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 		return p_rect;
-	return MCRectangleGetScaledCeilingRect(p_rect, 1 / t_scale);
+	return OXTRectangleGetScaledCeilingRect(p_rect, 1 / t_scale);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCResPlatformInitPixelScaling(void)
+void OXTResPlatformInitPixelScaling(void)
 {
 }
 
@@ -304,9 +304,9 @@ void MCResPlatformInitPixelScaling(void)
 static int s_linux_desktop_scale = 1;
 
 // The logical-to-screen scale the open windows and the windowBoundingRect were last set up at
-static MCGFloat s_linux_applied_scale = 1.0;
+static OXTGFloat s_linux_applied_scale = 1.0;
 
-bool MCLinuxScaleFromString(const char *p_string, int &r_scale)
+bool OXTLinuxScaleFromString(const char *p_string, int &r_scale)
 {
 	if (p_string == nil || *p_string == '\0')
 		return false;
@@ -314,33 +314,33 @@ bool MCLinuxScaleFromString(const char *p_string, int &r_scale)
 	char *t_end;
 	long t_value;
 	t_value = strtol(p_string, &t_end, 10);
-	if (*t_end != '\0' || t_value < 1 || t_value > kMCLinuxLargestDesktopScale)
+	if (*t_end != '\0' || t_value < 1 || t_value > kOXTLinuxLargestDesktopScale)
 		return false;
 
 	r_scale = (int)t_value;
 	return true;
 }
 
-static uint32_t MCLinuxXSettingsCard32(const uint8_t *p_data, bool p_msb_first)
+static uint32_t OXTLinuxXSettingsCard32(const uint8_t *p_data, bool p_msb_first)
 {
 	if (p_msb_first)
 		return (uint32_t(p_data[0]) << 24) | (uint32_t(p_data[1]) << 16) | (uint32_t(p_data[2]) << 8) | uint32_t(p_data[3]);
 	return (uint32_t(p_data[3]) << 24) | (uint32_t(p_data[2]) << 16) | (uint32_t(p_data[1]) << 8) | uint32_t(p_data[0]);
 }
 
-static uint16_t MCLinuxXSettingsCard16(const uint8_t *p_data, bool p_msb_first)
+static uint16_t OXTLinuxXSettingsCard16(const uint8_t *p_data, bool p_msb_first)
 {
 	if (p_msb_first)
 		return uint16_t((p_data[0] << 8) | p_data[1]);
 	return uint16_t((p_data[1] << 8) | p_data[0]);
 }
 
-static inline size_t MCLinuxXSettingsPad(size_t p_length)
+static inline size_t OXTLinuxXSettingsPad(size_t p_length)
 {
 	return (p_length + 3) & ~size_t(3);
 }
 
-bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const char *p_name, int32_t &r_value)
+bool OXTLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const char *p_name, int32_t &r_value)
 {
 	if (p_length < 12)
 		return false;
@@ -349,7 +349,7 @@ bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const c
 	t_msb_first = p_data[0] != 0;
 
 	uint32_t t_count;
-	t_count = MCLinuxXSettingsCard32(p_data + 8, t_msb_first);
+	t_count = OXTLinuxXSettingsCard32(p_data + 8, t_msb_first);
 
 	size_t t_name_length;
 	t_name_length = strlen(p_name);
@@ -364,14 +364,14 @@ bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const c
 		t_type = p_data[t_offset];
 
 		size_t t_length;
-		t_length = MCLinuxXSettingsCard16(p_data + t_offset + 2, t_msb_first);
+		t_length = OXTLinuxXSettingsCard16(p_data + t_offset + 2, t_msb_first);
 		t_offset += 4;
-		if (p_length - t_offset < MCLinuxXSettingsPad(t_length) + 4)
+		if (p_length - t_offset < OXTLinuxXSettingsPad(t_length) + 4)
 			return false;
 
 		bool t_match;
 		t_match = t_length == t_name_length && memcmp(p_data + t_offset, p_name, t_length) == 0;
-		t_offset += MCLinuxXSettingsPad(t_length) + 4; // the name, then its last-change serial
+		t_offset += OXTLinuxXSettingsPad(t_length) + 4; // the name, then its last-change serial
 
 		switch (t_type)
 		{
@@ -380,7 +380,7 @@ bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const c
 					return false;
 				if (t_match)
 				{
-					r_value = (int32_t)MCLinuxXSettingsCard32(p_data + t_offset, t_msb_first);
+					r_value = (int32_t)OXTLinuxXSettingsCard32(p_data + t_offset, t_msb_first);
 					return true;
 				}
 				t_offset += 4;
@@ -389,11 +389,11 @@ bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const c
 			case 1: // XSettingsTypeString
 				if (p_length - t_offset < 4)
 					return false;
-				t_length = MCLinuxXSettingsCard32(p_data + t_offset, t_msb_first);
+				t_length = OXTLinuxXSettingsCard32(p_data + t_offset, t_msb_first);
 				t_offset += 4;
-				if (p_length - t_offset < MCLinuxXSettingsPad(t_length))
+				if (p_length - t_offset < OXTLinuxXSettingsPad(t_length))
 					return false;
-				t_offset += MCLinuxXSettingsPad(t_length);
+				t_offset += OXTLinuxXSettingsPad(t_length);
 				break;
 
 			case 2: // XSettingsTypeColor
@@ -413,7 +413,7 @@ bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const c
 // Read the desktop's XSETTINGS. r_has_manager says whether an XSETTINGS
 // manager runs at all; r_scale is set only when it publishes
 // Gdk/WindowScalingFactor.
-static void MCLinuxReadXSettingsScale(GdkDisplay *p_display, bool &r_has_manager, int &r_scale, bool &r_has_scale)
+static void OXTLinuxReadXSettingsScale(GdkDisplay *p_display, bool &r_has_manager, int &r_scale, bool &r_has_scale)
 {
 	r_has_manager = false;
 	r_has_scale = false;
@@ -455,8 +455,8 @@ static void MCLinuxReadXSettingsScale(GdkDisplay *p_display, bool &r_has_manager
 	if (!t_error && t_status == Success && t_data != nil && t_type == t_settings && t_format == 8)
 	{
 		int32_t t_value;
-		if (MCLinuxXSettingsFindInteger(t_data, t_count, "Gdk/WindowScalingFactor", t_value) &&
-			t_value >= 1 && t_value <= kMCLinuxLargestDesktopScale)
+		if (OXTLinuxXSettingsFindInteger(t_data, t_count, "Gdk/WindowScalingFactor", t_value) &&
+			t_value >= 1 && t_value <= kOXTLinuxLargestDesktopScale)
 		{
 			r_scale = t_value;
 			r_has_scale = true;
@@ -467,7 +467,7 @@ static void MCLinuxReadXSettingsScale(GdkDisplay *p_display, bool &r_has_manager
 		x11::XFree(t_data);
 }
 
-bool MCLinuxScaleFromResources(const char *p_data, size_t p_length, int& r_scale)
+bool OXTLinuxScaleFromResources(const char *p_data, size_t p_length, int& r_scale)
 {
 	bool t_found = false;
 	double t_dpi = 0;
@@ -488,7 +488,7 @@ bool MCLinuxScaleFromResources(const char *p_data, size_t p_length, int& r_scale
 		{
 			char t_value[32];
 			size_t t_value_length;
-			t_value_length = MCMin(size_t(t_line_end - t_line) - (sizeof(kXftDpi) - 1), sizeof(t_value) - 1);
+			t_value_length = OXTMin(size_t(t_line_end - t_line) - (sizeof(kXftDpi) - 1), sizeof(t_value) - 1);
 			memcpy(t_value, t_line + sizeof(kXftDpi) - 1, t_value_length);
 			t_value[t_value_length] = '\0';
 
@@ -513,13 +513,13 @@ bool MCLinuxScaleFromResources(const char *p_data, size_t p_length, int& r_scale
 	if (t_scale < 2)
 		return false;
 
-	r_scale = MCMin(t_scale, int(kMCLinuxLargestDesktopScale));
+	r_scale = OXTMin(t_scale, int(kOXTLinuxLargestDesktopScale));
 	return true;
 }
 
 // The scale an Xft.dpi resource in the root window's RESOURCE_MANAGER
 // property gives, if it is 2 or more.
-static bool MCLinuxReadXftDpiScale(GdkDisplay *p_display, int &r_scale)
+static bool OXTLinuxReadXftDpiScale(GdkDisplay *p_display, int &r_scale)
 {
 	x11::Display *t_xdisplay;
 	t_xdisplay = x11::gdk_x11_display_get_xdisplay(p_display);
@@ -540,7 +540,7 @@ static bool MCLinuxReadXftDpiScale(GdkDisplay *p_display, int &r_scale)
 									   &t_type, &t_format, &t_count, &t_after, (unsigned char **)&t_data);
 
 	bool t_found;
-	t_found = t_status == Success && t_data != nil && t_format == 8 && MCLinuxScaleFromResources(t_data, t_count, r_scale);
+	t_found = t_status == Success && t_data != nil && t_format == 8 && OXTLinuxScaleFromResources(t_data, t_count, r_scale);
 
 	if (t_data != nil)
 		x11::XFree(t_data);
@@ -551,36 +551,36 @@ static bool MCLinuxReadXftDpiScale(GdkDisplay *p_display, int &r_scale)
 // The scale that the desktop itself asks for: from the XSETTINGS manager
 // (r_window_scale, and the fonts are that much larger too), or, where there is
 // none, from the fonts' resolution alone.
-static void MCLinuxReadDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale)
+static void OXTLinuxReadDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale)
 {
 	r_window_scale = 1;
 
 	bool t_has_manager, t_has_scale;
-	MCLinuxReadXSettingsScale(p_display, t_has_manager, r_window_scale, t_has_scale);
+	OXTLinuxReadXSettingsScale(p_display, t_has_manager, r_window_scale, t_has_scale);
 	r_font_scale = r_window_scale;
 
 	int t_dpi_scale;
-	if (!t_has_scale && !t_has_manager && MCLinuxReadXftDpiScale(p_display, t_dpi_scale))
+	if (!t_has_scale && !t_has_manager && OXTLinuxReadXftDpiScale(p_display, t_dpi_scale))
 		r_font_scale = t_dpi_scale;
 }
 
 #ifdef _LINUX_GTK3
-void MCLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale)
+void OXTLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale)
 {
-	MCLinuxReadDesktopOwnScale(p_display, r_window_scale, r_font_scale);
+	OXTLinuxReadDesktopOwnScale(p_display, r_window_scale, r_font_scale);
 }
 #endif
 
-void MCLinuxReadDesktopScale(GdkDisplay *p_display)
+void OXTLinuxReadDesktopScale(GdkDisplay *p_display)
 {
 	int t_scale = 1;
 
 	// GDK_SCALE, as GTK 3 reads it: a whole number, and it overrides the desktop
 	// (GDK_SCALE=1 turns the scaling off).
-	if (!MCLinuxScaleFromString(getenv("GDK_SCALE"), t_scale))
+	if (!OXTLinuxScaleFromString(getenv("GDK_SCALE"), t_scale))
 	{
 		int t_window_scale;
-		MCLinuxReadDesktopOwnScale(p_display, t_window_scale, t_scale);
+		OXTLinuxReadDesktopOwnScale(p_display, t_window_scale, t_scale);
 	}
 
 	s_linux_desktop_scale = t_scale;
@@ -589,56 +589,56 @@ void MCLinuxReadDesktopScale(GdkDisplay *p_display)
 	// could not know the desktop's scale: turn it on now, before anything
 	// (the windowBoundingRect first) is measured in logical coords.
 	if (s_linux_desktop_scale != 1)
-		MCResSetUsePixelScaling(true);
+		OXTResSetUsePixelScaling(true);
 }
 
-MCGFloat MCLinuxGetLogicalToScreenScale(void)
+OXTGFloat OXTLinuxGetLogicalToScreenScale(void)
 {
 	// IM-2014-08-08: [[ Bug 12372 ]] (as on Windows) If pixel scaling is
 	// disabled, logical and screen coordinates are the same.
-	if (s_linux_desktop_scale == 1 || !MCResGetUsePixelScaling())
+	if (s_linux_desktop_scale == 1 || !OXTResGetUsePixelScaling())
 		return 1.0;
 
-	return (MCGFloat)s_linux_desktop_scale;
+	return (OXTGFloat)s_linux_desktop_scale;
 }
 
 // OXT-Beyond: [[ HiDPI ]] The scale the browser widget's CEF draws its pages
 // at (libbrowser_cef_lnx.cpp): the same as the stacks', so a page fills its
 // widget at the size it has on Windows and macOS. Read once, when CEF starts.
-extern "C" double MCLinuxGetBrowserDeviceScale(void)
+extern "C" double OXTLinuxGetBrowserDeviceScale(void)
 {
-	return MCLinuxGetLogicalToScreenScale();
+	return OXTLinuxGetLogicalToScreenScale();
 }
 
 // OXT-Beyond: [[ HiDPI ]] Pixel scaling is supported where the desktop scales:
 // on a desktop at 1 it is unsupported, as it always was on Linux.
-bool MCResPlatformSupportsPixelScaling(void)
+bool OXTResPlatformSupportsPixelScaling(void)
 {
-	return MCStartupHasUI() && s_linux_desktop_scale != 1;
+	return OXTStartupHasUI() && s_linux_desktop_scale != 1;
 }
 
 // OXT-Beyond: [[ HiDPI ]] Where the desktop scales, usePixelScaling can be set
 // to false (and back), as on macOS, to draw at the screen's pixels.
-bool MCResPlatformCanChangePixelScaling(void)
+bool OXTResPlatformCanChangePixelScaling(void)
 {
-	return MCStartupHasUI() && s_linux_desktop_scale != 1;
+	return OXTStartupHasUI() && s_linux_desktop_scale != 1;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Pixel scale cannot be set on Linux (as on Windows
 // and macOS, the pixelScale stays 1 on the desktop)
-bool MCResPlatformCanSetPixelScale(void)
+bool OXTResPlatformCanSetPixelScale(void)
 {
 	return false;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Pixel scale is 1.0 on Linux
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
+OXTGFloat OXTResPlatformGetDefaultPixelScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-03-14: [[ HiDPI ]] UI scale is 1.0 on Linux
-MCGFloat MCResPlatformGetUIDeviceScale(void)
+OXTGFloat OXTResPlatformGetUIDeviceScale(void)
 {
 	return 1.0;
 }
@@ -646,26 +646,26 @@ MCGFloat MCResPlatformGetUIDeviceScale(void)
 // OXT-Beyond: [[ HiDPI ]] usePixelScaling changed: keep the windowBoundingRect
 // on the same part of the screen, and reopen the open stacks' windows, which
 // realize() makes at the new backing scale.
-void MCResPlatformHandleScaleChange(void)
+void OXTResPlatformHandleScaleChange(void)
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 		return;
 
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == s_linux_applied_scale)
 		return;
 
-	MCInterfaceChangeWindowBoundingRect(MCRectangleGetScaledFloorRect(MCInterfaceWindowSettings() . bounding_rect, s_linux_applied_scale / t_scale));
+	OXTInterfaceChangeWindowBoundingRect(OXTRectangleGetScaledFloorRect(OXTInterfaceWindowSettings() . bounding_rect, s_linux_applied_scale / t_scale));
 	s_linux_applied_scale = t_scale;
 
-	MCOpenStacksReopenWindows();
+	OXTOpenStacksReopenWindows();
 
 	// The cursors made from images are scaled by the scale they were made at
-	// (MCScreenDC::createcursor, lnxcursor.cpp): make them again, once they
+	// (OXTScreenDC::createcursor, lnxcursor.cpp): make them again, once they
 	// have been made. At start-up the display turns pixel scaling on while it
-	// opens (MCLinuxReadDesktopScale), before the stacks the cursors come from
+	// opens (OXTLinuxReadDesktopScale), before the stacks the cursors come from
 	// exist; the cursors are made later, at the right scale.
-	if (MCCursorsGetStandard(PI_ARROW) != nil)
-		MCscreen->resetcursors();
+	if (OXTCursorsGetStandard(PI_ARROW) != nil)
+		OXTscreen->resetcursors();
 }

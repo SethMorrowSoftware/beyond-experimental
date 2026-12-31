@@ -503,7 +503,7 @@ public class AmazonBillingProvider implements BillingProvider
             
         }
         
-        // Should match the order of enum MCAndroidPurchaseState (mblandroidstore.cpp)
+        // Should match the order of enum OXTAndroidPurchaseState (mblandroidstore.cpp)
         int mapResponseCode(PurchaseResponse.PurchaseRequestStatus responseCode)
         {
             int result;

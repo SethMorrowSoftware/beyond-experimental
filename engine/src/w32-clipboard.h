@@ -30,66 +30,66 @@
 
 
 // Forward declarations of classes
-class MCWin32RawClipboardCommon;
-class MCWin32RawClipboard;
-class MCWin32RawClipboardNull;
-class MCWin32RawClipboardItem;
-class MCWin32RawClipboardItemRep;
-class MCWin32DataObject;
-class MCWin32DataObjectFormatEnum;
+class OXTWin32RawClipboardCommon;
+class OXTWin32RawClipboard;
+class OXTWin32RawClipboardNull;
+class OXTWin32RawClipboardItem;
+class OXTWin32RawClipboardItemRep;
+class OXTWin32DataObject;
+class OXTWin32DataObjectFormatEnum;
 
 
-class MCWin32RawClipboardItemRep :
-  public MCRawClipboardItemRep
+class OXTWin32RawClipboardItemRep :
+  public OXTRawClipboardItemRep
 {
 public:
     
-    // Inherited from MCRawClipboardItemRep
-    virtual MCStringRef CopyTypeString() const;
-    virtual MCDataRef CopyData() const;
+    // Inherited from OXTRawClipboardItemRep
+    virtual OXTStringRef CopyTypeString() const;
+    virtual OXTDataRef CopyData() const;
     
 private:
 
     // Parent clipboard item structure
-    MCWin32RawClipboardItem* m_item;
+    OXTWin32RawClipboardItem* m_item;
     
     // The FORMATETC structure used by Windows to identify this representation
     FORMATETC m_format;
 
 	// Cache of the type string and data for this representation
-	mutable MCAutoStringRef m_type;
-	mutable MCAutoDataRef m_bytes;
+	mutable OXTAutoStringRef m_type;
+	mutable OXTAutoDataRef m_bytes;
 
-	// Controlled by the parent MCWin32RawClipboardItem
-	friend class MCWin32RawClipboardItem;
-	MCWin32RawClipboardItemRep(MCWin32RawClipboardItem* p_parent, const FORMATETC& p_format);
-	MCWin32RawClipboardItemRep(MCWin32RawClipboardItem* p_parent, MCStringRef p_type, MCDataRef p_bytes);
-	~MCWin32RawClipboardItemRep();
+	// Controlled by the parent OXTWin32RawClipboardItem
+	friend class OXTWin32RawClipboardItem;
+	OXTWin32RawClipboardItemRep(OXTWin32RawClipboardItem* p_parent, const FORMATETC& p_format);
+	OXTWin32RawClipboardItemRep(OXTWin32RawClipboardItem* p_parent, OXTStringRef p_type, OXTDataRef p_bytes);
+	~OXTWin32RawClipboardItemRep();
 };
 
 
-class MCWin32RawClipboardItem :
-  public MCRawClipboardItem
+class OXTWin32RawClipboardItem :
+  public OXTRawClipboardItem
 {
 public:
     
-    // Inherited from MCRawClipboardItem
+    // Inherited from OXTRawClipboardItem
     virtual uindex_t GetRepresentationCount() const;
-    virtual const MCWin32RawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
-    virtual bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes);
-    virtual bool AddRepresentation(MCStringRef p_type, render_callback_t, void* p_context);
+    virtual const OXTWin32RawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
+    virtual bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes);
+    virtual bool AddRepresentation(OXTStringRef p_type, render_callback_t, void* p_context);
     
 	// Returns the data object representing the clipboard data
 	IDataObject* GetIDataObject() const;
     
-    // Returns m_object cast to MCWin32DataObject if the data is non-external.
+    // Returns m_object cast to OXTWin32DataObject if the data is non-external.
     // Will return NULL if m_object_is_external is true.
-    MCWin32DataObject* GetDataObject();
+    OXTWin32DataObject* GetDataObject();
 
 private:
     
     // Parent clipboard
-    MCWin32RawClipboardCommon* m_clipboard;
+    OXTWin32RawClipboardCommon* m_clipboard;
     
     // The COM object containing the clipboard data
 	bool m_object_is_external;
@@ -97,15 +97,15 @@ private:
 
 	// Array caching the representations of this item, and whether those of an
 	// external object have been listed
-	mutable MCAutoArray<MCWin32RawClipboardItemRep*> m_reps;
+	mutable OXTAutoArray<OXTWin32RawClipboardItemRep*> m_reps;
 	mutable bool m_listed;
 
-	// Lifetime is managed entirely by the parent MCWin32RawClipboard
-	friend class MCWin32RawClipboardCommon;
-	friend class MCWin32RawClipboard;
-	MCWin32RawClipboardItem(MCWin32RawClipboardCommon* p_parent, IDataObject* p_external_data);
-	MCWin32RawClipboardItem(MCWin32RawClipboardCommon* p_parent);
-	~MCWin32RawClipboardItem();
+	// Lifetime is managed entirely by the parent OXTWin32RawClipboard
+	friend class OXTWin32RawClipboardCommon;
+	friend class OXTWin32RawClipboard;
+	OXTWin32RawClipboardItem(OXTWin32RawClipboardCommon* p_parent, IDataObject* p_external_data);
+	OXTWin32RawClipboardItem(OXTWin32RawClipboardCommon* p_parent);
+	~OXTWin32RawClipboardItem();
 
 	// Ensures that the representations have been loaded if the data is from
 	// an external source. Does nothing if the data is local.
@@ -113,31 +113,31 @@ private:
 };
 
 
-class MCWin32RawClipboardCommon :
-  public MCRawClipboard
+class OXTWin32RawClipboardCommon :
+  public OXTRawClipboard
 {
 public:
     
-    // Inherited from MCRawClipboard
+    // Inherited from OXTRawClipboard
     virtual uindex_t GetItemCount() const;
-    virtual const MCWin32RawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
-	virtual MCWin32RawClipboardItem* GetItemAtIndex(uindex_t p_index);
+    virtual const OXTWin32RawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
+	virtual OXTWin32RawClipboardItem* GetItemAtIndex(uindex_t p_index);
     virtual void Clear();
     virtual bool IsOwned() const = 0;
     virtual bool IsExternalData() const;
-    virtual MCWin32RawClipboardItem* CreateNewItem();
-    virtual bool AddItem(MCRawClipboardItem* p_item);
+    virtual OXTWin32RawClipboardItem* CreateNewItem();
+    virtual bool AddItem(OXTRawClipboardItem* p_item);
     virtual bool PushUpdates() = 0;
     virtual bool PullUpdates() = 0;
     virtual bool FlushData() = 0;
     virtual uindex_t GetMaximumItemCount() const;
-    virtual MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const;
-    virtual MCDataRef EncodeFileListForTransfer(MCStringRef p_file_list) const;
-	virtual MCStringRef DecodeTransferredFileList(MCDataRef p_data) const;
-	virtual MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const;
-	virtual MCDataRef DecodeTransferredHTML(MCDataRef p_html) const;
-	virtual MCDataRef EncodeBMPForTransfer(MCDataRef p_bmp) const;
-	virtual MCDataRef DecodeTransferredBMP(MCDataRef p_bmp) const;
+    virtual OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const;
+    virtual OXTDataRef EncodeFileListForTransfer(OXTStringRef p_file_list) const;
+	virtual OXTStringRef DecodeTransferredFileList(OXTDataRef p_data) const;
+	virtual OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const;
+	virtual OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const;
+	virtual OXTDataRef EncodeBMPForTransfer(OXTDataRef p_bmp) const;
+	virtual OXTDataRef DecodeTransferredBMP(OXTDataRef p_bmp) const;
 
 	// Sets the clipboard as being dirty
 	void SetDirty();
@@ -148,15 +148,15 @@ public:
 
 	// Returns the atom for the given type string. If it hasn't been registered
 	// yet, this function will do so and return it.
-	static UINT CopyAtomForType(MCStringRef p_type);
+	static UINT CopyAtomForType(OXTStringRef p_type);
 
 	// Returns a string associated with the given clipboard format atom
-	static MCStringRef CopyTypeForAtom(UINT p_atom);
+	static OXTStringRef CopyTypeForAtom(UINT p_atom);
 
 protected:
     
 	// The one (and only) item on the clipboard
-	MCWin32RawClipboardItem* m_item;
+	OXTWin32RawClipboardItem* m_item;
 
 	// Information about the data on the clipboard
 	bool m_dirty;			// Data has been modified
@@ -167,50 +167,50 @@ protected:
 	static format_mapping s_formats[];
 
 	// Constructor
-	MCWin32RawClipboardCommon();
+	OXTWin32RawClipboardCommon();
 
 	// Destructor
-	~MCWin32RawClipboardCommon();
+	~OXTWin32RawClipboardCommon();
 };
 
-class MCWin32RawClipboard :
-  public MCWin32RawClipboardCommon
+class OXTWin32RawClipboard :
+  public OXTWin32RawClipboardCommon
 {
 public:
 
-	// Inherited from MCWin32RawClipboardCommon
+	// Inherited from OXTWin32RawClipboardCommon
 	virtual bool IsOwned() const;
 	virtual bool PushUpdates();
 	virtual bool PullUpdates();
 	virtual bool FlushData();
 
-	MCWin32RawClipboard();
+	OXTWin32RawClipboard();
 };
 
-class MCWin32RawClipboardNull :
-  public MCWin32RawClipboardCommon
+class OXTWin32RawClipboardNull :
+  public OXTWin32RawClipboardCommon
 {
 public:
 
-	// Inherited from MCWin32RawClipboardCommon
+	// Inherited from OXTWin32RawClipboardCommon
 	virtual bool IsOwned() const;
 	virtual bool PushUpdates();
 	virtual bool PullUpdates();
 	virtual bool FlushData();
 
-	MCWin32RawClipboardNull();
+	OXTWin32RawClipboardNull();
 };
 
 
-class MCWin32DataObject :
+class OXTWin32DataObject :
   public IDataObject,
-  public MCMixinRefcounted<MCWin32DataObject>
+  public OXTMixinRefcounted<OXTWin32DataObject>
 {
 public:
 
 	// Methods belonging to the IUnknown interface
-	STDMETHODIMP_(ULONG) AddRef();		// Forwards to MCAutoRefcounted::Retain
-	STDMETHODIMP_(ULONG) Release();		// Note: hides MCAutoRefcounted::Release (but forwards to it)
+	STDMETHODIMP_(ULONG) AddRef();		// Forwards to OXTAutoRefcounted::Retain
+	STDMETHODIMP_(ULONG) Release();		// Note: hides OXTAutoRefcounted::Release (but forwards to it)
 	STDMETHODIMP QueryInterface(REFIID riid, void** ppvObject);
 
 	// Methods belonging to the IDataObject interface
@@ -225,48 +225,48 @@ public:
 	STDMETHODIMP SetData(FORMATETC* pformatetc, STGMEDIUM* pmedium, BOOL fRelease);
 
 	// Adds a representation to this object
-	bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes);
+	bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes);
 
 	// Constructor
-	MCWin32DataObject();
+	OXTWin32DataObject();
 
 private:
 
 	// The list of representations of this object
-	MCAutoStringRefArray m_types;
-	MCAutoDataRefArray m_bytes;
+	OXTAutoStringRefArray m_types;
+	OXTAutoDataRefArray m_bytes;
 
 	// What others keep in this object. Windows does: the image of what is dragged,
 	// which it shows only if it can put it here, and what became of the drag.
 	// Those who want something of it know what to ask for: it is in no list.
 	struct Kept { FORMATETC format; STGMEDIUM medium; };
-	MCAutoArray<Kept> m_kept;
+	OXTAutoArray<Kept> m_kept;
 
 	// Lifetime is managed through reference counting
-	friend class MCMixinRefcounted<MCWin32DataObject>;
-	~MCWin32DataObject();
+	friend class OXTMixinRefcounted<OXTWin32DataObject>;
+	~OXTWin32DataObject();
 
 	// Utility method that finds the DataRef for the given FORMATETC
-	HRESULT FindDataForFormat(FORMATETC* pformatetcIn, MCDataRef& r_data);
+	HRESULT FindDataForFormat(FORMATETC* pformatetcIn, OXTDataRef& r_data);
 
 	// Finds what others keep here, and gives it to one who asks for it
 	const Kept* FindKept(const FORMATETC* p_format) const;
 	HRESULT ShareKept(const Kept& p_kept, STGMEDIUM& r_medium);
 
 	// The enumerator needs access to the internals of this class
-	friend class MCWin32DataObjectFormatEnum;
+	friend class OXTWin32DataObjectFormatEnum;
 };
 
 
-class MCWin32DataObjectFormatEnum :
+class OXTWin32DataObjectFormatEnum :
   public IEnumFORMATETC,
-  public MCMixinRefcounted<MCWin32DataObjectFormatEnum>
+  public OXTMixinRefcounted<OXTWin32DataObjectFormatEnum>
 {
 public:
 
 	// Methods belonging to the IUnknown interface
-	STDMETHODIMP_(ULONG) AddRef();		// Forwards to MCAutoRefcounted::Retain
-	STDMETHODIMP_(ULONG) Release();		// Note: hides MCAutoRefcounted::Release (but forwards to it)
+	STDMETHODIMP_(ULONG) AddRef();		// Forwards to OXTAutoRefcounted::Retain
+	STDMETHODIMP_(ULONG) Release();		// Note: hides OXTAutoRefcounted::Release (but forwards to it)
 	STDMETHODIMP QueryInterface(REFIID riid, void** ppvObject);
 
 	// Methods belonging to the IEnumFORMATETC interface
@@ -276,17 +276,17 @@ public:
 	STDMETHODIMP Skip(ULONG celt);
 
 	// Constructor
-	MCWin32DataObjectFormatEnum(MCWin32DataObject* p_object, uindex_t m_index = 0);
+	OXTWin32DataObjectFormatEnum(OXTWin32DataObject* p_object, uindex_t m_index = 0);
 
 private:
 
 	// The data object being wrapped and the current offset within that object
-	MCWin32DataObject* m_object;
+	OXTWin32DataObject* m_object;
 	uindex_t m_index;
 
 	// Destructor
-	friend class MCMixinRefcounted<MCWin32DataObjectFormatEnum>;
-	~MCWin32DataObjectFormatEnum();
+	friend class OXTMixinRefcounted<OXTWin32DataObjectFormatEnum>;
+	~OXTWin32DataObjectFormatEnum();
 };
 
 

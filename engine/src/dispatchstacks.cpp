@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // which is the home stack, the panels, and the windows that a control opens for a while (as the
 // tooltip is one).
 
-void MCDispatch::appendstack(MCStack *sptr)
+void OXTDispatch::appendstack(OXTStack *sptr)
 {
 	sptr->appendto(stacks);
 	
@@ -44,7 +44,7 @@ void MCDispatch::appendstack(MCStack *sptr)
 	m_mainstacks_changed = true;
 }
 
-void MCDispatch::removestack(MCStack *sptr)
+void OXTDispatch::removestack(OXTStack *sptr)
 {
 	sptr->remove(stacks);
 	
@@ -52,14 +52,14 @@ void MCDispatch::removestack(MCStack *sptr)
 	m_mainstacks_changed = true;
 }
 
-MCStack *MCDispatch::gethome()
+OXTStack *OXTDispatch::gethome()
 {
 	return stacks;
 }
 
-void MCDispatch::changehome(MCStack *stack)
+void OXTDispatch::changehome(OXTStack *stack)
 {
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = stacks;
 	do
 	{
@@ -73,16 +73,16 @@ void MCDispatch::changehome(MCStack *stack)
 	stack -> totop(stacks);
 }
 
-Boolean MCDispatch::ismainstack(MCStack *sptr)
+Boolean OXTDispatch::ismainstack(OXTStack *sptr)
 {
 	if (stacks != NULL)
 	{
-		MCStack *tstk = stacks;
+		OXTStack *tstk = stacks;
 		do
 		{
 			if (tstk == sptr)
 				return True;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != stacks);
 	}
@@ -91,40 +91,40 @@ Boolean MCDispatch::ismainstack(MCStack *sptr)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDispatch::appendpanel(MCStack *sptr)
+void OXTDispatch::appendpanel(OXTStack *sptr)
 {
 	sptr->appendto(panels);
 }
 
-void MCDispatch::removepanel(MCStack *sptr)
+void OXTDispatch::removepanel(OXTStack *sptr)
 {
 	sptr->remove(panels);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDispatch::is_transient_stack(MCStack *sptr)
+bool OXTDispatch::is_transient_stack(OXTStack *sptr)
 {
 	if (m_transient_stacks != NULL)
 	{
-		MCStack *tstk = m_transient_stacks;
+		OXTStack *tstk = m_transient_stacks;
 		do
 		{
 			if (tstk == sptr)
 				return true;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != m_transient_stacks);
 	}
 	return false;
 }
 
-void MCDispatch::add_transient_stack(MCStack *sptr)
+void OXTDispatch::add_transient_stack(OXTStack *sptr)
 {
 	sptr->appendto(m_transient_stacks);
 }
 
-void MCDispatch::remove_transient_stack(MCStack *sptr)
+void OXTDispatch::remove_transient_stack(OXTStack *sptr)
 {
     
 	sptr->remove(m_transient_stacks);
@@ -134,65 +134,65 @@ void MCDispatch::remove_transient_stack(MCStack *sptr)
 
 // Which of them a window belongs to
 
-MCStack *MCStack::findstackwindowid(uintptr_t p_win_id)
+OXTStack *OXTStack::findstackwindowid(uintptr_t p_win_id)
 {
 	if (p_win_id == 0)
 		return NULL;
-	if (MCscreen->dtouint((Drawable)window) == p_win_id)
+	if (OXTscreen->dtouint((Drawable)window) == p_win_id)
 		return this;
 	if (substacks != NULL)
 	{
-		MCStack *tptr = substacks;
+		OXTStack *tptr = substacks;
 		do
 		{
-			if (MCscreen->dtouint((Drawable)tptr->window) == p_win_id)
+			if (OXTscreen->dtouint((Drawable)tptr->window) == p_win_id)
 				return tptr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != substacks);
 	}
 	return NULL;
 }
 
-MCStack *MCDispatch::findstackwindowid(uintptr_t p_win_id)
+OXTStack *OXTDispatch::findstackwindowid(uintptr_t p_win_id)
 {
 	if (p_win_id == 0)
 		return NULL;
 	
 	if (stacks != NULL)
 	{
-		MCStack *tstk = stacks;
+		OXTStack *tstk = stacks;
 		do
 		{
-			MCStack *foundstk;
+			OXTStack *foundstk;
 			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
 				return foundstk;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != stacks);
 	}
 	if (panels != NULL)
 	{
-		MCStack *tstk = panels;
+		OXTStack *tstk = panels;
 		do
 		{
-			MCStack *foundstk;
+			OXTStack *foundstk;
 			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
 				return foundstk;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != panels);
 	}
 
 	if (m_transient_stacks != nil)
     {
-        MCStack *tstk = m_transient_stacks;
+        OXTStack *tstk = m_transient_stacks;
         do
         {
-            MCStack *foundstk;
+            OXTStack *foundstk;
             if ((foundstk = tstk -> findstackwindowid(p_win_id)) != NULL)
                 return foundstk;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
         }
         while(tstk != m_transient_stacks);
     }
@@ -200,17 +200,17 @@ MCStack *MCDispatch::findstackwindowid(uintptr_t p_win_id)
     return NULL;
 }
 
-MCStack *MCDispatch::findstackd(Window w)
+OXTStack *OXTDispatch::findstackd(Window w)
 {
 	// IM-2014-07-09: [[ Bug 12225 ]] Use window ID to find stack
-	return findstackwindowid(MCscreen->dtouint((Drawable)w));
+	return findstackwindowid(OXTscreen->dtouint((Drawable)w));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Each of the stacks in turn, until one says that it is enough
 
-bool MCStack::foreachstack(MCStackForEachCallback p_callback, void *p_context)
+bool OXTStack::foreachstack(OXTStackForEachCallback p_callback, void *p_context)
 {
     if (!p_callback(this, p_context))
         return false;
@@ -220,11 +220,11 @@ bool MCStack::foreachstack(MCStackForEachCallback p_callback, void *p_context)
     
 	if (substacks != NULL)
 	{
-		MCStack *t_stack = substacks;
+		OXTStack *t_stack = substacks;
 		do
 		{
             		t_continue = p_callback(t_stack, p_context);
-			t_stack = (MCStack *)t_stack->next();
+			t_stack = (OXTStack *)t_stack->next();
 		}
 		while (t_continue && t_stack != substacks);
 	}
@@ -232,20 +232,20 @@ bool MCStack::foreachstack(MCStackForEachCallback p_callback, void *p_context)
 	return t_continue;
 }
 
-bool MCStack::foreachchildstack(MCStackForEachCallback p_callback, void *p_context)
+bool OXTStack::foreachchildstack(OXTStackForEachCallback p_callback, void *p_context)
 {
 	bool t_continue;
 	t_continue = true;
 	
 	if (substacks != NULL)
 	{
-		MCStack *t_stack = substacks;
+		OXTStack *t_stack = substacks;
 		do
 		{
 			if (t_stack->getparentstack() == this)
 				t_continue = p_callback(t_stack, p_context);
 
-			t_stack = (MCStack *)t_stack->next();
+			t_stack = (OXTStack *)t_stack->next();
 		}
 		while (t_continue && t_stack != substacks);
 	}
@@ -253,21 +253,21 @@ bool MCStack::foreachchildstack(MCStackForEachCallback p_callback, void *p_conte
 	return t_continue;
 }
 
-bool MCDispatch::foreachstack(MCStackForEachCallback p_callback, void *p_context)
+bool OXTDispatch::foreachstack(OXTStackForEachCallback p_callback, void *p_context)
 {
 	bool t_continue;
 	t_continue = true;
 	
 	if (stacks)
 	{
-		MCStack *t_stack;
+		OXTStack *t_stack;
 		t_stack = stacks;
 		
 		do
 		{
 			t_continue = t_stack->foreachstack(p_callback, p_context);
 			
-			t_stack = (MCStack*)t_stack->next();
+			t_stack = (OXTStack*)t_stack->next();
 		}
 		while (t_continue && t_stack != stacks);
 	}
@@ -275,21 +275,21 @@ bool MCDispatch::foreachstack(MCStackForEachCallback p_callback, void *p_context
 	return t_continue;
 }
 
-bool MCDispatch::foreachchildstack(MCStack *p_stack, MCStackForEachCallback p_callback, void *p_context)
+bool OXTDispatch::foreachchildstack(OXTStack *p_stack, OXTStackForEachCallback p_callback, void *p_context)
 {
 	bool t_continue;
 	t_continue = true;
 	
 	if (stacks)
 	{
-		MCStack *t_stack;
+		OXTStack *t_stack;
 		t_stack = stacks;
 		
 		do
 		{
 			t_continue = t_stack->foreachchildstack(p_callback, p_context);
 			
-			t_stack = (MCStack*)t_stack->next();
+			t_stack = (OXTStack*)t_stack->next();
 		}
 		while (t_continue && t_stack != stacks);
 	}
@@ -297,23 +297,23 @@ bool MCDispatch::foreachchildstack(MCStack *p_stack, MCStackForEachCallback p_ca
 	return t_continue;
 }
 
-bool MCDispatch::getmainstacknames(MCListRef& r_list)
+bool OXTDispatch::getmainstacknames(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	MCStack *tstk = stacks;
+	OXTStack *tstk = stacks;
 	do
 	{
-		MCAutoValueRef t_string;
+		OXTAutoValueRef t_string;
 		if (!tstk->names(P_SHORT_NAME, &t_string))
 			return false;
-		if (!MCListAppend(*t_list, (MCStringRef)*t_string))
+		if (!OXTListAppend(*t_list, (OXTStringRef)*t_string))
 			return false;
-		tstk = (MCStack *)tstk->next();
+		tstk = (OXTStack *)tstk->next();
 	}
 	while (tstk != stacks);
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }

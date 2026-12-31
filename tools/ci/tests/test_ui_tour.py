@@ -858,7 +858,7 @@ class ControlsThatOpenAMenu(unittest.TestCase):
         self.assertLess(part.index('if the platform is not "MacOS" then'), part.index('tourGrab "Option"'))
         repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
         with open(os.path.join(repo, 'engine', 'src', 'button.cpp'), encoding='utf-8') as f:
-            focus = f.read().split('void MCButton::kfocus()', 1)[1].split('\n}\n', 1)[0]
+            focus = f.read().split('void OXTButton::kfocus()', 1)[1].split('\n}\n', 1)[0]
         self.assertIn('if ((!IsMacLF() || state & CS_SHOW_DEFAULT', focus)
         # the same part of the menu both times, and the focus is given back
         read = 'tourMaxDiff(8, 6, sPixWidth - 50, sPixHeight - 6, tourLum(8, sPixHeight div 2)) into '
@@ -990,7 +990,7 @@ class LongMenu(unittest.TestCase):
         self.assertIn('if pEnd is "top" then put 8 + 3 into tFirst', self.arrow)
         self.assertIn('else put tHeight - 8 - 12 into tFirst', self.arrow)
         with open(os.path.join(repo, 'engine', 'src', 'stack2.cpp'), encoding='utf-8') as f:
-            clip = f.read().split('void MCStack::clipmenu(', 1)[1].split('\n}\n', 1)[0]
+            clip = f.read().split('void OXTStack::clipmenu(', 1)[1].split('\n}\n', 1)[0]
         self.assertIn('p[0].y = 4;', clip)
         self.assertIn('p[1].y = p[2].y = 9;', clip)
         self.assertIn('p[0].y = rect.height - 4;', clip)

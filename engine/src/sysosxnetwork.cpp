@@ -39,7 +39,7 @@ extern char *osx_cfstring_to_cstring(CFStringRef p_string, bool p_release, bool 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The address of the interface that is used to connect to the internet
-bool MCS_hostaddress(MCStringRef &r_host_address)
+bool OXTS_hostaddress(OXTStringRef &r_host_address)
 {
 #if defined(_MAC_DESKTOP)
     bool t_success;
@@ -129,12 +129,12 @@ bool MCS_hostaddress(MCStringRef &r_host_address)
     if (t_store != NULL)
         CFRelease(t_store);
     
-    bool t_created = MCStringCreateWithCString(t_result, r_host_address);
+    bool t_created = OXTStringCreateWithCString(t_result, r_host_address);
     free(t_result);
     return t_created;
 #else
     // (the server engine has never said)
-    r_host_address = MCValueRetain(kMCEmptyString);
+    r_host_address = OXTValueRetain(kOXTEmptyString);
     return true;
 #endif
 }

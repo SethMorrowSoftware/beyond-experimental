@@ -175,13 +175,13 @@ static void wait_for_wake(unsigned int p_ms)
 /* An event as it was given, kept */
 struct Seen
 {
-	MCAsyncJobId job;
+	OXTAsyncJobId job;
 	void *context;
-	MCAsyncEventKind kind;
+	OXTAsyncEventKind kind;
 	int stream;
 	char *data;
 	size_t length;
-	MCAsyncError error;
+	OXTAsyncError error;
 	uint32_t code;
 	Seen *next;
 };
@@ -190,7 +190,7 @@ static Seen *s_seen_first = nullptr;
 static Seen *s_seen_last = nullptr;
 static int s_seen_count = 0;
 
-static void on_event(void *, MCAsyncEvent& p_event)
+static void on_event(void *, OXTAsyncEvent& p_event)
 {
 	Seen *t_seen = (Seen *)calloc(1, sizeof(Seen));
 	t_seen->job = p_event.job;
@@ -226,30 +226,30 @@ static void forget_events(void)
 
 static void drain(void)
 {
-	MCAsyncCoreDrain(on_event, nullptr);
+	OXTAsyncCoreDrain(on_event, nullptr);
 }
 
 /* The Done event of a job, if it has been seen */
-static Seen *find_done(MCAsyncJobId p_job)
+static Seen *find_done(OXTAsyncJobId p_job)
 {
 	for (Seen *t_seen = s_seen_first; t_seen != nullptr; t_seen = t_seen->next)
-		if (t_seen->job == p_job && t_seen->kind == kMCAsyncEventDone)
+		if (t_seen->job == p_job && t_seen->kind == kOXTAsyncEventDone)
 			return t_seen;
 	return nullptr;
 }
 
-static int count_done(MCAsyncJobId p_job)
+static int count_done(OXTAsyncJobId p_job)
 {
 	int t_count = 0;
 	for (Seen *t_seen = s_seen_first; t_seen != nullptr; t_seen = t_seen->next)
-		if (t_seen->job == p_job && t_seen->kind == kMCAsyncEventDone)
+		if (t_seen->job == p_job && t_seen->kind == kOXTAsyncEventDone)
 			t_count++;
 	return t_count;
 }
 
 /* Wait for a job's Done event, draining as the core wakes. nullptr if it
  * has not come in p_ms. */
-static Seen *wait_done(MCAsyncJobId p_job, unsigned int p_ms)
+static Seen *wait_done(OXTAsyncJobId p_job, unsigned int p_ms)
 {
 	unsigned long long t_until = now_ms() + p_ms;
 	for (;;)
@@ -267,17 +267,17 @@ static Seen *wait_done(MCAsyncJobId p_job, unsigned int p_ms)
 }
 
 /* All that a job wrote on a stream as Data events, joined (malloc) */
-static char *joined_data(MCAsyncJobId p_job, int p_stream, size_t& r_length)
+static char *joined_data(OXTAsyncJobId p_job, int p_stream, size_t& r_length)
 {
 	r_length = 0;
 	for (Seen *t_seen = s_seen_first; t_seen != nullptr; t_seen = t_seen->next)
-		if (t_seen->job == p_job && t_seen->kind == kMCAsyncEventData &&
+		if (t_seen->job == p_job && t_seen->kind == kOXTAsyncEventData &&
 		    t_seen->stream == p_stream)
 			r_length += t_seen->length;
 	char *t_joined = (char *)malloc(r_length + 1);
 	size_t t_offset = 0;
 	for (Seen *t_seen = s_seen_first; t_seen != nullptr; t_seen = t_seen->next)
-		if (t_seen->job == p_job && t_seen->kind == kMCAsyncEventData &&
+		if (t_seen->job == p_job && t_seen->kind == kOXTAsyncEventData &&
 		    t_seen->stream == p_stream)
 		{
 			memcpy(t_joined + t_offset, t_seen->data, t_seen->length);
@@ -288,7 +288,7 @@ static char *joined_data(MCAsyncJobId p_job, int p_stream, size_t& r_length)
 }
 
 /* The same, as soon as it is p_wanted bytes, or after p_ms milliseconds */
-static char *wait_data(MCAsyncJobId p_job, int p_stream, size_t p_wanted,
+static char *wait_data(OXTAsyncJobId p_job, int p_stream, size_t p_wanted,
                        unsigned int p_ms, size_t& r_length)
 {
 	unsigned long long t_until = now_ms() + p_ms;
@@ -312,13 +312,13 @@ static bool data_is(const Seen *p_seen, const char *p_text)
 
 static void start_core(void)
 {
-	MCAsyncCoreInitialize(wake, nullptr, thread_callback);
+	OXTAsyncCoreInitialize(wake, nullptr, thread_callback);
 }
 
 /* Stop the core and say whether its threads all ended */
 static bool stop_core(void)
 {
-	bool t_ended = MCAsyncCoreFinalize(10000);
+	bool t_ended = OXTAsyncCoreFinalize(10000);
 	forget_events();
 	return t_ended;
 }
@@ -434,26 +434,26 @@ static bool make_folder(const char *p_path)
 
 static void check_lifecycle(void)
 {
-	check(!MCAsyncCoreIsInitialized(), "the core is not initialized at first", 0);
+	check(!OXTAsyncCoreIsInitialized(), "the core is not initialized at first", 0);
 	/* (Before any core there is not even the wakes' lock, when this is the
 	 * first group to run) */
-	MCAsyncCoreWakeSignal(0);
-	MCAsyncCoreWakeSignal(0x101);
-	check(MCAsyncCoreWakeCreate(nullptr) == 0 && !MCAsyncCoreWakeDestroy(0x101),
+	OXTAsyncCoreWakeSignal(0);
+	OXTAsyncCoreWakeSignal(0x101);
+	check(OXTAsyncCoreWakeCreate(nullptr) == 0 && !OXTAsyncCoreWakeDestroy(0x101),
 	      "without the core no wake is made, and signalling one does nothing", 0);
-	check(MCAsyncCoreReadFile(path_in(0, "x"), nullptr) == 0,
+	check(OXTAsyncCoreReadFile(path_in(0, "x"), nullptr) == 0,
 	      "no job starts without the core", 0);
-	check(MCAsyncCoreFinalize(0), "finalizing nothing is nothing", 0);
-	check(MCAsyncCoreInitialize(wake, nullptr, thread_callback),
+	check(OXTAsyncCoreFinalize(0), "finalizing nothing is nothing", 0);
+	check(OXTAsyncCoreInitialize(wake, nullptr, thread_callback),
 	      "the core initializes", 0);
-	check(!MCAsyncCoreInitialize(wake, nullptr, thread_callback),
+	check(!OXTAsyncCoreInitialize(wake, nullptr, thread_callback),
 	      "and only once", 0);
-	check(MCAsyncCoreIsInitialized(), "it says it is initialized", 0);
-	check(MCAsyncCoreStatus(1) == kMCAsyncStatusNone, "job 1 is not there yet", 0);
-	check(!MCAsyncCoreCancel(0) && !MCAsyncCoreCancel(1),
+	check(OXTAsyncCoreIsInitialized(), "it says it is initialized", 0);
+	check(OXTAsyncCoreStatus(1) == kOXTAsyncStatusNone, "job 1 is not there yet", 0);
+	check(!OXTAsyncCoreCancel(0) && !OXTAsyncCoreCancel(1),
 	      "cancelling no job does nothing", 0);
 	check(stop_core(), "the core finalizes with nothing started", 0);
-	check(!MCAsyncCoreIsInitialized(), "and is then not initialized", 0);
+	check(!OXTAsyncCoreIsInitialized(), "and is then not initialized", 0);
 }
 
 static void check_write_and_read(void)
@@ -465,75 +465,75 @@ static void check_write_and_read(void)
 	char *t_bytes = pattern(t_length);
 
 	int t_context = 0;
-	MCAsyncJobId t_write =
-			MCAsyncCoreWriteFile(t_path, t_bytes, t_length, false, &t_context);
+	OXTAsyncJobId t_write =
+			OXTAsyncCoreWriteFile(t_path, t_bytes, t_length, false, &t_context);
 	check(t_write != 0, "a write job starts", 0);
-	MCAsyncStatus t_status = MCAsyncCoreStatus(t_write);
-	check(t_status == kMCAsyncStatusQueued || t_status == kMCAsyncStatusRunning ||
-	      t_status == kMCAsyncStatusFinished, "it has a status at once", t_status);
+	OXTAsyncStatus t_status = OXTAsyncCoreStatus(t_write);
+	check(t_status == kOXTAsyncStatusQueued || t_status == kOXTAsyncStatusRunning ||
+	      t_status == kOXTAsyncStatusFinished, "it has a status at once", t_status);
 
 	Seen *t_done = wait_done(t_write, 20000);
 	check(t_done != nullptr, "the write job ends", 0);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone,
 	      "without an error", t_done != nullptr ? t_done->error : -1);
 	check(t_done != nullptr && t_done->context == &t_context,
 	      "with the context it was started with", 0);
 	check(t_done != nullptr && t_done->length == 0 && t_done->data == nullptr,
 	      "and nothing made", 0);
 	check(file_is(t_path, t_bytes, t_length), "the file has what was written", 0);
-	check(MCAsyncCoreStatus(t_write) == kMCAsyncStatusNone,
-	      "a job whose end was given is no job", MCAsyncCoreStatus(t_write));
+	check(OXTAsyncCoreStatus(t_write) == kOXTAsyncStatusNone,
+	      "a job whose end was given is no job", OXTAsyncCoreStatus(t_write));
 	uint64_t t_progress_done = 0, t_progress_total = 0;
-	check(!MCAsyncCoreProgress(t_write, t_progress_done, t_progress_total) &&
-	      !MCAsyncCoreCancel(t_write) &&
-	      !MCAsyncCoreProcessWrite(t_write, "x", 1) &&
-	      !MCAsyncCoreProcessCloseInput(t_write),
+	check(!OXTAsyncCoreProgress(t_write, t_progress_done, t_progress_total) &&
+	      !OXTAsyncCoreCancel(t_write) &&
+	      !OXTAsyncCoreProcessWrite(t_write, "x", 1) &&
+	      !OXTAsyncCoreProcessCloseInput(t_write),
 	      "and every call with its number does nothing", 0);
 
-	MCAsyncJobId t_read = MCAsyncCoreReadFile(t_path, nullptr);
+	OXTAsyncJobId t_read = OXTAsyncCoreReadFile(t_path, nullptr);
 	check(t_read != 0 && t_read != t_write, "a read job starts, with a new number",
 	      t_read);
 	t_done = wait_done(t_read, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->length == t_length &&
 	      memcmp(t_done->data, t_bytes, t_length) == 0,
 	      "the read job gives what the file has",
 	      t_done != nullptr ? (long long)t_done->length : -1);
 
 	/* Appending */
-	MCAsyncJobId t_first = MCAsyncCoreWriteFile(path_in(1, "appended.txt"),
+	OXTAsyncJobId t_first = OXTAsyncCoreWriteFile(path_in(1, "appended.txt"),
 	                                            "one,", 4, true, nullptr);
 	wait_done(t_first, 20000);
-	MCAsyncJobId t_second = MCAsyncCoreWriteFile(path_in(1, "appended.txt"),
+	OXTAsyncJobId t_second = OXTAsyncCoreWriteFile(path_in(1, "appended.txt"),
 	                                             "two", 3, true, nullptr);
 	t_done = wait_done(t_second, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      file_is(path_in(1, "appended.txt"), "one,two", 7),
 	      "appending makes the file, then adds to its end", 0);
 
 	/* Replacing with less, and with nothing */
-	MCAsyncJobId t_replace = MCAsyncCoreWriteFile(path_in(1, "appended.txt"),
+	OXTAsyncJobId t_replace = OXTAsyncCoreWriteFile(path_in(1, "appended.txt"),
 	                                              "new", 3, false, nullptr);
 	t_done = wait_done(t_replace, 20000);
 	check(t_done != nullptr && file_is(path_in(1, "appended.txt"), "new", 3),
 	      "writing replaces a longer file", 0);
-	MCAsyncJobId t_empty = MCAsyncCoreWriteFile(path_in(1, "empty.bin"),
+	OXTAsyncJobId t_empty = OXTAsyncCoreWriteFile(path_in(1, "empty.bin"),
 	                                            nullptr, 0, false, nullptr);
 	t_done = wait_done(t_empty, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      file_is(path_in(1, "empty.bin"), "", 0), "writing nothing makes an empty file", 0);
-	MCAsyncJobId t_read_empty = MCAsyncCoreReadFile(path_in(1, "empty.bin"), nullptr);
+	OXTAsyncJobId t_read_empty = OXTAsyncCoreReadFile(path_in(1, "empty.bin"), nullptr);
 	t_done = wait_done(t_read_empty, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->length == 0 && t_done->data == nullptr,
 	      "reading an empty file gives nothing, with no error", 0);
 
 	/* A name that is not ASCII, which Windows takes as UTF-8 */
 	const char *t_named = path_in(2, "caf\xc3\xa9 \xe2\x9c\x93.txt");
-	MCAsyncJobId t_named_write =
-			MCAsyncCoreWriteFile(t_named, "accent", 6, false, nullptr);
+	OXTAsyncJobId t_named_write =
+			OXTAsyncCoreWriteFile(t_named, "accent", 6, false, nullptr);
 	t_done = wait_done(t_named_write, 20000);
-	MCAsyncJobId t_named_read = MCAsyncCoreReadFile(t_named, nullptr);
+	OXTAsyncJobId t_named_read = OXTAsyncCoreReadFile(t_named, nullptr);
 	t_done = wait_done(t_named_read, 20000);
 	check(data_is(t_done, "accent"), "a file with a name that is not ASCII", 0);
 
@@ -545,9 +545,9 @@ static void check_file_errors(void)
 {
 	start_core();
 
-	MCAsyncJobId t_job = MCAsyncCoreReadFile(path_in(0, "not-there.bin"), nullptr);
+	OXTAsyncJobId t_job = OXTAsyncCoreReadFile(path_in(0, "not-there.bin"), nullptr);
 	Seen *t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorOpen && t_done->code != 0,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorOpen && t_done->code != 0,
 	      "reading a file that is not there cannot open it",
 	      t_done != nullptr ? t_done->error : -1);
 #if !defined(_WIN32)
@@ -558,36 +558,36 @@ static void check_file_errors(void)
 	      "with the system's error", t_done != nullptr ? t_done->code : 0);
 #endif
 
-	t_job = MCAsyncCoreReadFile(s_folder, nullptr);
+	t_job = OXTAsyncCoreReadFile(s_folder, nullptr);
 	t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorOpen,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorOpen,
 	      "reading a folder cannot open it", t_done != nullptr ? t_done->error : -1);
 
-	t_job = MCAsyncCoreWriteFile(path_in(0, "no-such-folder/file.bin"), "x", 1,
+	t_job = OXTAsyncCoreWriteFile(path_in(0, "no-such-folder/file.bin"), "x", 1,
 	                             false, nullptr);
 	t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorOpen,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorOpen,
 	      "writing into a folder that is not there cannot open the file",
 	      t_done != nullptr ? t_done->error : -1);
 
-	t_job = MCAsyncCoreCopyFile(path_in(0, "not-there.bin"),
+	t_job = OXTAsyncCoreCopyFile(path_in(0, "not-there.bin"),
 	                            path_in(1, "copy-of-nothing.bin"), nullptr);
 	t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorOpen &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorOpen &&
 	      !file_exists(path_in(1, "copy-of-nothing.bin")),
 	      "copying a file that is not there cannot open it, and makes none",
 	      t_done != nullptr ? t_done->error : -1);
 
-	t_job = MCAsyncCoreListFolder(path_in(0, "no-such-folder"), true, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "no-such-folder"), true, nullptr);
 	t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorList && t_done->code != 0,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorList && t_done->code != 0,
 	      "listing a folder that is not there fails",
 	      t_done != nullptr ? t_done->error : -1);
 
 	write_plain(path_in(0, "plain.txt"), "plain", 5);
-	t_job = MCAsyncCoreListFolder(path_in(0, "plain.txt"), false, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "plain.txt"), false, nullptr);
 	t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorList,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorList,
 	      "listing a file fails", t_done != nullptr ? t_done->error : -1);
 
 	check(stop_core(), "the threads end after the failures", 0);
@@ -604,10 +604,10 @@ static void check_copy(void)
 	chmod(path_in(0, "original.bin"), 0640);
 #endif
 
-	MCAsyncJobId t_job = MCAsyncCoreCopyFile(path_in(0, "original.bin"),
+	OXTAsyncJobId t_job = OXTAsyncCoreCopyFile(path_in(0, "original.bin"),
 	                                         path_in(1, "copy.bin"), nullptr);
 	Seen *t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone,
 	      "a copy job ends without an error", t_done != nullptr ? t_done->error : -1);
 	check(file_is(path_in(1, "copy.bin"), t_bytes, t_length),
 	      "the copy has what the file has", 0);
@@ -625,18 +625,18 @@ static void check_copy(void)
 
 	/* Onto a file that is there: replaced */
 	write_plain(path_in(1, "copy.bin"), "something much shorter", 22);
-	t_job = MCAsyncCoreCopyFile(path_in(0, "original.bin"), path_in(1, "copy.bin"),
+	t_job = OXTAsyncCoreCopyFile(path_in(0, "original.bin"), path_in(1, "copy.bin"),
 	                            nullptr);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      file_is(path_in(1, "copy.bin"), t_bytes, t_length),
 	      "a copy replaces the file that was there", 0);
 
 	/* Onto itself: refused, and the file is as it was */
-	t_job = MCAsyncCoreCopyFile(path_in(0, "original.bin"),
+	t_job = OXTAsyncCoreCopyFile(path_in(0, "original.bin"),
 	                            path_in(1, "original.bin"), nullptr);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error != kMCAsyncErrorNone,
+	check(t_done != nullptr && t_done->error != kOXTAsyncErrorNone,
 	      "copying a file onto itself fails", t_done != nullptr ? t_done->error : -1);
 	check(file_is(path_in(0, "original.bin"), t_bytes, t_length),
 	      "and leaves the file as it was", 0);
@@ -660,13 +660,13 @@ static void check_list(void)
 	write_plain(path_in(0, "tree/b-folder/inner/deep.txt"), "d", 1);
 	write_plain(path_in(0, "tree/.hidden"), "h", 1);
 
-	MCAsyncJobId t_job = MCAsyncCoreListFolder(path_in(0, "tree"), false, nullptr);
+	OXTAsyncJobId t_job = OXTAsyncCoreListFolder(path_in(0, "tree"), false, nullptr);
 	Seen *t_done = wait_done(t_job, 20000);
 	check(data_is(t_done, ".hidden\nB.txt\na.txt\nb-folder/\nc.txt\nempty/\n"),
 	      "a folder's entries, in the order of their bytes, folders with a '/'",
 	      t_done != nullptr ? (long long)t_done->length : -1);
 
-	t_job = MCAsyncCoreListFolder(path_in(0, "tree"), true, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "tree"), true, nullptr);
 	t_done = wait_done(t_job, 20000);
 	check(data_is(t_done, ".hidden\nB.txt\na.txt\nb-folder/\nb-folder/inner/\n"
 	                      "b-folder/inner/deep.txt\nb-folder/one.txt\nc.txt\nempty/\n"),
@@ -675,16 +675,16 @@ static void check_list(void)
 	if (t_done != nullptr && t_done->data != nullptr && s_failures > 0)
 		printf("     listing was:\n%.*s", (int)t_done->length, t_done->data);
 
-	t_job = MCAsyncCoreListFolder(path_in(0, "tree/empty"), true, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "tree/empty"), true, nullptr);
 	t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->length == 0, "an empty folder lists as nothing", 0);
 
 #if !defined(_WIN32)
 	/* The path with its '/' at the end lists the same */
 	char t_slashed[4200];
 	snprintf(t_slashed, sizeof(t_slashed), "%s/", path_in(0, "tree"));
-	t_job = MCAsyncCoreListFolder(t_slashed, false, nullptr);
+	t_job = OXTAsyncCoreListFolder(t_slashed, false, nullptr);
 	t_done = wait_done(t_job, 20000);
 	check(data_is(t_done, ".hidden\nB.txt\na.txt\nb-folder/\nc.txt\nempty/\n"),
 	      "a path that ends in '/' lists the same", 0);
@@ -698,7 +698,7 @@ static void check_list(void)
 	      symlink("real/file.txt", path_in(1, "links/to-file")) == 0,
 	      "(links are made)", errno);
 	write_plain(path_in(0, "links/two\nlines"), "x", 1);
-	t_job = MCAsyncCoreListFolder(path_in(0, "links"), true, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "links"), true, nullptr);
 	t_done = wait_done(t_job, 20000);
 	check(data_is(t_done, "real/\nreal/file.txt\nreal/up/\nto-file\n"),
 	      "a link to a folder is listed and not entered",
@@ -710,9 +710,9 @@ static void check_list(void)
 		make_folder(path_in(0, "tree/closed"));
 		write_plain(path_in(0, "tree/closed/secret.txt"), "s", 1);
 		chmod(path_in(0, "tree/closed"), 0);
-		t_job = MCAsyncCoreListFolder(path_in(0, "tree"), true, nullptr);
+		t_job = OXTAsyncCoreListFolder(path_in(0, "tree"), true, nullptr);
 		t_done = wait_done(t_job, 20000);
-		check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+		check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 		      t_done->data != nullptr &&
 		      strstr(t_done->data, "closed/\nempty/\n") != nullptr,
 		      "a folder inside that may not be read is listed, and the job goes on",
@@ -721,10 +721,10 @@ static void check_list(void)
 	}
 #else
 	make_folder(path_in(0, "tree\\caf\xc3\xa9"));
-	t_job = MCAsyncCoreWriteFile(path_in(0, "tree\\caf\xc3\xa9\\\xe2\x9c\x93.txt"),
+	t_job = OXTAsyncCoreWriteFile(path_in(0, "tree\\caf\xc3\xa9\\\xe2\x9c\x93.txt"),
 	                             "x", 1, false, nullptr);
 	wait_done(t_job, 20000);
-	t_job = MCAsyncCoreListFolder(path_in(0, "tree\\caf\xc3\xa9"), true, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "tree\\caf\xc3\xa9"), true, nullptr);
 	t_done = wait_done(t_job, 20000);
 	check(data_is(t_done, "\xe2\x9c\x93.txt\n"),
 	      "names that are not ASCII are listed as UTF-8",
@@ -739,7 +739,7 @@ static void check_list(void)
 		snprintf(t_name, sizeof(t_name), "many/file-%04d", i);
 		write_plain(path_in(0, t_name), "", 0);
 	}
-	t_job = MCAsyncCoreListFolder(path_in(0, "many"), false, nullptr);
+	t_job = OXTAsyncCoreListFolder(path_in(0, "many"), false, nullptr);
 	t_done = wait_done(t_job, 30000);
 	bool t_ordered = t_done != nullptr && t_done->length == 1500 * 10;
 	for (int i = 0; t_ordered && i < 1500; i++)
@@ -759,7 +759,7 @@ static void check_many(void)
 	start_core();
 
 	enum { kJobs = 300 };
-	static MCAsyncJobId t_jobs[kJobs];
+	static OXTAsyncJobId t_jobs[kJobs];
 	char t_name[64];
 	char t_text[64];
 	int t_before = s_wakes.load();
@@ -773,7 +773,7 @@ static void check_many(void)
 	for (int i = 0; i < kJobs; i++)
 	{
 		snprintf(t_name, sizeof(t_name), "many-%03d.txt", i);
-		t_jobs[i] = MCAsyncCoreReadFile(path_in(0, t_name), nullptr);
+		t_jobs[i] = OXTAsyncCoreReadFile(path_in(0, t_name), nullptr);
 	}
 
 	bool t_all = true;
@@ -810,21 +810,21 @@ static void check_many(void)
 	forget_events();
 	remove(path_in(1, "appended.bin"));
 	static char *t_blocks[kAppends];
-	MCAsyncJobId t_appends[kAppends];
+	OXTAsyncJobId t_appends[kAppends];
 	for (int i = 0; i < kAppends; i++)
 	{
 		t_blocks[i] = (char *)malloc(kAppendSize);
 		memset(t_blocks[i], 'a' + i, kAppendSize);
 	}
 	for (int i = 0; i < kAppends; i++)
-		t_appends[i] = MCAsyncCoreWriteFile(path_in(1, "appended.bin"),
+		t_appends[i] = OXTAsyncCoreWriteFile(path_in(1, "appended.bin"),
 		                                    t_blocks[i], kAppendSize, true,
 		                                    nullptr);
 	bool t_appended = true;
 	for (int i = 0; i < kAppends; i++)
 	{
 		Seen *t_done = wait_done(t_appends[i], 60000);
-		if (t_done == nullptr || t_done->error != kMCAsyncErrorNone)
+		if (t_done == nullptr || t_done->error != kOXTAsyncErrorNone)
 			t_appended = false;
 	}
 	check(t_appended, "appends to one file at once are all written", 0);
@@ -864,40 +864,40 @@ static void check_many(void)
 /* Without threads (a browser): a job runs inside the call that starts it */
 static void check_without_threads(void)
 {
-	MCAsyncCoreSetThreadLimit(0);
+	OXTAsyncCoreSetThreadLimit(0);
 	start_core();
 
 	int t_starts_before = s_thread_starts.load();
 	int t_wakes_on_main_before = s_wakes_on_main.load();
 
-	MCAsyncJobId t_write = MCAsyncCoreWriteFile(path_in(0, "inline.txt"),
+	OXTAsyncJobId t_write = OXTAsyncCoreWriteFile(path_in(0, "inline.txt"),
 	                                            "inline", 6, false, nullptr);
-	check(t_write != 0 && MCAsyncCoreStatus(t_write) == kMCAsyncStatusFinished,
+	check(t_write != 0 && OXTAsyncCoreStatus(t_write) == kOXTAsyncStatusFinished,
 	      "without threads a job is over when the call that starts it returns",
-	      MCAsyncCoreStatus(t_write));
+	      OXTAsyncCoreStatus(t_write));
 	check(s_seen_count == 0, "but its end is not given until the queue is drained",
 	      s_seen_count);
 	check(s_wakes_on_main > t_wakes_on_main_before,
 	      "and the wake was called on the main thread", 0);
 
-	MCAsyncJobId t_read = MCAsyncCoreReadFile(path_in(0, "inline.txt"), nullptr);
-	MCAsyncJobId t_list = MCAsyncCoreListFolder(path_in(0, "tree/b-folder"), true, nullptr);
-	MCAsyncJobId t_copy = MCAsyncCoreCopyFile(path_in(0, "inline.txt"),
+	OXTAsyncJobId t_read = OXTAsyncCoreReadFile(path_in(0, "inline.txt"), nullptr);
+	OXTAsyncJobId t_list = OXTAsyncCoreListFolder(path_in(0, "tree/b-folder"), true, nullptr);
+	OXTAsyncJobId t_copy = OXTAsyncCoreCopyFile(path_in(0, "inline.txt"),
 	                                          path_in(1, "inline-copy.txt"), nullptr);
-	MCAsyncJobId t_missing = MCAsyncCoreReadFile(path_in(0, "inline-missing"), nullptr);
+	OXTAsyncJobId t_missing = OXTAsyncCoreReadFile(path_in(0, "inline-missing"), nullptr);
 	drain();
 	check(find_done(t_write) != nullptr && data_is(find_done(t_read), "inline") &&
 	      data_is(find_done(t_list), "inner/\ninner/deep.txt\none.txt\n") &&
 	      find_done(t_copy) != nullptr &&
 	      file_is(path_in(1, "inline-copy.txt"), "inline", 6) &&
 	      find_done(t_missing) != nullptr &&
-	      find_done(t_missing)->error == kMCAsyncErrorOpen,
+	      find_done(t_missing)->error == kOXTAsyncErrorOpen,
 	      "every kind of file job works without threads", 0);
 	check(s_thread_starts == t_starts_before, "and no thread was made",
 	      s_thread_starts - t_starts_before);
 
 	check(stop_core(), "the core without threads finalizes", 0);
-	MCAsyncCoreSetThreadLimit(4);
+	OXTAsyncCoreSetThreadLimit(4);
 }
 
 #if !defined(_WIN32)
@@ -930,37 +930,37 @@ static void check_cancel(void)
 	start_core();
 
 	/* A job that is over ends as it ended */
-	MCAsyncJobId t_job = MCAsyncCoreWriteFile(path_in(0, "kept.txt"), "kept", 4,
+	OXTAsyncJobId t_job = OXTAsyncCoreWriteFile(path_in(0, "kept.txt"), "kept", 4,
 	                                          false, nullptr);
 	unsigned long long t_until = now_ms() + 20000;
-	while (MCAsyncCoreStatus(t_job) != kMCAsyncStatusFinished && now_ms() < t_until)
+	while (OXTAsyncCoreStatus(t_job) != kOXTAsyncStatusFinished && now_ms() < t_until)
 		sleep_ms(5);
-	check(MCAsyncCoreCancel(t_job), "a job that is over can still be named", 0);
+	check(OXTAsyncCoreCancel(t_job), "a job that is over can still be named", 0);
 	Seen *t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone,
 	      "and cancelling it then changes nothing",
 	      t_done != nullptr ? t_done->error : -1);
 
 #if !defined(_WIN32)
 	/* One thread, held by a read that waits for the other end of a named
 	 * pipe: the jobs behind it wait, and one of them is cancelled */
-	MCAsyncCoreSetThreadLimit(1);
+	OXTAsyncCoreSetThreadLimit(1);
 	stop_core();
 	start_core();
 
 	const char *t_fifo = path_in(0, "held.fifo");
 	check(mkfifo(t_fifo, 0600) == 0, "(a named pipe is made)", errno);
-	MCAsyncJobId t_held = MCAsyncCoreReadFile(t_fifo, nullptr);
-	MCAsyncJobId t_waiting = MCAsyncCoreReadFile(path_in(1, "kept.txt"), nullptr);
-	MCAsyncJobId t_cancelled = MCAsyncCoreWriteFile(path_in(2, "never.txt"),
+	OXTAsyncJobId t_held = OXTAsyncCoreReadFile(t_fifo, nullptr);
+	OXTAsyncJobId t_waiting = OXTAsyncCoreReadFile(path_in(1, "kept.txt"), nullptr);
+	OXTAsyncJobId t_cancelled = OXTAsyncCoreWriteFile(path_in(2, "never.txt"),
 	                                                "never", 5, false, nullptr);
 	sleep_ms(100);
-	check(MCAsyncCoreStatus(t_held) == kMCAsyncStatusRunning,
-	      "the first job runs", MCAsyncCoreStatus(t_held));
-	check(MCAsyncCoreStatus(t_waiting) == kMCAsyncStatusQueued &&
-	      MCAsyncCoreStatus(t_cancelled) == kMCAsyncStatusQueued,
-	      "and those behind it wait, with one thread", MCAsyncCoreStatus(t_waiting));
-	check(MCAsyncCoreCancel(t_cancelled), "a waiting job is cancelled", 0);
+	check(OXTAsyncCoreStatus(t_held) == kOXTAsyncStatusRunning,
+	      "the first job runs", OXTAsyncCoreStatus(t_held));
+	check(OXTAsyncCoreStatus(t_waiting) == kOXTAsyncStatusQueued &&
+	      OXTAsyncCoreStatus(t_cancelled) == kOXTAsyncStatusQueued,
+	      "and those behind it wait, with one thread", OXTAsyncCoreStatus(t_waiting));
+	check(OXTAsyncCoreCancel(t_cancelled), "a waiting job is cancelled", 0);
 	drain();
 	check(find_done(t_cancelled) == nullptr,
 	      "which does not end it before its turn", 0);
@@ -975,7 +975,7 @@ static void check_cancel(void)
 	t_done = wait_done(t_waiting, 20000);
 	check(data_is(t_done, "kept"), "the job behind it then runs", 0);
 	t_done = wait_done(t_cancelled, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorCancelled,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorCancelled,
 	      "and the cancelled job ends as cancelled",
 	      t_done != nullptr ? t_done->error : -1);
 	check(!file_exists(path_in(2, "never.txt")), "without having written", 0);
@@ -983,10 +983,10 @@ static void check_cancel(void)
 
 	/* Finalizing with a job that the system has not let go of: the core
 	 * does not wait for ever, and says that a thread is left */
-	t_held = MCAsyncCoreReadFile(t_fifo, nullptr);
+	t_held = OXTAsyncCoreReadFile(t_fifo, nullptr);
 	sleep_ms(100);
 	unsigned long long t_before = now_ms();
-	bool t_ended = MCAsyncCoreFinalize(300);
+	bool t_ended = OXTAsyncCoreFinalize(300);
 	forget_events();
 	unsigned long long t_took = now_ms() - t_before;
 	check(!t_ended, "finalizing while a read is stuck says that a thread is left", 0);
@@ -998,7 +998,7 @@ static void check_cancel(void)
 	fifo_writer(&t_release);
 	sleep_ms(200);
 
-	MCAsyncCoreSetThreadLimit(4);
+	OXTAsyncCoreSetThreadLimit(4);
 	start_core();
 #endif
 
@@ -1008,20 +1008,20 @@ static void check_cancel(void)
 	char *t_bytes = (char *)calloc(1, t_length);
 	write_plain(path_in(0, "large.bin"), t_bytes, t_length);
 	free(t_bytes);
-	t_job = MCAsyncCoreCopyFile(path_in(0, "large.bin"), path_in(1, "large-copy.bin"),
+	t_job = OXTAsyncCoreCopyFile(path_in(0, "large.bin"), path_in(1, "large-copy.bin"),
 	                            nullptr);
 	uint64_t t_copied = 0, t_total = 0;
 	t_until = now_ms() + 20000;
-	while (MCAsyncCoreProgress(t_job, t_copied, t_total) && t_copied == 0 &&
-	       MCAsyncCoreStatus(t_job) != kMCAsyncStatusFinished && now_ms() < t_until)
+	while (OXTAsyncCoreProgress(t_job, t_copied, t_total) && t_copied == 0 &&
+	       OXTAsyncCoreStatus(t_job) != kOXTAsyncStatusFinished && now_ms() < t_until)
 		sleep_ms(1);
-	MCAsyncCoreCancel(t_job);
+	OXTAsyncCoreCancel(t_job);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && (t_done->error == kMCAsyncErrorCancelled ||
-	                            t_done->error == kMCAsyncErrorNone),
+	check(t_done != nullptr && (t_done->error == kOXTAsyncErrorCancelled ||
+	                            t_done->error == kOXTAsyncErrorNone),
 	      "a copy cancelled as it runs ends, cancelled or done",
 	      t_done != nullptr ? t_done->error : -1);
-	if (t_done != nullptr && t_done->error == kMCAsyncErrorCancelled)
+	if (t_done != nullptr && t_done->error == kOXTAsyncErrorCancelled)
 		check(!file_exists(path_in(1, "large-copy.bin")),
 		      "a cancelled copy leaves no file", 0);
 	check(t_total == 0 || t_total == t_length, "its progress knew the file's size",
@@ -1041,35 +1041,35 @@ static void check_finalize_busy(void)
 	for (int i = 0; i < 40; i++)
 	{
 		snprintf(t_name, sizeof(t_name), "busy-%02d.bin", i);
-		MCAsyncCoreWriteFile(path_in(0, t_name), t_bytes, t_length, false, nullptr);
+		OXTAsyncCoreWriteFile(path_in(0, t_name), t_bytes, t_length, false, nullptr);
 	}
-	bool t_ended = MCAsyncCoreFinalize(30000);
+	bool t_ended = OXTAsyncCoreFinalize(30000);
 	check(t_ended, "finalizing with 40 writes waiting or running ends every thread", 0);
 	/* Only now may what the jobs were given go */
 	free(t_bytes);
-	check(!MCAsyncCoreIsInitialized(), "the core is finalized", 0);
+	check(!OXTAsyncCoreIsInitialized(), "the core is finalized", 0);
 	int t_before = s_seen_count;
 	drain();
 	check(s_seen_count == t_before, "draining a finalized core gives nothing", 0);
 
 	start_core();
-	MCAsyncJobId t_job = MCAsyncCoreWriteFile(path_in(0, "again.txt"), "again", 5,
+	OXTAsyncJobId t_job = OXTAsyncCoreWriteFile(path_in(0, "again.txt"), "again", 5,
 	                                          false, nullptr);
 	Seen *t_done = wait_done(t_job, 20000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      file_is(path_in(0, "again.txt"), "again", 5),
 	      "the core works again after it was finalized", 0);
 
 	/* The engine as it quits: the writes are finished first, whole */
 	t_bytes = pattern(t_length);
-	MCAsyncJobId t_reading =
-			MCAsyncCoreReadFile(path_in(0, "again.txt"), nullptr);
+	OXTAsyncJobId t_reading =
+			OXTAsyncCoreReadFile(path_in(0, "again.txt"), nullptr);
 	for (int i = 0; i < 12; i++)
 	{
 		snprintf(t_name, sizeof(t_name), "kept-%02d.bin", i);
-		MCAsyncCoreWriteFile(path_in(0, t_name), t_bytes, t_length, false, nullptr);
+		OXTAsyncCoreWriteFile(path_in(0, t_name), t_bytes, t_length, false, nullptr);
 	}
-	check(MCAsyncCoreFinishWrites(60000),
+	check(OXTAsyncCoreFinishWrites(60000),
 	      "waiting for the writes ends when all 12 are written", 0);
 	bool t_whole = true;
 	for (int i = 0; i < 12 && t_whole; i++)
@@ -1078,12 +1078,12 @@ static void check_finalize_busy(void)
 		t_whole = file_is(path_in(0, t_name), t_bytes, t_length);
 	}
 	check(t_whole, "and every file is whole", 0);
-	check(MCAsyncCoreFinishWrites(0),
+	check(OXTAsyncCoreFinishWrites(0),
 	      "with no write left there is nothing to wait for", 0);
 	(void)t_reading;
 	check(stop_core(), "and finalizes again", 0);
 	free(t_bytes);
-	check(MCAsyncCoreFinishWrites(1000),
+	check(OXTAsyncCoreFinishWrites(1000),
 	      "a finalized core has no writes to wait for", 0);
 }
 
@@ -1314,7 +1314,7 @@ static int child_main(int p_count, char **p_arguments)
 	{
 		unsigned long long t_parent =
 				p_count > 2 ? strtoull(p_arguments[2], nullptr, 10) : 0;
-		bool t_watching = t_number == 1 && MCAsyncCoreEndWithParent(t_parent);
+		bool t_watching = t_number == 1 && OXTAsyncCoreEndWithParent(t_parent);
 		fputs(t_watching ? "watching" : "not watching", stdout);
 		fflush(stdout);
 		sleep_ms(10000);
@@ -1362,8 +1362,8 @@ static int child_main(int p_count, char **p_arguments)
 }
 
 /* Run this program as a process, in a mode */
-static MCAsyncJobId start_child(const char *p_mode, const char *p_argument,
-                                MCAsyncProcessOptions& x_options,
+static OXTAsyncJobId start_child(const char *p_mode, const char *p_argument,
+                                OXTAsyncProcessOptions& x_options,
                                 const char *p_path = nullptr)
 {
 #if defined(_WIN32)
@@ -1382,12 +1382,12 @@ static MCAsyncJobId start_child(const char *p_mode, const char *p_argument,
 	s_arguments[5] = nullptr;
 	x_options.arguments = s_arguments;
 #endif
-	return MCAsyncCoreStartProcess(x_options, nullptr);
+	return OXTAsyncCoreStartProcess(x_options, nullptr);
 }
 
-static MCAsyncProcessOptions no_options(void)
+static OXTAsyncProcessOptions no_options(void)
 {
-	MCAsyncProcessOptions t_options;
+	OXTAsyncProcessOptions t_options;
 	memset(&t_options, 0, sizeof(t_options));
 	return t_options;
 }
@@ -1397,14 +1397,14 @@ static void check_process(void)
 	start_core();
 
 	/* Gathered output and the exit code */
-	MCAsyncProcessOptions t_options = no_options();
-	MCAsyncJobId t_job = start_child("exit", "7", t_options);
+	OXTAsyncProcessOptions t_options = no_options();
+	OXTAsyncJobId t_job = start_child("exit", "7", t_options);
 	check(t_job != 0, "a process job starts", 0);
-	check(MCAsyncCoreStatus(t_job) == kMCAsyncStatusRunning ||
-	      MCAsyncCoreStatus(t_job) == kMCAsyncStatusFinished,
-	      "it runs from the start", MCAsyncCoreStatus(t_job));
+	check(OXTAsyncCoreStatus(t_job) == kOXTAsyncStatusRunning ||
+	      OXTAsyncCoreStatus(t_job) == kOXTAsyncStatusFinished,
+	      "it runs from the start", OXTAsyncCoreStatus(t_job));
 	Seen *t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->code == 7, "a process's exit code is its job's",
 	      t_done != nullptr ? t_done->code : -1);
 	check(t_done != nullptr && t_done->length == 0, "with no output, none", 0);
@@ -1433,25 +1433,25 @@ static void check_process(void)
 	check(data_is(t_done, "from the start14") && t_done->code == 5,
 	      "input given at the start reaches the process, which then sees it end",
 	      t_done != nullptr ? (long long)t_done->length : -1);
-	check(count_done(t_job) == 1 && MCAsyncCoreStatus(t_job) == kMCAsyncStatusNone,
+	check(count_done(t_job) == 1 && OXTAsyncCoreStatus(t_job) == kOXTAsyncStatusNone,
 	      "a process job ends once", count_done(t_job));
 
 	/* A conversation: written to, answered, written to again, closed */
 	t_options = no_options();
 	t_options.stream = true;
 	t_job = start_child("echo", "0", t_options);
-	check(MCAsyncCoreProcessWrite(t_job, "first", 5), "a running process takes input", 0);
+	check(OXTAsyncCoreProcessWrite(t_job, "first", 5), "a running process takes input", 0);
 	size_t t_length = 0;
 	char *t_text = wait_data(t_job, 1, 5, 30000, t_length);
 	check(t_length == 5 && memcmp(t_text, "first", 5) == 0,
 	      "and its answer comes as it writes it, while it runs", (long long)t_length);
-	check(find_done(t_job) == nullptr && MCAsyncCoreStatus(t_job) == kMCAsyncStatusRunning,
-	      "it is still running", MCAsyncCoreStatus(t_job));
-	check(MCAsyncCoreProcessWrite(t_job, " second", 7) &&
-	      MCAsyncCoreProcessWrite(t_job, nullptr, 0),
+	check(find_done(t_job) == nullptr && OXTAsyncCoreStatus(t_job) == kOXTAsyncStatusRunning,
+	      "it is still running", OXTAsyncCoreStatus(t_job));
+	check(OXTAsyncCoreProcessWrite(t_job, " second", 7) &&
+	      OXTAsyncCoreProcessWrite(t_job, nullptr, 0),
 	      "it takes more input", 0);
-	check(MCAsyncCoreProcessCloseInput(t_job), "its input can be closed", 0);
-	check(!MCAsyncCoreProcessWrite(t_job, "late", 4),
+	check(OXTAsyncCoreProcessCloseInput(t_job), "its input can be closed", 0);
+	check(!OXTAsyncCoreProcessWrite(t_job, "late", 4),
 	      "after which it takes no more", 0);
 	t_done = wait_done(t_job, 30000);
 	free(t_text);
@@ -1463,7 +1463,7 @@ static void check_process(void)
 	check(t_length == 2 && memcmp(t_text, "12", 2) == 0,
 	      "its error output comes as stream 2", (long long)t_length);
 	free(t_text);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->length == 0, "a streamed job's end has no output of its own", 0);
 	Seen *t_last = s_seen_last;
 	check(t_last == t_done, "and is the job's last event", 0);
@@ -1477,13 +1477,13 @@ static void check_process(void)
 	static const char *t_missing[] = {"/no-such-folder/no-such-program", "x", nullptr};
 	t_options.arguments = t_missing;
 #endif
-	t_job = MCAsyncCoreStartProcess(t_options, nullptr);
+	t_job = OXTAsyncCoreStartProcess(t_options, nullptr);
 	check(t_job != 0, "a program that is not there still makes a job", 0);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorSpawn && t_done->code != 0,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorSpawn && t_done->code != 0,
 	      "which ends by saying that it could not be started",
 	      t_done != nullptr ? t_done->error : -1);
-	check(!MCAsyncCoreProcessWrite(t_job, "x", 1), "and takes no input", 0);
+	check(!OXTAsyncCoreProcessWrite(t_job, "x", 1), "and takes no input", 0);
 
 #if !defined(_WIN32)
 	check(t_done != nullptr && t_done->code == ENOENT, "with the system's error",
@@ -1498,7 +1498,7 @@ static void check_process(void)
 	t_options.input_length = strlen((const char *)t_options.input);
 	t_options.close_input = true;
 	t_options.merge_error = true;
-	t_job = MCAsyncCoreStartProcess(t_options, nullptr);
+	t_job = OXTAsyncCoreStartProcess(t_options, nullptr);
 	t_done = wait_done(t_job, 30000);
 	check(data_is(t_done, "to-out\nto-err\n") && t_done->code == 3,
 	      "a shell, found in PATH, runs the command given on its input",
@@ -1507,9 +1507,9 @@ static void check_process(void)
 	static const char *t_nowhere[] = {"oxt-no-such-program-anywhere", nullptr};
 	t_options = no_options();
 	t_options.arguments = t_nowhere;
-	t_job = MCAsyncCoreStartProcess(t_options, nullptr);
+	t_job = OXTAsyncCoreStartProcess(t_options, nullptr);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorSpawn &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorSpawn &&
 	      t_done->code == ENOENT, "a program that is not in PATH is not started",
 	      t_done != nullptr ? t_done->code : -1);
 
@@ -1586,10 +1586,10 @@ static void check_process_volume(void)
 	char t_number[32];
 	snprintf(t_number, sizeof(t_number), "%ld", t_size);
 
-	MCAsyncProcessOptions t_options = no_options();
-	MCAsyncJobId t_job = start_child("spam", t_number, t_options);
+	OXTAsyncProcessOptions t_options = no_options();
+	OXTAsyncJobId t_job = start_child("spam", t_number, t_options);
 	Seen *t_done = wait_done(t_job, 120000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->code == 0 && t_done->length == (size_t)t_size &&
 	      memcmp(t_done->data, t_expected, (size_t)t_size) == 0,
 	      "24 MB of output is gathered whole",
@@ -1605,16 +1605,16 @@ static void check_process_volume(void)
 	unsigned long long t_until = now_ms() + 60000;
 	while (now_ms() < t_until)
 	{
-		MCAsyncCoreProgress(t_job, t_given, t_total);
+		OXTAsyncCoreProgress(t_job, t_given, t_total);
 		sleep_ms(300);
-		MCAsyncCoreProgress(t_job, t_given_later, t_total);
+		OXTAsyncCoreProgress(t_job, t_given_later, t_total);
 		if (t_given_later == t_given && t_given > 0)
 			break;
 	}
 	check(t_given > 0 && t_given < (uint64_t)t_size,
 	      "output that is not drained stops being read", (long long)t_given);
-	check(MCAsyncCoreStatus(t_job) == kMCAsyncStatusRunning,
-	      "and the process waits", MCAsyncCoreStatus(t_job));
+	check(OXTAsyncCoreStatus(t_job) == kOXTAsyncStatusRunning,
+	      "and the process waits", OXTAsyncCoreStatus(t_job));
 	t_done = wait_done(t_job, 120000);
 	size_t t_length = 0;
 	char *t_text = joined_data(t_job, 1, t_length);
@@ -1660,12 +1660,12 @@ static void check_process_volume(void)
 	unsigned long long t_writes_start = now_ms();
 	for (size_t i = 0; i < t_pieces && t_taken; i++)
 	{
-		t_taken = MCAsyncCoreProcessWrite(t_job, t_expected + i * t_piece, t_piece);
+		t_taken = OXTAsyncCoreProcessWrite(t_job, t_expected + i * t_piece, t_piece);
 		if (now_ms() - t_writes_start > 15000)
 			t_taken = false;
 	}
 	unsigned long long t_writes_ms = now_ms() - t_writes_start;
-	t_taken = t_taken && MCAsyncCoreProcessCloseInput(t_job);
+	t_taken = t_taken && OXTAsyncCoreProcessCloseInput(t_job);
 	t_done = wait_done(t_job, 120000);
 	check(t_taken && t_done != nullptr &&
 	      t_done->length == t_piece * t_pieces + 7 &&
@@ -1685,7 +1685,7 @@ static void check_process_volume(void)
 	t_options.input_length = t_in_size;
 	t_job = start_child("deaf", "300", t_options);
 	t_done = wait_done(t_job, 30000);
-	check(data_is(t_done, "deaf") && t_done->error == kMCAsyncErrorNone,
+	check(data_is(t_done, "deaf") && t_done->error == kOXTAsyncErrorNone,
 	      "input that a process does not take does not hold its job up",
 	      t_done != nullptr ? t_done->error : -1);
 
@@ -1698,19 +1698,19 @@ static void check_process_volume(void)
 	t_job = start_child("mute", "0", t_options, path_in(1, "mute.txt"));
 	sleep_ms(300);
 	drain();
-	check(MCAsyncCoreStatus(t_job) == kMCAsyncStatusRunning &&
+	check(OXTAsyncCoreStatus(t_job) == kOXTAsyncStatusRunning &&
 	      find_done(t_job) == nullptr,
 	      "a process that has closed both its outputs is still running",
-	      MCAsyncCoreStatus(t_job));
-	check(MCAsyncCoreProcessWrite(t_job, "kept ", 5),
+	      OXTAsyncCoreStatus(t_job));
+	check(OXTAsyncCoreProcessWrite(t_job, "kept ", 5),
 	      "and still takes input", 0);
 	sleep_ms(100);
 	drain();
-	check(MCAsyncCoreProcessWrite(t_job, "whole", 5) &&
-	      MCAsyncCoreProcessCloseInput(t_job),
+	check(OXTAsyncCoreProcessWrite(t_job, "whole", 5) &&
+	      OXTAsyncCoreProcessCloseInput(t_job),
 	      "until its input is closed", 0);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->code == 9, "its job ends when it does, with its exit code",
 	      t_done != nullptr ? (long)t_done->code : -1);
 	check(file_is(path_in(1, "mute.txt"), "kept whole", 10),
@@ -1723,16 +1723,16 @@ static void check_process_volume(void)
 	unsigned long long t_mute_start = now_ms();
 	t_job = start_child("mute", "400", t_options);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->code == 9 && now_ms() - t_mute_start < 10000,
 	      "a process with no output open that ends by itself ends its job",
 	      t_done != nullptr ? (long)t_done->code : -1);
-	check(!MCAsyncCoreProcessWrite(t_job, "x", 1),
+	check(!OXTAsyncCoreProcessWrite(t_job, "x", 1),
 	      "after which it takes no input", 0);
 
 	/* Twenty at once */
 	forget_events();
-	MCAsyncJobId t_jobs[20];
+	OXTAsyncJobId t_jobs[20];
 	char t_texts[20][32];
 	for (int i = 0; i < 20; i++)
 	{
@@ -1768,14 +1768,14 @@ static void check_process_cancel(void)
 {
 	start_core();
 
-	MCAsyncProcessOptions t_options = no_options();
-	MCAsyncJobId t_job = start_child("sleep", "60000", t_options);
+	OXTAsyncProcessOptions t_options = no_options();
+	OXTAsyncJobId t_job = start_child("sleep", "60000", t_options);
 	sleep_ms(200);
 	unsigned long long t_before = now_ms();
-	check(MCAsyncCoreCancel(t_job), "a running process is cancelled", 0);
+	check(OXTAsyncCoreCancel(t_job), "a running process is cancelled", 0);
 	Seen *t_done = wait_done(t_job, 30000);
 	unsigned long long t_took = now_ms() - t_before;
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorCancelled,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorCancelled,
 	      "its job ends as cancelled", t_done != nullptr ? t_done->error : -1);
 	check(t_took < 5000, "at once, not when the process would have ended",
 	      (long long)t_took);
@@ -1789,10 +1789,10 @@ static void check_process_cancel(void)
 	check(t_length == 7, "(a process that started another is running)",
 	      (long long)t_length);
 	t_before = now_ms();
-	MCAsyncCoreCancel(t_job);
+	OXTAsyncCoreCancel(t_job);
 	t_done = wait_done(t_job, 30000);
 	t_took = now_ms() - t_before;
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorCancelled && t_took < 5000,
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorCancelled && t_took < 5000,
 	      "cancelling it ends the job, though two processes held its pipe",
 	      (long long)t_took);
 
@@ -1801,10 +1801,10 @@ static void check_process_cancel(void)
 	t_options.stream = true;
 	t_job = start_child("spam", "33554432", t_options);
 	sleep_ms(500);
-	MCAsyncCoreCancel(t_job);
-	MCAsyncCoreCancel(t_job);
+	OXTAsyncCoreCancel(t_job);
+	OXTAsyncCoreCancel(t_job);
 	t_done = wait_done(t_job, 30000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorCancelled &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorCancelled &&
 	      count_done(t_job) == 1,
 	      "a process with output waiting is cancelled, once",
 	      t_done != nullptr ? t_done->error : -1);
@@ -1821,7 +1821,7 @@ static void check_process_cancel(void)
 	start_child("spam", "33554432", t_options);
 	sleep_ms(200);
 	t_before = now_ms();
-	bool t_ended = MCAsyncCoreFinalize(20000);
+	bool t_ended = OXTAsyncCoreFinalize(20000);
 	forget_events();
 	t_took = now_ms() - t_before;
 	check(t_ended, "finalizing with six processes running ends every thread", 0);
@@ -1950,23 +1950,23 @@ static void check_native_calls(void)
 
 	call_state_reset(s_state);
 	int t_marker = 0;
-	MCAsyncJobId t_call = MCAsyncCoreCall(native_count, &s_state, &t_marker);
+	OXTAsyncJobId t_call = OXTAsyncCoreCall(native_count, &s_state, &t_marker);
 	check(t_call != 0, "a native call is a job", 0);
 	Seen *t_done = wait_done(t_call, 10000);
-	check(t_done != nullptr && t_done->error == kMCAsyncErrorNone &&
+	check(t_done != nullptr && t_done->error == kOXTAsyncErrorNone &&
 	      t_done->context == &t_marker && t_done->length == 0,
 	      "which ends when the function has returned", 0);
 	check(s_state.calls == 1 && s_state.on_main == 0,
 	      "the function was called once, on another thread", s_state.calls);
-	check(MCAsyncCoreCall(nullptr, nullptr, nullptr) == 0,
+	check(OXTAsyncCoreCall(nullptr, nullptr, nullptr) == 0,
 	      "no function is no job", 0);
 
 	/* Many: each is called, and each ends once */
 	call_state_reset(s_state);
 	forget_events();
-	MCAsyncJobId t_calls[50];
+	OXTAsyncJobId t_calls[50];
 	for (int i = 0; i < 50; i++)
-		t_calls[i] = MCAsyncCoreCall(native_count, &s_state, nullptr);
+		t_calls[i] = OXTAsyncCoreCall(native_count, &s_state, nullptr);
 	bool t_all = true;
 	for (int i = 0; i < 50; i++)
 		t_all = t_all && t_calls[i] != 0 &&
@@ -1979,23 +1979,23 @@ static void check_native_calls(void)
 	 * rest wait, and the file jobs go on beside them */
 	call_state_reset(s_state);
 	forget_events();
-	MCAsyncJobId t_blocked[6];
+	OXTAsyncJobId t_blocked[6];
 	for (int i = 0; i < 6; i++)
-		t_blocked[i] = MCAsyncCoreCall(native_block, &s_state, nullptr);
+		t_blocked[i] = OXTAsyncCoreCall(native_block, &s_state, nullptr);
 	check(wait_until_entered(s_state, 4, 10000), "four long calls are made at once",
 	      s_state.entered);
 	sleep_ms(50);
 	check(s_state.entered == 4 &&
-	      MCAsyncCoreStatus(t_blocked[5]) == kMCAsyncStatusQueued,
+	      OXTAsyncCoreStatus(t_blocked[5]) == kOXTAsyncStatusQueued,
 	      "and the rest wait for a thread", s_state.entered);
 
-	MCAsyncJobId t_write = MCAsyncCoreWriteFile(path_in(0, "beside-calls.txt"),
+	OXTAsyncJobId t_write = OXTAsyncCoreWriteFile(path_in(0, "beside-calls.txt"),
 	                                            "beside", 6, false, nullptr);
 	check(wait_done(t_write, 10000) != nullptr &&
 	      file_is(path_in(0, "beside-calls.txt"), "beside", 6),
 	      "a file job is done while every call's thread is held", 0);
 
-	check(MCAsyncCoreCancel(t_blocked[5]) && MCAsyncCoreCancel(t_blocked[0]),
+	check(OXTAsyncCoreCancel(t_blocked[5]) && OXTAsyncCoreCancel(t_blocked[0]),
 	      "a call that waits and one that is being made are cancelled", 0);
 	s_state.release.store(true);
 	bool t_ended = true;
@@ -2003,19 +2003,19 @@ static void check_native_calls(void)
 		t_ended = t_ended && wait_done(t_blocked[i], 10000) != nullptr;
 	check(t_ended, "every call ends when the functions return", 0);
 	check(find_done(t_blocked[5]) != nullptr &&
-	      find_done(t_blocked[5])->error == kMCAsyncErrorCancelled &&
+	      find_done(t_blocked[5])->error == kOXTAsyncErrorCancelled &&
 	      s_state.calls == 5,
 	      "the one cancelled while it waited was never made", s_state.calls);
 	check(find_done(t_blocked[0]) != nullptr &&
-	      find_done(t_blocked[0])->error == kMCAsyncErrorNone,
+	      find_done(t_blocked[0])->error == kOXTAsyncErrorNone,
 	      "and the one being made was not interrupted", 0);
 
 	/* A call still being made when the core is finalized: the wait gives up */
 	call_state_reset(s_state);
-	MCAsyncJobId t_stuck = MCAsyncCoreCall(native_block, &s_state, nullptr);
+	OXTAsyncJobId t_stuck = OXTAsyncCoreCall(native_block, &s_state, nullptr);
 	check(t_stuck != 0 && wait_until_entered(s_state, 1, 10000),
 	      "a call is being made", 0);
-	bool t_all_ended = MCAsyncCoreFinalize(100);
+	bool t_all_ended = OXTAsyncCoreFinalize(100);
 	forget_events();
 	check(!t_all_ended, "finalizing does not wait for a call that does not return", 0);
 	s_state.release.store(true);
@@ -2027,32 +2027,32 @@ static void check_native_calls(void)
 	check(s_state.calls == 1, "which returns later, to a core that has gone", 0);
 
 	/* Without threads the call is made where it is asked for */
-	MCAsyncCoreSetThreadLimit(0);
+	OXTAsyncCoreSetThreadLimit(0);
 	start_core();
 	call_state_reset(s_state);
-	MCAsyncJobId t_inline = MCAsyncCoreCall(native_count, &s_state, nullptr);
+	OXTAsyncJobId t_inline = OXTAsyncCoreCall(native_count, &s_state, nullptr);
 	check(t_inline != 0 && s_state.calls == 1 && s_state.on_main == 1,
 	      "without threads the function is called before the call returns", 0);
 	drain();
 	check(find_done(t_inline) != nullptr &&
-	      find_done(t_inline)->error == kMCAsyncErrorNone,
+	      find_done(t_inline)->error == kOXTAsyncErrorNone,
 	      "and its end is given at the next drain", 0);
 	check(stop_core(), "the core finalizes", 0);
-	MCAsyncCoreSetThreadLimit(4);
+	OXTAsyncCoreSetThreadLimit(4);
 }
 
 /* The Wake events seen for a wake */
-static int count_wakes(MCAsyncWakeId p_wake)
+static int count_wakes(OXTAsyncWakeId p_wake)
 {
 	int t_count = 0;
 	for (Seen *t_seen = s_seen_first; t_seen != nullptr; t_seen = t_seen->next)
-		if (t_seen->job == p_wake && t_seen->kind == kMCAsyncEventWake)
+		if (t_seen->job == p_wake && t_seen->kind == kOXTAsyncEventWake)
 			t_count++;
 	return t_count;
 }
 
 /* Wait for a wake's event, draining as the core wakes */
-static bool wait_wake(MCAsyncWakeId p_wake, int p_count, unsigned int p_ms)
+static bool wait_wake(OXTAsyncWakeId p_wake, int p_count, unsigned int p_ms)
 {
 	unsigned long long t_until = now_ms() + p_ms;
 	for (;;)
@@ -2070,7 +2070,7 @@ static bool wait_wake(MCAsyncWakeId p_wake, int p_count, unsigned int p_ms)
 
 struct Signaller
 {
-	MCAsyncWakeId wake;
+	OXTAsyncWakeId wake;
 	int times;
 	/* Go on until told to stop instead */
 	std::atomic<bool> *stop;
@@ -2084,14 +2084,14 @@ static void signaller_main(void *p_argument)
 	{
 		while (!t_signaller->stop->load())
 		{
-			MCAsyncCoreWakeSignal(t_signaller->wake);
+			OXTAsyncCoreWakeSignal(t_signaller->wake);
 			if (t_signaller->signals != nullptr)
 				(*t_signaller->signals)++;
 		}
 		return;
 	}
 	for (int i = 0; i < t_signaller->times; i++)
-		MCAsyncCoreWakeSignal(t_signaller->wake);
+		OXTAsyncCoreWakeSignal(t_signaller->wake);
 }
 
 static void check_wakes(void)
@@ -2099,8 +2099,8 @@ static void check_wakes(void)
 	start_core();
 
 	int t_first_marker = 0, t_second_marker = 0;
-	MCAsyncWakeId t_first = MCAsyncCoreWakeCreate(&t_first_marker);
-	MCAsyncWakeId t_second = MCAsyncCoreWakeCreate(&t_second_marker);
+	OXTAsyncWakeId t_first = OXTAsyncCoreWakeCreate(&t_first_marker);
+	OXTAsyncWakeId t_second = OXTAsyncCoreWakeCreate(&t_second_marker);
 	check(t_first != 0 && t_second != 0 && t_first != t_second,
 	      "two wakes have two numbers", 0);
 	drain();
@@ -2115,9 +2115,9 @@ static void check_wakes(void)
 	      "a wake signalled on another thread wakes the main thread", 0);
 	check(wait_wake(t_first, 1, 10000), "and the drain gives its event", 0);
 	Seen *t_event = s_seen_first;
-	check(t_event != nullptr && t_event->kind == kMCAsyncEventWake &&
+	check(t_event != nullptr && t_event->kind == kOXTAsyncEventWake &&
 	      t_event->job == t_first && t_event->context == &t_first_marker &&
-	      t_event->length == 0 && t_event->error == kMCAsyncErrorNone,
+	      t_event->length == 0 && t_event->error == kOXTAsyncErrorNone,
 	      "with the wake's number and what it was made with", 0);
 	check(count_wakes(t_second) == 0, "the other wake has none", 0);
 
@@ -2134,46 +2134,46 @@ static void check_wakes(void)
 	      "four thousand signals before a drain are one event", count_wakes(t_second));
 	drain();
 	check(s_seen_count == 1, "which is given once", s_seen_count);
-	MCAsyncCoreWakeSignal(t_second);
+	OXTAsyncCoreWakeSignal(t_second);
 	drain();
 	check(count_wakes(t_second) == 2, "a signal after the drain is another event",
 	      count_wakes(t_second));
 
 	/* Both at once, and on the main thread too */
 	forget_events();
-	MCAsyncCoreWakeSignal(t_first);
-	MCAsyncCoreWakeSignal(t_second);
+	OXTAsyncCoreWakeSignal(t_first);
+	OXTAsyncCoreWakeSignal(t_second);
 	drain();
 	check(count_wakes(t_first) == 1 && count_wakes(t_second) == 1,
 	      "each wake that was signalled has its own event", s_seen_count);
 
 	/* Destroyed: its number names nothing */
 	forget_events();
-	MCAsyncCoreWakeSignal(t_first);
-	check(MCAsyncCoreWakeDestroy(t_first), "a wake is destroyed", 0);
+	OXTAsyncCoreWakeSignal(t_first);
+	check(OXTAsyncCoreWakeDestroy(t_first), "a wake is destroyed", 0);
 	drain();
 	check(s_seen_count == 0, "and the signal it had is not given", s_seen_count);
-	check(!MCAsyncCoreWakeDestroy(t_first), "it is destroyed once", 0);
-	MCAsyncWakeId t_third = MCAsyncCoreWakeCreate(nullptr);
+	check(!OXTAsyncCoreWakeDestroy(t_first), "it is destroyed once", 0);
+	OXTAsyncWakeId t_third = OXTAsyncCoreWakeCreate(nullptr);
 	check(t_third != 0 && t_third != t_first,
 	      "the next wake has a number of its own", 0);
-	MCAsyncCoreWakeSignal(t_first);
-	MCAsyncCoreWakeSignal(0);
-	MCAsyncCoreWakeSignal(0xffffffffu);
-	MCAsyncCoreWakeSignal(t_third ^ 0x100);
+	OXTAsyncCoreWakeSignal(t_first);
+	OXTAsyncCoreWakeSignal(0);
+	OXTAsyncCoreWakeSignal(0xffffffffu);
+	OXTAsyncCoreWakeSignal(t_third ^ 0x100);
 	drain();
 	check(s_seen_count == 0,
 	      "signalling the old number, or none, or nonsense, does nothing",
 	      s_seen_count);
-	MCAsyncCoreWakeDestroy(t_third);
-	MCAsyncCoreWakeDestroy(t_second);
+	OXTAsyncCoreWakeDestroy(t_third);
+	OXTAsyncCoreWakeDestroy(t_second);
 
 	/* As many as there is room for */
-	static MCAsyncWakeId s_all[300];
+	static OXTAsyncWakeId s_all[300];
 	int t_made = 0;
 	for (int i = 0; i < 300; i++)
 	{
-		s_all[i] = MCAsyncCoreWakeCreate(nullptr);
+		s_all[i] = OXTAsyncCoreWakeCreate(nullptr);
 		if (s_all[i] != 0)
 			t_made++;
 	}
@@ -2186,12 +2186,12 @@ static void check_wakes(void)
 	check(t_distinct, "each with its own number", 0);
 	forget_events();
 	for (int i = 0; i < 256; i++)
-		MCAsyncCoreWakeSignal(s_all[i]);
+		OXTAsyncCoreWakeSignal(s_all[i]);
 	drain();
 	check(s_seen_count == 256, "all signalled, all are given", s_seen_count);
 	for (int i = 0; i < 256; i++)
-		MCAsyncCoreWakeDestroy(s_all[i]);
-	MCAsyncWakeId t_after = MCAsyncCoreWakeCreate(nullptr);
+		OXTAsyncCoreWakeDestroy(s_all[i]);
+	OXTAsyncWakeId t_after = OXTAsyncCoreWakeCreate(nullptr);
 	check(t_after != 0, "and when they are destroyed there is room again", 0);
 
 	/* Threads that never stop signalling, while the wake is destroyed and
@@ -2213,33 +2213,33 @@ static void check_wakes(void)
 	      "signals after that do nothing, and harm nothing", 0);
 
 	start_core();
-	MCAsyncWakeId t_new = MCAsyncCoreWakeCreate(nullptr);
+	OXTAsyncWakeId t_new = OXTAsyncCoreWakeCreate(nullptr);
 	sleep_ms(20);
 	drain();
 	check(t_new != 0 && t_new != t_after && s_seen_count == 0,
 	      "a new core's wake is not the old one, which still names nothing",
 	      s_seen_count);
-	MCAsyncCoreWakeSignal(t_new);
+	OXTAsyncCoreWakeSignal(t_new);
 	check(wait_wake(t_new, 1, 10000), "and the new wake works", 0);
 	t_stop.store(true);
 	for (int i = 0; i < 4; i++)
 		check_thread_join(t_threads[i]);
 	check(stop_core(), "the core finalizes", 0);
-	MCAsyncCoreWakeSignal(t_new);
-	check(!MCAsyncCoreWakeDestroy(t_new),
+	OXTAsyncCoreWakeSignal(t_new);
+	check(!OXTAsyncCoreWakeDestroy(t_new),
 	      "finalizing destroyed the wakes it had", 0);
 }
 
 /* A worker whose parent ends without stopping it ends too, if it asked to
- * (MCAsyncCoreEndWithParent), and only then */
+ * (OXTAsyncCoreEndWithParent), and only then */
 static void check_end_with_parent(void)
 {
-	check(!MCAsyncCoreEndWithParent(0), "no process is no parent", 0);
+	check(!OXTAsyncCoreEndWithParent(0), "no process is no parent", 0);
 #if defined(_WIN32)
-	check(!MCAsyncCoreEndWithParent(GetCurrentProcessId()),
+	check(!OXTAsyncCoreEndWithParent(GetCurrentProcessId()),
 	      "a process is not its own parent", 0);
 #else
-	check(!MCAsyncCoreEndWithParent((uint64_t)getpid()),
+	check(!OXTAsyncCoreEndWithParent((uint64_t)getpid()),
 	      "a process is not its own parent", 0);
 #endif
 
@@ -2251,9 +2251,9 @@ static void check_end_with_parent(void)
 		 * taken: a hosted mac that is busy needs seconds to start the two
 		 * under the thread sanitizer, and a parent that ended after half a
 		 * second had gone before its worker could ask for it. */
-		MCAsyncProcessOptions t_options = no_options();
+		OXTAsyncProcessOptions t_options = no_options();
 		t_options.stream = true;
-		MCAsyncJobId t_job = start_child("orphan", t_watch == 1 ? "1" : "0",
+		OXTAsyncJobId t_job = start_child("orphan", t_watch == 1 ? "1" : "0",
 		                                 t_options, s_self);
 		const char *t_wanted = t_watch == 1 ? "watching" : "not watching";
 		size_t t_length = 0;
@@ -2262,11 +2262,11 @@ static void check_end_with_parent(void)
 		free(t_text);
 
 		unsigned long long t_before = now_ms();
-		MCAsyncCoreProcessCloseInput(t_job);
+		OXTAsyncCoreProcessCloseInput(t_job);
 		Seen *t_done = wait_done(t_job, 30000);
 		unsigned long long t_took = now_ms() - t_before;
 		/* A worker that watches ends at its next look
-		 * (kMCAsyncParentPollMs), and one that does not has 10 seconds to
+		 * (kOXTAsyncParentPollMs), and one that does not has 10 seconds to
 		 * sleep. The line between the two is at 7. */
 		const unsigned long long kLine = 7000;
 		if (t_watch == 1)
@@ -2344,7 +2344,7 @@ int main(int p_count, char **p_arguments)
 		printf("== %s\n", kGroups[i].name);
 		fflush(stdout);
 		kGroups[i].run();
-		if (MCAsyncCoreIsInitialized())
+		if (OXTAsyncCoreIsInitialized())
 			stop_core();
 		forget_events();
 	}

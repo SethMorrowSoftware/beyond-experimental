@@ -2,7 +2,7 @@
 """Write the colour-managed JPEGs that tests/lcs/core/graphics/jpeg-colour.livecodescript
 reads, and print the sRGB value every patch should come out as.
 
-Each JPEG is 64 x 16 pixels: four flat 16 x 16 patches (one per MCU, quality
+Each JPEG is 64 x 16 pixels: four flat 16 x 16 patches (one per OXTU, quality
 100, no chroma subsampling, so the decoded value of a patch's middle pixel is
 the value written, give or take one). The patches are the same in every file;
 only the embedded ICC profile differs:

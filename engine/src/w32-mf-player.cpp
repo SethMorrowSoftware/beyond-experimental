@@ -36,31 +36,31 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // links with no Media Foundation library (they are in its uuid library)
 
 // MFP_POSITIONTYPE_100NS (GUID_NULL): positions in 100 ns units
-static const GUID kMCMFPositionType100ns =
+static const GUID kOXTMFPositionType100ns =
 	{ 0x00000000, 0x0000, 0x0000, { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } };
 // MF_MT_MAJOR_TYPE
-static const GUID kMCMFMajorType =
+static const GUID kOXTMFMajorType =
 	{ 0x48eba18e, 0xf8c9, 0x4687, { 0xbf, 0x11, 0x0a, 0x74, 0xc9, 0xf9, 0x6a, 0x8f } };
 // MF_MT_FRAME_RATE (UINT64: numerator in the high 32 bits, denominator low)
-static const GUID kMCMFFrameRate =
+static const GUID kOXTMFFrameRate =
 	{ 0xc459a2e8, 0x3d2c, 0x4e44, { 0xb1, 0x32, 0xfe, 0xe5, 0x15, 0x6c, 0x7b, 0xb0 } };
 // MFMediaType_Audio ('auds')
-static const GUID kMCMFMediaTypeAudio =
+static const GUID kOXTMFMediaTypeAudio =
 	{ 0x73647561, 0x0000, 0x0010, { 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 } };
 // MFMediaType_Video ('vids')
-static const GUID kMCMFMediaTypeVideo =
+static const GUID kOXTMFMediaTypeVideo =
 	{ 0x73646976, 0x0000, 0x0010, { 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 } };
 
 // MFVideoARMode_None (evr.h): the video fills the window, as DirectShow's
 // video window does (w32-ds-player.cpp sizes it to the whole window)
-#define kMCMFAspectRatioModeNone 0
+#define kOXTMFAspectRatioModeNone 0
 
-typedef HRESULT (STDAPICALLTYPE *MCMFPCreateMediaPlayerProc)(LPCWSTR, BOOL, MFP_CREATION_OPTIONS,
+typedef HRESULT (STDAPICALLTYPE *OXTMFPCreateMediaPlayerProc)(LPCWSTR, BOOL, MFP_CREATION_OPTIONS,
                                                              IMFPMediaPlayerCallback *, HWND, IMFPMediaPlayer **);
 
-static MCMFPCreateMediaPlayerProc s_create_media_player = NULL;
+static OXTMFPCreateMediaPlayerProc s_create_media_player = NULL;
 
-bool MCWin32MFPlayback::IsAvailable(void)
+bool OXTWin32MFPlayback::IsAvailable(void)
 {
 	static bool s_tried = false;
 	if (!s_tried)
@@ -77,7 +77,7 @@ bool MCWin32MFPlayback::IsAvailable(void)
 			HMODULE t_module = LoadLibraryW(t_path);
 			if (t_module != NULL)
 			{
-				s_create_media_player = (MCMFPCreateMediaPlayerProc)(void *)GetProcAddress(t_module,
+				s_create_media_player = (OXTMFPCreateMediaPlayerProc)(void *)GetProcAddress(t_module,
 				                                                                      "MFPCreateMediaPlayer");
 				// (kept loaded for the life of the process)
 				if (s_create_media_player == NULL)
@@ -94,15 +94,15 @@ bool MCWin32MFPlayback::IsAvailable(void)
 // MFPlay's events, passed on to the playback. The playback clears
 // m_playback before it shuts the player down, so that an event MFPlay still
 // has queued finds no playback rather than a deleted one.
-class MCWin32MFPlaybackCallback : public IMFPMediaPlayerCallback
+class OXTWin32MFPlaybackCallback : public IMFPMediaPlayerCallback
 {
 public:
-	MCWin32MFPlaybackCallback(MCWin32MFPlayback *p_playback)
+	OXTWin32MFPlaybackCallback(OXTWin32MFPlayback *p_playback)
 		: m_references(1), m_playback(p_playback)
 	{
 	}
 
-	virtual ~MCWin32MFPlaybackCallback(void)
+	virtual ~OXTWin32MFPlaybackCallback(void)
 	{
 	}
 
@@ -177,12 +177,12 @@ public:
 
 private:
 	LONG m_references;
-	MCWin32MFPlayback *m_playback;
+	OXTWin32MFPlayback *m_playback;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWin32MFPlayback::MCWin32MFPlayback(void)
+OXTWin32MFPlayback::OXTWin32MFPlayback(void)
 	: m_player(NULL), m_callback(NULL), m_owner(NULL),
 	  m_has_video(false), m_has_audio(false), m_frame_length(0),
 	  m_item_created_done(false), m_item_created_result(S_OK), m_created_item(NULL),
@@ -191,7 +191,7 @@ MCWin32MFPlayback::MCWin32MFPlayback(void)
 {
 }
 
-MCWin32MFPlayback::~MCWin32MFPlayback(void)
+OXTWin32MFPlayback::~OXTWin32MFPlayback(void)
 {
 	if (m_callback != NULL)
 		m_callback->Detach();
@@ -212,7 +212,7 @@ MCWin32MFPlayback::~MCWin32MFPlayback(void)
 	}
 }
 
-void MCWin32MFPlayback::ReleaseCreatedItem(void)
+void OXTWin32MFPlayback::ReleaseCreatedItem(void)
 {
 	if (m_created_item != NULL)
 	{
@@ -221,7 +221,7 @@ void MCWin32MFPlayback::ReleaseCreatedItem(void)
 	}
 }
 
-void MCWin32MFPlayback::HandleMediaItemCreated(HRESULT p_result, IMFPMediaItem *p_item)
+void OXTWin32MFPlayback::HandleMediaItemCreated(HRESULT p_result, IMFPMediaItem *p_item)
 {
 	// MFPlay releases the event's item after the callback: it is kept
 	ReleaseCreatedItem();
@@ -234,18 +234,18 @@ void MCWin32MFPlayback::HandleMediaItemCreated(HRESULT p_result, IMFPMediaItem *
 	m_item_created_done = true;
 }
 
-void MCWin32MFPlayback::HandlePositionSet(void)
+void OXTWin32MFPlayback::HandlePositionSet(void)
 {
 	m_seek_pending = false;
 }
 
-void MCWin32MFPlayback::HandleMediaItemSet(HRESULT p_result)
+void OXTWin32MFPlayback::HandleMediaItemSet(HRESULT p_result)
 {
 	m_item_set_done = true;
 	m_item_set_result = p_result;
 }
 
-void MCWin32MFPlayback::HandleEnded(void)
+void OXTWin32MFPlayback::HandleEnded(void)
 {
 	m_seek_pending = false;
 	if (m_owner != NULL)
@@ -253,12 +253,12 @@ void MCWin32MFPlayback::HandleEnded(void)
 }
 
 // Whether stream p_index of the item is of the major type p_type
-static bool MCWin32MFStreamIsOfType(IMFPMediaItem *p_item, DWORD p_index, const GUID &p_type)
+static bool OXTWin32MFStreamIsOfType(IMFPMediaItem *p_item, DWORD p_index, const GUID &p_type)
 {
 	PROPVARIANT t_value;
 	PropVariantInit(&t_value);
 	bool t_is = false;
-	if (SUCCEEDED(p_item->GetStreamAttribute(p_index, kMCMFMajorType, &t_value)) && t_value.vt == VT_CLSID &&
+	if (SUCCEEDED(p_item->GetStreamAttribute(p_index, kOXTMFMajorType, &t_value)) && t_value.vt == VT_CLSID &&
 	    t_value.puuid != NULL)
 		t_is = IsEqualGUID(*t_value.puuid, p_type) != FALSE;
 	PropVariantClear(&t_value);
@@ -267,7 +267,7 @@ static bool MCWin32MFStreamIsOfType(IMFPMediaItem *p_item, DWORD p_index, const 
 
 // The length of a frame of the item's first video stream, from its frame
 // rate (100 ns units); 0 when it does not say
-static int64_t MCWin32MFItemFrameLength(IMFPMediaItem *p_item)
+static int64_t OXTWin32MFItemFrameLength(IMFPMediaItem *p_item)
 {
 	DWORD t_count = 0;
 	if (FAILED(p_item->GetNumberOfStreams(&t_count)))
@@ -275,13 +275,13 @@ static int64_t MCWin32MFItemFrameLength(IMFPMediaItem *p_item)
 
 	for (DWORD i = 0; i < t_count; i++)
 	{
-		if (!MCWin32MFStreamIsOfType(p_item, i, kMCMFMediaTypeVideo))
+		if (!OXTWin32MFStreamIsOfType(p_item, i, kOXTMFMediaTypeVideo))
 			continue;
 
 		PROPVARIANT t_value;
 		PropVariantInit(&t_value);
 		int64_t t_length = 0;
-		if (SUCCEEDED(p_item->GetStreamAttribute(i, kMCMFFrameRate, &t_value)) && t_value.vt == VT_UI8)
+		if (SUCCEEDED(p_item->GetStreamAttribute(i, kOXTMFFrameRate, &t_value)) && t_value.vt == VT_UI8)
 		{
 			uint32_t t_numerator = (uint32_t)(t_value.uhVal.QuadPart >> 32);
 			uint32_t t_denominator = (uint32_t)(t_value.uhVal.QuadPart & 0xffffffff);
@@ -301,7 +301,7 @@ static int64_t MCWin32MFItemFrameLength(IMFPMediaItem *p_item)
 // thread past it (the synchronous form of CreateMediaItemFromURL blocks
 // until the source is resolved, however long that takes). With
 // p_without_audio, the item's sound streams are left out first.
-bool MCWin32MFPlayback::SetItem(const wchar_t *p_path, bool p_without_audio, WaitFunction p_wait,
+bool OXTWin32MFPlayback::SetItem(const wchar_t *p_path, bool p_without_audio, WaitFunction p_wait,
                                 DWORD p_timeout_ms, HRESULT &r_result)
 {
 	ULONGLONG t_deadline = GetTickCount64() + p_timeout_ms;
@@ -333,7 +333,7 @@ bool MCWin32MFPlayback::SetItem(const wchar_t *p_path, bool p_without_audio, Wai
 		DWORD t_count = 0;
 		if (SUCCEEDED(t_item->GetNumberOfStreams(&t_count)))
 			for (DWORD i = 0; i < t_count; i++)
-				if (MCWin32MFStreamIsOfType(t_item, i, kMCMFMediaTypeAudio))
+				if (OXTWin32MFStreamIsOfType(t_item, i, kOXTMFMediaTypeAudio))
 					t_item->SetStreamSelection(i, FALSE);
 	}
 
@@ -372,7 +372,7 @@ bool MCWin32MFPlayback::SetItem(const wchar_t *p_path, bool p_without_audio, Wai
 	{
 		m_has_video = t_has_video != FALSE;
 		m_has_audio = t_has_audio != FALSE;
-		m_frame_length = m_has_video ? MCWin32MFItemFrameLength(t_item) : 0;
+		m_frame_length = m_has_video ? OXTWin32MFItemFrameLength(t_item) : 0;
 	}
 
 	if (t_item != NULL)
@@ -382,17 +382,17 @@ bool MCWin32MFPlayback::SetItem(const wchar_t *p_path, bool p_without_audio, Wai
 	return SUCCEEDED(t_result);
 }
 
-MCWin32MFPlayback *MCWin32MFPlayback::Open(const wchar_t *p_path, HWND p_video_window, MCWin32MFPlaybackOwner *p_owner,
+OXTWin32MFPlayback *OXTWin32MFPlayback::Open(const wchar_t *p_path, HWND p_video_window, OXTWin32MFPlaybackOwner *p_owner,
                                            WaitFunction p_wait, DWORD p_timeout_ms)
 {
 	if (p_path == NULL || *p_path == 0 || p_wait == NULL || !IsAvailable())
 		return NULL;
 
-	MCWin32MFPlayback *t_playback = new (std::nothrow) MCWin32MFPlayback();
+	OXTWin32MFPlayback *t_playback = new (std::nothrow) OXTWin32MFPlayback();
 	if (t_playback == NULL)
 		return NULL;
 
-	t_playback->m_callback = new (std::nothrow) MCWin32MFPlaybackCallback(t_playback);
+	t_playback->m_callback = new (std::nothrow) OXTWin32MFPlaybackCallback(t_playback);
 	bool t_success = t_playback->m_callback != NULL;
 
 	if (t_success)
@@ -414,7 +414,7 @@ MCWin32MFPlayback *MCWin32MFPlayback::Open(const wchar_t *p_path, HWND p_video_w
 	}
 
 	if (t_success && t_playback->m_has_video)
-		t_playback->m_player->SetAspectRatioMode(kMCMFAspectRatioModeNone);
+		t_playback->m_player->SetAspectRatioMode(kOXTMFAspectRatioModeNone);
 
 	if (!t_success)
 	{
@@ -429,11 +429,11 @@ MCWin32MFPlayback *MCWin32MFPlayback::Open(const wchar_t *p_path, HWND p_video_w
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWin32MFPlayback::GetDuration(int64_t &r_duration)
+bool OXTWin32MFPlayback::GetDuration(int64_t &r_duration)
 {
 	PROPVARIANT t_value;
 	PropVariantInit(&t_value);
-	bool t_success = SUCCEEDED(m_player->GetDuration(kMCMFPositionType100ns, &t_value));
+	bool t_success = SUCCEEDED(m_player->GetDuration(kOXTMFPositionType100ns, &t_value));
 	if (t_success)
 	{
 		if (t_value.vt == VT_UI8 && t_value.uhVal.QuadPart <= (ULONGLONG)INT64_MAX)
@@ -447,7 +447,7 @@ bool MCWin32MFPlayback::GetDuration(int64_t &r_duration)
 	return t_success;
 }
 
-bool MCWin32MFPlayback::GetPosition(int64_t &r_position)
+bool OXTWin32MFPlayback::GetPosition(int64_t &r_position)
 {
 	if (m_seek_pending)
 	{
@@ -457,7 +457,7 @@ bool MCWin32MFPlayback::GetPosition(int64_t &r_position)
 
 	PROPVARIANT t_value;
 	PropVariantInit(&t_value);
-	bool t_success = SUCCEEDED(m_player->GetPosition(kMCMFPositionType100ns, &t_value));
+	bool t_success = SUCCEEDED(m_player->GetPosition(kOXTMFPositionType100ns, &t_value));
 	if (t_success)
 	{
 		if (t_value.vt == VT_I8)
@@ -471,13 +471,13 @@ bool MCWin32MFPlayback::GetPosition(int64_t &r_position)
 	return t_success;
 }
 
-bool MCWin32MFPlayback::SetPosition(int64_t p_position)
+bool OXTWin32MFPlayback::SetPosition(int64_t p_position)
 {
 	PROPVARIANT t_value;
 	PropVariantInit(&t_value);
 	t_value.vt = VT_I8;
 	t_value.hVal.QuadPart = p_position < 0 ? 0 : p_position;
-	if (FAILED(m_player->SetPosition(kMCMFPositionType100ns, &t_value)))
+	if (FAILED(m_player->SetPosition(kOXTMFPositionType100ns, &t_value)))
 		return false;
 
 	m_seek_target = t_value.hVal.QuadPart;
@@ -485,7 +485,7 @@ bool MCWin32MFPlayback::SetPosition(int64_t p_position)
 	return true;
 }
 
-bool MCWin32MFPlayback::GetRate(double &r_rate)
+bool OXTWin32MFPlayback::GetRate(double &r_rate)
 {
 	float t_rate = 1.0f;
 	if (FAILED(m_player->GetRate(&t_rate)))
@@ -494,7 +494,7 @@ bool MCWin32MFPlayback::GetRate(double &r_rate)
 	return true;
 }
 
-bool MCWin32MFPlayback::SetRate(double p_rate)
+bool OXTWin32MFPlayback::SetRate(double p_rate)
 {
 	// Starting a player sets its rate first (w32-ds-player.cpp Start): a
 	// rate it already has is not set again, so a state in which MFPlay
@@ -505,7 +505,7 @@ bool MCWin32MFPlayback::SetRate(double p_rate)
 	return SUCCEEDED(m_player->SetRate((float)p_rate));
 }
 
-bool MCWin32MFPlayback::GetVolume(double &r_volume)
+bool OXTWin32MFPlayback::GetVolume(double &r_volume)
 {
 	float t_volume = 1.0f;
 	if (FAILED(m_player->GetVolume(&t_volume)))
@@ -514,7 +514,7 @@ bool MCWin32MFPlayback::GetVolume(double &r_volume)
 	return true;
 }
 
-bool MCWin32MFPlayback::SetVolume(double p_volume)
+bool OXTWin32MFPlayback::SetVolume(double p_volume)
 {
 	if (p_volume < 0.0)
 		p_volume = 0.0;
@@ -523,7 +523,7 @@ bool MCWin32MFPlayback::SetVolume(double p_volume)
 	return SUCCEEDED(m_player->SetVolume((float)p_volume));
 }
 
-bool MCWin32MFPlayback::GetVideoSize(uint32_t &r_width, uint32_t &r_height)
+bool OXTWin32MFPlayback::GetVideoSize(uint32_t &r_width, uint32_t &r_height)
 {
 	if (!m_has_video)
 	{
@@ -541,17 +541,17 @@ bool MCWin32MFPlayback::GetVideoSize(uint32_t &r_width, uint32_t &r_height)
 	return true;
 }
 
-bool MCWin32MFPlayback::Play(void)
+bool OXTWin32MFPlayback::Play(void)
 {
 	return SUCCEEDED(m_player->Play());
 }
 
-bool MCWin32MFPlayback::Pause(void)
+bool OXTWin32MFPlayback::Pause(void)
 {
 	return SUCCEEDED(m_player->Pause());
 }
 
-void MCWin32MFPlayback::UpdateVideo(void)
+void OXTWin32MFPlayback::UpdateVideo(void)
 {
 	if (m_has_video)
 		m_player->UpdateVideo();

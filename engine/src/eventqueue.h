@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EVENT_QUEUE__
-#define __MC_EVENT_QUEUE__
+#ifndef __OXT_EVENT_QUEUE__
+#define __OXT_EVENT_QUEUE__
 
 #include "graphics.h"
 
@@ -27,76 +27,76 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 extern "C" {
 #endif
 
-enum MCMousePressState
+enum OXTMousePressState
 {
-	kMCMousePressStateUp,
-	kMCMousePressStateDown,
-	kMCMousePressStateRelease
+	kOXTMousePressStateUp,
+	kOXTMousePressStateDown,
+	kOXTMousePressStateRelease
 };
 
-bool MCEventQueueInitialize(void);
-void MCEventQueueFinalize(void);
+bool OXTEventQueueInitialize(void);
+void OXTEventQueueFinalize(void);
 
-bool MCEventQueueDispatch(void);
+bool OXTEventQueueDispatch(void);
 
-void MCEventQueueFlush(MCStack *p_stack);
+void OXTEventQueueFlush(OXTStack *p_stack);
 
-bool MCEventQueueGetMouseClick(uint32_t p_button);
+bool OXTEventQueueGetMouseClick(uint32_t p_button);
 
-typedef void (*MCEventQueueNotifyCallback)(void *state, bool dispatch);
-bool MCEventQueuePostNotify(MCEventQueueNotifyCallback callback, void *state);
+typedef void (*OXTEventQueueNotifyCallback)(void *state, bool dispatch);
+bool OXTEventQueuePostNotify(OXTEventQueueNotifyCallback callback, void *state);
 
 // IM-2014-02-14: [[ HiDPI ]] Post backing scale changes with window reshape message
-MC_DLLEXPORT bool MCEventQueuePostWindowReshape(MCStack *stack, MCGFloat backing_scale);
+OXT_DLLEXPORT bool OXTEventQueuePostWindowReshape(OXTStack *stack, OXTGFloat backing_scale);
 
-MC_DLLEXPORT bool MCEventQueuePostMouseFocus(MCStack *stack, uint32_t time, bool inside);
-MC_DLLEXPORT bool MCEventQueuePostMousePress(MCStack *stack, uint32_t time, uint32_t modifiers, MCMousePressState state, int32_t button);
-bool MCEventQueuePostMouseWheel(MCStack *stack, uint32_t time, uint32_t modifiers, int32_t dh, int32_t dv);
-MC_DLLEXPORT bool MCEventQueuePostMousePosition(MCStack *stack, uint32_t time, uint32_t modifiers, int32_t x, int32_t y);
+OXT_DLLEXPORT bool OXTEventQueuePostMouseFocus(OXTStack *stack, uint32_t time, bool inside);
+OXT_DLLEXPORT bool OXTEventQueuePostMousePress(OXTStack *stack, uint32_t time, uint32_t modifiers, OXTMousePressState state, int32_t button);
+bool OXTEventQueuePostMouseWheel(OXTStack *stack, uint32_t time, uint32_t modifiers, int32_t dh, int32_t dv);
+OXT_DLLEXPORT bool OXTEventQueuePostMousePosition(OXTStack *stack, uint32_t time, uint32_t modifiers, int32_t x, int32_t y);
 
-enum MCEventKeyState
+enum OXTEventKeyState
 {
-	kMCEventKeyStateDown,
-	kMCEventKeyStateUp,
+	kOXTEventKeyStateDown,
+	kOXTEventKeyStateUp,
 	// Synthetic down+up key state
-	kMCEventKeyStatePressed,
+	kOXTEventKeyStatePressed,
 };
 
-MC_DLLEXPORT bool MCEventQueuePostKeyFocus(MCStack *stack, bool owner);
-MC_DLLEXPORT bool MCEventQueuePostKeyPress(MCStack *stack, uint32_t modifiers, uint32_t char_code, uint32_t key_code, MCEventKeyState key_state);
+OXT_DLLEXPORT bool OXTEventQueuePostKeyFocus(OXTStack *stack, bool owner);
+OXT_DLLEXPORT bool OXTEventQueuePostKeyPress(OXTStack *stack, uint32_t modifiers, uint32_t char_code, uint32_t key_code, OXTEventKeyState key_state);
 
-MC_DLLEXPORT bool MCEventQueuePostImeCompose(MCStack *stack, bool enabled, uint32_t offset, const uint16_t *chars, uint32_t char_count);
+OXT_DLLEXPORT bool OXTEventQueuePostImeCompose(OXTStack *stack, bool enabled, uint32_t offset, const uint16_t *chars, uint32_t char_count);
 
-enum MCEventTouchPhase
+enum OXTEventTouchPhase
 {
-	kMCEventTouchPhaseBegan,
-	kMCEventTouchPhaseMoved,
-	kMCEventTouchPhaseEnded,
-	kMCEventTouchPhaseCancelled
+	kOXTEventTouchPhaseBegan,
+	kOXTEventTouchPhaseMoved,
+	kOXTEventTouchPhaseEnded,
+	kOXTEventTouchPhaseCancelled
 };
 
-bool MCEventQueuePostTouch(MCStack *stack, MCEventTouchPhase phase, uint32_t ident, uint32_t taps, int32_t x, int32_t y);
+bool OXTEventQueuePostTouch(OXTStack *stack, OXTEventTouchPhase phase, uint32_t ident, uint32_t taps, int32_t x, int32_t y);
 
-enum MCEventMotionType
+enum OXTEventMotionType
 {
-	kMCEventMotionShakeBegan,
-	kMCEventMotionShakeCancelled,
-	kMCEventMotionShakeEnded
+	kOXTEventMotionShakeBegan,
+	kOXTEventMotionShakeCancelled,
+	kOXTEventMotionShakeEnded
 };
 
-bool MCEventQueuePostMotion(MCStack *stack, MCEventMotionType type, uint32_t timestamp);
+bool OXTEventQueuePostMotion(OXTStack *stack, OXTEventMotionType type, uint32_t timestamp);
 
-bool MCEventQueuePostAccelerationChanged(double x, double y, double z, double timestamp);
+bool OXTEventQueuePostAccelerationChanged(double x, double y, double z, double timestamp);
 
-bool MCEventQueuePostOrientationChanged(void);
+bool OXTEventQueuePostOrientationChanged(void);
 
-bool MCEventQueuePostLocationChanged(void);
-bool MCEventQueuePostLocationError(void);
+bool OXTEventQueuePostLocationChanged(void);
+bool OXTEventQueuePostLocationError(void);
 
-bool MCEventQueuePostHeadingChanged(void);
-bool MCEventQueuePostHeadingError(void);
+bool OXTEventQueuePostHeadingChanged(void);
+bool OXTEventQueuePostHeadingError(void);
 
-void MCEventQueueClearTouches(void);
+void OXTEventQueueClearTouches(void);
 
 #if defined(__cplusplus)
 }
@@ -104,21 +104,21 @@ void MCEventQueueClearTouches(void);
 
 #if defined(__cplusplus)
 
-class MCCustomEvent
+class OXTCustomEvent
 {
 public:
-	virtual ~MCCustomEvent() {};
+	virtual ~OXTCustomEvent() {};
 	virtual void Destroy(void) = 0;
 	virtual void Dispatch(void) = 0;
 };
 
-bool MCEventQueuePostCustom(MCCustomEvent *event);
-bool MCEventQueuePostCustomAtFront(MCCustomEvent *event);
+bool OXTEventQueuePostCustom(OXTCustomEvent *event);
+bool OXTEventQueuePostCustomAtFront(OXTCustomEvent *event);
 
 #ifdef FEATURE_PLATFORM_URL
 // Where the news of a URL that is loading goes (sysspec-url.cpp): to this queue, from
-// when it is there (MCEventQueueInitialize)
-void MCUrlSendEventsTo(bool (*p_post)(MCCustomEvent *event));
+// when it is there (OXTEventQueueInitialize)
+void OXTUrlSendEventsTo(bool (*p_post)(OXTCustomEvent *event));
 #endif
 
 #endif /* __cplusplus */

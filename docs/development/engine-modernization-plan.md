@@ -58,7 +58,7 @@ parts but one, the class that all objects derive from, and of Phase 7 is left wh
 ### 2.1 Files and folders, on every platform
 
 Done (#169, #171). The engine already had the seam this needed:
-`MCSystemInterface` (`engine/src/system.h`) is where it asks the operating system
+`OXTSystemInterface` (`engine/src/system.h`) is where it asks the operating system
 for files, folders, processes and settings, and each platform has its own class
 for it. What it had not was tests of the hard cases, and code behind it that is
 easy to change.
@@ -113,7 +113,7 @@ script sees changed:
   the build: the server uses the desktop's;
 * 14 variables of `globals.h` that were set at most, and never read. The map named
   17: two of the others are used in `globals.cpp` alone and are its own now, and
-  one, `MCactionsrequired`, was used by functions in `globals.h` itself.
+  one, `OXTactionsrequired`, was used by functions in `globals.h` itself.
 
 54 more variables were used by one file each. Phase 4 began with them (section 2.7).
 
@@ -462,8 +462,8 @@ no harm:
 
 | Part | Where | What was done |
 | --- | --- | --- |
-| What the three desktops share | `dskstack.cpp` | What a script's place and size do to a window, and the rect of a window with its frame, are written once. The stack says in one piece what a window is made from (`MCWindowTraits`). |
-| Linux | `lnx-window.cpp` | Moved out of `lnxstack.cpp`, `lnxdcs.cpp` and `lnxdce.cpp`. What the window manager was asked for, and what it can still say about the time before, is kept by an object that a test can ask (`MCLinuxWindowRequests`). |
+| What the three desktops share | `dskstack.cpp` | What a script's place and size do to a window, and the rect of a window with its frame, are written once. The stack says in one piece what a window is made from (`OXTWindowTraits`). |
+| Linux | `lnx-window.cpp` | Moved out of `lnxstack.cpp`, `lnxdcs.cpp` and `lnxdce.cpp`. What the window manager was asked for, and what it can still say about the time before, is kept by an object that a test can ask (`OXTLinuxWindowRequests`). |
 | Windows | `w32-window.cpp` | Moved out of `w32stack.cpp`, `w32dcs.cpp` and `w32dce.cpp`. |
 | macOS | `desktop-stack.cpp` | It stays where it was. |
 
@@ -664,7 +664,7 @@ keyboard when the backdrop comes.
 | Part | Where | What was done |
 | --- | --- | --- |
 | What a window is painted on | `stack-surface.cpp` | Windows, Linux and web pages each had a copy of the code that locks the pixels of a window, draws on a part of them and shows an image there. It is written once. What sets the pixels and shows them stays in `w32stack.cpp`, `lnxstack.cpp` and `em-surface.cpp`. macOS has surfaces of its own. |
-| Who paints | `MCStackPaintedBy` in `stack-surface.h` | While a visual effect runs, its pictures are painted in place of the card. Each platform kept that in two variables of its own, for whatever stack was painted. It goes by the stack now. |
+| Who paints | `OXTStackPaintedBy` in `stack-surface.h` | While a visual effect runs, its pictures are painted in place of the card. Each platform kept that in two variables of its own, for whatever stack was painted. It goes by the stack now. |
 | Windows' appearance | `w32-appearance.cpp` | Moved out of `w32dcs.cpp`, `w32dc.cpp` and `w32dcw32.cpp`: the colours for light and dark, the title bars, and the user's change from one to the other. |
 | What nothing used | | 30 functions of the screen's classes that nothing called, or that did nothing on any platform, are gone, with 26 variables that nothing read, and a visual effect that no engine had. |
 
@@ -678,7 +678,7 @@ the drawing diff, give what they gave. Nothing changed for scripts.
 | --- | --- | --- |
 | Reading sound files | `aclipimport.cpp` | Written anew: WAV, AIFF and AU. It knows nothing of a clip, and reads no byte that is not there, whatever the file says. |
 | What plays a clip | `clipsound.h`, and `lnx-`, `w32-`, `mac-` and `em-clipsound` | A sound is an object that plays until it is deleted. Each system's way to do it was in between the lines of `aclip.cpp`, with its variables in the clip. |
-| The form in which it is played | `MCClipFile` in `clipsound.cpp` | Each system changed the samples in the clip to what it wanted. They are copied, by the code that writes sound files. |
+| The form in which it is played | `OXTClipFile` in `clipsound.cpp` | Each system changed the samples in the clip to what it wanted. They are copied, by the code that writes sound files. |
 | EsounD | | Gone, with its header. It ended in 2009. Linux has PulseAudio, or PipeWire, which answers for it. |
 
 **The tests** hear what is played (`tools/ci/sound_check.py`): 30 things that a script
@@ -709,7 +709,7 @@ an engine, for certificates and for the players of Linux ([#39](https://github.c
 | Part | Where | What was done |
 | --- | --- | --- |
 | The start of an engine on Windows | `mode_development_w32.cpp`, `mode_standalone_w32.cpp`, `mode_installer_w32.cpp` | Moved out of `mode_development.cpp`, `mode_standalone.cpp` and `mode_installer.cpp`. What was in all three is there once: `dskw32main.cpp` takes the console that a program was started from, and `w32-window.cpp` finds the window of a stack. |
-| The program comes to the front | `MCUIDC::bringprogramtofront` | Asked of the class of the screen, by the IDE when it starts and when it starts again after an update. |
+| The program comes to the front | `OXTUIDC::bringprogramtofront` | Asked of the class of the screen, by the IDE when it starts and when it starts again after an update. |
 | The certificates that a system trusts | `w32-certificates.cpp`, `mac-certificates.cpp`, `mblandroidcertificates.cpp` | Moved out of `mcssl.cpp`. |
 | Movies on Linux | `lnx-player.cpp` | Moved out of `player-legacy.cpp`: the player that has mplayer or GStreamer play, and the controller that the engine draws. |
 | What nothing used | | Three hooks of the modes, and conversions of text for macOS and Windows. |
@@ -717,14 +717,14 @@ an engine, for certificates and for the players of Linux ([#39](https://github.c
 Of the 32 places where a shared file includes a platform's header, 20 are left. Those of the
 fonts are gone since (below), and those of the sockets go with their own section; `prefix.h` holds what every file of a platform needs. Nothing changed for scripts.
 
-**The list of fonts** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository). Each of the five systems had a class `MCFontlist` of its own, which kept the
+**The list of fonts** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository). Each of the five systems had a class `OXTFontlist` of its own, which kept the
 fonts that were asked for and made them too, and four had the same chain of nodes for it.
 
 | Part | Where | What was done |
 | --- | --- | --- |
 | Which fonts there are | `flst.cpp` | One list, for every system: a font is made once, and says what it was asked for with. |
 | What a system does with fonts | `systemfonts.h`; `w32flst.cpp`, `osxflst.cpp`, `lnxflst.cpp`, `mblflst.cpp`, `em-fontlist.cpp` | A class each, which makes a font, unmakes it, and lists the names, sizes, styles and faces. The size 0, which only a widget can ask for, still finds what it did on each. |
-| A font that was made | `MCFontStruct` in `sysdefs.h` | One structure instead of five. What libgraphics draws with it no longer depends on the system either (`graphics_util.h`). |
+| A font that was made | `OXTFontStruct` in `sysdefs.h` | One structure instead of five. What libgraphics draws with it no longer depends on the system either (`graphics_util.h`). |
 | The layout of text on Linux | `lnxtextlayout.cpp` | Moved out of `lnxflst.cpp`. |
 
 **The tests** (`test_fontlist.cpp`, `tests/lcs/core/interface/font-lists`) ask the list with
@@ -749,7 +749,7 @@ of it where the printer can't do it.
 | What Windows says of a printer | `w32printer-info.cpp` | Moved out of `w32printer.cpp`. |
 | A web page | `em-printer.cpp`, `em-printer-pdf.cpp` | The printer, and the file that it writes. |
 | The dialogs | | They had a second way, through another process, for the old browser plugin. Nothing could take it any more, and it is gone, with the printers for debugging and the default printer of Windows NT 4. |
-| The rest of that plugin | `mode.h` | Its engine had no windows of its own, and asked the browser for each. Twelve functions (`MCModeMakeLocalWindows`, which 21 files asked, those for tooltips, its file dialogs, the domains that it could reach, and three that nothing called) are gone from every kind of engine. |
+| The rest of that plugin | `mode.h` | Its engine had no windows of its own, and asked the browser for each. Twelve functions (`OXTModeMakeLocalWindows`, which 21 files asked, those for tooltips, its file dialogs, the domains that it could reach, and three that nothing called) are gone from every kind of engine. |
 
 **The tests** came first. `test_printed_drawing.cpp` has a printer that writes down what it is
 told and can do as much as a test lets it; where it gets a picture, that has to be what the
@@ -813,7 +813,7 @@ windows.
 | Errors that no script caught | `uncaughterror.cpp` | `object.cpp`, `card.cpp` and `control.cpp` each decided who is told of one. It is one place now, and it forgets what was told, so that nothing of it is in the next error. |
 | What the engine writes to the terminal | `diagnostics.cpp` | Written once, for the engine that cannot start, the script that does not compile and the line that failed. It was a `printf` in each place, in three encodings. |
 | Why the engine cannot start | `X_get_startup_error` in `dskmain.cpp` | Each platform guessed it from the result; it is asked for now. |
-| Whose script failed | `MCError` in `mcerror.cpp` | It knew the line only. It has the object that the line is in. |
+| Whose script failed | `OXTError` in `mcerror.cpp` | It knew the line only. It has the object that the line is in. |
 | The debugger's messages | `debug.cpp` | What has failed is told once, and is not run again. |
 
 **The tests** came first: how an engine starts and ends
@@ -993,7 +993,7 @@ repository. `globals.h` has no variable any more:
 | What can be undone | `undolst.cpp` | One record of what was done, which knows how to take each kind back. What it names can go meanwhile. |
 | Whether messages are locked, and which stack a statement works on | `lockmessages.cpp`, `currentstacks.cpp` | Four variables. An object that stands for the time of a change gives back what was there before, also when a handler deletes the stack. |
 | The open stacks, and those that are closed and wait to be deleted | `stacklst.cpp`, `closedstacks.cpp` | Two variables. The list of the open stacks is in one place with what looks through it, and that goes on when a handler closes some. |
-| The screen, and the list of the stacks in memory | `uidc.cpp`, `dispatch.cpp` | `MCscreen` and `MCdispatcher`, which 162 and 74 files use, keep their names. They cannot be changed any more but by their owners. |
+| The screen, and the list of the stacks in memory | `uidc.cpp`, `dispatch.cpp` | `OXTscreen` and `OXTdispatcher`, which 162 and 74 files use, keep their names. They cannot be changed any more but by their owners. |
 | The object that a message was sent to | `messagepath.cpp` | Kept with the path that the message takes. |
 | The tooltip | `tooltip.cpp` | It knows its object by a weak reference, and forgets it when its card closes. |
 | Which order the bytes of numbers have in files | `mcutility.h`, `foundation-inline.h` | Gone: a constant of each platform. |
@@ -1031,7 +1031,7 @@ than fifty of them have an owner now or are gone
 | What the server engine sends: the encoding and line endings of text, the headers and the cookies | `srvoutput.cpp` | Six variables that five files used. `srvcgi.cpp` asks for them when it sends. |
 | The request that the server engine answers, and its session | `srvcgi.cpp`, `exec-server.cpp`, `srvspec.cpp`, `srvmain.cpp` | Eleven variables: the document root, the folder, name and life of the session, what its cookie is sent with, the `errorMode` and the page. |
 | Whether a click was the third of three | `inputstate.cpp` | One variable that each platform defined. A web page asked another one that was never set, so that three quick clicks selected no line there. |
-| The Linux display, and what is dragged | `lnxdcs.cpp` | Asked of the screen. `MCEPptr` is gone. |
+| The Linux display, and what is dragged | `lnxdcs.cpp` | Asked of the screen. `OXTEPptr` is gone. |
 | Whether the IDE's first stack runs | `license.h` | One variable that seven files read. |
 | The widget whose code runs, and what tells widgets of events | `widget-ref.cpp`, `widget-events.cpp` | Two variables. |
 | The IDE that starts again in the same process | `mainloop.cpp` | Each platform had its own copy of two pointers and a mark in its main loop. Now they ask one function. |
@@ -1194,7 +1194,7 @@ What has a date comes first, then the inside of the engine:
    commands that work on objects stand above. What is made of that next is not decided: a
    library of a layer with tests that link nothing else, as for the script language
    (section 6, Phase 5), or smaller groups within a layer.
-5. **The window of a stack**, which is written into `MCStack` itself on every system.
+5. **The window of a stack**, which is written into `OXTStack` itself on every system.
 6. **All along:** a part gets its tests before it is changed; functions that nothing
    calls go; and the compilers' warnings get fewer.
 
@@ -1310,9 +1310,9 @@ Know what ships, and stop the debt from growing.
 One capability at a time: tests first, then the interface, then a stand-in for
 tests, then the callers.
 
-1. clocks and timers: `MCClock` (#160), and random numbers: `MCRandomNumbers` (section
+1. clocks and timers: `OXTClock` (#160), and random numbers: `OXTRandomNumbers` (section
    2.5);
-2. files and folders: `MCSystemInterface`, which was there, and its tests (section
+2. files and folders: `OXTSystemInterface`, which was there, and its tests (section
    2.1);
 3. processes and shell commands: the same interface, and their tests (section 2.5);
 4. sockets: their list and what watches them (section 2.5);
@@ -1321,7 +1321,7 @@ tests, then the callers.
    engine writes to the terminal, each in one place, and their tests (section 2.5).
 
 No service locator. The code that needs something is given that, and no more.
-`MCUIDC` holding the clock is the pattern: the owner has it, a test sets another,
+`OXTUIDC` holding the clock is the pattern: the owner has it, a test sets another,
 and nothing else sees a difference.
 
 *Finished when* representative tests run with time and files that a test
@@ -1375,7 +1375,7 @@ and the number in `engine-map-baseline.json` only goes down.
 * **Done** (section 2.8): the pipeline is written down
   ([script-pipeline.md](script-pipeline.md)); `exec.h` is split by concept, with the
   old header including the new ones; the result, the lists of errors, the handlers
-  that wait and the debugger have owners, and `MCExecContext` is how the language gets
+  that wait and the debugger have owners, and `OXTExecContext` is how the language gets
   to them. Old and new gave the same on the whole test corpus.
 * **Done** (section 2.8): the 49 places where a file of the language included something
   else of the engine are gone.
@@ -1409,7 +1409,7 @@ After the earlier seams are proven, as several programmes:
     still members of the classes, because a file has what is private to them.
     `test_stackfile_sources.py` refuses such a function anywhere else.
   * **Done:** each object holds its script, the handlers compiled from it and its
-    behavior in an object of its own, `MCObjectScript` (`objectscript.h`). Every other part,
+    behavior in an object of its own, `OXTObjectScript` (`objectscript.h`). Every other part,
     loading and saving too, asks the object (oxt-beyond/beyond-experimental-dev#38).
   * **Done:** the tables of properties, and what reads and sets each one, are in
     `exec-interface-*.cpp`, one file for each kind of object, and not in the object
@@ -1454,7 +1454,7 @@ After the earlier seams are proven, as several programmes:
     many cases, in LiveCode 9.6.3 too, and all but these are fixed
     (oxt-beyond/beyond-experimental-dev#39): the inks from before LiveCode 2.7 mix colours
     only in such a stack, and on Linux a pattern in letters begins where the object does.
-    What a layer keeps is now thrown away in one place (`MCControl::layer_dirtyall`,
+    What a layer keeps is now thrown away in one place (`OXTControl::layer_dirtyall`,
     `layer_forget`), and the layers of a frame are collected before any of them is drawn.
   * **Done:** tests of what scrollbars and sliders do with the mouse and the keys
     (`tests/lcs/core/interface/scrollbar-mouse`, and the keys in
@@ -1462,17 +1462,17 @@ After the earlier seams are proven, as several programmes:
     that begin at 0, begin below it and run backwards, a button that is held down, and
     handlers that delete what is scrolled. They found four old faults, in LiveCode 9.6.3
     too, and all are fixed (oxt-beyond/beyond-experimental-dev#39). Which part is pressed
-    is now found in one function for both directions (`MCScrollbar::getpressmode`). A
+    is now found in one function for both directions (`OXTScrollbar::getpressmode`). A
     scrollbar that a field or a group no longer has is let go as any other object that a
-    script deletes (`MCControl::discardscrollbar`). Left as it is: the orientation follows
+    script deletes (`OXTControl::discardscrollbar`). Left as it is: the orientation follows
     the size only once the scrollbar has been drawn.
   * **Done:** tests of graphics that are drawn and edited with the mouse while a script
     changes them (`tests/lcs/core/graphics/drawn-and-edited`, and with the system's mouse
     `tools/ci/graphic_mouse_check.py`). They found seven old faults, in LiveCode 9.6.3 too,
     and all are fixed (oxt-beyond/beyond-experimental-dev#39). A graphic that is drawn has
     room for the points it has, not for 65,535 of them, and gets more with each one
-    (`MCGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
-    (`MCGraphic::geteditedgradient`).
+    (`OXTGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
+    (`OXTGraphic::geteditedgradient`).
   * **Done:** tests of the pointer tool: what a click, a drag and the handles do to
     objects, and what undo takes back (`tests/lcs/core/interface/pointer-tool`), copies made
     with the Control key (Option in the look of a Mac, `pointer-tool-copies`), and handlers
@@ -1602,8 +1602,8 @@ rest of this section says how each part came free of the knot, and what it asks 
 saved) came free that way: six files at once, and three more that needed nothing else. They
 used 46 functions and variables of 21 files of the knot. Most only had to move: they need
 nothing of the knot themselves, but stood in a file that does. For the rest an object
-asks. The stack that is open as its menu is an `MCAttachedMenu` (`attachedmenu.h`), which
-gets the mouse and the keys. An `MCObjectHost` (`object-host.h`) finds the object that a
+asks. The stack that is open as its menu is an `OXTAttachedMenu` (`attachedmenu.h`), which
+gets the mouse and the keys. An `OXTObjectHost` (`object-host.h`) finds the object that a
 text names, a stack and an image, makes a pattern of an image, lets the players draw
 before a snapshot, and makes the layer that keeps a view of the system's own, such as a
 browser, where the object is. A card and a control answer for themselves how they are drawn
@@ -1614,7 +1614,7 @@ next. It used 32 functions of 15 files of the knot, and asked in many places whi
 control it was. What only one kind has to do, such as a field when text is dragged over it
 or a group when a control in it is moved, that kind now does itself. A stack, a card and a
 group take a control and let go of it themselves. For the rest a control asks an
-`MCControlHost` (`control-host.h`): it puts a control that was deleted back on its card,
+`OXTControlHost` (`control-host.h`): it puts a control that was deleted back on its card,
 takes it to another layer, lets it hold the pointer, gives it the keyboard, makes its
 scrollbars and shows its tooltip.
 
@@ -1623,8 +1623,8 @@ clipboard and the way an object is copied, which need fields and are needed by t
 used 34 functions of 23 files of the knot. Some of these only stood in the wrong place,
 such as what sorts the lines of a text, and moved. Scrollbars in a stack file have a file
 of their own. The code that writes and reads an object for a copy (`pickle.cpp`) knows no
-longer which kinds there are: an `MCObjectHost` makes a new object of a kind. For the rest a
-field asks an `MCFieldHost` (`field-host.h`): it pastes, draws an image in the text and
+longer which kinds there are: an `OXTObjectHost` makes a new object of a kind. For the rest a
+field asks an `OXTFieldHost` (`field-host.h`): it pastes, draws an image in the text and
 tells the field when that changes, sets the cursor of the window, turns the system's input
 method on and off, and takes the keyboard away.
 
@@ -1633,7 +1633,7 @@ paint tools, the choice of a tool, the old palette of colors and EPS. They used 
 functions of 10 files of the knot, and most of these only stood in the wrong place. What a
 stack file has of a button and of a widget is in files of its own now
 (`stackfile-button.cpp`, `stackfile-widget.cpp`), apart from what it has of a graphic. For
-the rest an image asks an `MCImageHost` (`image-host.h`), all of it for the stack in which
+the rest an image asks an `OXTImageHost` (`image-host.h`), all of it for the stack in which
 its pixels are shown larger: how large that may be, to open it, to draw the card into it,
 and to give it the cursor that the image has. The players of macOS and Windows
 (`player-platform.cpp`) had two stacks of their own, the windows for how loud and how fast
@@ -1646,7 +1646,7 @@ They used 47 functions of 9 files of the knot. Nearly all of these are the stack
 the matter, and stood in `stack2.cpp` and `stack3.cpp` beside its window: the cards and
 controls that come into a stack and go, and the cards that a group is on
 (`stackcontents.cpp`), and a stack that is the menu of a button (`stackmenus.cpp`). For the
-rest they ask an `MCCardHost` (`card-host.h`): it goes to a card, ends the editing of a
+rest they ask an `OXTCardHost` (`card-host.h`): it goes to a card, ends the editing of a
 group, opens a stack as a menu, on the Mac opens the menu that the system shows itself,
 makes the view of the system's own that holds the browsers in a group, and tells the
 tooltip where the pointer is. Nothing that was free before needs them: what all objects
@@ -1659,16 +1659,16 @@ functions of seven files any more, and most of these stood in the wrong place: h
 is found among the open ones (`dispatchsearch.cpp`), how something is pasted into one
 (`dispatchpaste.cpp`), and what each kind of the engine adds to a stack
 (`mode_standalone_stack.cpp` and three more), of which six functions did nothing in any of
-them and are gone. For the rest a stack asks an `MCStackHost` (`stack-host.h`): it finds the
+them and are gone. For the rest a stack asks an `OXTStackHost` (`stack-host.h`): it finds the
 object that an expression names, reads a stack from a file, and forgets the events that
 wait for a stack that is deleted. On macOS and Windows the system tells of a window by way
-of `platform.cpp`, which called the dispatcher. An `MCPlatformHost` (`platform-host.h`)
+of `platform.cpp`, which called the dispatcher. An `OXTPlatformHost` (`platform-host.h`)
 gets what it tells now, so the windows of both systems came free too, and in a web page
 those of the page.
 
-What the free files need of the engine is given to them: `MCCommandHost`
+What the free files need of the engine is given to them: `OXTCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,
-`MCScriptHost` also sends messages to scripts, the language has interfaces of its own
+`OXTScriptHost` also sends messages to scripts, the language has interfaces of its own
 (section 6, Phase 5), and a test gives them one of its own. `engine-links-baseline.json`
 holds the files that need neither the dispatcher nor the chunks. What is free of them on
 Linux is so on Windows, on the Mac and in a web page too, as far as it is built there. Each

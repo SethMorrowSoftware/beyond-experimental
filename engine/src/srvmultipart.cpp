@@ -33,11 +33,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // boundary.  useful for parsing multipart mime messages, where we want to read
 // individual parts without loading the whole thing into memory
 
-class MCBoundaryReader
+class OXTBoundaryReader
 {
 public:
 	IO_handle m_stream;
-	MCStringRef m_boundary;
+	OXTStringRef m_boundary;
 	int32_t *m_table;
 	
 	uint32_t m_match_index;
@@ -46,12 +46,12 @@ public:
 	char m_match_char;
 	bool m_have_char;
 	
-	MCBoundaryReader(IO_handle p_stream, MCStringRef p_boundary)
+	OXTBoundaryReader(IO_handle p_stream, OXTStringRef p_boundary)
 	{
 		m_stream = p_stream;
 		m_table = NULL;
         // SN-2015-02-09: [[ Bug 14477 ]] Initialise to NULL,
-        //  otherwise setBoundary calls MCValueRelease on some
+        //  otherwise setBoundary calls OXTValueRelease on some
         //  random position in the memory.
         m_boundary = NULL;
 		
@@ -60,23 +60,23 @@ public:
 		m_have_char = false;
 	}
 	
-	~MCBoundaryReader()
+	~OXTBoundaryReader()
 	{
-		MCMemoryDeleteArray(m_table);
+		OXTMemoryDeleteArray(m_table);
         // SN-2015-02-09: [[ Bug 14477 ]] Release what we retained.
-        MCValueRelease(m_boundary);
+        OXTValueRelease(m_boundary);
 	}
 	
-	void setBoundary(MCStringRef p_boundary)
+	void setBoundary(OXTStringRef p_boundary)
 	{
-		MCValueAssign(m_boundary, p_boundary);
+		OXTValueAssign(m_boundary, p_boundary);
 		
 		m_match_index = 0;
 		m_match_frontier = 0;
 		
 		if (m_table != NULL)
 		{
-			MCMemoryDeleteArray(m_table);
+			OXTMemoryDeleteArray(m_table);
 			m_table = NULL;
 		}
 		create_table();
@@ -94,18 +94,18 @@ public:
 		{
 			if (!m_have_char)
 			{
-				t_status = MCS_readfixed(&m_match_char, 1, m_stream);
+				t_status = OXTS_readfixed(&m_match_char, 1, m_stream);
 				if (t_status != IO_NORMAL)
 					break;
 				
 				r_bytes_consumed++;
 				m_have_char = true;
 			}
-			if (MCStringGetNativeCharAtIndex(m_boundary, m_match_index) == m_match_char)
+			if (OXTStringGetNativeCharAtIndex(m_boundary, m_match_index) == m_match_char)
 			{
 				m_match_index++;
 				m_have_char = false;
-				if (m_match_index == MCStringGetLength(m_boundary))
+				if (m_match_index == OXTStringGetLength(m_boundary))
 				{
 					m_match_index = 0;
 					r_boundary_reached = true;
@@ -125,9 +125,9 @@ public:
 					uint32_t t_diff = m_match_index - m_table[m_match_index];
 					if (m_match_frontier != t_diff)
 					{
-						uint32_t t_out = MCMin(t_diff - m_match_frontier, p_buffer_size - r_bytes_read);
+						uint32_t t_out = OXTMin(t_diff - m_match_frontier, p_buffer_size - r_bytes_read);
                         
-						MCMemoryCopy(r_buffer + r_bytes_read, MCStringGetCString(m_boundary) + m_match_frontier, t_out);
+						OXTMemoryCopy(r_buffer + r_bytes_read, OXTStringGetCString(m_boundary) + m_match_frontier, t_out);
 						m_match_frontier += t_out;
 						r_bytes_read += t_out;
 					}
@@ -149,16 +149,16 @@ private:
 	// based on KMP algorithm (see http://en.wikipedia.org/wiki/Knuth–Morris–Pratt_algorithm)
 	void create_table()
 	{
-		MCMemoryNewArray(MCStringGetLength(m_boundary), m_table);
+		OXTMemoryNewArray(OXTStringGetLength(m_boundary), m_table);
 		m_table[0] = -1;
-		if (MCStringGetLength(m_boundary) > 1)
+		if (OXTStringGetLength(m_boundary) > 1)
 			m_table[1] = 0;
 		
 		uint32_t t_candidate = 0;
 		uint32_t pos = 2;
-		while (pos < MCStringGetLength(m_boundary))
+		while (pos < OXTStringGetLength(m_boundary))
 		{
-			if (MCStringGetNativeCharAtIndex(m_boundary, pos - 1) == MCStringGetNativeCharAtIndex(m_boundary, t_candidate))
+			if (OXTStringGetNativeCharAtIndex(m_boundary, pos - 1) == OXTStringGetNativeCharAtIndex(m_boundary, t_candidate))
 				m_table[pos++] = ++t_candidate;
 			else if (t_candidate > 0)
 				t_candidate = m_table[t_candidate];
@@ -248,14 +248,14 @@ bool read_name(const char *p_header, const char * &r_name_end, char *&r_name)
 		t_index++;
 	}
 	if (t_success)
-		t_success = MCCStringCloneSubstring(p_header, t_index, t_name);
+		t_success = OXTCStringCloneSubstring(p_header, t_index, t_name);
 	if (t_success)
 	{
 		r_name = t_name;
 		r_name_end = p_header + t_index;
 	}
 	else
-		MCCStringFree(t_name);
+		OXTCStringFree(t_name);
 	
 	return t_success;
 }
@@ -271,7 +271,7 @@ bool read_token(const char *p_header, const char *&r_token_end, char *&r_token)
 		t_index++;
 	t_success = t_index > 0;
 	if (t_success)
-		t_success = MCCStringCloneSubstring(p_header, t_index, t_token);
+		t_success = OXTCStringCloneSubstring(p_header, t_index, t_token);
 	if (t_success)
 	{
 		r_token_end = p_header + t_index;
@@ -316,7 +316,7 @@ bool read_quoted_string(const char *p_header, const char *&r_string_end, char *&
 		else
 			t_success = false;
 		if (t_success)
-			t_success = MCMemoryReallocate(t_string, t_strlen + 2, t_string);
+			t_success = OXTMemoryReallocate(t_string, t_strlen + 2, t_string);
 		if (t_success)
 		{
 			t_string[t_strlen++] = t_char;
@@ -331,12 +331,12 @@ bool read_quoted_string(const char *p_header, const char *&r_string_end, char *&
 		r_string_end = p_header + 1;
 	}
 	else
-		MCCStringFree(t_string);
+		OXTCStringFree(t_string);
 	
 	return t_success;
 }
 
-bool MCMultiPartParseHeaderParams(const char *p_params, char **&r_names, char **&r_values, uint32_t &r_param_count)
+bool OXTMultiPartParseHeaderParams(const char *p_params, char **&r_names, char **&r_values, uint32_t &r_param_count)
 {
 	bool t_success = true;
 	
@@ -372,7 +372,7 @@ bool MCMultiPartParseHeaderParams(const char *p_params, char **&r_names, char **
 		if (t_success)
 		{
 			consume_whitespace(p_params);
-			if (MCCStringFirstIndexOf(p_params, ';', t_index))
+			if (OXTCStringFirstIndexOf(p_params, ';', t_index))
 			{
 				t_next_param = p_params + t_index + 1;
 			}
@@ -381,8 +381,8 @@ bool MCMultiPartParseHeaderParams(const char *p_params, char **&r_names, char **
 				t_next_param = NULL;
 			}
 			
-			t_success = MCMemoryResizeArray(r_param_count + 1, r_names, r_param_count) &&
-			MCMemoryResizeArray(r_param_count, r_values, r_param_count);
+			t_success = OXTMemoryResizeArray(r_param_count + 1, r_names, r_param_count) &&
+			OXTMemoryResizeArray(r_param_count, r_values, r_param_count);
 		}
 		if (t_success)
 		{
@@ -391,8 +391,8 @@ bool MCMultiPartParseHeaderParams(const char *p_params, char **&r_names, char **
 		}
 		else
 		{
-			MCCStringFree(t_name);
-			MCCStringFree(t_value);
+			OXTCStringFree(t_name);
+			OXTCStringFree(t_value);
 		}
 		t_name = t_value = NULL;
 	}
@@ -400,9 +400,9 @@ bool MCMultiPartParseHeaderParams(const char *p_params, char **&r_names, char **
 	return t_success;
 }
 
-bool MCMultiPartParseHeader(const char *p_header, MCMultiPartHeaderCallback p_callback, void *p_context)
+bool OXTMultiPartParseHeader(const char *p_header, OXTMultiPartHeaderCallback p_callback, void *p_context)
 {
-	MCMultiPartHeader t_header = {NULL, NULL, 0, NULL, NULL};
+	OXTMultiPartHeader t_header = {NULL, NULL, 0, NULL, NULL};
 	
 	bool t_success = true;
 	
@@ -421,20 +421,20 @@ bool MCMultiPartParseHeader(const char *p_header, MCMultiPartHeaderCallback p_ca
 	{
 		consume_whitespace(p_header);
 
-		if (MCCStringFirstIndexOf(p_header, ';', t_index))
+		if (OXTCStringFirstIndexOf(p_header, ';', t_index))
 		{
 			t_next_param = p_header + t_index + 1;
 		}
 		else
-			t_index = MCCStringLength(p_header);
+			t_index = OXTCStringLength(p_header);
 
 		while (t_index > 0 && p_header[t_index - 1] == ' ')
 			t_index--;
 		
-		t_success = MCCStringCloneSubstring(p_header, t_index, t_header.value);
+		t_success = OXTCStringCloneSubstring(p_header, t_index, t_header.value);
 		
 		if (t_success && t_next_param != NULL)
-			t_success = MCMultiPartParseHeaderParams(t_next_param, t_header.param_name, t_header.param_value, t_header.param_count);
+			t_success = OXTMultiPartParseHeaderParams(t_next_param, t_header.param_name, t_header.param_value, t_header.param_count);
 	}
 	
 	if (t_success)
@@ -442,32 +442,32 @@ bool MCMultiPartParseHeader(const char *p_header, MCMultiPartHeaderCallback p_ca
 	
 	for (uint32_t i = 0; i < t_header.param_count; i++)
 	{
-		MCCStringFree(t_header.param_name[i]);
-		MCCStringFree(t_header.param_value[i]);
+		OXTCStringFree(t_header.param_name[i]);
+		OXTCStringFree(t_header.param_value[i]);
 	}
 	
-	MCMemoryDeleteArray(t_header.param_name);
-	MCMemoryDeleteArray(t_header.param_value);
+	OXTMemoryDeleteArray(t_header.param_name);
+	OXTMemoryDeleteArray(t_header.param_value);
 	
-	MCCStringFree(t_header.name);
-	MCCStringFree(t_header.value);
+	OXTCStringFree(t_header.name);
+	OXTCStringFree(t_header.value);
 	
 	return t_success;
 }
 
-bool MCMultiPartReadHeaders(IO_handle p_stream, uint32_t &r_bytes_read, MCMultiPartHeaderCallback p_callback, void *p_context)
+bool OXTMultiPartReadHeaders(IO_handle p_stream, uint32_t &r_bytes_read, OXTMultiPartHeaderCallback p_callback, void *p_context)
 {
 	bool t_success = true;
 	
-	MCBoundaryReader *t_reader;
-	t_reader = new (nothrow) MCBoundaryReader(p_stream, MCSTR("\r\n"));
+	OXTBoundaryReader *t_reader;
+	t_reader = new (nothrow) OXTBoundaryReader(p_stream, OXTSTR("\r\n"));
 	
 	r_bytes_read = 0;
 	
 	char *t_line_buffer = NULL;
 	uint32_t t_line_buffer_size = 1024;
 	if (t_success)
-		t_success = MCMemoryAllocate(1024, t_line_buffer);
+		t_success = OXTMemoryAllocate(1024, t_line_buffer);
 	
 	if (t_success)
 	{
@@ -491,7 +491,7 @@ bool MCMultiPartReadHeaders(IO_handle p_stream, uint32_t &r_bytes_read, MCMultiP
 				if (t_success && !t_have_line)
 				{
 					t_line_buffer_size += 1024;
-					t_success = MCMemoryReallocate(t_line_buffer, t_line_buffer_size, t_line_buffer);
+					t_success = OXTMemoryReallocate(t_line_buffer, t_line_buffer_size, t_line_buffer);
 				}
 			}
 			if (t_success)
@@ -504,13 +504,13 @@ bool MCMultiPartReadHeaders(IO_handle p_stream, uint32_t &r_bytes_read, MCMultiP
 					break;
 				}
 				else
-					t_success = MCMultiPartParseHeader(t_line_buffer, p_callback, p_context);
+					t_success = OXTMultiPartParseHeader(t_line_buffer, p_callback, p_context);
 			}
 		}
 	}
 	
 	if (t_line_buffer != NULL)
-		MCMemoryDeallocate(t_line_buffer);
+		OXTMemoryDeallocate(t_line_buffer);
 	
 	if (t_reader != NULL)
 		delete t_reader;
@@ -518,11 +518,11 @@ bool MCMultiPartReadHeaders(IO_handle p_stream, uint32_t &r_bytes_read, MCMultiP
 	return t_success;
 }
 
-bool MCMultiPartReadMessageFromStream(IO_handle p_stream, MCStringRef p_boundary, uint32_t &r_total_bytes_read,
-									  MCMultiPartHeaderCallback p_header_callback, MCMultiPartBodyCallback p_body_callback, void *p_context)
+bool OXTMultiPartReadMessageFromStream(IO_handle p_stream, OXTStringRef p_boundary, uint32_t &r_total_bytes_read,
+									  OXTMultiPartHeaderCallback p_header_callback, OXTMultiPartBodyCallback p_body_callback, void *p_context)
 {
 	bool t_success = true;
-	MCStringRef t_boundary;
+	OXTStringRef t_boundary;
 	uint32_t t_boundary_length;
 	uint32_t t_bytes_read = 0;
 	uint32_t t_bytes_consumed = 0;
@@ -534,28 +534,28 @@ bool MCMultiPartReadMessageFromStream(IO_handle p_stream, MCStringRef p_boundary
 	
 	char t_crlf[2] = {'\0', '\0'};
 	
-	MCBoundaryReader *t_reader = NULL;
+	OXTBoundaryReader *t_reader = NULL;
 
-	t_boundary_length = MCStringGetLength(p_boundary);
+	t_boundary_length = OXTStringGetLength(p_boundary);
 	// typical boundary == CRLF & "--" & p_boundary
 	if (t_success)
-		t_success = MCStringFormat(t_boundary, "\r\n--%@", p_boundary);
+		t_success = OXTStringFormat(t_boundary, "\r\n--%@", p_boundary);
 	
 	if (t_success)
-		t_success = MCMemoryAllocate(t_buffer_size, t_buffer);
+		t_success = OXTMemoryAllocate(t_buffer_size, t_buffer);
 	
 	// the first boundary should either be the first thing we read, or should occur immediately
 	// after a CRLF
 	if (t_success)
 	{
         // SN-2015-02-26: [[ CID 37861 ]] Make sure that we never try to create
-        //  a MCBoundaryReader with a NULL p_boundary.
-        MCAutoStringRef t_boundary_head, t_boundary_tail;
-        if (!MCStringDivideAtIndex(t_boundary, 2, &t_boundary_head, &t_boundary_tail))
+        //  a OXTBoundaryReader with a NULL p_boundary.
+        OXTAutoStringRef t_boundary_head, t_boundary_tail;
+        if (!OXTStringDivideAtIndex(t_boundary, 2, &t_boundary_head, &t_boundary_tail))
             t_success = false;
         else
         {
-            t_reader = new (nothrow) MCBoundaryReader(p_stream, *t_boundary_tail);
+            t_reader = new (nothrow) OXTBoundaryReader(p_stream, *t_boundary_tail);
             t_success = t_reader != NULL;
         }
 	}
@@ -584,7 +584,7 @@ bool MCMultiPartReadMessageFromStream(IO_handle p_stream, MCStringRef p_boundary
 	
 	if (t_success && t_boundary_reached)
 	{
-		t_success = (r_total_bytes_read == (t_boundary_length + 2)) || MCCStringEqualSubstring(t_crlf, "\r\n", 2);
+		t_success = (r_total_bytes_read == (t_boundary_length + 2)) || OXTCStringEqualSubstring(t_crlf, "\r\n", 2);
 	}
 	
 	if (t_success)
@@ -604,20 +604,20 @@ bool MCMultiPartReadMessageFromStream(IO_handle p_stream, MCStringRef p_boundary
 				// check for spaces at end of boundary line.
 				while (t_success && t_crlf[0] == ' ')
 				{
-					t_success = IO_NORMAL == MCS_readall(&t_char, t_count, p_stream, t_count); // ?? readall ??
+					t_success = IO_NORMAL == OXTS_readall(&t_char, t_count, p_stream, t_count); // ?? readall ??
 					t_crlf[0] = t_crlf[1];
 					t_crlf[1] = t_char;
 					r_total_bytes_read += t_count;
 				}
 				if (t_success)
 				{
-					if (MCCStringEqualSubstring(t_crlf, "--", 2))
+					if (OXTCStringEqualSubstring(t_crlf, "--", 2))
 					{
 						t_message_ended = true;
 					}
-					else if (MCCStringEqualSubstring(t_crlf, "\r\n", 2))
+					else if (OXTCStringEqualSubstring(t_crlf, "\r\n", 2))
 					{
-						t_success = MCMultiPartReadHeaders(p_stream, t_bytes_consumed, p_header_callback, p_context);
+						t_success = OXTMultiPartReadHeaders(p_stream, t_bytes_consumed, p_header_callback, p_context);
 						r_total_bytes_read += t_bytes_consumed;
 						t_boundary_reached = false;
 					}
@@ -642,11 +642,11 @@ bool MCMultiPartReadMessageFromStream(IO_handle p_stream, MCStringRef p_boundary
 	}
 	
 	if (t_buffer != NULL)
-		MCMemoryDeallocate(t_buffer);
+		OXTMemoryDeallocate(t_buffer);
 	if (t_reader != NULL)
 		delete t_reader;
 	if (t_boundary != nil)
-		MCValueRelease(t_boundary);
+		OXTValueRelease(t_boundary);
 
 	return t_success;
 }
@@ -681,7 +681,7 @@ static bool temp_file_name(const char *p_temp_folder, const char *p_prefix, char
 	char *t_temp_name = NULL;
 	
 #if defined _WINDOWS_SERVER
-	t_success = MCMemoryAllocate(MAX_PATH, t_temp_name);
+	t_success = OXTMemoryAllocate(MAX_PATH, t_temp_name);
 	if (t_success)
 	{
 		t_success = 0 != GetTempFileName(p_temp_folder, p_prefix, 0, t_temp_name);
@@ -692,7 +692,7 @@ static bool temp_file_name(const char *p_temp_folder, const char *p_prefix, char
 	if (t_success)
 		r_temp_name = t_temp_name;
 	else
-		MCCStringFree(t_temp_name);
+		OXTCStringFree(t_temp_name);
 	
 	return t_success;
 }
@@ -704,7 +704,7 @@ static bool open_file_locked(const char *p_filename, const char *p_mode, IO_hand
 	IO_handle t_file_handle;
 
 	r_locked = false;
-	t_success = NULL != (t_file_handle = MCS_open(p_filename, p_mode, false, false, 0));
+	t_success = NULL != (t_file_handle = OXTS_open(p_filename, p_mode, false, false, 0));
 	
 	if (t_success)
 	{
@@ -716,7 +716,7 @@ static bool open_file_locked(const char *p_filename, const char *p_mode, IO_hand
 	if (t_success)
 		r_file_handle = t_file_handle;
 	else
-		MCS_close(t_file_handle);
+		OXTS_close(t_file_handle);
 	
 	return t_success;
 }
@@ -740,15 +740,15 @@ static bool create_temp_file_with_lock(const char *p_temp_folder, IO_handle &r_t
 	t_success = temp_file_name(p_temp_folder, LOCK_PREFIX, t_lock_name);
 
 	if (t_success)
-		t_success = MCCStringLastIndexOf(t_lock_name, LOCK_PREFIX, t_index);
+		t_success = OXTCStringLastIndexOf(t_lock_name, LOCK_PREFIX, t_index);
 
 	if (t_success)
 	{
-		t_success = MCCStringFormat(t_temp_name, "%s/"TEMP_PREFIX"%s", p_temp_folder, t_lock_name + t_index + strlen(LOCK_PREFIX));
+		t_success = OXTCStringFormat(t_temp_name, "%s/"TEMP_PREFIX"%s", p_temp_folder, t_lock_name + t_index + strlen(LOCK_PREFIX));
 	}
 
 	if (t_success)
-		t_success = NULL != (t_lock_file = MCS_open(t_lock_name, IO_WRITE_MODE, false, false, 0));
+		t_success = NULL != (t_lock_file = OXTS_open(t_lock_name, IO_WRITE_MODE, false, false, 0));
 	
 	if (t_success)
 	{
@@ -757,7 +757,7 @@ static bool create_temp_file_with_lock(const char *p_temp_folder, IO_handle &r_t
 	}
 	
 	if (t_success)
-		t_success = NULL != (t_temp_file = MCS_open(t_temp_name, IO_WRITE_MODE, false, false, 0));
+		t_success = NULL != (t_temp_file = OXTS_open(t_temp_name, IO_WRITE_MODE, false, false, 0));
 
 	if (t_success)
 	{
@@ -768,16 +768,16 @@ static bool create_temp_file_with_lock(const char *p_temp_folder, IO_handle &r_t
 	}
 	else
 	{
-		MCCStringFree(t_temp_name);
+		OXTCStringFree(t_temp_name);
 		if (t_lock_file != NULL)
 		{
 			if (!r_blocked)
-				MCS_unlink(t_lock_name);
-			MCS_close(t_lock_file);
+				OXTS_unlink(t_lock_name);
+			OXTS_close(t_lock_file);
 		}
 	}
 	
-	MCCStringFree(t_lock_name);
+	OXTCStringFree(t_lock_name);
 	
 	return t_success;
 }
@@ -792,26 +792,26 @@ typedef struct _mcmultiparttempfilelist
 	char *lock_name;
 
 	struct _mcmultiparttempfilelist *next;
-} MCMultiPartTempFileList;
+} OXTMultiPartTempFileList;
 
-static MCMultiPartTempFileList *s_temp_files = NULL;
+static OXTMultiPartTempFileList *s_temp_files = NULL;
 
-bool MCMultiPartCreateTempFile(MCStringRef p_temp_folder, IO_handle &r_file_handle, MCStringRef &r_temp_name)
+bool OXTMultiPartCreateTempFile(OXTStringRef p_temp_folder, IO_handle &r_file_handle, OXTStringRef &r_temp_name)
 {
 	bool t_success = true;
 	bool t_blocked = true;
 	
 	IO_handle t_file_handle = NULL;
 	
-	MCMultiPartTempFileList *t_list_item = NULL;
+	OXTMultiPartTempFileList *t_list_item = NULL;
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_list_item);
+		t_success = OXTMemoryNew(t_list_item);
 
 	if (t_success)
 	{
 		while (t_blocked)
-			t_success = create_temp_file_with_lock(MCStringGetCString(p_temp_folder), t_list_item->file, t_list_item->lock, t_list_item->file_name, t_list_item->lock_name, t_blocked);
+			t_success = create_temp_file_with_lock(OXTStringGetCString(p_temp_folder), t_list_item->file, t_list_item->lock, t_list_item->file_name, t_list_item->lock_name, t_blocked);
 	}
 	if (t_success)
 	{
@@ -819,79 +819,79 @@ bool MCMultiPartCreateTempFile(MCStringRef p_temp_folder, IO_handle &r_file_hand
 		s_temp_files = t_list_item;
 		
 		r_file_handle = t_list_item->file;
-        /* UNCHECKED */ MCStringCreateWithCString(t_list_item->file_name, r_temp_name);
+        /* UNCHECKED */ OXTStringCreateWithCString(t_list_item->file_name, r_temp_name);
 	}
 	else
 	{
-		MCS_close(t_file_handle);
+		OXTS_close(t_file_handle);
 	}
 	
 	return t_success;
 }
 
-void MCMultiPartRemoveTempFiles()
+void OXTMultiPartRemoveTempFiles()
 {
-	MCMultiPartTempFileList *t_item;
+	OXTMultiPartTempFileList *t_item;
 	while (s_temp_files != NULL)
 	{
-		MCS_unlink(s_temp_files->file_name);
-		MCCStringFree(s_temp_files->file_name);
+		OXTS_unlink(s_temp_files->file_name);
+		OXTCStringFree(s_temp_files->file_name);
 
-		MCS_unlink(s_temp_files->lock_name);
-		MCCStringFree(s_temp_files->lock_name);
-		MCS_close(s_temp_files->lock);
+		OXTS_unlink(s_temp_files->lock_name);
+		OXTCStringFree(s_temp_files->lock_name);
+		OXTS_close(s_temp_files->lock);
 		
 		t_item = s_temp_files;
 		s_temp_files = s_temp_files->next;
-		MCMemoryDelete(t_item);
+		OXTMemoryDelete(t_item);
 	}
 }
 
-void MCMultiPartCleanTempFolder(const char *p_temp_folder)
+void OXTMultiPartCleanTempFolder(const char *p_temp_folder)
 {
 	bool t_success = true;
-	MCExecPoint ep;
+	OXTExecPoint ep;
 	
 	char **t_files = NULL;
 	uint32_t t_file_count = 0;
 	
-	MCS_getentries(ep, true, false);
+	OXTS_getentries(ep, true, false);
 	
-	MCString t_filelist = ep.getsvalue0();
+	OXTString t_filelist = ep.getsvalue0();
 	
-	t_success = MCCStringSplit(t_filelist.getstring(), '\n', t_files, t_file_count);
+	t_success = OXTCStringSplit(t_filelist.getstring(), '\n', t_files, t_file_count);
 	
 	if (t_success)
 	{
 		for (uint32_t i = 0; i < t_file_count; i++)
 		{
-			if (MCCStringBeginsWith(t_files[i], LOCK_PREFIX))
+			if (OXTCStringBeginsWith(t_files[i], LOCK_PREFIX))
 			{
 				char *t_lockpath = NULL;
 				char *t_filepath = NULL;
 				bool t_blocked = false;
 				
 				IO_handle t_lock_file = NULL;
-				t_success = MCCStringFormat(t_lockpath, "%s/%s", p_temp_folder, t_files[i]);
+				t_success = OXTCStringFormat(t_lockpath, "%s/%s", p_temp_folder, t_files[i]);
 				if (t_success)
 					t_success = open_file_locked(t_lockpath, IO_READ_MODE, t_lock_file, t_blocked);
 				
 				if (t_success)
 				{
-					t_success = MCCStringFormat(t_filepath, "%s/"TEMP_PREFIX"%s", p_temp_folder, t_files + strlen(LOCK_PREFIX));
+					t_success = OXTCStringFormat(t_filepath, "%s/"TEMP_PREFIX"%s", p_temp_folder, t_files + strlen(LOCK_PREFIX));
 				}
 				
 				if (t_success)
-					t_success = (!MCS_exists(t_filepath, True)) || MCS_unlink(t_filepath);
+					t_success = (!OXTS_exists(t_filepath, True)) || OXTS_unlink(t_filepath);
 
 				if (t_success)
-					MCS_unlink(t_lockpath);
+					OXTS_unlink(t_lockpath);
 				
 				if (t_lock_file)
-					MCS_close(t_lock_file);
+					OXTS_close(t_lock_file);
 				
-				MCCStringFree(t_filepath);
-				MCCStringFree(t_lockpath);
+				OXTCStringFree(t_filepath);
+				OXTCStringFree(t_lockpath);
 			}
 		}
 	}
@@ -899,8 +899,8 @@ void MCMultiPartCleanTempFolder(const char *p_temp_folder)
 	if (t_files != NULL)
 	{
 		for (uint32_t i = 0; i < t_file_count; i++)
-			MCCStringFree(t_files[i]);
-		MCMemoryDeleteArray(t_files);
+			OXTCStringFree(t_files[i]);
+		OXTMemoryDeleteArray(t_files);
 	}
 }
 #endif
@@ -908,86 +908,86 @@ void MCMultiPartCleanTempFolder(const char *p_temp_folder)
 ////////////////////////////////////////////////////////////////////////////////
 
 #define TEMP_PREFIX "livecode_"
-bool MCS_create_temporary_file(MCStringRef p_path, MCStringRef p_prefix, IO_handle &r_file, MCStringRef &r_name);
+bool OXTS_create_temporary_file(OXTStringRef p_path, OXTStringRef p_prefix, IO_handle &r_file, OXTStringRef &r_name);
 
 typedef struct _mcmultiparttempfilelist
 {
 	char *file_name;
 	
 	struct _mcmultiparttempfilelist *next;
-} MCMultiPartTempFileList;
+} OXTMultiPartTempFileList;
 
-static MCMultiPartTempFileList *s_temp_files = NULL;
+static OXTMultiPartTempFileList *s_temp_files = NULL;
 
-bool MCMultiPartCreateTempFile(MCStringRef p_temp_folder, IO_handle &r_file_handle, MCStringRef &r_temp_name)
+bool OXTMultiPartCreateTempFile(OXTStringRef p_temp_folder, IO_handle &r_file_handle, OXTStringRef &r_temp_name)
 {
 	bool t_success = true;
-	MCAutoStringRef t_temp_name_string;
+	OXTAutoStringRef t_temp_name_string;
 	
 	IO_handle t_file_handle = NULL;
 	
-	MCMultiPartTempFileList *t_list_item = NULL;
+	OXTMultiPartTempFileList *t_list_item = NULL;
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_list_item);
+		t_success = OXTMemoryNew(t_list_item);
 	
 	if (t_success)
 	{
-		t_success = MCS_create_temporary_file(p_temp_folder, MCSTR(TEMP_PREFIX), t_file_handle, &t_temp_name_string);
+		t_success = OXTS_create_temporary_file(p_temp_folder, OXTSTR(TEMP_PREFIX), t_file_handle, &t_temp_name_string);
 	}
 
 	if (t_success)
 	{
-		t_list_item->file_name = strdup(MCStringGetCString(*t_temp_name_string));
+		t_list_item->file_name = strdup(OXTStringGetCString(*t_temp_name_string));
 		t_list_item->next = s_temp_files;
 		s_temp_files = t_list_item;
 		
 		r_file_handle = t_file_handle;
-		r_temp_name = MCValueRetain(*t_temp_name_string);
+		r_temp_name = OXTValueRetain(*t_temp_name_string);
 	}
 	else
 	{
-		MCMemoryDelete (t_list_item);
-		MCS_close(t_file_handle);
+		OXTMemoryDelete (t_list_item);
+		OXTS_close(t_file_handle);
 	}
 	
 	return t_success;
 }
 
-void MCMultiPartRemoveTempFiles()
+void OXTMultiPartRemoveTempFiles()
 {
 	while (s_temp_files != NULL)
 	{
-		MCAutoStringRef file_name_string;
-		/* UNCHECKED */ MCStringCreateWithCString(s_temp_files->file_name, &file_name_string);
+		OXTAutoStringRef file_name_string;
+		/* UNCHECKED */ OXTStringCreateWithCString(s_temp_files->file_name, &file_name_string);
 
-		MCS_unlink(*file_name_string);
-		MCCStringFree(s_temp_files->file_name);
+		OXTS_unlink(*file_name_string);
+		OXTCStringFree(s_temp_files->file_name);
 
-		MCMultiPartTempFileList *t_item;
+		OXTMultiPartTempFileList *t_item;
 		t_item = s_temp_files;
 		s_temp_files = s_temp_files->next;
-		MCMemoryDelete(t_item);
+		OXTMemoryDelete(t_item);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMultiPartGetErrorMessage(MCMultiPartFileStatus p_status, MCStringRef &r_message)
+bool OXTMultiPartGetErrorMessage(OXTMultiPartFileStatus p_status, OXTStringRef &r_message)
 {
 	switch (p_status)
 	{
-    case kMCFileStatusOK:
-        r_message = MCValueRetain(kMCEmptyString);
+    case kOXTFileStatusOK:
+        r_message = OXTValueRetain(kOXTEmptyString);
         return true;
-    case kMCFileStatusStopped:
-        return MCStringCreateWithCString("upload stopped", r_message);
-    case kMCFileStatusFailed:
-        return MCStringCreateWithCString("upload failed", r_message);
-    case kMCFileStatusNoUploadFolder:
-        return MCStringCreateWithCString("no upload folder", r_message);
-    case kMCFileStatusIOError:
-        return MCStringCreateWithCString("i/o error", r_message);
+    case kOXTFileStatusStopped:
+        return OXTStringCreateWithCString("upload stopped", r_message);
+    case kOXTFileStatusFailed:
+        return OXTStringCreateWithCString("upload failed", r_message);
+    case kOXTFileStatusNoUploadFolder:
+        return OXTStringCreateWithCString("no upload folder", r_message);
+    case kOXTFileStatusIOError:
+        return OXTStringCreateWithCString("i/o error", r_message);
 	}
 	
     return false;

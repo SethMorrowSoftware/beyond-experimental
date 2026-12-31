@@ -18,17 +18,17 @@
 
 #include "stackfileformat.h"
 
-static char s_metacard_version_string[kMCStackFileMetaCardVersionStringLength] = kMCStackFileMetaCardVersionString;
+static char s_metacard_version_string[kOXTStackFileMetaCardVersionStringLength] = kOXTStackFileMetaCardVersionString;
 
 // Future file format versions will always still compare greater than MAX_STACKFILE_VERSION,
 // so it is ok that r_version does not accurately reflect future version values.
 // TODO: change this, and comparisons for version >= 7000 / 5500, etc
-bool MCStackFileParseVersionNumber(const char *p_buffer, uint32_t &r_version)
+bool OXTStackFileParseVersionNumber(const char *p_buffer, uint32_t &r_version)
 {
-	if (!MCCStringBeginsWith(p_buffer, kMCStackFileVersionStringPrefix))
+	if (!OXTCStringBeginsWith(p_buffer, kOXTStackFileVersionStringPrefix))
 		return false;
 	
-	p_buffer += kMCStackFileVersionStringPrefixLength;
+	p_buffer += kOXTStackFileVersionStringPrefixLength;
 	
 	uint32_t t_version;
 	t_version = 0;
@@ -61,58 +61,58 @@ bool MCStackFileParseVersionNumber(const char *p_buffer, uint32_t &r_version)
 }
 
 // map the version to one of the supported stack file versions
-uint32_t MCStackFileMapToSupportedVersion(uint32_t p_version)
+uint32_t OXTStackFileMapToSupportedVersion(uint32_t p_version)
 {
-	if (p_version >= kMCStackFileFormatVersion_8_1)
-		return kMCStackFileFormatVersion_8_1;
+	if (p_version >= kOXTStackFileFormatVersion_8_1)
+		return kOXTStackFileFormatVersion_8_1;
 	
-	if (p_version >= kMCStackFileFormatVersion_8_0)
-		return kMCStackFileFormatVersion_8_0;
+	if (p_version >= kOXTStackFileFormatVersion_8_0)
+		return kOXTStackFileFormatVersion_8_0;
 	
-	if (p_version >= kMCStackFileFormatVersion_7_0)
-		return kMCStackFileFormatVersion_7_0;
+	if (p_version >= kOXTStackFileFormatVersion_7_0)
+		return kOXTStackFileFormatVersion_7_0;
 	
-	if (p_version >= kMCStackFileFormatVersion_5_5)
-		return kMCStackFileFormatVersion_5_5;
+	if (p_version >= kOXTStackFileFormatVersion_5_5)
+		return kOXTStackFileFormatVersion_5_5;
 	
-	if (p_version >= kMCStackFileFormatVersion_2_7)
-		return kMCStackFileFormatVersion_2_7;
+	if (p_version >= kOXTStackFileFormatVersion_2_7)
+		return kOXTStackFileFormatVersion_2_7;
 	
 	return p_version;
 }
 
-void MCStackFileGetHeaderForVersion(uint32_t p_version, const char *&r_header, uint32_t &r_size)
+void OXTStackFileGetHeaderForVersion(uint32_t p_version, const char *&r_header, uint32_t &r_size)
 {
-	switch (MCStackFileMapToSupportedVersion(p_version))
+	switch (OXTStackFileMapToSupportedVersion(p_version))
 	{
-		case kMCStackFileFormatVersion_8_1:
-			r_header = kMCStackFileVersionString_8_1;
-			r_size = kMCStackFileVersionStringLength;
+		case kOXTStackFileFormatVersion_8_1:
+			r_header = kOXTStackFileVersionString_8_1;
+			r_size = kOXTStackFileVersionStringLength;
 			break;
 			
-		case kMCStackFileFormatVersion_8_0:
-			r_header = kMCStackFileVersionString_8_0;
-			r_size = kMCStackFileVersionStringLength;
+		case kOXTStackFileFormatVersion_8_0:
+			r_header = kOXTStackFileVersionString_8_0;
+			r_size = kOXTStackFileVersionStringLength;
 			break;
 			
-		case kMCStackFileFormatVersion_7_0:
-			r_header = kMCStackFileVersionString_7_0;
-			r_size = kMCStackFileVersionStringLength;
+		case kOXTStackFileFormatVersion_7_0:
+			r_header = kOXTStackFileVersionString_7_0;
+			r_size = kOXTStackFileVersionStringLength;
 			break;
 			
-		case kMCStackFileFormatVersion_5_5:
-			r_header = kMCStackFileVersionString_5_5;
-			r_size = kMCStackFileVersionStringLength;
+		case kOXTStackFileFormatVersion_5_5:
+			r_header = kOXTStackFileVersionString_5_5;
+			r_size = kOXTStackFileVersionStringLength;
 			break;
 			
-		case kMCStackFileFormatVersion_2_7:
-			r_header = kMCStackFileVersionString_2_7;
-			r_size = kMCStackFileVersionStringLength;
+		case kOXTStackFileFormatVersion_2_7:
+			r_header = kOXTStackFileVersionString_2_7;
+			r_size = kOXTStackFileVersionStringLength;
 			break;
 			
 		default:
 			r_header = s_metacard_version_string;
-			r_size = kMCStackFileMetaCardVersionStringLength;
+			r_size = kOXTStackFileMetaCardVersionStringLength;
 			break;
 	}
 }

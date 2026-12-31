@@ -31,27 +31,27 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // Which screen the engine has (uidc.h). It is here by itself, as nearly all of the engine asks for
-// it, and only MCScreenOpen has to know what a screen is made of.
+// it, and only OXTScreenOpen has to know what a screen is made of.
 
-static MCUIDC *s_screen = nil;
-MCUIDC *const& MCscreen = s_screen;
+static OXTUIDC *s_screen = nil;
+OXTUIDC *const& OXTscreen = s_screen;
 
-void MCScreenInitialize(void)
+void OXTScreenInitialize(void)
 {
 	s_screen = nil;
 }
 
-void MCScreenReplace(MCUIDC *p_screen)
+void OXTScreenReplace(OXTUIDC *p_screen)
 {
 	s_screen = p_screen;
 }
 
-void MCScreenClose(void)
+void OXTScreenClose(void)
 {
 	s_screen->close(True);
 }
 
-void MCScreenDelete(void)
+void OXTScreenDelete(void)
 {
 	delete s_screen;
 }
@@ -59,9 +59,9 @@ void MCScreenDelete(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // (scriptflow.h)
-bool MCScriptsAreStoppedByUser(void)
+bool OXTScriptsAreStoppedByUser(void)
 {
-	return MCscreen != nil && MCscreen->abortkey();
+	return OXTscreen != nil && OXTscreen->abortkey();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

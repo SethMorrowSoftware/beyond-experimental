@@ -14,24 +14,24 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_CLOCK__
-#define __MC_CLOCK__
+#ifndef __OXT_CLOCK__
+#define __OXT_CLOCK__
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The time that the pending messages ("send ... in", idle, the engine's own
-// timers), the waits and the moves go by. MCUIDC (uidc.h) holds the one it
+// timers), the waits and the moves go by. OXTUIDC (uidc.h) holds the one it
 // uses, and everything that puts a message in its queue asks it for the time
-// (MCUIDC::clocktime), so that a test can give it a clock that moves only
+// (OXTUIDC::clocktime), so that a test can give it a clock that moves only
 // when the test says so (test/test_pending_messages.cpp).
 //
 // What a script asks for (the seconds, the milliseconds, the date) is not
-// this but MCS_time, as is all else that needs the time of day.
+// this but OXTS_time, as is all else that needs the time of day.
 
-class MCClock
+class OXTClock
 {
 public:
-	virtual ~MCClock(void) {}
+	virtual ~OXTClock(void) {}
 
 	// The time, in seconds. Only the difference between two of these is
 	// used, but messages carry it and scripts can read it (the
@@ -44,8 +44,8 @@ public:
 	virtual bool Wait(double p_duration, int p_descriptor) = 0;
 };
 
-// The machine's own: MCS_time and MCS_poll (sysspec.cpp).
-class MCSystemClock : public MCClock
+// The machine's own: OXTS_time and OXTS_poll (sysspec.cpp).
+class OXTSystemClock : public OXTClock
 {
 public:
 	virtual double Now(void);
@@ -58,17 +58,17 @@ public:
 // about every 16 milliseconds, and no finer timer (dskw32.cpp, w32dcs.cpp). A script can set
 // it, and the engine does so itself when Windows has no finer one. It is false when an
 // engine starts. The other systems only keep it.
-bool MCClockUsesLowResolutionTimers(void);
-void MCClockSetUsesLowResolutionTimers(bool p_value);
+bool OXTClockUsesLowResolutionTimers(void);
+void OXTClockSetUsesLowResolutionTimers(bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // How many seconds the engine waits at a time for whatever comes next
-// (MCUIDC::wait). In a page nothing has to be done in between.
+// (OXTUIDC::wait). In a page nothing has to be done in between.
 #if defined(__EMSCRIPTEN__)
-const double kMCMaxWait = HUGE_VAL;
+const double kOXTMaxWait = HUGE_VAL;
 #else
-const double kMCMaxWait = 60.0;
+const double kOXTMaxWait = 60.0;
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

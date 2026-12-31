@@ -50,12 +50,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // how long
 #define MITER_LIMIT 10.0
 
-inline bool operator != (const MCColor& a, const MCColor& b)
+inline bool operator != (const OXTColor& a, const OXTColor& b)
 {
 	return a . red != b . red || a . green != b . green || a . blue != b . blue;
 }
 
-MCMetaContext::MCMetaContext(const MCRectangle& p_page)
+OXTMetaContext::OXTMetaContext(const OXTRectangle& p_page)
 {
 	f_function = GXcopy;
 	f_opacity = 255;
@@ -81,35 +81,35 @@ MCMetaContext::MCMetaContext(const MCRectangle& p_page)
 	begin(true);
 }
 
-MCMetaContext::~MCMetaContext(void)
+OXTMetaContext::~OXTMetaContext(void)
 {
 	while(f_state_stack != NULL)
 		end();
 
 	while (f_fill_foreground != nil)
 	{
-		MCPatternRelease(f_fill_foreground -> pattern);
+		OXTPatternRelease(f_fill_foreground -> pattern);
 		f_fill_foreground = f_fill_foreground -> previous;
 	}
 
 	while (f_fill_background != nil)
 	{
-		MCPatternRelease(f_fill_background -> pattern);
+		OXTPatternRelease(f_fill_background -> pattern);
 		f_fill_background = f_fill_background -> previous;
 	}
     
     // SN-2014-08-25: [[ Bug 13187 ]] Image marks added
     while(f_image != nil)
     {
-        MCGImageRelease(f_image -> descriptor . image);
+        OXTGImageRelease(f_image -> descriptor . image);
         f_image = f_image -> previous;
     }
 	
-	MCMemoryDeleteArray(m_saved_stack);
+	OXTMemoryDeleteArray(m_saved_stack);
 }
 
 
-void MCMetaContext::begin(bool p_overlap)
+void OXTMetaContext::begin(bool p_overlap)
 {
 	if (!p_overlap && f_opacity == 255 && (f_function == GXcopy || f_function == GXblendSrcOver) && f_state_stack -> root -> group . effects == NULL)
 	{
@@ -117,10 +117,10 @@ void MCMetaContext::begin(bool p_overlap)
 		return;
 	}
 
-	MCMarkState *t_new_state;
-	t_new_state = new (nothrow) MCMarkState;
+	OXTMarkState *t_new_state;
+	t_new_state = new (nothrow) OXTMarkState;
 	
-	MCMark *t_root_mark;
+	OXTMark *t_root_mark;
 	t_root_mark = NULL;
 	if (t_new_state != NULL)
 		t_root_mark = new_mark(MARK_TYPE_GROUP, false, false);
@@ -148,12 +148,12 @@ void MCMetaContext::begin(bool p_overlap)
 	}
 }
 
-bool MCMetaContext::begin_with_effects(MCBitmapEffectsRef p_effects, const MCRectangle& p_shape)
+bool OXTMetaContext::begin_with_effects(OXTBitmapEffectsRef p_effects, const OXTRectangle& p_shape)
 {
 	// Compute the region of the shape required to correctly render the given
 	// clip.
-	MCRectangle t_layer_clip;
-	MCBitmapEffectsComputeClip(p_effects, p_shape, getclip(), t_layer_clip);
+	OXTRectangle t_layer_clip;
+	OXTBitmapEffectsComputeClip(p_effects, p_shape, getclip(), t_layer_clip);
 
 	// If the clip is empty, return.
 	if (t_layer_clip . width == 0 || t_layer_clip . height == 0)
@@ -178,7 +178,7 @@ bool MCMetaContext::begin_with_effects(MCBitmapEffectsRef p_effects, const MCRec
 	return true;
 }
 
-void MCMetaContext::end(void)
+void OXTMetaContext::end(void)
 {
 	assert(f_state_stack != NULL);
 
@@ -188,30 +188,30 @@ void MCMetaContext::end(void)
 		return;
 	}
 
-	MCMarkState *t_state;
+	OXTMarkState *t_state;
 	t_state = f_state_stack;
 	f_state_stack = f_state_stack -> parent;
 	delete t_state;
 }
 
-MCContextType MCMetaContext::gettype(void) const
+OXTContextType OXTMetaContext::gettype(void) const
 {
 	return CONTEXT_TYPE_PRINTER;
 }
 
-bool MCMetaContext::changeopaque(bool p_new_value)
+bool OXTMetaContext::changeopaque(bool p_new_value)
 {
 	return false;
 }
 
-void MCMetaContext::setprintmode(void)
+void OXTMetaContext::setprintmode(void)
 {
 }
 
-void MCMetaContext::save()
+void OXTMetaContext::save()
 {
 	if (m_saved_stack_index + 1 > m_saved_stack_size)
-		/* UNCHECKED */ MCMemoryResizeArray(m_saved_stack_size + 1, m_saved_stack, m_saved_stack_size);
+		/* UNCHECKED */ OXTMemoryResizeArray(m_saved_stack_size + 1, m_saved_stack, m_saved_stack_size);
 	m_saved_stack[m_saved_stack_index++] = {f_clip, f_fill_foreground};
 
 	// What is set from here on is another fill, so that this one stays as it is
@@ -221,7 +221,7 @@ void MCMetaContext::save()
 // OXT-Beyond: what is filled with comes back too, as on the screen: an object whose pattern
 //   is missing has dots in the colour of what it is on, and had them in that of the object
 //   printed before it.
-void MCMetaContext::restore()
+void OXTMetaContext::restore()
 {
 	if (m_saved_stack_index == 0)
 		return;
@@ -244,63 +244,63 @@ void MCMetaContext::restore()
 	}
 }
 
-void MCMetaContext::cliprect(const MCRectangle &p_rect)
+void OXTMetaContext::cliprect(const OXTRectangle &p_rect)
 {
-	f_clip = MCU_intersect_rect(f_clip, p_rect);
+	f_clip = OXTU_intersect_rect(f_clip, p_rect);
 }
 
-void MCMetaContext::setclip(const MCRectangle& rect)
+void OXTMetaContext::setclip(const OXTRectangle& rect)
 {
 	f_clip = rect;
 }
 
-MCRectangle MCMetaContext::getclip(void) const
+OXTRectangle OXTMetaContext::getclip(void) const
 {
 	return f_clip;
 }
 
-void MCMetaContext::clearclip(void)
+void OXTMetaContext::clearclip(void)
 {
 	f_clip = f_state_stack -> root -> clip;
 }
 
-void MCMetaContext::setorigin(int2 x, int2 y)
+void OXTMetaContext::setorigin(int2 x, int2 y)
 {
-	MCUnreachable();
+	OXTUnreachable();
 }
 
-void MCMetaContext::clearorigin(void)
+void OXTMetaContext::clearorigin(void)
 {
-	MCUnreachable();
+	OXTUnreachable();
 }
 
-void MCMetaContext::setquality(uint1 quality)
+void OXTMetaContext::setquality(uint1 quality)
 {
 }
 
-void MCMetaContext::setfunction(uint1 function)
+void OXTMetaContext::setfunction(uint1 function)
 {
 	f_function = function;
 }
 
-uint1 MCMetaContext::getfunction(void)
+uint1 OXTMetaContext::getfunction(void)
 {
 	return f_function;
 }
 
-void MCMetaContext::setopacity(uint1 opacity)
+void OXTMetaContext::setopacity(uint1 opacity)
 {
 	f_opacity = opacity;
 }
 
-uint1 MCMetaContext::getopacity(void)
+uint1 OXTMetaContext::getopacity(void)
 {
 	return f_opacity;
 }
 
 // OXT-Beyond: a colour takes the place of a pattern and of a gradient, as it does on the
 //   screen, whether it is another one than before them or the same.
-void MCMetaContext::setforeground(const MCColor& c)
+void OXTMetaContext::setforeground(const OXTColor& c)
 {
 	if (f_fill_foreground == NULL || c != f_fill_foreground -> colour ||
 		f_fill_foreground -> style == FillTiled || f_fill_foreground -> gradient != NULL)
@@ -317,7 +317,7 @@ void MCMetaContext::setforeground(const MCColor& c)
 	}
 }
 
-void MCMetaContext::setbackground(const MCColor& c)
+void OXTMetaContext::setbackground(const OXTColor& c)
 {
 	if (f_fill_background == NULL || c != f_fill_background -> colour)
 	{
@@ -331,7 +331,7 @@ void MCMetaContext::setbackground(const MCColor& c)
 // OXT-Beyond: as on the screen, the dashes are there for the lines that have some
 //   (setlineatts): a solid line stays solid, and nothing else about a line changes.
 //   (Dashes and gaps that all have no length, which only a damaged stack has, are none.)
-void MCMetaContext::setdashes(uint2 offset, const uint1 *dashes, uint2 ndashes)
+void OXTMetaContext::setdashes(uint2 offset, const uint1 *dashes, uint2 ndashes)
 {
 	if (std::all_of(dashes, dashes + ndashes, [](uint1 p_length) { return p_length == 0; }))
 		ndashes = 0;
@@ -350,7 +350,7 @@ void MCMetaContext::setdashes(uint2 offset, const uint1 *dashes, uint2 ndashes)
 	}
 }
 
-void MCMetaContext::setfillstyle(uint2 style, MCPatternRef p, int2 x, int2 y)
+void OXTMetaContext::setfillstyle(uint2 style, OXTPatternRef p, int2 x, int2 y)
 {
 	if (style == FillTiled && p == NULL)
 	{
@@ -369,17 +369,17 @@ void MCMetaContext::setfillstyle(uint2 style, MCPatternRef p, int2 x, int2 y)
 }
 
 // (each fill keeps its own hold of its pattern, until the context is gone)
-void MCMetaContext::set_fill_foreground_style(uint2 p_style, MCPatternRef p_pattern, int2 p_x, int2 p_y)
+void OXTMetaContext::set_fill_foreground_style(uint2 p_style, OXTPatternRef p_pattern, int2 p_x, int2 p_y)
 {
-	MCPatternRetain(p_pattern);
-	MCPatternRelease(f_fill_foreground -> pattern);
+	OXTPatternRetain(p_pattern);
+	OXTPatternRelease(f_fill_foreground -> pattern);
 	f_fill_foreground -> pattern = p_pattern;
 	f_fill_foreground -> style = p_style;
 	f_fill_foreground -> origin . x = p_x;
 	f_fill_foreground -> origin . y = p_y;
 }
 
-void MCMetaContext::getfillstyle(uint2& style, MCPatternRef& p, int2& x, int2& y)
+void OXTMetaContext::getfillstyle(uint2& style, OXTPatternRef& p, int2& x, int2& y)
 {
 	if (f_fill_foreground != NULL)
 	{
@@ -397,10 +397,10 @@ void MCMetaContext::getfillstyle(uint2& style, MCPatternRef& p, int2& x, int2& y
 	}
 }
 
-void MCMetaContext::setgradient(MCGradientFill *p_gradient)
+void OXTMetaContext::setgradient(OXTGradientFill *p_gradient)
 {
 	// OXT-Beyond: one without a colour is none, and leaves what was there, as on the screen
-	if (p_gradient != NULL && (p_gradient -> kind == kMCGradientKindNone || p_gradient -> ramp_length == 0))
+	if (p_gradient != NULL && (p_gradient -> kind == kOXTGradientKindNone || p_gradient -> ramp_length == 0))
 		return;
 
 	if (f_fill_foreground == NULL || p_gradient != f_fill_foreground -> gradient)
@@ -414,7 +414,7 @@ void MCMetaContext::setgradient(MCGradientFill *p_gradient)
 	}
 }
 
-void MCMetaContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle, uint2 joinstyle)
+void OXTMetaContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle, uint2 joinstyle)
 {
 	// OXT-Beyond: that a line has an arrow at an end (graphic.cpp) says nothing of how its
 	//   ends look. (The line was as long as if they were square.) The screen leaves it out, too.
@@ -438,7 +438,7 @@ void MCMetaContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle,
 	}
 }
 
-void MCMetaContext::getlineatts(uint2& linesize, uint2& linestyle, uint2& capstyle, uint2& joinstyle)
+void OXTMetaContext::getlineatts(uint2& linesize, uint2& linestyle, uint2& capstyle, uint2& joinstyle)
 {
 	if (f_stroke != nil)
 	{
@@ -456,7 +456,7 @@ void MCMetaContext::getlineatts(uint2& linesize, uint2& linestyle, uint2& capsty
 	}
 }
 
-void MCMetaContext::setmiterlimit(real8 p_limit)
+void OXTMetaContext::setmiterlimit(real8 p_limit)
 {
 	if (f_stroke == NULL || p_limit != f_stroke->miter_limit)
 		new_stroke();
@@ -467,7 +467,7 @@ void MCMetaContext::setmiterlimit(real8 p_limit)
 	}
 }
 
-void MCMetaContext::getmiterlimit(real8 &r_limit)
+void OXTMetaContext::getmiterlimit(real8 &r_limit)
 {
 	if (f_stroke != nil)
 		r_limit = f_stroke->miter_limit;
@@ -475,9 +475,9 @@ void MCMetaContext::getmiterlimit(real8 &r_limit)
 		r_limit = MITER_LIMIT;
 }
 
-void MCMetaContext::drawline(int2 x1, int2 y1, int2 x2, int2 y2)
+void OXTMetaContext::drawline(int2 x1, int2 y1, int2 x2, int2 y2)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	
 	t_mark = new_mark(MARK_TYPE_LINE, true, false);
 	if (t_mark != NULL)
@@ -489,10 +489,10 @@ void MCMetaContext::drawline(int2 x1, int2 y1, int2 x2, int2 y2)
 	}
 }
 
-void MCMetaContext::drawlines(MCPoint *points, uint2 npoints, bool p_closed)
+void OXTMetaContext::drawlines(OXTPoint *points, uint2 npoints, bool p_closed)
 {
 	// OXT-Beyond: a line of one point is a dot, as large as the line is wide, as on the screen
-	//   (MCGraphicsContext::drawlines). It was nothing on paper.
+	//   (OXTGraphicsContext::drawlines). It was nothing on paper.
 	if (npoints == 1)
 	{
 		dot_mark(points[0]);
@@ -502,26 +502,26 @@ void MCMetaContext::drawlines(MCPoint *points, uint2 npoints, bool p_closed)
 	polygon_mark(true, false, points, npoints, p_closed);
 }
 
-void MCMetaContext::drawsegments(MCLineSegment *segments, uint2 nsegs)
+void OXTMetaContext::drawsegments(OXTLineSegment *segments, uint2 nsegs)
 {
 	for(uint2 t_segment = 0; t_segment < nsegs; ++t_segment)
 		drawline(segments[t_segment] . x1, segments[t_segment] . y1, segments[t_segment] . x2, segments[t_segment] . y2);
 }
 
-void MCMetaContext::drawtext(coord_t x, int2 y, MCStringRef p_string, MCFontRef p_font, Boolean image, MCDrawTextBreaking p_can_break, MCDrawTextDirection p_direction)
+void OXTMetaContext::drawtext(coord_t x, int2 y, OXTStringRef p_string, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking p_can_break, OXTDrawTextDirection p_direction)
 {
-    MCRange t_range;
-    t_range = MCRangeMake(0, MCStringGetLength(p_string));
+    OXTRange t_range;
+    t_range = OXTRangeMake(0, OXTStringGetLength(p_string));
     drawtext_substring(x, y, p_string, t_range, p_font, image, p_can_break, p_direction);
 }
 
-void MCMetaContext::drawtext_substring(coord_t x, int2 y, MCStringRef p_string, MCRange p_range, MCFontRef p_font, Boolean image, MCDrawTextBreaking p_can_break, MCDrawTextDirection p_direction)
+void OXTMetaContext::drawtext_substring(coord_t x, int2 y, OXTStringRef p_string, OXTRange p_range, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking p_can_break, OXTDrawTextDirection p_direction)
 {
 	// MW-2009-12-22: Make sure we don't generate 0 length text mark records
-	if (MCStringIsEmpty(p_string) || p_range.length == 0)
+	if (OXTStringIsEmpty(p_string) || p_range.length == 0)
 		return;
 	
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	t_mark = new_mark(MARK_TYPE_TEXT, false, true);
 	if (t_mark != NULL)
 	{
@@ -530,8 +530,8 @@ void MCMetaContext::drawtext_substring(coord_t x, int2 y, MCStringRef p_string, 
 		t_mark -> text . font = p_font;
 		t_mark -> text . position . x = x;
 		t_mark -> text . position . y = y;
-		t_mark -> text . right_to_left = p_direction == kMCDrawTextDirectionRTL;
-		t_mark -> text . can_break = p_can_break == kMCDrawTextBreak;
+		t_mark -> text . right_to_left = p_direction == kOXTDrawTextDirectionRTL;
+		t_mark -> text . can_break = p_can_break == kOXTDrawTextBreak;
 		if (image && f_fill_background != NULL)
 		{
 			t_mark -> text . background = f_fill_background;
@@ -541,12 +541,12 @@ void MCMetaContext::drawtext_substring(coord_t x, int2 y, MCStringRef p_string, 
 			t_mark -> text . background = NULL;
         
         uindex_t t_length = p_range.length;
-        if (MCStringIsNative(p_string))
+        if (OXTStringIsNative(p_string))
         {
             t_mark -> text . data = new_array<char>(t_length);
             t_mark -> text . length = t_length;
             if (t_mark -> text . data != NULL)
-                MCStringGetNativeChars(p_string, p_range, (char_t *)t_mark -> text . data);
+                OXTStringGetNativeChars(p_string, p_range, (char_t *)t_mark -> text . data);
             t_mark -> text . unicode_override = false;
         }
         else
@@ -555,90 +555,90 @@ void MCMetaContext::drawtext_substring(coord_t x, int2 y, MCStringRef p_string, 
             t_mark -> text . length = t_length;
             // SN-2014-06-17 [[ Bug 12595 ]] Printing to PDF does not yield all information
             if (t_mark -> text . data != NULL)
-                MCStringGetChars(p_string, p_range, (unichar_t *)t_mark -> text . data);
+                OXTStringGetChars(p_string, p_range, (unichar_t *)t_mark -> text . data);
             t_mark -> text . unicode_override = true;
         }
 	}
 }
 
-void MCMetaContext::drawrect(const MCRectangle& rect, bool inside)
+void OXTMetaContext::drawrect(const OXTRectangle& rect, bool inside)
 {
 	rectangle_mark(true, false, rect, inside);
 }
 	
-void MCMetaContext::fillrect(const MCRectangle& rect, bool inside)
+void OXTMetaContext::fillrect(const OXTRectangle& rect, bool inside)
 {
     // MM-2014-04-23: [[ Bug 11884 ]] Make sure we store the inside param for fills. This ensures the fill path is the samde as the stroke.
 	rectangle_mark(false, true, rect, inside); 
 }
 
-void MCMetaContext::fillrects(MCRectangle *rects, uint2 nrects)
+void OXTMetaContext::fillrects(OXTRectangle *rects, uint2 nrects)
 {
 	for(uint4 t_index = 0; t_index < nrects; ++t_index)
 		rectangle_mark(false, true, rects[t_index], false);
 }
 
-void MCMetaContext::fillpolygon(MCPoint *points, uint2 npoints)
+void OXTMetaContext::fillpolygon(OXTPoint *points, uint2 npoints)
 {
 	polygon_mark(false, true, points, npoints, true);
 }
 
-void MCMetaContext::drawroundrect(const MCRectangle& rect, uint2 radius, bool inside)
+void OXTMetaContext::drawroundrect(const OXTRectangle& rect, uint2 radius, bool inside)
 {
 	round_rectangle_mark(true, false, rect, radius, inside);
 }
 
-void MCMetaContext::fillroundrect(const MCRectangle& rect, uint2 radius, bool inside)
+void OXTMetaContext::fillroundrect(const OXTRectangle& rect, uint2 radius, bool inside)
 {
         // MM-2014-04-23: [[ Bug 11884 ]] Make sure we store the inside param for fills. This ensures the fill path is the samde as the stroke.
 	round_rectangle_mark(false, true, rect, radius, inside);
 }
 
-void MCMetaContext::drawarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside)
+void OXTMetaContext::drawarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside)
 {
 	arc_mark(true, false, rect, start, angle, false, inside);
 }
 
-void MCMetaContext::drawsegment(const MCRectangle& rect, uint2 start, uint2 angle, bool inside)
+void OXTMetaContext::drawsegment(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside)
 {
 	arc_mark(true, false, rect, start, angle, true, inside);
 }
 
-void MCMetaContext::fillarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside)
+void OXTMetaContext::fillarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside)
 {
         // MM-2014-04-23: [[ Bug 11884 ]] Make sure we store the inside param for fills. This ensures the fill path is the samde as the stroke.
 	arc_mark(false, true, rect, start, angle, true, inside);
 }
 
 
-void MCMetaContext::drawpath(MCPath *path)
+void OXTMetaContext::drawpath(OXTPath *path)
 {
 	path_mark(true, false, path, false);
 }
 
-void MCMetaContext::fillpath(MCPath *path, bool p_evenodd)
+void OXTMetaContext::fillpath(OXTPath *path, bool p_evenodd)
 {
 	path_mark(false, true, path, p_evenodd);
 }
 
 
-void MCMetaContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect)
+void OXTMetaContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, OXTFontStruct *font, const OXTRectangle& trect)
 {
 }
 
-void MCMetaContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy)
+void OXTMetaContext::drawimage(const OXTImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	bool t_need_group;
 
-	t_need_group = (!MCGImageIsOpaque(p_image.image) || f_function != GXcopy || f_opacity != 255);
+	t_need_group = (!OXTGImageIsOpaque(p_image.image) || f_function != GXcopy || f_opacity != 255);
 
-	MCRectangle t_old_clip;
+	OXTRectangle t_old_clip;
 	t_old_clip = getclip();
 	
-	MCRectangle t_clip;
-	MCU_set_rect(t_clip, dx, dy, sw, sh);
-	t_clip = MCU_intersect_rect(t_clip, f_clip);
+	OXTRectangle t_clip;
+	OXTU_set_rect(t_clip, dx, dy, sw, sh);
+	t_clip = OXTU_intersect_rect(t_clip, f_clip);
 	setclip(t_clip);
 
 	if (t_need_group)
@@ -649,7 +649,7 @@ void MCMetaContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy
 	{
         // SN-2014-08-25: [[ Bug 13187 ]] Image marks added
 		t_mark -> image . descriptor = p_image;
-        MCGImageRetain(t_mark -> image . descriptor . image);
+        OXTGImageRetain(t_mark -> image . descriptor . image);
 		t_mark -> image . sx = sx;
 		t_mark -> image . sy = sy;
 		t_mark -> image . sw = sw;
@@ -667,9 +667,9 @@ void MCMetaContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy
 	setclip(t_old_clip);
 }
 
-void MCMetaContext::drawlink(MCStringRef p_link, const MCRectangle& p_region)
+void OXTMetaContext::drawlink(OXTStringRef p_link, const OXTRectangle& p_region)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	t_mark = new_mark(MARK_TYPE_LINK, false, false);
 	if (t_mark != NULL)
 	{
@@ -678,7 +678,7 @@ void MCMetaContext::drawlink(MCStringRef p_link, const MCRectangle& p_region)
 
 		// OXT-Beyond: the text is copied, as UTF-8, into the context's own
 		//   memory. (It was a C string of native text that nothing freed.)
-		MCAutoStringRefAsUTF8String t_link;
+		OXTAutoStringRefAsUTF8String t_link;
 		if (t_link . Lock(p_link))
 			t_mark -> link . text = new_array<char>(t_link . Size() + 1);
 		if (t_mark -> link . text != NULL)
@@ -689,15 +689,15 @@ void MCMetaContext::drawlink(MCStringRef p_link, const MCRectangle& p_region)
 	}
 }
 
-void MCMetaContext::applywindowshape(MCWindowShape *p_mask, unsigned int p_update_width, unsigned int p_update_height)
+void OXTMetaContext::applywindowshape(OXTWindowShape *p_mask, unsigned int p_update_width, unsigned int p_update_height)
 {
-	MCUnreachable();
+	OXTUnreachable();
 }
 
 
-void MCMetaContext::drawtheme(MCThemeDrawType type, MCThemeDrawInfo* p_info)
+void OXTMetaContext::drawtheme(OXTThemeDrawType type, OXTThemeDrawInfo* p_info)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 
 	begin(true);
 	
@@ -706,56 +706,56 @@ void MCMetaContext::drawtheme(MCThemeDrawType type, MCThemeDrawInfo* p_info)
 	{
 		t_mark -> theme . type = type;
 
-		// MW-2011-09-14: [[ Bug 9719 ]] Query the current MCTheme object for the MCThemeDrawInfo size.
-		memcpy(&t_mark -> theme . info, p_info, MCThemeGetCurrent() != nil ? MCThemeGetCurrent() -> getthemedrawinfosize() : 0);
+		// MW-2011-09-14: [[ Bug 9719 ]] Query the current OXTTheme object for the OXTThemeDrawInfo size.
+		memcpy(&t_mark -> theme . info, p_info, OXTThemeGetCurrent() != nil ? OXTThemeGetCurrent() -> getthemedrawinfosize() : 0);
 	}
 	
 	end();
 }
 
-uint2 MCMetaContext::getdepth(void) const
+uint2 OXTMetaContext::getdepth(void) const
 {
 	return 32;
 }
 
-const MCColor& MCMetaContext::getblack(void) const
+const OXTColor& OXTMetaContext::getblack(void) const
 {
-	return MCscreen -> black_pixel;
+	return OXTscreen -> black_pixel;
 }
 
-const MCColor& MCMetaContext::getwhite(void) const
+const OXTColor& OXTMetaContext::getwhite(void) const
 {
-	return MCscreen -> white_pixel;
+	return OXTscreen -> white_pixel;
 }
 
-const MCColor& MCMetaContext::getgray(void) const
+const OXTColor& OXTMetaContext::getgray(void) const
 {
-	return MCscreen -> gray_pixel;
+	return OXTscreen -> gray_pixel;
 }
 
-const MCColor& MCMetaContext::getbg(void) const
+const OXTColor& OXTMetaContext::getbg(void) const
 {
 	if (getdepth() == 32)
-		return MCscreen -> background_pixel;
+		return OXTscreen -> background_pixel;
 	
-	return MCscreen -> white_pixel;
+	return OXTscreen -> white_pixel;
 }
 
-bool MCMetaContext::lockgcontext(MCGContextRef& r_ctxt)
+bool OXTMetaContext::lockgcontext(OXTGContextRef& r_ctxt)
 {
-    // SN-2014-08-25: [[ Bug 13187 ]] Implementation of MCMetaContext::lockgcontext needed
+    // SN-2014-08-25: [[ Bug 13187 ]] Implementation of OXTMetaContext::lockgcontext needed
     //  by the printers.    
     bool t_success;
-    MCGContextRef t_context;
+    OXTGContextRef t_context;
     
     save();
 
-    t_success = MCGContextCreate(f_clip.width, f_clip.height, true, t_context);
+    t_success = OXTGContextCreate(f_clip.width, f_clip.height, true, t_context);
     
     if (t_success)
     {
         // Set the origin appropriately
-        MCGContextTranslateCTM(t_context, -1.0 * f_clip.x, -1.0*f_clip.y);
+        OXTGContextTranslateCTM(t_context, -1.0 * f_clip.x, -1.0*f_clip.y);
         r_ctxt = t_context;
     }
     else
@@ -765,47 +765,47 @@ bool MCMetaContext::lockgcontext(MCGContextRef& r_ctxt)
     return t_success;
 }
 
-void MCMetaContext::unlockgcontext(MCGContextRef ctxt)
+void OXTMetaContext::unlockgcontext(OXTGContextRef ctxt)
 {
-    // SN-2014-08-25: [[ Bug 13187 ]] Implementation of MCMetaContext::unlockgcontext needed
+    // SN-2014-08-25: [[ Bug 13187 ]] Implementation of OXTMetaContext::unlockgcontext needed
     //  by the printers.
-    MCGImageRef t_image;
+    OXTGImageRef t_image;
     
     restore();
     
     // Get the image we want to get drawn
-    bool t_success = MCGContextCopyImage(ctxt, t_image);
-    MCGContextRelease(ctxt);
+    bool t_success = OXTGContextCopyImage(ctxt, t_image);
+    OXTGContextRelease(ctxt);
     if (!t_success)
         return;
     
-    MCImageDescriptor t_desc;
+    OXTImageDescriptor t_desc;
     t_desc . has_transform = false;
     t_desc . has_center = false;
-    t_desc . filter = kMCGImageFilterNone;
+    t_desc . filter = kOXTGImageFilterNone;
     t_desc . x_scale = t_desc . y_scale = 1.0f;
     t_desc . image = t_image;
-    t_desc . data_type = kMCImageDataNone;
+    t_desc . data_type = kOXTImageDataNone;
     
     // Add the image in the MetaContext drawing queue.
     drawimage(t_desc, 0, 0, f_clip . width, f_clip . height, f_clip . x, f_clip . y);
     
-    MCGImageRelease(t_image);
+    OXTGImageRelease(t_image);
 }
 
 // What is inside of a border goes as far as the middle of its line, which is as wide as the
 // inset of the mark
-static bool set_inset(MCContext *p_context, uint2 p_inset)
+static bool set_inset(OXTContext *p_context, uint2 p_inset)
 {
 	if (p_inset != 0)
 		p_context -> setlineatts(p_inset, LineSolid, CapButt, JoinBevel);
 	return p_inset != 0;
 }
 
-static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_mark, const MCRectangle& p_clip)
+static bool mark_indirect(OXTContext *p_context, OXTMark *p_mark, OXTMark *p_upto_mark, const OXTRectangle& p_clip)
 {
-	MCRectangle t_clip;
-	t_clip = MCU_intersect_rect(p_mark -> clip, p_clip);
+	OXTRectangle t_clip;
+	t_clip = OXTU_intersect_rect(p_mark -> clip, p_clip);
 	
 	if (t_clip . width == 0 || t_clip . height == 0)
 		return false;
@@ -835,7 +835,7 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 			p_context -> setopacity(255);
 			p_context -> setfunction(GXcopy);
 
-			for(MCMark *t_group_mark = p_mark -> group . head; t_group_mark != NULL; t_group_mark = t_group_mark -> next)
+			for(OXTMark *t_group_mark = p_mark -> group . head; t_group_mark != NULL; t_group_mark = t_group_mark -> next)
 			{
 				t_finished = mark_indirect(p_context, t_group_mark, p_upto_mark, t_clip);
 				if (t_finished)
@@ -893,14 +893,14 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 				if (p_mark -> text . background != NULL)
 					p_context -> setbackground(p_mark -> text . background -> colour);
                 
-                MCAutoStringRef t_string;
+                OXTAutoStringRef t_string;
                 if (p_mark -> text . unicode_override)
-                    /* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_string);
+                    /* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_string);
                 else
-                    /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_string);
+                    /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_string);
                 
                 p_context -> drawtext(p_mark -> text . position . x, p_mark -> text . position . y, *t_string, p_mark -> text . font, p_mark -> text . background != NULL,
-                                      p_mark -> text . can_break ? kMCDrawTextBreak : kMCDrawTextNoBreak, p_mark -> text . right_to_left ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+                                      p_mark -> text . can_break ? kOXTDrawTextBreak : kOXTDrawTextNoBreak, p_mark -> text . right_to_left ? kOXTDrawTextDirectionRTL : kOXTDrawTextDirectionLTR);
 
                 break;
             }
@@ -936,13 +936,13 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 			break;
 			
 			case MARK_TYPE_THEME:
-				p_context -> drawtheme(p_mark -> theme . type, (MCThemeDrawInfo*)&p_mark -> theme . info);
+				p_context -> drawtheme(p_mark -> theme . type, (OXTThemeDrawInfo*)&p_mark -> theme . info);
 			break;
 
 			case MARK_TYPE_PATH:
 			{
-				MCPath *t_path;
-				t_path = MCPath::create_path(p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, p_mark -> path . point_count);
+				OXTPath *t_path;
+				t_path = OXTPath::create_path(p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, p_mark -> path . point_count);
 				if (p_mark -> stroke != NULL)
 					p_context -> drawpath(t_path);
 				else
@@ -961,18 +961,18 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 	return t_finished;
 }
 
-void MCMetaContext::execute(void)
+void OXTMetaContext::execute(void)
 {
 	executegroup(f_state_stack -> root);
 }
 
-void MCMetaContext::executegroup(MCMark *p_group_mark)
+void OXTMetaContext::executegroup(OXTMark *p_group_mark)
 {
 	bool t_was_in_layer;
 	t_was_in_layer = f_in_layer;
 	f_in_layer = f_in_layer || is_layer(p_group_mark);
 
-	for(MCMark *t_mark = p_group_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
+	for(OXTMark *t_mark = p_group_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
 	{
 		if (canexecute(t_mark))
 			domark(t_mark);
@@ -990,14 +990,14 @@ static bool is_laid_over(uint1 p_function)
 }
 
 // Whether a group comes onto what is under it as a whole, and not one mark after the other
-bool MCMetaContext::is_layer(const MCMark *p_group_mark)
+bool OXTMetaContext::is_layer(const OXTMark *p_group_mark)
 {
 	return p_group_mark -> group . opacity != 255 || !is_laid_over(p_group_mark -> group . function);
 }
 
 // Whether a mark can be mixed in a picture of its own, with nothing under it, which then
 // is laid over what is there.
-static bool can_be_alone(const MCMark *p_mark)
+static bool can_be_alone(const OXTMark *p_mark)
 {
 	if (p_mark -> type != MARK_TYPE_GROUP)
 		return true;
@@ -1008,9 +1008,9 @@ static bool can_be_alone(const MCMark *p_mark)
 	// What an effect does to the colours under it can be seen only on them. (In a group that
 	// comes as a whole, only those of the group are under it.)
 	if (p_mark -> group . effects != NULL && p_mark -> group . opacity == 255)
-		for(uint32_t t_type = 0; t_type < kMCBitmapEffectType_Count; t_type++)
+		for(uint32_t t_type = 0; t_type < kOXTBitmapEffectType_Count; t_type++)
 			if ((p_mark -> group . effects -> mask & (1 << t_type)) != 0 &&
-				p_mark -> group . effects -> effects[t_type] . layer . blend_mode != kMCBitmapEffectBlendModeNormal)
+				p_mark -> group . effects -> effects[t_type] . layer . blend_mode != kOXTBitmapEffectBlendModeNormal)
 				return false;
 
 	return true;
@@ -1019,7 +1019,7 @@ static bool can_be_alone(const MCMark *p_mark)
 // Whether a mark needs something that only the screen's way of drawing has: a picture that
 // is stretched around its centre, whose edges stay as they are, or the dots that stand for a
 // pattern that is missing.
-static bool needs_mixing(const MCMark *p_mark)
+static bool needs_mixing(const OXTMark *p_mark)
 {
 	if (p_mark -> type == MARK_TYPE_IMAGE)
 		return p_mark -> image . descriptor . has_center &&
@@ -1033,15 +1033,15 @@ static bool needs_mixing(const MCMark *p_mark)
 // Whether the printer can draw a mark. A group that it draws as a whole must not have a
 // mark in it that needs to be mixed with what is under it: what is under the group would
 // come into it.
-bool MCMetaContext::canexecute(MCMark *p_mark)
+bool OXTMetaContext::canexecute(OXTMark *p_mark)
 {
 	return !needs_mixing(p_mark) && candomark(p_mark) &&
 		(p_mark -> type != MARK_TYPE_GROUP || !is_layer(p_mark) || canexecutelayer(p_mark));
 }
 
-bool MCMetaContext::canexecutelayer(MCMark *p_group_mark)
+bool OXTMetaContext::canexecutelayer(OXTMark *p_group_mark)
 {
-	for(MCMark *t_mark = p_group_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
+	for(OXTMark *t_mark = p_group_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
 	{
 		if (!canexecute(t_mark))
 		{
@@ -1056,16 +1056,16 @@ bool MCMetaContext::canexecutelayer(MCMark *p_group_mark)
 }
 
 // Draw a mark that the printer can't: as a picture of it, and of all that is under it.
-void MCMetaContext::mixmark(MCMark *p_mark)
+void OXTMetaContext::mixmark(OXTMark *p_mark)
 {
 	// Compute the region of the destination we need to rasterize.
 	// OXT-Beyond: of what the effects of a group touch, only what the group's clip shows
-	MCRectangle t_dst_clip;
+	OXTRectangle t_dst_clip;
 	t_dst_clip = p_mark -> clip;
 	if (p_mark -> type == MARK_TYPE_GROUP && p_mark -> group . effects != NULL)
 	{
-		MCBitmapEffectsComputeBounds(p_mark -> group . effects, p_mark -> group . effects_shape, t_dst_clip);
-		t_dst_clip = MCU_intersect_rect(t_dst_clip, p_mark -> clip);
+		OXTBitmapEffectsComputeBounds(p_mark -> group . effects, p_mark -> group . effects_shape, t_dst_clip);
+		t_dst_clip = OXTU_intersect_rect(t_dst_clip, p_mark -> clip);
 	}
 
 	// Get a raster context for the given clip - but only if there is something to
@@ -1073,13 +1073,13 @@ void MCMetaContext::mixmark(MCMark *p_mark)
 	if (t_dst_clip . width == 0 || t_dst_clip . height == 0)
 		return;
 
-	MCGContextRef t_context;
+	OXTGContextRef t_context;
 	t_context = nil;
 	if (!begincomposite(t_dst_clip, t_context))
 		return;
 
-	MCContext *t_gfx_context;
-	t_gfx_context = new (nothrow) MCGraphicsContext(t_context);
+	OXTContext *t_gfx_context;
+	t_gfx_context = new (nothrow) OXTGraphicsContext(t_context);
 	if (t_gfx_context != nil)
 	{
 		t_gfx_context -> setprintmode();
@@ -1096,7 +1096,7 @@ void MCMetaContext::mixmark(MCMark *p_mark)
 			// Render all marks from the bottom up to and including the current mark - clipped
 			// by the dst bounds.
 			// PM-2014-11-25: [[ Bug 14093 ]] nil-check to prevent a crash
-			for(MCMark *t_raster_mark = f_state_stack -> root -> group . head; t_raster_mark != p_mark -> next && t_raster_mark != NULL; t_raster_mark = t_raster_mark -> next)
+			for(OXTMark *t_raster_mark = f_state_stack -> root -> group . head; t_raster_mark != p_mark -> next && t_raster_mark != NULL; t_raster_mark = t_raster_mark -> next)
 				if (mark_indirect(t_gfx_context, t_raster_mark, p_mark, t_dst_clip))
 					break;
 		}
@@ -1109,27 +1109,27 @@ void MCMetaContext::mixmark(MCMark *p_mark)
 }
 
 // OXT-Beyond: a link is a place on the page, which the picture of a mark does not have
-void MCMetaContext::executelinks(MCMark *p_mark)
+void OXTMetaContext::executelinks(OXTMark *p_mark)
 {
 	if (p_mark -> type == MARK_TYPE_LINK)
 		domark(p_mark);
 	else if (p_mark -> type == MARK_TYPE_GROUP)
-		for(MCMark *t_mark = p_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
+		for(OXTMark *t_mark = p_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
 			executelinks(t_mark);
 }
 
-void MCMetaContext::new_fill_foreground(void)
+void OXTMetaContext::new_fill_foreground(void)
 {
 	if (f_fill_foreground_used || f_fill_foreground == NULL)
 	{
-		MCMarkFill *t_new_fill = f_heap . allocate<MCMarkFill>();
+		OXTMarkFill *t_new_fill = f_heap . allocate<OXTMarkFill>();
 		if (t_new_fill != NULL)
 		{
 			// OXT-Beyond: what is not set anew stays as it is, as on the screen
 			if (f_fill_foreground != NULL)
 			{
 				*t_new_fill = *f_fill_foreground;
-				MCPatternRetain(t_new_fill -> pattern);
+				OXTPatternRetain(t_new_fill -> pattern);
 			}
 			else
 			{
@@ -1149,11 +1149,11 @@ void MCMetaContext::new_fill_foreground(void)
 	}
 }
 
-void MCMetaContext::new_fill_background(void)
+void OXTMetaContext::new_fill_background(void)
 {
 	if (f_fill_background_used || f_fill_background == NULL)
 	{
-		MCMarkFill *t_new_fill = f_heap . allocate<MCMarkFill>();
+		OXTMarkFill *t_new_fill = f_heap . allocate<OXTMarkFill>();
 		if (t_new_fill != NULL)
 		{
 			t_new_fill -> style = FillSolid;
@@ -1171,11 +1171,11 @@ void MCMetaContext::new_fill_background(void)
 	}
 }
 
-void MCMetaContext::new_stroke(void)
+void OXTMetaContext::new_stroke(void)
 {
 	if (f_stroke_used || f_stroke == NULL)
 	{
-		MCMarkStroke *t_new_stroke = f_heap . allocate<MCMarkStroke>();
+		OXTMarkStroke *t_new_stroke = f_heap . allocate<OXTMarkStroke>();
 		if (t_new_stroke != NULL)
 		{
 			// OXT-Beyond: what is not set anew stays as it is, as on the screen. (Where only
@@ -1200,39 +1200,39 @@ void MCMetaContext::new_stroke(void)
 	}
 }
 
-template<typename T> T *MCMetaContext::new_array(uint4 p_size)
+template<typename T> T *OXTMetaContext::new_array(uint4 p_size)
 {
 	return f_heap . heap_t::allocate_array<T>(p_size);
 }
 
-MCMark *MCMetaContext::new_mark(uint4 p_type, bool p_stroke, bool p_fill)
+OXTMark *OXTMetaContext::new_mark(uint4 p_type, bool p_stroke, bool p_fill)
 {
 	static uint4 s_mark_sizes[] =
 	{
 		0,
-		sizeof(MCMarkLine),
-		sizeof(MCMarkPolygon),
-		sizeof(MCMarkText),
-		sizeof(MCMarkRectangle),
-		sizeof(MCMarkRoundRectangle),
-		sizeof(MCMarkArc),
-		sizeof(MCMarkImage),
-		sizeof(MCMarkTheme),
-		sizeof(MCMarkGroup),
-		sizeof(MCMarkLink),
-		sizeof(MCMarkPath),
+		sizeof(OXTMarkLine),
+		sizeof(OXTMarkPolygon),
+		sizeof(OXTMarkText),
+		sizeof(OXTMarkRectangle),
+		sizeof(OXTMarkRoundRectangle),
+		sizeof(OXTMarkArc),
+		sizeof(OXTMarkImage),
+		sizeof(OXTMarkTheme),
+		sizeof(OXTMarkGroup),
+		sizeof(OXTMarkLink),
+		sizeof(OXTMarkPath),
 	};
 	
 	// IM-2013-06-11: dynamically allocate sufficient memory for a
-	// MCThemeDrawInfo struct (previous fixed size of 64bytes was too
+	// OXTThemeDrawInfo struct (previous fixed size of 64bytes was too
 	// small.
 	uint32_t t_mark_size;
-	t_mark_size = sizeof(MCMarkHeader) + s_mark_sizes[p_type];
-	if (p_type == MARK_TYPE_THEME && MCThemeGetCurrent() != nil)
-		t_mark_size += MCThemeGetCurrent()->getthemedrawinfosize();
+	t_mark_size = sizeof(OXTMarkHeader) + s_mark_sizes[p_type];
+	if (p_type == MARK_TYPE_THEME && OXTThemeGetCurrent() != nil)
+		t_mark_size += OXTThemeGetCurrent()->getthemedrawinfosize();
 		
-	MCMark *t_mark;
-	t_mark = f_heap . allocate<MCMark>(t_mark_size);
+	OXTMark *t_mark;
+	t_mark = f_heap . allocate<OXTMark>(t_mark_size);
 	if (t_mark != NULL)
 	{
 		if (p_stroke)
@@ -1247,7 +1247,7 @@ MCMark *MCMetaContext::new_mark(uint4 p_type, bool p_stroke, bool p_fill)
 					new_fill_foreground();
 		}
 		
-		t_mark -> type = (MCMarkType)p_type;
+		t_mark -> type = (OXTMarkType)p_type;
 		t_mark -> stroke = (p_stroke ? f_stroke : NULL);
 		t_mark -> fill = (p_stroke || p_fill ? f_fill_foreground : NULL);
 		
@@ -1278,9 +1278,9 @@ MCMark *MCMetaContext::new_mark(uint4 p_type, bool p_stroke, bool p_fill)
 	return t_mark;
 }
 
-void MCMetaContext::rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, bool inside)
+void OXTMetaContext::rectangle_mark(bool p_stroke, bool p_fill, const OXTRectangle& rect, bool inside)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	t_mark = new_mark(MARK_TYPE_RECTANGLE, p_stroke, p_fill);
 	if (t_mark != NULL)
 	{
@@ -1291,9 +1291,9 @@ void MCMetaContext::rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle
 	}
 }
 
-void MCMetaContext::round_rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, uint2 radius, bool inside)
+void OXTMetaContext::round_rectangle_mark(bool p_stroke, bool p_fill, const OXTRectangle& rect, uint2 radius, bool inside)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	t_mark = new_mark(MARK_TYPE_ROUND_RECTANGLE, p_stroke, p_fill);
 	if (t_mark != NULL)
 	{
@@ -1305,24 +1305,24 @@ void MCMetaContext::round_rectangle_mark(bool p_stroke, bool p_fill, const MCRec
 	}
 }
 
-void MCMetaContext::polygon_mark(bool p_stroke, bool p_fill, MCPoint *p_vertices, uint2 p_arity, bool p_closed)
+void OXTMetaContext::polygon_mark(bool p_stroke, bool p_fill, OXTPoint *p_vertices, uint2 p_arity, bool p_closed)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	
 	t_mark = new_mark(MARK_TYPE_POLYGON, p_stroke, p_fill);
 	if (t_mark != NULL)
 	{
 		t_mark -> polygon . count = p_arity;
-		t_mark -> polygon . vertices = new_array<MCPoint>(p_arity);
+		t_mark -> polygon . vertices = new_array<OXTPoint>(p_arity);
 		if (t_mark -> polygon . vertices != NULL)
-			memcpy(t_mark -> polygon . vertices, p_vertices, sizeof(MCPoint) * p_arity);
+			memcpy(t_mark -> polygon . vertices, p_vertices, sizeof(OXTPoint) * p_arity);
 		t_mark -> polygon . closed = p_closed;
 	}
 }
 
 // A square around the middle of the point's pixel. One whose sides are an even number of
 // pixels ends in the middles of others, as polygons do and rectangles do not.
-void MCMetaContext::dot_mark(const MCPoint& p_point)
+void OXTMetaContext::dot_mark(const OXTPoint& p_point)
 {
 	uint2 t_width;
 	t_width = f_stroke != NULL && f_stroke -> width != 0 ? f_stroke -> width : 1;
@@ -1333,11 +1333,11 @@ void MCMetaContext::dot_mark(const MCPoint& p_point)
 
 	if (t_width % 2 != 0)
 	{
-		rectangle_mark(false, true, MCRectangleMake(t_x, t_y, t_width, t_width), false);
+		rectangle_mark(false, true, OXTRectangleMake(t_x, t_y, t_width, t_width), false);
 		return;
 	}
 
-	MCPoint t_corners[] =
+	OXTPoint t_corners[] =
 	{
 		{t_x, t_y},
 		{(int2)(t_x + t_width), t_y},
@@ -1347,9 +1347,9 @@ void MCMetaContext::dot_mark(const MCPoint& p_point)
 	polygon_mark(false, true, t_corners, 4, true);
 }
 
-void MCMetaContext::arc_mark(bool p_stroke, bool p_fill, const MCRectangle& p_bounds, uint2 p_start, uint2 p_angle, bool p_complete, bool inside)
+void OXTMetaContext::arc_mark(bool p_stroke, bool p_fill, const OXTRectangle& p_bounds, uint2 p_start, uint2 p_angle, bool p_complete, bool inside)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	
 	t_mark = new_mark(MARK_TYPE_ARC, p_stroke, p_fill);
 	if (t_mark != NULL)
@@ -1364,9 +1364,9 @@ void MCMetaContext::arc_mark(bool p_stroke, bool p_fill, const MCRectangle& p_bo
 	}
 }
 
-void MCMetaContext::path_mark(bool p_stroke, bool p_fill, MCPath *p_path, bool p_evenodd)
+void OXTMetaContext::path_mark(bool p_stroke, bool p_fill, OXTPath *p_path, bool p_evenodd)
 {
-	MCMark *t_mark;
+	OXTMark *t_mark;
 	t_mark = new_mark(MARK_TYPE_PATH, p_stroke, p_fill);
 	if (t_mark != NULL)
 	{

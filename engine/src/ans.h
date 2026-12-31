@@ -18,15 +18,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_ANS__
-#define __MC_ANS__
+#ifndef __OXT_ANS__
+#define __OXT_ANS__
 
 // MW-2005-05-15: Have expanded these to take extra parameters
-#define MCA_OPTION_SHEET (1 << 0)
-#define MCA_OPTION_PLURAL (1 << 1)
-#define MCA_OPTION_RETURN_FILTER (1 << 2)
-#define MCA_OPTION_SAVE_DIALOG (1 << 3)
-#define MCA_OPTION_FOLDER_DIALOG (1 << 4)
+#define OXTA_OPTION_SHEET (1 << 0)
+#define OXTA_OPTION_PLURAL (1 << 1)
+#define OXTA_OPTION_RETURN_FILTER (1 << 2)
+#define OXTA_OPTION_SAVE_DIALOG (1 << 3)
+#define OXTA_OPTION_FOLDER_DIALOG (1 << 4)
 
 // Display a system file open dialog.
 //   p_title - this string should appear in the titlebar
@@ -39,8 +39,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //       Windows - list of file extensions and names
 //   p_initial - the path to start with
 //   p_options - options controlling display
-//     MCA_OPTION_SHEET - (Mac OS X only) display the dialog as a sheet
-//     MCA_OPTION_PLURAL - allow multiple files to be selected (not ASK)
+//     OXTA_OPTION_SHEET - (Mac OS X only) display the dialog as a sheet
+//     OXTA_OPTION_PLURAL - allow multiple files to be selected (not ASK)
 //
 // On exit:
 //   ep should be a return-delimited list of LiveCode paths to the selected files
@@ -48,8 +48,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // The LiveCode syntax that uses this call is deprecated.
 //
-extern int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
-extern int MCA_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result); //const char *prompt, char *fn, MCExecPoint& ep, Boolean sheet);
+extern int OXTA_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result);
+extern int OXTA_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result); //const char *prompt, char *fn, OXTExecPoint& ep, Boolean sheet);
 
 // Display a system file open dialog with a list of file types.
 //   p_title - this string should appear in the titlebar
@@ -61,18 +61,18 @@ extern int MCA_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p
 //   p_type_count - the number of types in the p_types array
 //   p_initial - the path to start with
 //   p_options - options controlling display
-//     MCA_OPTION_SHEET - (Mac OS X only) display the dialog as a sheet
-//     MCA_OPTION_PLURAL - allow multiple files to be selected (not ASK)
-//     MCA_OPTION_RETURN_FILTER - return the label of the type selected in the result
+//     OXTA_OPTION_SHEET - (Mac OS X only) display the dialog as a sheet
+//     OXTA_OPTION_PLURAL - allow multiple files to be selected (not ASK)
+//     OXTA_OPTION_RETURN_FILTER - return the label of the type selected in the result
 //
 // On exit:
 //   ep should be a return-delimited list of LiveCode paths to the selected files
 //   or empty if the dialog was cancelled
-//   If MCA_OPTION_RETURN_FILTER is specified the result should contain the label of the
+//   If OXTA_OPTION_RETURN_FILTER is specified the result should contain the label of the
 //   filetype in effect when the dialog was closed (but not cancelled).
 //
-extern int MCA_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
-extern int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
+extern int OXTA_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result);
+extern int OXTA_ask_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result);
 
 // Display a system folder selection dialog.
 //   p_title - this string should appear in the titlebar
@@ -80,13 +80,13 @@ extern int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MC
 //     (if there is no suitable place for this, p_prompt override p_title in the titlebar)
 //   p_initial - the path to start with
 //   p_options - options controlling display
-//     MCA_OPTION_SHEET (Mac OS X only) - display the dialog as a sheet
+//     OXTA_OPTION_SHEET (Mac OS X only) - display the dialog as a sheet
 //
 // On exit:
 //   ep should contain the LiveCode path of the folder selected, or empty if the
 //   dialog was cancelled.
 //
-extern int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
+extern int OXTA_folder(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result);
 
 // Display a system color selection dialog.
 //   p_title - this string should appear in the titlebar
@@ -98,15 +98,15 @@ extern int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_i
 //   was cancelled
 //
 // Note:
-//   if p_initial is empty, take the value of MCpencolor.
-//   otherwise parse p_initial using MCscreen -> parsecolor
+//   if p_initial is empty, take the value of OXTpencolor.
+//   otherwise parse p_initial using OXTscreen -> parsecolor
 //
-extern bool MCA_color(MCStringRef title, MCColor initial_color, bool as_sheet, bool& r_chosen, MCColor& r_chosen_color);
+extern bool OXTA_color(OXTStringRef title, OXTColor initial_color, bool as_sheet, bool& r_chosen, OXTColor& r_chosen_color);
 
-extern void MCA_getcolordialogcolors(MCColor*& r_list, uindex_t& r_count);
+extern void OXTA_getcolordialogcolors(OXTColor*& r_list, uindex_t& r_count);
 
-extern void MCA_setcolordialogcolors(MCColor* p_list, uindex_t p_count);
+extern void OXTA_setcolordialogcolors(OXTColor* p_list, uindex_t p_count);
 
-extern void MCA_record(MCExecPoint &ep);
+extern void OXTA_record(OXTExecPoint &ep);
 
 #endif

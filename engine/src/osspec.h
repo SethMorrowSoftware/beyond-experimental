@@ -29,320 +29,320 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ///////////////////////////////////////////////////////////////////////////////
 
 // Types for values stored in the Win32 registry
-enum MCSRegistryValueType
+enum OXTSRegistryValueType
 {
 	// Note that these are assigned the same values as their REG_* counterparts
-	kMCSRegistryValueTypeNone = 0,					// REG_NONE
-	kMCSRegistryValueTypeBinary = 3,				// REG_BINARY
-	kMCSRegistryValueTypeDword = 4,					// REG_DWORD
-	kMCSRegistryValueTypeDwordLittleEndian = 4,		// REG_DWORD_LITTLE_ENDIAN
-	kMCSRegistryValueTypeDwordBigEndian = 5,		// REG_DWORD_BIG_ENDIAN
-	kMCSRegistryValueTypeExpandSz = 2,				// REG_EXPAND_SZ
-	kMCSRegistryValueTypeLink = 6,					// REG_LINK
-	kMCSRegistryValueTypeMultiSz = 7,				// REG_MULTI_SZ
-	kMCSRegistryValueTypeQword = 11,				// REG_QWORD
-	kMCSRegistryValueTypeQwordLittleEndian = 11,	// REG_QWORD_LITTLE_ENDIAN
-	kMCSRegistryValueTypeSz	= 1						// REG_SZ
+	kOXTSRegistryValueTypeNone = 0,					// REG_NONE
+	kOXTSRegistryValueTypeBinary = 3,				// REG_BINARY
+	kOXTSRegistryValueTypeDword = 4,					// REG_DWORD
+	kOXTSRegistryValueTypeDwordLittleEndian = 4,		// REG_DWORD_LITTLE_ENDIAN
+	kOXTSRegistryValueTypeDwordBigEndian = 5,		// REG_DWORD_BIG_ENDIAN
+	kOXTSRegistryValueTypeExpandSz = 2,				// REG_EXPAND_SZ
+	kOXTSRegistryValueTypeLink = 6,					// REG_LINK
+	kOXTSRegistryValueTypeMultiSz = 7,				// REG_MULTI_SZ
+	kOXTSRegistryValueTypeQword = 11,				// REG_QWORD
+	kOXTSRegistryValueTypeQwordLittleEndian = 11,	// REG_QWORD_LITTLE_ENDIAN
+	kOXTSRegistryValueTypeSz	= 1						// REG_SZ
 };
 
 ///////////////////////////////////////////////////////////////////////////////
 
 
-extern void MCS_preinit();
-extern void MCS_init();
-extern void MCS_shutdown();
-extern void MCS_seterrno(int value);
-extern int MCS_geterrno(void);
+extern void OXTS_preinit();
+extern void OXTS_init();
+extern void OXTS_shutdown();
+extern void OXTS_seterrno(int value);
+extern int OXTS_geterrno(void);
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-// MCS_geterrno and MCS_seterrno go to the errno of one thread or fiber directly, as looking for
+// OXTS_geterrno and OXTS_seterrno go to the errno of one thread or fiber directly, as looking for
 // the right one each time would make arithmetic slow. So this has to be called whenever scripts
 // begin to run on another one.
-extern void MCWindowsUseErrnoOfThisThread(void);
+extern void OXTWindowsUseErrnoOfThisThread(void);
 // Whether that was done
-extern bool MCWindowsHasErrno(void);
+extern bool OXTWindowsHasErrno(void);
 #endif
-extern uint32_t MCS_getsyserror(void);
-extern void MCS_alarm(real8 secs);
-extern void MCS_launch_document(MCStringRef docname);
-extern void MCS_launch_url(MCStringRef url);
-extern void MCS_startprocess(MCNameRef appname, MCStringRef docname, intenum_t mode, Boolean elevated);
-extern void MCS_checkprocesses();
-extern void MCS_closeprocess(uint2 index);
-extern void MCS_kill(int4 pid, int4 sig);
-extern void MCS_killall();
-extern real8 MCS_time();
-// What MCS_time gave last, without another look at the clock. What comes for a
+extern uint32_t OXTS_getsyserror(void);
+extern void OXTS_alarm(real8 secs);
+extern void OXTS_launch_document(OXTStringRef docname);
+extern void OXTS_launch_url(OXTStringRef url);
+extern void OXTS_startprocess(OXTNameRef appname, OXTStringRef docname, intenum_t mode, Boolean elevated);
+extern void OXTS_checkprocesses();
+extern void OXTS_closeprocess(uint2 index);
+extern void OXTS_kill(int4 pid, int4 sig);
+extern void OXTS_killall();
+extern real8 OXTS_time();
+// What OXTS_time gave last, without another look at the clock. What comes for a
 // socket counts from it
-extern real8 MCS_lasttime();
-extern void MCS_reset_time();
-extern void MCS_sleep(real8);
-extern bool MCS_getenv(MCStringRef name, MCStringRef& r_result);
-extern void MCS_setenv(MCStringRef name, MCStringRef value);
-extern void MCS_unsetenv(MCStringRef name);
-extern void MCS_downloadurl(MCObjectHandle p_target, MCStringRef p_url, MCStringRef p_file);
+extern real8 OXTS_lasttime();
+extern void OXTS_reset_time();
+extern void OXTS_sleep(real8);
+extern bool OXTS_getenv(OXTStringRef name, OXTStringRef& r_result);
+extern void OXTS_setenv(OXTStringRef name, OXTStringRef value);
+extern void OXTS_unsetenv(OXTStringRef name);
+extern void OXTS_downloadurl(OXTObjectHandle p_target, OXTStringRef p_url, OXTStringRef p_file);
 
-extern bool MCS_pathfromnative(MCStringRef p_native_path, MCStringRef& r_livecode_path);
-extern bool MCS_pathtonative(MCStringRef p_livecode_path, MCStringRef& r_native_path);
+extern bool OXTS_pathfromnative(OXTStringRef p_native_path, OXTStringRef& r_livecode_path);
+extern bool OXTS_pathtonative(OXTStringRef p_livecode_path, OXTStringRef& r_native_path);
 
-extern Boolean MCS_rename(MCStringRef oname, MCStringRef nname);
-extern Boolean MCS_backup(MCStringRef oname, MCStringRef nname);
-extern Boolean MCS_unbackup(MCStringRef oname, MCStringRef nname);
-/* LEGACY */ extern bool MCS_unlink(const char *path);
-extern Boolean MCS_unlink(MCStringRef path);
+extern Boolean OXTS_rename(OXTStringRef oname, OXTStringRef nname);
+extern Boolean OXTS_backup(OXTStringRef oname, OXTStringRef nname);
+extern Boolean OXTS_unbackup(OXTStringRef oname, OXTStringRef nname);
+/* LEGACY */ extern bool OXTS_unlink(const char *path);
+extern Boolean OXTS_unlink(OXTStringRef path);
 // OXT-Beyond: move to the trash, and reveal in the file manager (sysspec.cpp)
-extern bool MCS_movetotrash(MCStringRef p_path);
-extern bool MCS_revealfile(MCStringRef p_path);
-extern bool MCS_tmpnam(MCStringRef& r_path);
-/* LEGACY */ extern const char *MCS_tmpnam();
-extern bool MCS_resolvepath(MCStringRef p_path, MCStringRef& r_resolved_path);
-/* LEGACY */ extern char *MCS_resolvepath(const char *path);
-//extern bool MCS_get_canonical_path(MCStringRef path, MCStringRef& r_path);
-extern void MCS_getcurdir(MCStringRef& r_path);
-/* LEGACY */ extern char *MCS_getcurdir();
-extern Boolean MCS_setcurdir(MCStringRef p_path);
-extern bool MCS_getentries(MCStringRef p_folder, bool p_files, bool p_detailed, bool p_utf8, MCListRef& r_list);
+extern bool OXTS_movetotrash(OXTStringRef p_path);
+extern bool OXTS_revealfile(OXTStringRef p_path);
+extern bool OXTS_tmpnam(OXTStringRef& r_path);
+/* LEGACY */ extern const char *OXTS_tmpnam();
+extern bool OXTS_resolvepath(OXTStringRef p_path, OXTStringRef& r_resolved_path);
+/* LEGACY */ extern char *OXTS_resolvepath(const char *path);
+//extern bool OXTS_get_canonical_path(OXTStringRef path, OXTStringRef& r_path);
+extern void OXTS_getcurdir(OXTStringRef& r_path);
+/* LEGACY */ extern char *OXTS_getcurdir();
+extern Boolean OXTS_setcurdir(OXTStringRef p_path);
+extern bool OXTS_getentries(OXTStringRef p_folder, bool p_files, bool p_detailed, bool p_utf8, OXTListRef& r_list);
 
-extern bool MCS_getDNSservers(MCListRef& r_list);
-extern Boolean MCS_getdevices(MCStringRef& r_list);
-extern Boolean MCS_getdrives(MCStringRef& r_list);
-extern Boolean MCS_noperm(MCStringRef path);
-extern Boolean MCS_exists(MCStringRef p_path, bool p_is_file);
-/* LEGACY */ extern Boolean MCS_exists(const char *path, Boolean file);
+extern bool OXTS_getDNSservers(OXTListRef& r_list);
+extern Boolean OXTS_getdevices(OXTStringRef& r_list);
+extern Boolean OXTS_getdrives(OXTStringRef& r_list);
+extern Boolean OXTS_noperm(OXTStringRef path);
+extern Boolean OXTS_exists(OXTStringRef p_path, bool p_is_file);
+/* LEGACY */ extern Boolean OXTS_exists(const char *path, Boolean file);
 
-// Runs a command, and gives what it wrote and its exit code. MCS_runcmd leaves the code in the result.
-extern bool MCS_shell(MCStringRef p_command, MCStringRef& r_output, int& r_exit_code);
-extern IO_stat MCS_runcmd(MCStringRef p_command, MCStringRef& r_output);
-extern Boolean MCS_chmod(MCStringRef path, uint2 mask);
-extern int4 MCS_getumask();
-extern void MCS_setumask(uint2 newmask);
-extern Boolean MCS_mkdir(MCStringRef path);
-extern Boolean MCS_rmdir(MCStringRef path);
+// Runs a command, and gives what it wrote and its exit code. OXTS_runcmd leaves the code in the result.
+extern bool OXTS_shell(OXTStringRef p_command, OXTStringRef& r_output, int& r_exit_code);
+extern IO_stat OXTS_runcmd(OXTStringRef p_command, OXTStringRef& r_output);
+extern Boolean OXTS_chmod(OXTStringRef path, uint2 mask);
+extern int4 OXTS_getumask();
+extern void OXTS_setumask(uint2 newmask);
+extern Boolean OXTS_mkdir(OXTStringRef path);
+extern Boolean OXTS_rmdir(OXTStringRef path);
 
-extern uint4 MCS_getpid();
-extern bool MCS_getaddress(MCStringRef& r_string);
-extern bool MCS_getmachine(MCStringRef& r_string);
-extern bool MCS_getprocessor(MCStringRef& r_string);
-extern real8 MCS_getfreediskspace(void);
-extern bool MCS_getsystemversion(MCStringRef& r_string);
+extern uint4 OXTS_getpid();
+extern bool OXTS_getaddress(OXTStringRef& r_string);
+extern bool OXTS_getmachine(OXTStringRef& r_string);
+extern bool OXTS_getprocessor(OXTStringRef& r_string);
+extern real8 OXTS_getfreediskspace(void);
+extern bool OXTS_getsystemversion(OXTStringRef& r_string);
 
 // How the reading or writing of a whole file went
-enum MCSWholeFileOutcome
+enum OXTSWholeFileOutcome
 {
-	kMCSWholeFileDone,
+	kOXTSWholeFileDone,
 	// It has more bytes than a value has room for, and what came is its start
-	kMCSWholeFilePartRead,
+	kOXTSWholeFilePartRead,
 	// Nothing can have that path
-	kMCSWholeFileNoPath,
+	kOXTSWholeFileNoPath,
 	// There is no such file or no right to it, or the scripts have none to the disk
-	kMCSWholeFileNotOpened,
-	kMCSWholeFileNotRead,
-	kMCSWholeFileNotWritten,
+	kOXTSWholeFileNotOpened,
+	kOXTSWholeFileNotRead,
+	kOXTSWholeFileNotWritten,
 };
 
 // Read and write a whole file, as the URLs of files do, and give how it went. The functions after
-// them do the same and leave it in the result (MCS_savetextfile with the script's textLineEndings).
-extern MCSWholeFileOutcome MCS_readtextfile(MCStringRef p_filename, MCStringRef& r_text);
-extern MCSWholeFileOutcome MCS_readbinaryfile(MCStringRef p_filename, MCDataRef& r_data);
-extern MCSWholeFileOutcome MCS_writetextfile(MCStringRef p_filename, MCStringRef p_string, MCStringLineEndingStyle p_line_endings);
-extern MCSWholeFileOutcome MCS_writebinaryfile(MCStringRef p_filename, MCDataRef p_data);
+// them do the same and leave it in the result (OXTS_savetextfile with the script's textLineEndings).
+extern OXTSWholeFileOutcome OXTS_readtextfile(OXTStringRef p_filename, OXTStringRef& r_text);
+extern OXTSWholeFileOutcome OXTS_readbinaryfile(OXTStringRef p_filename, OXTDataRef& r_data);
+extern OXTSWholeFileOutcome OXTS_writetextfile(OXTStringRef p_filename, OXTStringRef p_string, OXTStringLineEndingStyle p_line_endings);
+extern OXTSWholeFileOutcome OXTS_writebinaryfile(OXTStringRef p_filename, OXTDataRef p_data);
 
-extern bool MCS_loadtextfile(MCStringRef p_filename, MCStringRef& r_text);
-extern bool MCS_loadbinaryfile(MCStringRef p_filename, MCDataRef& r_data);
+extern bool OXTS_loadtextfile(OXTStringRef p_filename, OXTStringRef& r_text);
+extern bool OXTS_loadbinaryfile(OXTStringRef p_filename, OXTDataRef& r_data);
 
-extern void MCS_loadresfile(MCStringRef p_filename, MCStringRef& r_data);
-extern bool MCS_savebinaryfile(MCStringRef f, MCDataRef data);
-extern bool MCS_savetextfile(MCStringRef f, MCStringRef data);
-extern void MCS_saveresfile(MCStringRef p_path, MCDataRef data);
+extern void OXTS_loadresfile(OXTStringRef p_filename, OXTStringRef& r_data);
+extern bool OXTS_savebinaryfile(OXTStringRef f, OXTDataRef data);
+extern bool OXTS_savetextfile(OXTStringRef f, OXTStringRef data);
+extern void OXTS_saveresfile(OXTStringRef p_path, OXTDataRef data);
 
-extern bool MCS_query_registry(MCStringRef p_key, MCValueRef& r_value, MCStringRef& r_type, MCStringRef& r_error);
-extern bool MCS_delete_registry(MCStringRef p_key, MCStringRef& r_error);
-extern bool MCS_list_registry(MCStringRef p_path, MCListRef& r_list, MCStringRef& r_error);
-extern bool MCS_set_registry(MCStringRef p_key, MCValueRef p_value, MCSRegistryValueType p_type, MCStringRef& r_error);
-extern MCSRegistryValueType MCS_registry_type_from_string(MCStringRef);
+extern bool OXTS_query_registry(OXTStringRef p_key, OXTValueRef& r_value, OXTStringRef& r_type, OXTStringRef& r_error);
+extern bool OXTS_delete_registry(OXTStringRef p_key, OXTStringRef& r_error);
+extern bool OXTS_list_registry(OXTStringRef p_path, OXTListRef& r_list, OXTStringRef& r_error);
+extern bool OXTS_set_registry(OXTStringRef p_key, OXTValueRef p_value, OXTSRegistryValueType p_type, OXTStringRef& r_error);
+extern OXTSRegistryValueType OXTS_registry_type_from_string(OXTStringRef);
 
-extern Boolean MCS_poll(real8 delay, int fd);
+extern Boolean OXTS_poll(real8 delay, int fd);
 // Mac AppleEvent calls
-extern void MCS_send(MCStringRef mess, MCStringRef program,
-	                     MCStringRef eventtype, Boolean reply);
-extern void MCS_reply(MCStringRef mess, MCStringRef keyword, Boolean err);
-extern void MCS_request_ae(MCStringRef message, uint2 ae, MCStringRef&r_value);
-extern bool MCS_request_program(MCStringRef message, MCStringRef program, MCStringRef& r_result);
-extern void MCS_copyresourcefork(MCStringRef source, MCStringRef dest);
-extern bool MCS_copyresource(MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type,
-							 MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_error);
-extern bool MCS_deleteresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_error);
-extern bool MCS_getresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value, MCStringRef& r_error);
-extern bool MCS_getresources(MCStringRef p_source, MCStringRef p_type, MCListRef& r_list, MCStringRef& r_error);
-extern bool MCS_setresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name,
-							MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_error);
-extern Boolean MCS_getspecialfolder(MCNameRef p_type, MCStringRef& r_path);
+extern void OXTS_send(OXTStringRef mess, OXTStringRef program,
+	                     OXTStringRef eventtype, Boolean reply);
+extern void OXTS_reply(OXTStringRef mess, OXTStringRef keyword, Boolean err);
+extern void OXTS_request_ae(OXTStringRef message, uint2 ae, OXTStringRef&r_value);
+extern bool OXTS_request_program(OXTStringRef message, OXTStringRef program, OXTStringRef& r_result);
+extern void OXTS_copyresourcefork(OXTStringRef source, OXTStringRef dest);
+extern bool OXTS_copyresource(OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type,
+							 OXTStringRef p_name, OXTStringRef p_newid, OXTStringRef& r_error);
+extern bool OXTS_deleteresource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_error);
+extern bool OXTS_getresource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value, OXTStringRef& r_error);
+extern bool OXTS_getresources(OXTStringRef p_source, OXTStringRef p_type, OXTListRef& r_list, OXTStringRef& r_error);
+extern bool OXTS_setresource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name,
+							OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_error);
+extern Boolean OXTS_getspecialfolder(OXTNameRef p_type, OXTStringRef& r_path);
 // SN-2015-01-16: [[ Bug 14295 ]] Added mode-specific way to get the resources folder
-extern void MCS_getresourcesfolder(bool p_standalone, MCStringRef &r_resourcesfolder);
-extern bool MCS_shortfilepath(MCStringRef p_path, MCStringRef& r_short_path);
-extern bool MCS_longfilepath(MCStringRef p_path, MCStringRef& r_long_path);
-extern Boolean MCS_createalias(MCStringRef srcpath, MCStringRef dstpath);
-extern Boolean MCS_resolvealias(MCStringRef p_path, MCStringRef& r_resolved);
-extern void MCS_doalternatelanguage(MCStringRef script, MCStringRef language);
-extern bool MCS_alternatelanguages(MCListRef& r_list);
+extern void OXTS_getresourcesfolder(bool p_standalone, OXTStringRef &r_resourcesfolder);
+extern bool OXTS_shortfilepath(OXTStringRef p_path, OXTStringRef& r_short_path);
+extern bool OXTS_longfilepath(OXTStringRef p_path, OXTStringRef& r_long_path);
+extern Boolean OXTS_createalias(OXTStringRef srcpath, OXTStringRef dstpath);
+extern Boolean OXTS_resolvealias(OXTStringRef p_path, OXTStringRef& r_resolved);
+extern void OXTS_doalternatelanguage(OXTStringRef script, OXTStringRef language);
+extern bool OXTS_alternatelanguages(OXTListRef& r_list);
 
-extern void MCS_nativetoutf16(const char *p_native, uint4 p_native_length, unsigned short *&p_utf16, uint4& p_utf16_length);
-extern void MCS_utf16tonative(const unsigned short *p_utf16, uint4 p_utf16_length, char *&p_native, uint4& p_native_length);
+extern void OXTS_nativetoutf16(const char *p_native, uint4 p_native_length, unsigned short *&p_utf16, uint4& p_utf16_length);
+extern void OXTS_utf16tonative(const unsigned short *p_utf16, uint4 p_utf16_length, char *&p_native, uint4& p_native_length);
 
-extern void MCS_nativetoutf8(const char *p_native, uint4 p_native_length, char *&p_utf8, uint4& p_utf16_length);
-extern void MCS_utf8tonative(const char *p_utf8, uint4 p_uitf8_length, char *&p_native, uint4& p_native_length);
+extern void OXTS_nativetoutf8(const char *p_native, uint4 p_native_length, char *&p_utf8, uint4& p_utf16_length);
+extern void OXTS_utf8tonative(const char *p_utf8, uint4 p_uitf8_length, char *&p_native, uint4& p_native_length);
 
-extern void MCS_getlocaldatetime(MCDateTime& x_datetime);
-extern bool MCS_datetimetouniversal(MCDateTime& x_datetime);
-extern bool MCS_datetimetolocal(MCDateTime& x_datetime);
-extern bool MCS_datetimetoseconds(const MCDateTime& p_datetime, double& r_seconds);
-extern bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime);
+extern void OXTS_getlocaldatetime(OXTDateTime& x_datetime);
+extern bool OXTS_datetimetouniversal(OXTDateTime& x_datetime);
+extern bool OXTS_datetimetolocal(OXTDateTime& x_datetime);
+extern bool OXTS_datetimetoseconds(const OXTDateTime& p_datetime, double& r_seconds);
+extern bool OXTS_secondstodatetime(double p_seconds, OXTDateTime& r_datetime);
 // OXT-Beyond: microseconds since midnight GMT, January 1, 1970, read from
 // the system clock with the finest resolution it has, for "the
-// microseconds" (MCS_time() has only milliseconds on Windows). Each
+// microseconds" (OXTS_time() has only milliseconds on Windows). Each
 // platform's date file has it: w32date.cpp, syscfdate.cpp, sysunxdate.cpp
-extern real8 MCS_microseconds(void);
+extern real8 OXTS_microseconds(void);
 #if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
 // OXT-Beyond: the system clock in seconds, and the local time now, read in
 // 64 bits where the C library's time_t has 32 (sysunxdate.cpp), so they go
 // on past 19 January 2038 on 32-bit Linux
-extern real8 MCS_unixnow(void);
-extern bool MCS_unixlocaltime(struct tm& r_tm);
+extern real8 OXTS_unixnow(void);
+extern bool OXTS_unixlocaltime(struct tm& r_tm);
 // OXT-Beyond: a signal that tells the engine to end (TERM, say) waits until the
 // engine answers it: in a loop that waits for events, where it is true when a
 // script has answered, or after a statement of a script (dsklnx.cpp)
-extern bool MCS_answerendsignal(void);
-extern void MCS_answerendsignalafterstatement(void);
+extern bool OXTS_answerendsignal(void);
+extern void OXTS_answerendsignalafterstatement(void);
 #endif
-extern const MCDateTimeLocale *MCS_getdatetimelocale(void);     // REMOVE ME
-extern MCLocaleRef MCS_getsystemlocale();
+extern const OXTDateTimeLocale *OXTS_getdatetimelocale(void);     // REMOVE ME
+extern OXTLocaleRef OXTS_getsystemlocale();
 
-extern bool MCS_dnsresolve(MCStringRef p_hostname, MCStringRef& r_dns);
-extern bool MCS_hostaddress(MCStringRef& r_host_address);
+extern bool OXTS_dnsresolve(OXTStringRef p_hostname, OXTStringRef& r_dns);
+extern bool OXTS_hostaddress(OXTStringRef& r_host_address);
 
-extern bool MCS_processtypeisforeground(void);
-extern bool MCS_changeprocesstype(bool to_foreground);
+extern bool OXTS_processtypeisforeground(void);
+extern bool OXTS_changeprocesstype(bool to_foreground);
 
-extern bool MCS_isinteractiveconsole(int);
+extern bool OXTS_isinteractiveconsole(int);
 
-extern bool MCS_mcisendstring(MCStringRef p_command, MCStringRef& r_result, bool& r_error);
+extern bool OXTS_mcisendstring(OXTStringRef p_command, OXTStringRef& r_result, bool& r_error);
 
-bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces);
-
-///////////////////////////////////////////////////////////////////////////////
-
-void MCS_deleteurl(MCObject *p_target, MCStringRef p_url);
-void MCS_loadurl(MCObject *p_target, MCStringRef p_url, MCNameRef p_message);
-void MCS_unloadurl(MCObject *p_target, MCStringRef p_url);
-void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url);
-void MCS_putintourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url);
-void MCS_geturl(MCObject *p_target, MCStringRef p_url);
-
-extern uint2 MCS_getplayloudness();
-extern void MCS_setplayloudness(uint2 p_loudness);
+bool OXTS_getnetworkinterfaces(OXTStringRef& r_interfaces);
 
 ///////////////////////////////////////////////////////////////////////////////
 
-extern bool MCS_init_sockets();
-extern bool MCS_compare_host_domain(MCStringRef p_host_a, MCStringRef p_host_b);
-extern MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCObject *o, MCNameRef m, Boolean secure, Boolean sslverify, MCStringRef sslcertfile, MCNameRef p_end_hostname);
-extern void MCS_close_socket(MCSocket *s);
-extern MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const char *until, MCNameRef m);
-extern void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRef m);
-extern MCSocket *MCS_accept(uint2 p, MCObject *o, MCNameRef m, Boolean datagram,Boolean secure,Boolean sslverify, MCStringRef sslcertfile);
-extern bool MCS_ha(MCSocket *s, MCStringRef& r_string);
-extern bool MCS_hn(MCStringRef& r_string);
-extern bool MCS_aton(MCStringRef p_address, MCStringRef& r_name);
-extern bool MCS_ntoa(MCStringRef p_hostname, MCObject *p_target, MCNameRef p_message, MCListRef& r_addr);
-extern bool MCS_pa(MCSocket *s, MCStringRef& r_string);
-extern void MCS_secure_socket(MCSocket *s, Boolean sslverify, MCNameRef end_hostname);
+void OXTS_deleteurl(OXTObject *p_target, OXTStringRef p_url);
+void OXTS_loadurl(OXTObject *p_target, OXTStringRef p_url, OXTNameRef p_message);
+void OXTS_unloadurl(OXTObject *p_target, OXTStringRef p_url);
+void OXTS_posttourl(OXTObject *p_target, OXTDataRef p_data, OXTStringRef p_url);
+void OXTS_putintourl(OXTObject *p_target, OXTDataRef p_data, OXTStringRef p_url);
+void OXTS_geturl(OXTObject *p_target, OXTStringRef p_url);
+
+extern uint2 OXTS_getplayloudness();
+extern void OXTS_setplayloudness(uint2 p_loudness);
 
 ///////////////////////////////////////////////////////////////////////////////
 
-enum MCSPutKind
+extern bool OXTS_init_sockets();
+extern bool OXTS_compare_host_domain(OXTStringRef p_host_a, OXTStringRef p_host_b);
+extern OXTSocket *OXTS_open_socket(OXTNameRef name, OXTNameRef from, Boolean datagram, OXTObject *o, OXTNameRef m, Boolean secure, Boolean sslverify, OXTStringRef sslcertfile, OXTNameRef p_end_hostname);
+extern void OXTS_close_socket(OXTSocket *s);
+extern OXTDataRef OXTS_read_socket(OXTSocket *s, OXTExecContext &ctxt, uint4 length, const char *until, OXTNameRef m);
+extern void OXTS_write_socket(const OXTStringRef d, OXTSocket *s, OXTObject *optr, OXTNameRef m);
+extern OXTSocket *OXTS_accept(uint2 p, OXTObject *o, OXTNameRef m, Boolean datagram,Boolean secure,Boolean sslverify, OXTStringRef sslcertfile);
+extern bool OXTS_ha(OXTSocket *s, OXTStringRef& r_string);
+extern bool OXTS_hn(OXTStringRef& r_string);
+extern bool OXTS_aton(OXTStringRef p_address, OXTStringRef& r_name);
+extern bool OXTS_ntoa(OXTStringRef p_hostname, OXTObject *p_target, OXTNameRef p_message, OXTListRef& r_addr);
+extern bool OXTS_pa(OXTSocket *s, OXTStringRef& r_string);
+extern void OXTS_secure_socket(OXTSocket *s, Boolean sslverify, OXTNameRef end_hostname);
+
+///////////////////////////////////////////////////////////////////////////////
+
+enum OXTSPutKind
 {
-	kMCSPutNone,
-	kMCSPutIntoMessage,
-	kMCSPutAfterMessage,
-	kMCSPutBeforeMessage,
+	kOXTSPutNone,
+	kOXTSPutIntoMessage,
+	kOXTSPutAfterMessage,
+	kOXTSPutBeforeMessage,
 	
-	kMCSPutOutput,
-	//kMCSPutUnicodeOutput,
-	kMCSPutBinaryOutput,
-	kMCSPutHeader,
-	kMCSPutNewHeader,
-	kMCSPutContent,
-	//kMCSPutUnicodeContent,
-	kMCSPutMarkup,
-	//kMCSPutUnicodeMarkup
+	kOXTSPutOutput,
+	//kOXTSPutUnicodeOutput,
+	kOXTSPutBinaryOutput,
+	kOXTSPutHeader,
+	kOXTSPutNewHeader,
+	kOXTSPutContent,
+	//kOXTSPutUnicodeContent,
+	kOXTSPutMarkup,
+	//kOXTSPutUnicodeMarkup
 };
 
-bool MCS_put(MCExecContext &ctxt, MCSPutKind kind, MCStringRef data);
-bool MCS_put_binary(MCExecContext &ctxt, MCSPutKind kind, MCDataRef data);
+bool OXTS_put(OXTExecContext &ctxt, OXTSPutKind kind, OXTStringRef data);
+bool OXTS_put_binary(OXTExecContext &ctxt, OXTSPutKind kind, OXTDataRef data);
 
 ///////////////////////////////////////////////////////////////////////////////
 
-enum MCSErrorMode
+enum OXTSErrorMode
 {
-	kMCSErrorModeNone,
-	kMCSErrorModeQuiet,
-	kMCSErrorModeInline,
-	kMCSErrorModeStderr,
-	kMCSErrorModeDebugger,
+	kOXTSErrorModeNone,
+	kOXTSErrorModeQuiet,
+	kOXTSErrorModeInline,
+	kOXTSErrorModeStderr,
+	kOXTSErrorModeDebugger,
 };
 
-void MCS_set_errormode(MCSErrorMode mode);
-MCSErrorMode MCS_get_errormode(void);
+void OXTS_set_errormode(OXTSErrorMode mode);
+OXTSErrorMode OXTS_get_errormode(void);
 
-enum MCSOutputTextEncoding
+enum OXTSOutputTextEncoding
 {
-	kMCSOutputTextEncodingWindows1252,
-	kMCSOutputTextEncodingMacRoman,
-	kMCSOutputTextEncodingISO8859_1,
-	kMCSOutputTextEncodingUTF8,
+	kOXTSOutputTextEncodingWindows1252,
+	kOXTSOutputTextEncodingMacRoman,
+	kOXTSOutputTextEncodingISO8859_1,
+	kOXTSOutputTextEncodingUTF8,
 };
 
 #if defined(__MACROMAN__)
-static const MCSOutputTextEncoding kMCSOutputTextEncodingNative = kMCSOutputTextEncodingMacRoman;
+static const OXTSOutputTextEncoding kOXTSOutputTextEncodingNative = kOXTSOutputTextEncodingMacRoman;
 #elif defined(__WINDOWS_1252__)
-static const MCSOutputTextEncoding kMCSOutputTextEncodingNative = kMCSOutputTextEncodingWindows1252;
+static const OXTSOutputTextEncoding kOXTSOutputTextEncodingNative = kOXTSOutputTextEncodingWindows1252;
 #elif defined(__ISO_8859_1__)
-static const MCSOutputTextEncoding kMCSOutputTextEncodingNative = kMCSOutputTextEncodingISO8859_1;
+static const OXTSOutputTextEncoding kOXTSOutputTextEncodingNative = kOXTSOutputTextEncodingISO8859_1;
 #else
 #   error Unknown native text encoding
 #endif
 
-void MCS_set_outputtextencoding(MCSOutputTextEncoding encoding);
-MCSOutputTextEncoding MCS_get_outputtextencoding(void);
+void OXTS_set_outputtextencoding(OXTSOutputTextEncoding encoding);
+OXTSOutputTextEncoding OXTS_get_outputtextencoding(void);
 
-enum MCSOutputLineEndings
+enum OXTSOutputLineEndings
 {
-	kMCSOutputLineEndingsLF,
-	kMCSOutputLineEndingsCR,
-	kMCSOutputLineEndingsCRLF,
+	kOXTSOutputLineEndingsLF,
+	kOXTSOutputLineEndingsCR,
+	kOXTSOutputLineEndingsCRLF,
 	
 #if defined(__LF__)
-	kMCSOutputLineEndingsNative = kMCSOutputLineEndingsLF,
+	kOXTSOutputLineEndingsNative = kOXTSOutputLineEndingsLF,
 #elif defined(__CR__)
-	kMCSOutputLineEndingsNative = kMCSOutputLineEndingsCR,
+	kOXTSOutputLineEndingsNative = kOXTSOutputLineEndingsCR,
 #elif defined(__CRLF__)
-	kMCSOutputLineEndingsNative = kMCSOutputLineEndingsCRLF,
+	kOXTSOutputLineEndingsNative = kOXTSOutputLineEndingsCRLF,
 #else
 #error Unknown native line ending encoding
 #endif	
 
 };
 
-void MCS_set_outputlineendings(MCSOutputLineEndings line_endings);
-MCSOutputLineEndings MCS_get_outputlineendings(void);
+void OXTS_set_outputlineendings(OXTSOutputLineEndings line_endings);
+OXTSOutputLineEndings OXTS_get_outputlineendings(void);
 
-bool MCS_set_session_save_path(MCStringRef p_path);
-bool MCS_get_session_save_path(MCStringRef& r_path);
-bool MCS_set_session_lifetime(uint32_t p_lifetime);
-uint32_t MCS_get_session_lifetime(void);
-bool MCS_set_session_name(MCStringRef p_name);
-bool MCS_get_session_name(MCStringRef &r_name);
-bool MCS_set_session_id(MCStringRef p_id);
-bool MCS_get_session_id(MCStringRef &r_name);
+bool OXTS_set_session_save_path(OXTStringRef p_path);
+bool OXTS_get_session_save_path(OXTStringRef& r_path);
+bool OXTS_set_session_lifetime(uint32_t p_lifetime);
+uint32_t OXTS_get_session_lifetime(void);
+bool OXTS_set_session_name(OXTStringRef p_name);
+bool OXTS_get_session_name(OXTStringRef &r_name);
+bool OXTS_set_session_id(OXTStringRef p_id);
+bool OXTS_get_session_id(OXTStringRef &r_name);
 
 ///////////////////////////////////////////////////////////////////////////////
 

@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_SECURITY__
-#define __MC_EXEC_SECURITY__
+#ifndef __OXT_EXEC_SECURITY__
+#define __OXT_EXEC_SECURITY__
 
 // Encrypting, keys and certificates.
 
@@ -29,25 +29,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSecurityEvalEncrypt(MCExecContext& ctxt, MCStringRef p_source, MCStringRef& r_dest);
-void MCSecurityEvalCipherNames(MCExecContext& ctxt, MCStringRef& r_names);
-void MCSecurityEvalRandomBytes(MCExecContext& ctxt, uinteger_t p_byte_count, MCDataRef& r_bytes);
+void OXTSecurityEvalEncrypt(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef& r_dest);
+void OXTSecurityEvalCipherNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+void OXTSecurityEvalRandomBytes(OXTExecContext& ctxt, uinteger_t p_byte_count, OXTDataRef& r_bytes);
 
-void MCSecurityExecRsaEncrypt(MCExecContext& ctxt, MCStringRef p_data, bool p_is_public, MCStringRef p_key, MCStringRef p_passphrase);
-void MCSecurityExecRsaDecrypt(MCExecContext& ctxt, MCStringRef p_data, bool p_is_public, MCStringRef p_key, MCStringRef p_passphrase);
-void MCSecurityExecBlockEncryptWithPassword(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_password, MCStringRef p_salt, MCStringRef p_iv, uint2 p_bit_rate);
-void MCSecurityExecBlockEncryptWithKey(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_key, MCStringRef p_iv, uint2 p_bit_rate);
-void MCSecurityExecBlockDecryptWithPassword(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_password, MCStringRef p_salt, MCStringRef p_iv, uint2 p_bit_rate);
-void MCSecurityExecBlockDecryptWithKey(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_key, MCStringRef p_iv, uint2 p_bit_rate);
+void OXTSecurityExecRsaEncrypt(OXTExecContext& ctxt, OXTStringRef p_data, bool p_is_public, OXTStringRef p_key, OXTStringRef p_passphrase);
+void OXTSecurityExecRsaDecrypt(OXTExecContext& ctxt, OXTStringRef p_data, bool p_is_public, OXTStringRef p_key, OXTStringRef p_passphrase);
+void OXTSecurityExecBlockEncryptWithPassword(OXTExecContext& ctxt, OXTStringRef p_data, OXTNameRef p_cipher, OXTStringRef p_password, OXTStringRef p_salt, OXTStringRef p_iv, uint2 p_bit_rate);
+void OXTSecurityExecBlockEncryptWithKey(OXTExecContext& ctxt, OXTStringRef p_data, OXTNameRef p_cipher, OXTStringRef p_key, OXTStringRef p_iv, uint2 p_bit_rate);
+void OXTSecurityExecBlockDecryptWithPassword(OXTExecContext& ctxt, OXTStringRef p_data, OXTNameRef p_cipher, OXTStringRef p_password, OXTStringRef p_salt, OXTStringRef p_iv, uint2 p_bit_rate);
+void OXTSecurityExecBlockDecryptWithKey(OXTExecContext& ctxt, OXTStringRef p_data, OXTNameRef p_cipher, OXTStringRef p_key, OXTStringRef p_iv, uint2 p_bit_rate);
 
-void MCSecurityInitialize(void);
-void MCSecurityFinalize(void);
+void OXTSecurityInitialize(void);
+void OXTSecurityFinalize(void);
 
-void MCSecurityGetSslCertificates(MCExecContext& ctxt, MCStringRef& r_value);
-void MCSecuritySetSslCertificates(MCExecContext& ctxt, MCStringRef p_value);
+void OXTSecurityGetSslCertificates(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTSecuritySetSslCertificates(OXTExecContext& ctxt, OXTStringRef p_value);
 
-void MCSecurityExecSecureSocket(MCExecContext& ctxt, MCNameRef p_socket, bool p_secure_verify, MCNameRef p_end_hostname);
+void OXTSecurityExecSecureSocket(OXTExecContext& ctxt, OXTNameRef p_socket, bool p_secure_verify, OXTNameRef p_end_hostname);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_SECURITY__
+#endif // __OXT_EXEC_SECURITY__

@@ -1083,11 +1083,11 @@ class Codes(unittest.TestCase):
         # said, the reason given in the script, which runs in those engines
         # too; now it is held to what so many bytes can be at the most)
         engine = read('libfoundation', 'src', 'foundation-filters.cpp')
-        body = engine[engine.index('bool MCFiltersDecompress('):]
+        body = engine[engine.index('bool OXTFiltersDecompress('):]
         body = body[:body.index('\n}\n')]
-        self.assertLess(body.index('uint64_t t_most = MCMin(uint64_t(t_length) * 1032 + 1'), body.index('t_claimed <= t_most ? t_claimed'))
-        self.assertLess(body.index('t_claimed <= t_most ? t_claimed'), body.index('MCMemoryAllocate(size_t(t_capacity)'))
-        self.assertLess(body.index('MCMemoryAllocate(size_t(t_capacity)'), body.index('inflate('))
+        self.assertLess(body.index('uint64_t t_most = OXTMin(uint64_t(t_length) * 1032 + 1'), body.index('t_claimed <= t_most ? t_claimed'))
+        self.assertLess(body.index('t_claimed <= t_most ? t_claimed'), body.index('OXTMemoryAllocate(size_t(t_capacity)'))
+        self.assertLess(body.index('OXTMemoryAllocate(size_t(t_capacity)'), body.index('inflate('))
         # A code that says a small length and holds a large one is unpacked
         # before the game sees that: how long a code may be holds it to
         # what a phone has room for

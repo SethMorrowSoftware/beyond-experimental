@@ -14,15 +14,15 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_POINTER_SETTINGS__
-#define __MC_POINTER_SETTINGS__
+#ifndef __OXT_POINTER_SETTINGS__
+#define __OXT_POINTER_SETTINGS__
 
 #include "typedefs.h"
 
 // What counts as a double click and as a drag. (These are a part of the settings of
 // interface-settings.h, in a header that needs no other of the engine's:
 // mac-core.mm, which reads the mouse on macOS, has none of those.)
-struct MCPointerSettings
+struct OXTPointerSettings
 {
 	// How far apart the two clicks of a double click can be, in pixels, and how long
 	// the second comes after the first, in milliseconds
@@ -32,6 +32,6 @@ struct MCPointerSettings
 	uint2 drag_delta = 4;
 };
 
-const MCPointerSettings& MCInterfacePointerSettings(void);
+const OXTPointerSettings& OXTInterfacePointerSettings(void);
 
 #endif

@@ -1,5 +1,5 @@
 
-unsigned char MCstartupstack[] = { '\0' };
-unsigned int MCstartupstack_length = 0;
+unsigned char OXTstartupstack[] = { '\0' };
+unsigned int OXTstartupstack_length = 0;
 
 

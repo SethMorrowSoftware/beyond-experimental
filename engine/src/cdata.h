@@ -23,23 +23,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dllst.h"
 
-class MCParagraph;
-class MCField;
+class OXTParagraph;
+class OXTField;
 
 #define COMPACT_PARAGRAPHS 0x80000000
 
-class MCCdata : public MCDLlist
+class OXTCdata : public OXTDLlist
 {
 	uint4 id;
 	void *data;
 public:
-	MCCdata();
-	MCCdata(uint4 newid);
-	MCCdata(const MCCdata &fref);
-	MCCdata(const MCCdata &fref, MCField* p_new_owner);
-	~MCCdata();
-	IO_stat load(IO_handle stream, MCObject *parent, uint32_t version);
-	IO_stat save(IO_handle stream, Object_type type, uint4 p_part, MCObject *parent, uint32_t p_version);
+	OXTCdata();
+	OXTCdata(uint4 newid);
+	OXTCdata(const OXTCdata &fref);
+	OXTCdata(const OXTCdata &fref, OXTField* p_new_owner);
+	~OXTCdata();
+	IO_stat load(IO_handle stream, OXTObject *parent, uint32_t version);
+	IO_stat save(IO_handle stream, Object_type type, uint4 p_part, OXTObject *parent, uint32_t p_version);
 	uint4 getid()
 	{
 		return (id & ~COMPACT_PARAGRAPHS);
@@ -48,8 +48,8 @@ public:
 	{
 		id = newid | (id & COMPACT_PARAGRAPHS);
 	}
-	MCParagraph *getparagraphs();
-	void setparagraphs(MCParagraph *&newpar);
+	OXTParagraph *getparagraphs();
+	void setparagraphs(OXTParagraph *&newpar);
 	Boolean getset();
 	void setset(Boolean newdata);
 	void setdata(uintptr_t newdata)
@@ -60,45 +60,45 @@ public:
 	{
 		return (uintptr_t)data;
 	}
-	MCCdata *next()
+	OXTCdata *next()
 	{
-		return (MCCdata *)MCDLlist::next();
+		return (OXTCdata *)OXTDLlist::next();
 	}
-	MCCdata *prev()
+	OXTCdata *prev()
 	{
-		return (MCCdata *)MCDLlist::prev();
+		return (OXTCdata *)OXTDLlist::prev();
 	}
-	void totop(MCCdata *&list)
+	void totop(OXTCdata *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCCdata *&list)
+	void insertto(OXTCdata *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCCdata *&list)
+	void appendto(OXTCdata *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCCdata *node)
+	void append(OXTCdata *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCCdata *node)
+	void splitat(OXTCdata *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node);
+		OXTDLlist::splitat((OXTDLlist *)node);
 	}
-	MCCdata *remove(MCCdata *&list)
+	OXTCdata *remove(OXTCdata *&list)
 	{
-		return (MCCdata *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTCdata *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 	
 private:
 	
-	// Clones the data from the given other MCCdata object, setting the
+	// Clones the data from the given other OXTCdata object, setting the
 	// paragraphs of the data to have the given field as the parent object
 	// (set to nil for non-field card data).
-	void CloneData(const MCCdata& fref, MCField* p_new_owner);
+	void CloneData(const OXTCdata& fref, OXTField* p_new_owner);
 };
 
 #endif

@@ -37,108 +37,108 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef struct
 {
-    MCStringRef				save_path;
-	MCSystemFileHandle *	file;
+    OXTStringRef				save_path;
+	OXTSystemFileHandle *	file;
 	
 	uint32_t				session_count;
-	MCSession **			session;
-} MCSessionIndex, *MCSessionIndexRef;
+	OXTSession **			session;
+} OXTSessionIndex, *OXTSessionIndexRef;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait);
+extern bool OXTSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait);
 // OXT-Beyond: lets the file's owner alone read and write it, where the
 // system has file modes
-extern void MCSystemMakeFilePrivate(IO_handle p_file);
+extern void OXTSystemMakeFilePrivate(IO_handle p_file);
 // OXT-Beyond: false for an open file that has since been deleted
-extern bool MCSystemFileIsLinked(IO_handle p_file);
+extern bool OXTSystemFileIsLinked(IO_handle p_file);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSessionGenerateID(MCStringRef &r_id);
-void MCSessionRefreshExpireTime(MCSession *p_session);
+bool OXTSessionGenerateID(OXTStringRef &r_id);
+void OXTSessionRefreshExpireTime(OXTSession *p_session);
 
-bool MCSessionOpenIndex(MCSessionIndexRef &r_index);
-bool MCSessionCloseIndex(MCSessionIndexRef p_index, bool p_update);
-void MCSessionDisposeIndex(MCSessionIndexRef p_index);
-bool MCSessionIndexAddSession(MCSessionIndexRef p_index, MCSession *p_session);
+bool OXTSessionOpenIndex(OXTSessionIndexRef &r_index);
+bool OXTSessionCloseIndex(OXTSessionIndexRef p_index, bool p_update);
+void OXTSessionDisposeIndex(OXTSessionIndexRef p_index);
+bool OXTSessionIndexAddSession(OXTSessionIndexRef p_index, OXTSession *p_session);
 
-bool MCSessionWriteIndex(MCSessionIndexRef p_index);
-bool MCSessionReadIndex(MCSessionIndexRef p_index);
+bool OXTSessionWriteIndex(OXTSessionIndexRef p_index);
+bool OXTSessionReadIndex(OXTSessionIndexRef p_index);
 
-bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session);
-bool MCSessionCreateSession(MCSessionIndexRef p_index, MCStringRef p_session_id, MCSession *&r_session);
-bool MCSessionCloseSession(MCSession *p_session, bool p_update);
-void MCSessionDisposeSession(MCSession *p_session);
-bool MCSessionCopySession(MCSession *p_src, MCSession *&r_dst);
-bool MCSessionWriteSession(MCSession *p_session);
-bool MCSessionReadSession(MCSession *p_session);
+bool OXTSessionOpenSession(OXTStringRef p_save_path, OXTSession *p_session);
+bool OXTSessionCreateSession(OXTSessionIndexRef p_index, OXTStringRef p_session_id, OXTSession *&r_session);
+bool OXTSessionCloseSession(OXTSession *p_session, bool p_update);
+void OXTSessionDisposeSession(OXTSession *p_session);
+bool OXTSessionCopySession(OXTSession *p_src, OXTSession *&r_dst);
+bool OXTSessionWriteSession(OXTSession *p_session);
+bool OXTSessionReadSession(OXTSession *p_session);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSessionOpenIndex(MCSessionIndexRef &r_index)
+bool OXTSessionOpenIndex(OXTSessionIndexRef &r_index)
 {
 	bool t_success = true;
 	
-	MCSessionIndexRef t_index = nil;
+	OXTSessionIndexRef t_index = nil;
 
-	t_success = MCMemoryNew(t_index);
+	t_success = OXTMemoryNew(t_index);
 	
-	MCAutoStringRef t_save_path;
+	OXTAutoStringRef t_save_path;
 	if (t_success)
-		t_success = MCS_get_session_save_path(&t_save_path);
+		t_success = OXTS_get_session_save_path(&t_save_path);
 	
 	if (t_success)
-        t_success = MCStringCopy(*t_save_path, t_index->save_path);
+        t_success = OXTStringCopy(*t_save_path, t_index->save_path);
 	
-	MCAutoStringRef t_path_string;
+	OXTAutoStringRef t_path_string;
 	if (t_success)
-        t_success = MCStringFormat(&t_path_string, "%@/lcsessions.idx", t_index->save_path);
+        t_success = OXTStringFormat(&t_path_string, "%@/lcsessions.idx", t_index->save_path);
 	
 	// open file
 	if (t_success)
-		t_success = NULL != (t_index->file = MCsystem->OpenFile(*t_path_string, kMCOpenFileModeUpdate, false));
+		t_success = NULL != (t_index->file = OXTsystem->OpenFile(*t_path_string, kOXTOpenFileModeUpdate, false));
 
 	// OXT-Beyond: the index names every session and the address it came
 	// from, and it was made readable by every user of the machine. It is
 	// written after this, so nothing is in it while it can still be read.
 	if (t_success)
-		MCSystemMakeFilePrivate(t_index->file);
+		OXTSystemMakeFilePrivate(t_index->file);
 
 	// lock file
 	if (t_success)
-		t_success = MCSystemLockFile(t_index->file, false, true);
+		t_success = OXTSystemLockFile(t_index->file, false, true);
 	
 	// read index
 	if (t_success && t_index->file->GetFileSize() > 0)
-		t_success = MCSessionReadIndex(t_index);
+		t_success = OXTSessionReadIndex(t_index);
 	
 	if (t_success)
 		r_index = t_index;
 	else
-		MCSessionCloseIndex(t_index, false);
+		OXTSessionCloseIndex(t_index, false);
 	
 	return t_success;
 }
 
-void MCSessionDisposeIndex(MCSessionIndexRef p_index)
+void OXTSessionDisposeIndex(OXTSessionIndexRef p_index)
 {
 	if (p_index == NULL)
 		return;
 	
-    MCValueRelease(p_index->save_path);
+    OXTValueRelease(p_index->save_path);
 	
 	if (p_index->session != NULL)
 	{
 		for (uint32_t i = 0; i < p_index->session_count; i++)
 		{
-			MCSessionDisposeSession(p_index->session[i]);
+			OXTSessionDisposeSession(p_index->session[i]);
 		}
 	}
-	MCMemoryDelete(p_index);
+	OXTMemoryDelete(p_index);
 }
 
-bool MCSessionCloseIndex(MCSessionIndexRef p_index, bool p_update)
+bool OXTSessionCloseIndex(OXTSessionIndexRef p_index, bool p_update)
 {
 	bool t_success = true;
 	
@@ -152,7 +152,7 @@ bool MCSessionCloseIndex(MCSessionIndexRef p_index, bool p_update)
 			// write data to file
 			t_success = p_index->file->Seek(0, 1);
 			if (t_success)
-				t_success = MCSessionWriteIndex(p_index);
+				t_success = OXTSessionWriteIndex(p_index);
 			if (t_success)
 				t_success = p_index->file->Flush();
 			if (t_success)
@@ -161,29 +161,29 @@ bool MCSessionCloseIndex(MCSessionIndexRef p_index, bool p_update)
 		p_index->file->Close();
 	}
 	
-	MCSessionDisposeIndex(p_index);
+	OXTSessionDisposeIndex(p_index);
 	
 	return t_success;
 }
 
-bool MCSessionIndexAddSession(MCSessionIndexRef p_index, MCSession *p_session)
+bool OXTSessionIndexAddSession(OXTSessionIndexRef p_index, OXTSession *p_session)
 {
 	bool t_success = true;
-	t_success = MCMemoryResizeArray(p_index->session_count + 1, p_index->session, p_index->session_count);
+	t_success = OXTMemoryResizeArray(p_index->session_count + 1, p_index->session, p_index->session_count);
 	if (t_success)
-		t_success = MCSessionCopySession(p_session, p_index->session[p_index->session_count - 1]);
+		t_success = OXTSessionCopySession(p_session, p_index->session[p_index->session_count - 1]);
 	
 	return t_success;
 }
 
-bool MCSessionIndexRemoveSession(MCSessionIndexRef p_index, MCSession *p_session)
+bool OXTSessionIndexRemoveSession(OXTSessionIndexRef p_index, OXTSession *p_session)
 {
 	for (uint32_t i = 0; i < p_index->session_count; i++)
 	{
-		if (MCCStringEqual(p_session->id, p_index->session[i]->id) && MCCStringEqual(p_session->ip, p_index->session[i]->ip))
+		if (OXTCStringEqual(p_session->id, p_index->session[i]->id) && OXTCStringEqual(p_session->ip, p_index->session[i]->ip))
 		{
-			MCSessionDisposeSession(p_index->session[i]);
-			MCMemoryMove(p_index->session + i, p_index->session + i + 1, (p_index->session_count - i - 1) * sizeof(MCSession*));
+			OXTSessionDisposeSession(p_index->session[i]);
+			OXTMemoryMove(p_index->session + i, p_index->session + i + 1, (p_index->session_count - i - 1) * sizeof(OXTSession*));
 			p_index->session_count -= 1;
 			
 			return true;
@@ -195,26 +195,26 @@ bool MCSessionIndexRemoveSession(MCSessionIndexRef p_index, MCSession *p_session
 
 ////////
 
-bool write_uint32(MCSystemFileHandle *p_file, uint32_t p_val)
+bool write_uint32(OXTSystemFileHandle *p_file, uint32_t p_val)
 {
 	return p_file->Write(&p_val, sizeof(p_val));
 }
 
-bool write_real64(MCSystemFileHandle *p_file, real64_t p_val)
+bool write_real64(OXTSystemFileHandle *p_file, real64_t p_val)
 {
 	return p_file->Write(&p_val, sizeof(p_val));
 }
 
-bool write_cstring(MCSystemFileHandle *p_file, const char *p_string)
+bool write_cstring(OXTSystemFileHandle *p_file, const char *p_string)
 {
-	uint32_t t_strlen = MCCStringLength(p_string);
+	uint32_t t_strlen = OXTCStringLength(p_string);
 	if (!write_uint32(p_file, t_strlen))
 		return false;
 
 	return p_file->Write(p_string, t_strlen);
 }
 
-bool write_binary(MCSystemFileHandle *p_file, void *p_data, uint32_t p_length)
+bool write_binary(OXTSystemFileHandle *p_file, void *p_data, uint32_t p_length)
 {	
 	if (!write_uint32(p_file, p_length))
 		return false;
@@ -222,19 +222,19 @@ bool write_binary(MCSystemFileHandle *p_file, void *p_data, uint32_t p_length)
 	return p_file->Write(p_data, p_length);
 }
 
-bool read_uint32(MCSystemFileHandle *p_file, uint32_t &r_val)
+bool read_uint32(OXTSystemFileHandle *p_file, uint32_t &r_val)
 {
 	uint32_t t_read;
 	return p_file->Read(&r_val, sizeof(r_val), t_read) && t_read == sizeof(r_val);
 }
 
-bool read_real64(MCSystemFileHandle *p_file, real64_t &r_val)
+bool read_real64(OXTSystemFileHandle *p_file, real64_t &r_val)
 {
 	uint32_t t_read;
 	return p_file->Read(&r_val, sizeof(r_val), t_read) && t_read == sizeof(r_val);
 }
 
-bool read_cstring(MCSystemFileHandle *p_file, char *&r_string)
+bool read_cstring(OXTSystemFileHandle *p_file, char *&r_string)
 {
 	uint32_t t_strlen;
 	if (!read_uint32(p_file, t_strlen))
@@ -243,7 +243,7 @@ bool read_cstring(MCSystemFileHandle *p_file, char *&r_string)
 	uint32_t t_read;
 	char *t_str = NULL;
 	
-	if (!MCMemoryAllocate(t_strlen + 1, t_str))
+	if (!OXTMemoryAllocate(t_strlen + 1, t_str))
 		return false;
 	
 	if (p_file->Read(t_str, t_strlen, t_read) && t_read == t_strlen)
@@ -254,12 +254,12 @@ bool read_cstring(MCSystemFileHandle *p_file, char *&r_string)
 	}
 	else
 	{
-		MCMemoryDeallocate(t_str);
+		OXTMemoryDeallocate(t_str);
 		return false;
 	}
 }
 
-bool read_binary(MCSystemFileHandle *p_file, void *&r_data, uint32_t &r_length)
+bool read_binary(OXTSystemFileHandle *p_file, void *&r_data, uint32_t &r_length)
 {
 	if (!read_uint32(p_file, r_length))
 		return false;
@@ -267,7 +267,7 @@ bool read_binary(MCSystemFileHandle *p_file, void *&r_data, uint32_t &r_length)
 	uint32_t t_read;
 	void *t_data = NULL;
 	
-	if (!MCMemoryAllocate(r_length, t_data))
+	if (!OXTMemoryAllocate(r_length, t_data))
 		return false;
 	
 	if (p_file->Read(t_data, r_length, t_read) && t_read == r_length)
@@ -277,7 +277,7 @@ bool read_binary(MCSystemFileHandle *p_file, void *&r_data, uint32_t &r_length)
 	}
 	else
 	{
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 		return false;
 	}
 }
@@ -287,7 +287,7 @@ bool read_binary(MCSystemFileHandle *p_file, void *&r_data, uint32_t &r_length)
 // followed by entries of format:
 // session id (string) + originating ip (string) + session filename (string) + expires (uint32_t seconds)
 
-bool MCSessionWriteIndex(MCSessionIndexRef p_index)
+bool OXTSessionWriteIndex(OXTSessionIndexRef p_index)
 {
 	bool t_success = true;
 	
@@ -304,17 +304,17 @@ bool MCSessionWriteIndex(MCSessionIndexRef p_index)
 	return t_success;
 }
 
-bool MCSessionReadIndex(MCSessionIndexRef p_index)
+bool OXTSessionReadIndex(OXTSessionIndexRef p_index)
 {
 	bool t_success = true;
 	
 	t_success = read_uint32(p_index->file, p_index->session_count);
 	if (t_success)
-		t_success = MCMemoryNewArray(p_index->session_count, p_index->session);
+		t_success = OXTMemoryNewArray(p_index->session_count, p_index->session);
 
 	for (uint32_t i = 0; t_success && i < p_index->session_count; i++)
 	{
-		t_success = MCMemoryNew(p_index->session[i]);
+		t_success = OXTMemoryNew(p_index->session[i]);
 		if (t_success)
 			t_success = read_cstring(p_index->file, p_index->session[i]->id) &&
 						read_cstring(p_index->file, p_index->session[i]->ip) &&
@@ -330,7 +330,7 @@ bool MCSessionReadIndex(MCSessionIndexRef p_index)
 // followed by entries of format:
 // entry key (binary data) + entry value (binary data)
 
-bool MCSessionWriteSession(MCSession *p_session)
+bool OXTSessionWriteSession(OXTSession *p_session)
 {
 	bool t_success = true;
 	
@@ -339,7 +339,7 @@ bool MCSessionWriteSession(MCSession *p_session)
 	return t_success;
 }
 
-bool MCSessionReadSession(MCSession *p_session)
+bool OXTSessionReadSession(OXTSession *p_session)
 {
 	bool t_success = true;
 	
@@ -358,7 +358,7 @@ bool MCSessionReadSession(MCSession *p_session)
 // the path did not open, and "start session" failed.) A backslash is a
 // separator on Windows only and a legal character of a name elsewhere, where
 // it stays allowed.
-static bool MCSessionNameIsFileName(const char *p_name)
+static bool OXTSessionNameIsFileName(const char *p_name)
 {
 	for (; *p_name != '\0'; p_name++)
 	{
@@ -372,33 +372,33 @@ static bool MCSessionNameIsFileName(const char *p_name)
 	return true;
 }
 
-static bool MCSessionIdIsFileName(MCStringRef p_session_id)
+static bool OXTSessionIdIsFileName(OXTStringRef p_session_id)
 {
-	MCAutoStringRefAsCString t_chars;
-	return t_chars.Lock(p_session_id) && MCSessionNameIsFileName(*t_chars);
+	OXTAutoStringRefAsCString t_chars;
+	return t_chars.Lock(p_session_id) && OXTSessionNameIsFileName(*t_chars);
 }
 
-static MCAutoStringRef
-MCSessionGetRemoteAddress()
+static OXTAutoStringRef
+OXTSessionGetRemoteAddress()
 {
-    MCAutoStringRef t_remote_addr;
-    if (!MCS_getenv(MCSTR("REMOTE_ADDR"), &t_remote_addr))
-        t_remote_addr = kMCEmptyString;
+    OXTAutoStringRef t_remote_addr;
+    if (!OXTS_getenv(OXTSTR("REMOTE_ADDR"), &t_remote_addr))
+        t_remote_addr = kOXTEmptyString;
     return t_remote_addr;
 }
 
-bool MCSessionFindMatchingSession(MCSessionIndexRef p_index, MCStringRef p_session_id, MCSession *&r_session)
+bool OXTSessionFindMatchingSession(OXTSessionIndexRef p_index, OXTStringRef p_session_id, OXTSession *&r_session)
 {
-    MCAutoStringRef t_remote_addr = MCSessionGetRemoteAddress();
+    OXTAutoStringRef t_remote_addr = OXTSessionGetRemoteAddress();
 
 	for (uint32_t i = 0; i < p_index->session_count; i++)
 	{
-        if (MCStringIsEqualToCString(p_session_id,
+        if (OXTStringIsEqualToCString(p_session_id,
                                      p_index->session[i]->id,
-                                     kMCCompareExact) &&
-            MCStringIsEqualToCString(*t_remote_addr,
+                                     kOXTCompareExact) &&
+            OXTStringIsEqualToCString(*t_remote_addr,
                                      p_index->session[i]->ip,
-                                     kMCCompareExact))
+                                     kOXTCompareExact))
 		{
 			r_session = p_index->session[i];
 			return true;
@@ -409,41 +409,41 @@ bool MCSessionFindMatchingSession(MCSessionIndexRef p_index, MCStringRef p_sessi
 }
 
 // OXT-Beyond: the expiry of a session is read from the index again once its
-// file is this request's. MCSessionStart copies the session's entry, lets the
+// file is this request's. OXTSessionStart copies the session's entry, lets the
 // index go, and only then waits for the file (see there); a request that had
-// the file meanwhile wrote the index as it ended (MCSessionCloseSession), so
+// the file meanwhile wrote the index as it ended (OXTSessionCloseSession), so
 // the copy could be out of date. A session that request had just made had no
 // expiry yet in the copy: its $_SESSION was not read, and this request wrote
 // what it began from nothing over it. The locks are taken in the order
-// MCSessionCloseSession takes them, the session's file and then the index.
+// OXTSessionCloseSession takes them, the session's file and then the index.
 // An entry that is not there (the clean-up took it) leaves the copy as it was,
 // and so does an index that does not open.
-static void MCSessionReadExpiry(MCSession *p_session)
+static void OXTSessionReadExpiry(OXTSession *p_session)
 {
-	MCSessionIndexRef t_index = NULL;
-	if (!MCSessionOpenIndex(t_index))
+	OXTSessionIndexRef t_index = NULL;
+	if (!OXTSessionOpenIndex(t_index))
 		return;
 	
-	MCAutoStringRef t_session_id;
-	MCSession *t_index_session = NULL;
-	if (MCStringCreateWithCString(p_session->id, &t_session_id) &&
-		MCSessionFindMatchingSession(t_index, *t_session_id, t_index_session))
+	OXTAutoStringRef t_session_id;
+	OXTSession *t_index_session = NULL;
+	if (OXTStringCreateWithCString(p_session->id, &t_session_id) &&
+		OXTSessionFindMatchingSession(t_index, *t_session_id, t_index_session))
 		p_session->expires = t_index_session->expires;
 	
-	MCSessionCloseIndex(t_index, false);
+	OXTSessionCloseIndex(t_index, false);
 }
 
-bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session)
+bool OXTSessionOpenSession(OXTStringRef p_save_path, OXTSession *p_session)
 {
 	bool t_success = true;
 	
-	MCAutoStringRef t_path_string;
-    t_success = MCStringFormat(&t_path_string, "%@/%s", p_save_path, p_session->filename);
+	OXTAutoStringRef t_path_string;
+    t_success = OXTStringFormat(&t_path_string, "%@/%s", p_save_path, p_session->filename);
 	
 	// OXT-Beyond: the session file is opened again if it was deleted before
-	// this request had its lock. MCSessionStart lets the index go before it
+	// this request had its lock. OXTSessionStart lets the index go before it
 	// opens the file, and the clean-up at the end of another request
-	// (MCSessionCleanup), which takes the index, deletes the file of a session
+	// (OXTSessionCleanup), which takes the index, deletes the file of a session
 	// that has expired, or that a request has just made and not yet ended,
 	// whenever nobody has the file locked: so between the open and the lock
 	// here it could delete the file this request then locked, read and wrote,
@@ -455,16 +455,16 @@ bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session)
 	// request goes on for ever; after them the file is kept as it was.
 	for (uint32_t t_attempt = 1; t_success; t_attempt++)
 	{
-		t_success = NULL != (p_session->filehandle = MCsystem->OpenFile(*t_path_string, kMCOpenFileModeUpdate, false));
+		t_success = NULL != (p_session->filehandle = OXTsystem->OpenFile(*t_path_string, kOXTOpenFileModeUpdate, false));
 		
-		// OXT-Beyond: $_SESSION is this site's alone (see MCSessionOpenIndex)
+		// OXT-Beyond: $_SESSION is this site's alone (see OXTSessionOpenIndex)
 		if (t_success)
-			MCSystemMakeFilePrivate(p_session->filehandle);
+			OXTSystemMakeFilePrivate(p_session->filehandle);
 		
 		if (t_success)
-			t_success = MCSystemLockFile(p_session->filehandle, false, true);
+			t_success = OXTSystemLockFile(p_session->filehandle, false, true);
 		
-		if (!t_success || t_attempt >= 8 || MCSystemFileIsLinked(p_session->filehandle))
+		if (!t_success || t_attempt >= 8 || OXTSystemFileIsLinked(p_session->filehandle))
 			break;
 		
 		p_session->filehandle->Close();
@@ -472,43 +472,43 @@ bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session)
 	}
 	
 	if (t_success)
-		MCSessionReadExpiry(p_session);
+		OXTSessionReadExpiry(p_session);
 	
-	if (t_success && p_session->filehandle->GetFileSize() > 0 && p_session->expires > MCS_time())
-		t_success = MCSessionReadSession(p_session);
+	if (t_success && p_session->filehandle->GetFileSize() > 0 && p_session->expires > OXTS_time())
+		t_success = OXTSessionReadSession(p_session);
 	
 	return t_success;
 }
 
-bool MCSessionCreateSession(MCSessionIndexRef p_index, MCStringRef p_session_id, MCSession *&r_session)
+bool OXTSessionCreateSession(OXTSessionIndexRef p_index, OXTStringRef p_session_id, OXTSession *&r_session)
 {
-    MCAutoStringRef t_remote_addr = MCSessionGetRemoteAddress();
+    OXTAutoStringRef t_remote_addr = OXTSessionGetRemoteAddress();
 
-    MCAutoStringRef t_session_id;
-    if (p_session_id != nullptr && !MCStringIsEmpty(p_session_id))
+    OXTAutoStringRef t_session_id;
+    if (p_session_id != nullptr && !OXTStringIsEmpty(p_session_id))
     {
         t_session_id = p_session_id;
     }
     else
     {
-        if (!MCSessionGenerateID(&t_session_id))
+        if (!OXTSessionGenerateID(&t_session_id))
             return false;
     }
 
-    MCAutoStringRefAsCString t_remote_addr_chars;
-    MCAutoStringRefAsCString t_session_id_chars;
+    OXTAutoStringRefAsCString t_remote_addr_chars;
+    OXTAutoStringRefAsCString t_session_id_chars;
     if (!(t_remote_addr_chars.Lock(*t_remote_addr) &&
           t_session_id_chars.Lock(*t_session_id)))
         return false;
 
-    MCAutoCustomPointer<MCSession,MCSessionDisposeSession> t_session;
+    OXTAutoCustomPointer<OXTSession,OXTSessionDisposeSession> t_session;
 
-    if (MCMemoryNew(&t_session) &&
-        MCCStringClone(*t_remote_addr_chars, t_session->ip) &&
-        MCCStringClone(*t_session_id_chars, t_session->id) &&
-        MCCStringFormat(t_session->filename, "%s_%s",
+    if (OXTMemoryNew(&t_session) &&
+        OXTCStringClone(*t_remote_addr_chars, t_session->ip) &&
+        OXTCStringClone(*t_session_id_chars, t_session->id) &&
+        OXTCStringFormat(t_session->filename, "%s_%s",
                         *t_remote_addr_chars, t_session->id) &&
-        MCSessionIndexAddSession(p_index, *t_session))
+        OXTSessionIndexAddSession(p_index, *t_session))
     {
         r_session = t_session.Release();
         return true;
@@ -517,45 +517,45 @@ bool MCSessionCreateSession(MCSessionIndexRef p_index, MCStringRef p_session_id,
     return false;
 }
 
-bool MCSessionCopySession(MCSession *p_src, MCSession *&r_dst)
+bool OXTSessionCopySession(OXTSession *p_src, OXTSession *&r_dst)
 {
 	bool t_success = true;
 	
-	MCSession *t_session;
-	t_success = MCMemoryNew(t_session);
+	OXTSession *t_session;
+	t_success = OXTMemoryNew(t_session);
 	
 	if (t_success)
-		t_success = MCCStringClone(p_src->id, t_session->id);
+		t_success = OXTCStringClone(p_src->id, t_session->id);
 	if (t_success)
-		t_success = MCCStringClone(p_src->ip, t_session->ip);
+		t_success = OXTCStringClone(p_src->ip, t_session->ip);
 	if (t_success)
-		t_success = MCCStringClone(p_src->filename, t_session->filename);
+		t_success = OXTCStringClone(p_src->filename, t_session->filename);
 	if (t_success)
 		t_session->expires = p_src->expires;
 	
 	if (t_success)
 		r_dst = t_session;
 	else
-		MCSessionDisposeSession(t_session);
+		OXTSessionDisposeSession(t_session);
 	
 	return t_success;
 }
 
-void MCSessionDisposeSession(MCSession *p_session)
+void OXTSessionDisposeSession(OXTSession *p_session)
 {
 	if (p_session == NULL)
 		return;
 	
-	MCCStringFree(p_session->id);
-	MCCStringFree(p_session->ip);
-	MCCStringFree(p_session->filename);
+	OXTCStringFree(p_session->id);
+	OXTCStringFree(p_session->ip);
+	OXTCStringFree(p_session->filename);
 
-	MCMemoryDeallocate(p_session->data);
+	OXTMemoryDeallocate(p_session->data);
 	
-	MCMemoryDelete(p_session);
+	OXTMemoryDelete(p_session);
 }
 
-bool MCSessionCloseSession(MCSession *p_session, bool p_update)
+bool OXTSessionCloseSession(OXTSession *p_session, bool p_update)
 {
 	bool t_success = true;
 	
@@ -564,25 +564,25 @@ bool MCSessionCloseSession(MCSession *p_session, bool p_update)
 	
 	if (p_update)
 	{
-		MCSessionIndexRef t_index = NULL;
-		MCSession *t_index_session = NULL;
+		OXTSessionIndexRef t_index = NULL;
+		OXTSession *t_index_session = NULL;
 		
-		t_success = MCSessionOpenIndex(t_index);
+		t_success = OXTSessionOpenIndex(t_index);
 		if (t_success)
 		{
-			MCAutoStringRef t_session_id;
-			/* UNCHECKED */ MCStringCreateWithCString(p_session->id, &t_session_id);
-			if (!MCSessionFindMatchingSession(t_index, *t_session_id, t_index_session))
+			OXTAutoStringRef t_session_id;
+			/* UNCHECKED */ OXTStringCreateWithCString(p_session->id, &t_session_id);
+			if (!OXTSessionFindMatchingSession(t_index, *t_session_id, t_index_session))
 			{
-				t_success = MCSessionIndexAddSession(t_index, p_session);
+				t_success = OXTSessionIndexAddSession(t_index, p_session);
 				if (t_success)
-					t_success = MCSessionFindMatchingSession(t_index, *t_session_id, t_index_session);
+					t_success = OXTSessionFindMatchingSession(t_index, *t_session_id, t_index_session);
 			}
 		}
 		if (t_success)
-			MCSessionRefreshExpireTime(t_index_session);
+			OXTSessionRefreshExpireTime(t_index_session);
 
-		MCSessionCloseIndex(t_index, true);
+		OXTSessionCloseIndex(t_index, true);
 	}
 	if (p_session->filehandle != NULL)
 	{
@@ -591,7 +591,7 @@ bool MCSessionCloseSession(MCSession *p_session, bool p_update)
 			if (t_success)
 				t_success = p_session->filehandle->Seek(0, 1);
 			if (t_success)
-				t_success = MCSessionWriteSession(p_session);
+				t_success = OXTSessionWriteSession(p_session);
 			if (t_success)
 				t_success = p_session->filehandle->Flush();
 			if (t_success)
@@ -600,30 +600,30 @@ bool MCSessionCloseSession(MCSession *p_session, bool p_update)
 		p_session->filehandle->Close();
 	}
 	
-	MCSessionDisposeSession(p_session);
+	OXTSessionDisposeSession(p_session);
 	
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r_session)
+bool OXTSessionStart(OXTStringRef p_session_id, bool p_known_only, OXTSessionRef &r_session)
 {
 	bool t_success = true;
 	
-	MCSessionIndexRef t_index = NULL;
-	MCSession *t_session = NULL;
-	MCSession *t_index_session = NULL;
+	OXTSessionIndexRef t_index = NULL;
+	OXTSession *t_session = NULL;
+	OXTSession *t_index_session = NULL;
 	bool t_created = false;
-	MCAutoStringRef t_save_path;
+	OXTAutoStringRef t_save_path;
 	
 	// OXT-Beyond: an ID that could not be a file's name is not looked up and
 	// not taken: the session gets a new ID, as if none had been sent (see
-	// MCSessionNameIsFileName)
-	if (p_session_id != NULL && !MCSessionIdIsFileName(p_session_id))
+	// OXTSessionNameIsFileName)
+	if (p_session_id != NULL && !OXTSessionIdIsFileName(p_session_id))
 		p_session_id = NULL;
 	
-	t_success = MCSessionOpenIndex(t_index);
+	t_success = OXTSessionOpenIndex(t_index);
 	
 	if (t_success)
 	{
@@ -635,31 +635,31 @@ bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r
 		// When p_known_only, such an id, or one whose session has expired, is
 		// not taken: the session gets a new id, as if none had been sent, and
 		// the cookie names it.
-		if (p_session_id != NULL  && MCSessionFindMatchingSession(t_index, p_session_id, t_index_session) &&
-			!(p_known_only && t_index_session->expires <= MCS_time()))
+		if (p_session_id != NULL  && OXTSessionFindMatchingSession(t_index, p_session_id, t_index_session) &&
+			!(p_known_only && t_index_session->expires <= OXTS_time()))
 		{
-			t_success = MCSessionCopySession(t_index_session, t_session);
+			t_success = OXTSessionCopySession(t_index_session, t_session);
 		}
 		else
 		{
-			t_success = MCSessionCreateSession(t_index, p_known_only ? NULL : p_session_id, t_session);
+			t_success = OXTSessionCreateSession(t_index, p_known_only ? NULL : p_session_id, t_session);
 			t_created = t_success;
 		}
 		
-		MCAutoStringRef t_session_name;
+		OXTAutoStringRef t_session_name;
 		if (t_success)
-			t_success = MCS_get_session_name(&t_session_name);
+			t_success = OXTS_get_session_name(&t_session_name);
 			
 		if (t_success)
 		{
-			MCAutoStringRef t_session_id_str;
-			/* UNCHECKED */ MCStringCreateWithCString(t_session->id, &t_session_id_str);
-			t_success = MCServerSetSessionCookie(*t_session_name, *t_session_id_str, 0);
+			OXTAutoStringRef t_session_id_str;
+			/* UNCHECKED */ OXTStringCreateWithCString(t_session->id, &t_session_id_str);
+			t_success = OXTServerSetSessionCookie(*t_session_name, *t_session_id_str, 0);
 		}
 		
 		// OXT-Beyond: in the sessionStrictMode the index's copy of a session
-		// this request made gets an expiry now. MCSessionCreateSession adds
-		// it with none, and only MCSessionCloseSession, at the end of the
+		// this request made gets an expiry now. OXTSessionCreateSession adds
+		// it with none, and only OXTSessionCloseSession, at the end of the
 		// request, gave it one; so a second request with the new id that came
 		// in meanwhile (the cookie goes out with the page's first output)
 		// found an expired session and got yet another id, with an empty
@@ -667,97 +667,97 @@ bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r
 		// there the index is written as before.
 		if (t_success && p_known_only && t_created)
 		{
-			MCAutoStringRef t_new_id;
-			MCSession *t_new_entry = NULL;
-			if (MCStringCreateWithCString(t_session->id, &t_new_id) &&
-				MCSessionFindMatchingSession(t_index, *t_new_id, t_new_entry))
-				MCSessionRefreshExpireTime(t_new_entry);
+			OXTAutoStringRef t_new_id;
+			OXTSession *t_new_entry = NULL;
+			if (OXTStringCreateWithCString(t_session->id, &t_new_id) &&
+				OXTSessionFindMatchingSession(t_index, *t_new_id, t_new_entry))
+				OXTSessionRefreshExpireTime(t_new_entry);
 		}
 
 		if (t_success)
-			t_success = MCStringCopy(t_index->save_path, &t_save_path);
+			t_success = OXTStringCopy(t_index->save_path, &t_save_path);
 	}
 
 	// OXT-Beyond: the index is let go before the session file is waited
 	// for. Both were held together: a request whose session file another
 	// request had locked held the index while it waited, and the other
-	// request needed the index to end (MCSessionCloseSession), so two
+	// request needed the index to end (OXTSessionCloseSession), so two
 	// requests of one session at a time (two calls a page makes at once)
 	// each waited for the other until the web server ended one, and that
 	// one's $_SESSION changes were lost. The session file's own lock still
 	// keeps two requests from using one session at a time: the second now
 	// waits until the first has written it, and goes on from there
-	// (MCSessionReadExpiry).
+	// (OXTSessionReadExpiry).
 	if (t_index != NULL)
-		t_success &= MCSessionCloseIndex(t_index, t_success);
+		t_success &= OXTSessionCloseIndex(t_index, t_success);
 
 	if (t_success)
-		t_success = MCSessionOpenSession(*t_save_path, t_session);
+		t_success = OXTSessionOpenSession(*t_save_path, t_session);
 
 	if (t_success)
-		MCSessionRefreshExpireTime(t_session);
+		OXTSessionRefreshExpireTime(t_session);
 	
 	if (t_success)
 		r_session = t_session;
 	else
 	{
 		if (t_session != NULL)
-			MCSessionCloseSession(t_session, false);
+			OXTSessionCloseSession(t_session, false);
 	}
 	
 	return t_success;
 }
 
-bool MCSessionCommit(MCSessionRef p_session)
+bool OXTSessionCommit(OXTSessionRef p_session)
 {
-	return MCSessionCloseSession(p_session, true);
+	return OXTSessionCloseSession(p_session, true);
 }
 
-void MCSessionDiscard(MCSessionRef p_session)
+void OXTSessionDiscard(OXTSessionRef p_session)
 {
-	MCSessionCloseSession(p_session, false);
+	OXTSessionCloseSession(p_session, false);
 }
-bool MCSessionExpireSession(MCStringRef p_id)
+bool OXTSessionExpireSession(OXTStringRef p_id)
 {
 	bool t_success = true;
 	
-	MCSession *t_session = NULL;
-	MCSessionIndexRef t_index = NULL;
+	OXTSession *t_session = NULL;
+	OXTSessionIndexRef t_index = NULL;
 	
-	t_success = MCSessionOpenIndex(t_index);
+	t_success = OXTSessionOpenIndex(t_index);
 	if (t_success)
 	{
-		if (MCSessionFindMatchingSession(t_index, p_id, t_session))
-			t_session->expires = MCS_time() - 60 * 60 * 24;
+		if (OXTSessionFindMatchingSession(t_index, p_id, t_session))
+			t_session->expires = OXTS_time() - 60 * 60 * 24;
 	}
 	if (t_index)
-		t_success &= MCSessionCloseIndex(t_index, t_success);
+		t_success &= OXTSessionCloseIndex(t_index, t_success);
 	
 	return t_success;
 }
 
-bool MCSessionExpireCookie()
+bool OXTSessionExpireCookie()
 {
-	MCAutoStringRef t_session_name;
-	/* UNCHECKED */ MCS_get_session_name(&t_session_name);
+	OXTAutoStringRef t_session_name;
+	/* UNCHECKED */ OXTS_get_session_name(&t_session_name);
 	
-	return MCServerSetSessionCookie(*t_session_name, MCSTR("EXPIRE"), MCS_time() - 60 * 60 * 24);
+	return OXTServerSetSessionCookie(*t_session_name, OXTSTR("EXPIRE"), OXTS_time() - 60 * 60 * 24);
 }
 
-bool MCSessionExpire(MCStringRef p_id)
+bool OXTSessionExpire(OXTStringRef p_id)
 {
-	return MCSessionExpireSession(p_id) && MCSessionExpireCookie();
+	return OXTSessionExpireSession(p_id) && OXTSessionExpireCookie();
 }
 
-bool MCSessionCleanup(void)
+bool OXTSessionCleanup(void)
 {
 	bool t_success = true;
 	
-	MCSessionIndexRef t_index = NULL;
-	t_success = MCSessionOpenIndex(t_index);
+	OXTSessionIndexRef t_index = NULL;
+	t_success = OXTSessionOpenIndex(t_index);
 	
 	real8 t_time;
-	t_time = MCS_time();
+	t_time = OXTS_time();
 	
 	for (uint32_t i = 0; t_success && i < t_index->session_count; i++)
 	{
@@ -765,36 +765,36 @@ bool MCSessionCleanup(void)
 		{
 			bool t_deleted = false;
 			// check file not locked
-			MCSystemFileHandle *t_file;
-			MCAutoStringRef t_full_path_string;
+			OXTSystemFileHandle *t_file;
+			OXTAutoStringRef t_full_path_string;
             // OXT-Beyond: an entry an older engine wrote for an ID that names
             // a file outside the session folder is dropped, and that file
             // left alone
-            if (!MCSessionNameIsFileName(t_index->session[i]->filename))
+            if (!OXTSessionNameIsFileName(t_index->session[i]->filename))
                 t_deleted = true;
-            else if (MCStringFormat(&t_full_path_string, "%@/%s", t_index->save_path, t_index->session[i]->filename)  && MCS_exists(*t_full_path_string, True))
+            else if (OXTStringFormat(&t_full_path_string, "%@/%s", t_index->save_path, t_index->session[i]->filename)  && OXTS_exists(*t_full_path_string, True))
 			{
-				t_file = MCsystem->OpenFile(*t_full_path_string, kMCOpenFileModeRead, false);
+				t_file = OXTsystem->OpenFile(*t_full_path_string, kOXTOpenFileModeRead, false);
 				if (t_file != NULL)
 				{
 					bool t_locked = false;
-					t_locked = MCSystemLockFile(t_file, false, false);
+					t_locked = OXTSystemLockFile(t_file, false, false);
 					t_file->Close();
 					
 					if (t_locked)
-						t_deleted = MCsystem->DeleteFile(*t_full_path_string);
+						t_deleted = OXTsystem->DeleteFile(*t_full_path_string);
 				}
 			}
 			else
 				t_deleted = true;
 
 			if (t_deleted)
-				MCSessionIndexRemoveSession(t_index, t_index->session[i]);
+				OXTSessionIndexRemoveSession(t_index, t_index->session[i]);
 		}
 	}
 	
 	if (t_index != NULL)
-		t_success &= MCSessionCloseIndex(t_index, t_success);
+		t_success &= OXTSessionCloseIndex(t_index, t_success);
 	
 	return t_success;
 }
@@ -804,10 +804,10 @@ bool MCSessionCleanup(void)
 #include "md5.h"
 
 static const char *s_hex_char = "0123456789ABCDEF";
-bool byte_to_hex(uint8_t *p_src, uint32_t p_len, MCStringRef &r_hex)
+bool byte_to_hex(uint8_t *p_src, uint32_t p_len, OXTStringRef &r_hex)
 {
     char_t *t_dst, *t_ptr;
-    if (!MCMemoryAllocate(p_len * 2, t_dst))
+    if (!OXTMemoryAllocate(p_len * 2, t_dst))
         return false;
 
     t_ptr = t_dst;
@@ -818,40 +818,40 @@ bool byte_to_hex(uint8_t *p_src, uint32_t p_len, MCStringRef &r_hex)
         *t_ptr++ = s_hex_char[(p_src[i] & 0xF)];
     }
     
-    return MCStringCreateWithNativeCharsAndRelease(t_dst, p_len * 2, r_hex);
+    return OXTStringCreateWithNativeCharsAndRelease(t_dst, p_len * 2, r_hex);
 }
 				 
-bool MCSessionGenerateID(MCStringRef &r_id)
+bool OXTSessionGenerateID(OXTStringRef &r_id)
 {
 	// php calculates session ids by hashing a string composed of REMOTE_ADDR, time in seconds & milliseconds, and a random value
 
-	MCAutoStringRef t_remote_addr_string;
+	OXTAutoStringRef t_remote_addr_string;
 	const char *t_remote_addr;
 	t_remote_addr = NULL;
 
-	if (MCS_getenv(MCSTR("REMOTE_ADDR"), &t_remote_addr_string))
-		t_remote_addr = MCStringGetCString(*t_remote_addr_string);
+	if (OXTS_getenv(OXTSTR("REMOTE_ADDR"), &t_remote_addr_string))
+		t_remote_addr = OXTStringGetCString(*t_remote_addr_string);
 		
 	time_t t_time;
 	time(&t_time);
 	
-	MCAutoDataRef t_randombytes;
+	OXTAutoDataRef t_randombytes;
     
-	/* UNCHECKED */ MCSRandomData (64, &t_randombytes);
+	/* UNCHECKED */ OXTSRandomData (64, &t_randombytes);
 	
 	md5_state_t t_state;
 	md5_byte_t t_digest[16];
 	md5_init(&t_state);
 	if (t_remote_addr != NULL)
-		md5_append(&t_state, (md5_byte_t *)t_remote_addr, MCCStringLength(t_remote_addr));
+		md5_append(&t_state, (md5_byte_t *)t_remote_addr, OXTCStringLength(t_remote_addr));
 	md5_append(&t_state, (md5_byte_t *)&t_time, sizeof(t_time));
-	md5_append(&t_state, (md5_byte_t *)MCDataGetBytePtr(*t_randombytes), 64);
+	md5_append(&t_state, (md5_byte_t *)OXTDataGetBytePtr(*t_randombytes), 64);
 	md5_finish(&t_state, t_digest);
 	
 	return byte_to_hex((uint8_t*)t_digest, 16, r_id);
 }
 
-void MCSessionRefreshExpireTime(MCSession *p_session)
+void OXTSessionRefreshExpireTime(OXTSession *p_session)
 {
-	p_session->expires = MCS_time() + MCS_get_session_lifetime();
+	p_session->expires = OXTS_time() + OXTS_get_session_lifetime();
 }

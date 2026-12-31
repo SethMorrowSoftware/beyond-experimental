@@ -27,13 +27,13 @@
  * Emscripten Handle Class
  * ================================================================ */
 
-/* The __MCSLibraryHandleEmscripten class stands for one of two things. A
+/* The __OXTSLibraryHandleEmscripten class stands for one of two things. A
  * handle made with an address notionally represents the main executable,
- * in which it finds the symbols registered with MCSLibraryRegisterStaticMain
+ * in which it finds the symbols registered with OXTSLibraryRegisterStaticMain
  * (a browser cannot look a function up by name). A handle made with a
  * native path is one of
  * the libraries that the web engine links into itself (a browser loads
- * none) and registers with MCSLibraryRegisterStatic: as in
+ * none) and registers with OXTSLibraryRegisterStatic: as in
  * system-library-static.hpp, the library is found by the name of its file
  * without the folder and the extension, so "<folder>/revxml.so" finds the
  * library registered as "revxml", and its symbols are those it registered.
@@ -44,16 +44,16 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-class __MCSLibraryHandleEmscripten
+class __OXTSLibraryHandleEmscripten
 {
 public:
-    __MCSLibraryHandleEmscripten(void)
+    __OXTSLibraryHandleEmscripten(void)
     {
     }
     
-    ~__MCSLibraryHandleEmscripten(void)
+    ~__OXTSLibraryHandleEmscripten(void)
     {
-        MCValueRelease(m_native_path);
+        OXTValueRelease(m_native_path);
     }
     
     bool IsDefined(void) const
@@ -61,7 +61,7 @@ public:
         return m_defined;
     }
     
-    bool IsEqualTo(const __MCSLibraryHandleEmscripten& p_other) const
+    bool IsEqualTo(const __OXTSLibraryHandleEmscripten& p_other) const
     {
         return m_static != nullptr &&
                m_static == p_other.m_static;
@@ -69,51 +69,51 @@ public:
     
     hash_t Hash(void) const
     {
-        return MCHashPointer(m_static);
+        return OXTHashPointer(m_static);
     }
     
-    bool CreateWithNativePath(MCStringRef p_native_path)
+    bool CreateWithNativePath(OXTStringRef p_native_path)
     {
         /* The leaf name: the path without the folder and the extension */
         uindex_t t_last_separator = 0;
-        if (MCStringLastIndexOfChar(p_native_path,
+        if (OXTStringLastIndexOfChar(p_native_path,
                                     '/',
                                     UINDEX_MAX,
-                                    kMCStringOptionCompareExact,
+                                    kOXTStringOptionCompareExact,
                                     t_last_separator))
         {
             t_last_separator += 1;
         }
         
         uindex_t t_first_extension = 0;
-        if (!MCStringFirstIndexOfChar(p_native_path,
+        if (!OXTStringFirstIndexOfChar(p_native_path,
                                       '.',
                                       t_last_separator,
-                                      kMCStringOptionCompareExact,
+                                      kOXTStringOptionCompareExact,
                                       t_first_extension))
         {
             t_first_extension = UINDEX_MAX;
         }
         
-        MCAutoStringRef t_leaf_name;
-        if (!MCStringCopySubstring(p_native_path,
-                                   MCRangeMakeMinMax(t_last_separator,
+        OXTAutoStringRef t_leaf_name;
+        if (!OXTStringCopySubstring(p_native_path,
+                                   OXTRangeMakeMinMax(t_last_separator,
                                                      t_first_extension),
                                    &t_leaf_name))
         {
             return false;
         }
         
-        for(const MCSLibraryStaticInfo *t_info = s_chain;
+        for(const OXTSLibraryStaticInfo *t_info = s_chain;
             t_info != nullptr;
             t_info = t_info->__next)
         {
-            if (MCStringIsEqualToCString(*t_leaf_name,
+            if (OXTStringIsEqualToCString(*t_leaf_name,
                                          t_info->name,
-                                         kMCStringOptionCompareCaseless))
+                                         kOXTStringOptionCompareCaseless))
             {
                 m_static = t_info;
-                m_native_path = MCValueRetain(p_native_path);
+                m_native_path = OXTValueRetain(p_native_path);
                 m_defined = true;
                 return true;
             }
@@ -122,8 +122,8 @@ public:
         /* Said in plain words: the library is not missing from a folder,
          * the page cannot load one at all (only those linked into the
          * engine and registered above exist here). */
-        return __MCSLibraryThrowCreateWithNativePathFailed(p_native_path,
-                                                           MCSTR("not linked into this web engine (a browser loads no native library)"));
+        return __OXTSLibraryThrowCreateWithNativePathFailed(p_native_path,
+                                                           OXTSTR("not linked into this web engine (a browser loads no native library)"));
     }
     
     bool CreateWithAddress(void *p_address)
@@ -133,11 +133,11 @@ public:
         return true;
     }
     
-    void *LookupSymbol(MCStringRef p_symbol) const
+    void *LookupSymbol(OXTStringRef p_symbol) const
     {
         if (m_main)
         {
-            for(const MCSLibraryStaticInfo *t_info = s_main_chain;
+            for(const OXTSLibraryStaticInfo *t_info = s_main_chain;
                 t_info != nullptr;
                 t_info = t_info->__next)
             {
@@ -158,33 +158,33 @@ public:
         return LookupSymbolIn(m_static, p_symbol);
     }
     
-    bool CopyNativePath(MCStringRef& r_native_path) const
+    bool CopyNativePath(OXTStringRef& r_native_path) const
     {
         if (m_native_path != nullptr)
         {
-            r_native_path = MCValueRetain(m_native_path);
+            r_native_path = OXTValueRetain(m_native_path);
             return true;
         }
         
-        return MCStringCreateWithCString("<main>", r_native_path);
+        return OXTStringCreateWithCString("<main>", r_native_path);
     }
     
-    static void Register(MCSLibraryStaticInfo& p_info)
+    static void Register(OXTSLibraryStaticInfo& p_info)
     {
         AddToChain(s_chain, p_info);
     }
     
-    static void RegisterMain(MCSLibraryStaticInfo& p_info)
+    static void RegisterMain(OXTSLibraryStaticInfo& p_info)
     {
         AddToChain(s_main_chain, p_info);
     }
 
 private:
-    static void AddToChain(MCSLibraryStaticInfo *& x_chain,
-                           MCSLibraryStaticInfo& p_info)
+    static void AddToChain(OXTSLibraryStaticInfo *& x_chain,
+                           OXTSLibraryStaticInfo& p_info)
     {
         /* A library registered twice would make the chain a loop */
-        for(const MCSLibraryStaticInfo *t_info = x_chain;
+        for(const OXTSLibraryStaticInfo *t_info = x_chain;
             t_info != nullptr;
             t_info = t_info->__next)
         {
@@ -198,14 +198,14 @@ private:
         x_chain = &p_info;
     }
     
-    static void *LookupSymbolIn(const MCSLibraryStaticInfo *p_info,
-                                MCStringRef p_symbol)
+    static void *LookupSymbolIn(const OXTSLibraryStaticInfo *p_info,
+                                OXTStringRef p_symbol)
     {
         for(size_t i = 0; p_info->exports[i].symbol != nullptr; i++)
         {
-            if (MCStringIsEqualToCString(p_symbol,
+            if (OXTStringIsEqualToCString(p_symbol,
                                          p_info->exports[i].symbol,
-                                         kMCStringOptionCompareExact))
+                                         kOXTStringOptionCompareExact))
             {
                 return p_info->exports[i].address;
             }
@@ -218,16 +218,16 @@ private:
     /* Made with an address: the main executable (the engine) */
     bool m_main = false;
     /* The registered library, if it is one */
-    const MCSLibraryStaticInfo *m_static = nullptr;
+    const OXTSLibraryStaticInfo *m_static = nullptr;
     /* The path it was found by */
-    MCStringRef m_native_path = nullptr;
+    OXTStringRef m_native_path = nullptr;
     
-    static MCSLibraryStaticInfo *s_chain;
+    static OXTSLibraryStaticInfo *s_chain;
     /* The symbols of the main executable */
-    static MCSLibraryStaticInfo *s_main_chain;
+    static OXTSLibraryStaticInfo *s_main_chain;
 };
 
-MCSLibraryStaticInfo *__MCSLibraryHandleEmscripten::s_chain = nullptr;
-MCSLibraryStaticInfo *__MCSLibraryHandleEmscripten::s_main_chain = nullptr;
+OXTSLibraryStaticInfo *__OXTSLibraryHandleEmscripten::s_chain = nullptr;
+OXTSLibraryStaticInfo *__OXTSLibraryHandleEmscripten::s_main_chain = nullptr;
 
-typedef class __MCSLibraryHandleEmscripten __MCSLibraryHandle;
+typedef class __OXTSLibraryHandleEmscripten __OXTSLibraryHandle;

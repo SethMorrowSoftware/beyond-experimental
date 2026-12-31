@@ -35,48 +35,48 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // general commands in cmds.cc
 
 // MW-2013-11-14: [[ AssertCmd ]] 'assert' command definition.
-class MCAssertCmd: public MCStatement
+class OXTAssertCmd: public OXTStatement
 {
 	Assert_type m_type;
-	MCExpression *m_expr;
+	OXTExpression *m_expr;
 	
 public:
-	MCAssertCmd(void)
+	OXTAssertCmd(void)
 	{
 		m_type = ASSERT_TYPE_NONE;
 		m_expr = nil;
 	}
 	
-	virtual ~MCAssertCmd(void);
-	virtual Parse_stat parse(MCScriptPoint& sp);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	virtual ~OXTAssertCmd(void);
+	virtual Parse_stat parse(OXTScriptPoint& sp);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 };
 
-class MCChoose : public MCStatement
+class OXTChoose : public OXTStatement
 {
 	Tool littool;
-	MCExpression *etool;
+	OXTExpression *etool;
 public:
-	MCChoose()
+	OXTChoose()
 	{
 		littool = T_UNDEFINED;
 		etool = NULL;
 	}
-	virtual ~MCChoose();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	virtual ~OXTChoose();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 };
 
-class MCConvert : public MCStatement
+class OXTConvert : public OXTStatement
 {
-	MCChunk *container;
-	MCExpression *source;
+	OXTChunk *container;
+	OXTExpression *source;
 	Convert_form fform;
 	Convert_form fsform;
 	Convert_form pform;
 	Convert_form sform;
 public:
-	MCConvert()
+	OXTConvert()
 	{
 		container = NULL;
 		source = NULL;
@@ -85,24 +85,24 @@ public:
 		pform = CF_UNDEFINED;
 		sform = CF_UNDEFINED;
 	}
-	virtual ~MCConvert();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
-	Parse_stat parsedtformat(MCScriptPoint &sp, Convert_form &firstform,
+	virtual ~OXTConvert();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
+	Parse_stat parsedtformat(OXTScriptPoint &sp, Convert_form &firstform,
 	                         Convert_form &secondform);
 };
 
-class MCDo : public MCStatement
+class OXTDo : public OXTStatement
 {
-	MCExpression *source;
-	MCExpression *alternatelang;
-	MCChunk *widget;
+	OXTExpression *source;
+	OXTExpression *alternatelang;
+	OXTChunk *widget;
 protected:
 	bool browser : 1;
 	bool debug : 1;
 	bool caller : 1;
 public:
-	MCDo()
+	OXTDo()
 	{
 		source = NULL;
 		alternatelang = NULL;
@@ -111,161 +111,161 @@ public:
 		caller = false;
 		widget = nil;
 	}
-	virtual ~MCDo();
-	virtual Parse_stat parse(MCScriptPoint &);
-	void deletestatements(MCStatement *statements);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	virtual ~OXTDo();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	void deletestatements(OXTStatement *statements);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 };
 
-class MCDebugDo : public MCDo
+class OXTDebugDo : public OXTDo
 {
 public:
-	MCDebugDo()
+	OXTDebugDo()
 	{
 		debug = True;
 	}
 };
 
-class MCRegularDo : public MCDo
+class OXTRegularDo : public OXTDo
 {
 public:
-	MCRegularDo()
+	OXTRegularDo()
 	{
 		debug = False;
 	}
 };
 
-class MCDoMenu : public MCStatement
+class OXTDoMenu : public OXTStatement
 {
-	MCExpression *source;
+	OXTExpression *source;
 public:
-	MCDoMenu()
+	OXTDoMenu()
 	{
 		source = NULL;
 	}
-	const char *lookup(MCStringRef s);
-	virtual ~MCDoMenu();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	const char *lookup(OXTStringRef s);
+	virtual ~OXTDoMenu();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 };
 
-class MCEdit : public MCStatement
+class OXTEdit : public OXTStatement
 {
-	MCChunk *target;
+	OXTChunk *target;
     // MERG 2013-9-13: [[ EditScriptChunk ]] Added at expression that's passed through as a second parameter to editScript
-    MCExpression *m_at;
+    OXTExpression *m_at;
 public:
-	MCEdit()
+	OXTEdit()
 	{
 		target = NULL;
         m_at = NULL;
     }
-	virtual ~MCEdit();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTEdit();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCFind : public MCStatement
+class OXTFind : public OXTStatement
 {
 	Find_mode mode;
-	MCExpression *tofind;
-	MCChunk *field;
+	OXTExpression *tofind;
+	OXTChunk *field;
 public:
-	MCFind()
+	OXTFind()
 	{
 		mode = FM_NORMAL;
 		tofind = NULL;
 		field = NULL;
 	}
-	virtual ~MCFind();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTFind();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCGet : public MCStatement
+class OXTGet : public OXTStatement
 {
-	MCExpression *value;
+	OXTExpression *value;
 public:
-	MCGet()
+	OXTGet()
 	{
 		value = NULL;
 	}
-	virtual ~MCGet();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual ~OXTGet();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 };
 
-class MCMarking : public MCStatement
+class OXTMarking : public OXTStatement
 {
-	MCExpression *where;
-	MCExpression *tofind;
-	MCChunk *field;
-	MCChunk *card;
+	OXTExpression *where;
+	OXTExpression *tofind;
+	OXTChunk *field;
+	OXTChunk *card;
 	Find_mode mode;
 protected:
 	Boolean mark;
 public:
-	MCMarking()
+	OXTMarking()
 	{
 		where = tofind = NULL;
 		mode = FM_NORMAL;
 		field = card = NULL;
 	}
-	virtual ~MCMarking();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTMarking();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCMarkCommand : public MCMarking
+class OXTMarkCommand : public OXTMarking
 {
 public:
-	MCMarkCommand()
+	OXTMarkCommand()
 	{
 		mark = True;
 	}
 };
 
-class MCUnmark : public MCMarking
+class OXTUnmark : public OXTMarking
 {
 public:
-	MCUnmark()
+	OXTUnmark()
 	{
 		mark = False;
 	}
 };
 
-class MCPost : public MCStatement
+class OXTPost : public OXTStatement
 {
-	MCExpression *source;
-	MCExpression *dest;
+	OXTExpression *source;
+	OXTExpression *dest;
 public:
-	MCPost()
+	OXTPost()
 	{
 		source = dest = NULL;
 	}
-	virtual ~MCPost();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTPost();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCPut : public MCStatement
+class OXTPut : public OXTStatement
 {
-	MCExpression *source;
-	MCChunk *dest;
+	OXTExpression *source;
+	OXTChunk *dest;
 	Preposition_type prep : 8;
 	// MW-2012-02-23: [[ UnicodePut ]] Indicates if the 'unicode' adjective
 	//   was present.
 	bool is_unicode : 1;
 
 	//cookie
-	MCExpression *name;
-	MCExpression *path;
-	MCExpression *domain;
-	MCExpression *expires;
+	OXTExpression *name;
+	OXTExpression *path;
+	OXTExpression *domain;
+	OXTExpression *expires;
 	bool is_secure;
 	bool is_httponly;
 public:
-	MCPut()
+	OXTPut()
 	{
 		source = NULL;
 		// MW-2011-06-22: [[ SERVER ]] Make a distinction between 'put' and 'put .. into msg'
@@ -282,33 +282,33 @@ public:
 		// MW-2012-02-23: [[ UnicodePut ]] Assume non-unicode to begin with.
 		is_unicode = false;
 	}
-	virtual ~MCPut();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTPut();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCQuit : public MCStatement
+class OXTQuit : public OXTStatement
 {
-	MCExpression *retcode;
+	OXTExpression *retcode;
 public:
-	MCQuit()
+	OXTQuit()
 	{
 		retcode = NULL;
 	}
-	virtual ~MCQuit();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual ~OXTQuit();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 };
 
-class MCReset : public MCStatement
+class OXTReset : public OXTStatement
 {
 	Reset_type which;
 public:
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCReturn : public MCStatement
+class OXTReturn : public OXTStatement
 {
     enum Kind
     {
@@ -317,19 +317,19 @@ class MCReturn : public MCStatement
         kReturnError,
         kReturnWithUrlResult,
     };
-	MCExpression *source;
-	MCExpression *extra_source;
+	OXTExpression *source;
+	OXTExpression *extra_source;
     Kind kind;
 public:
-	MCReturn()
+	OXTReturn()
 	{
         source = NULL;
         extra_source = NULL;
         kind = kReturn;
 	}
-	virtual ~MCReturn();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTReturn();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 	virtual uint4 linecount();
 };
 
@@ -339,63 +339,63 @@ public:
 // relayer <control> to ( front | back ) of layer <expr>
 // relayer <control> to ( front | back ) of <control>
 // relayer <control> to ( front | back ) of owner
-enum MCRelayerForm
+enum OXTRelayerForm
 {
-	kMCRelayerFormNone,
-	kMCRelayerFormRelativeToLayer,
-	kMCRelayerFormRelativeToControl,
-	kMCRelayerFormRelativeToOwner,
+	kOXTRelayerFormNone,
+	kOXTRelayerFormRelativeToLayer,
+	kOXTRelayerFormRelativeToControl,
+	kOXTRelayerFormRelativeToOwner,
 };
 
-class MCRelayer : public MCStatement
+class OXTRelayer : public OXTStatement
 {
-	MCRelayerForm form : 3;
+	OXTRelayerForm form : 3;
 	Relayer_relation relation : 4;
-	MCChunk *control;
+	OXTChunk *control;
 	union
 	{
-		MCExpression *layer;
-		MCChunk *target;
+		OXTExpression *layer;
+		OXTChunk *target;
 	};
 
 public:
-	MCRelayer(void);
-	virtual ~MCRelayer(void);
+	OXTRelayer(void);
+	virtual ~OXTRelayer(void);
 
-	virtual Parse_stat parse(MCScriptPoint& sp);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& sp);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCScriptError : public MCStatement
+class OXTScriptError : public OXTStatement
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &);
+	virtual Parse_stat parse(OXTScriptPoint &);
 };
 
-class MCSet : public MCStatement
+class OXTSet : public OXTStatement
 {
-	MCProperty *target;
-	MCExpression *value;
+	OXTProperty *target;
+	OXTExpression *value;
 public:
-	MCSet()
+	OXTSet()
 	{
 		target = NULL;
 		value = NULL;
 	}
-	virtual ~MCSet();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTSet();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCSort : public MCStatement
+class OXTSort : public OXTStatement
 {
-	MCChunk *of;
+	OXTChunk *of;
 	Chunk_term chunktype;
 	Sort_type direction;
 	Sort_type format;
-	MCExpression *by;
+	OXTExpression *by;
 public:
-	MCSort()
+	OXTSort()
 	{
 		of = NULL;
 		chunktype = CT_FIELD;
@@ -403,63 +403,63 @@ public:
 		format = ST_TEXT;
 		by = NULL;
 	}
-	virtual ~MCSort();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTSort();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCWait : public MCStatement
+class OXTWait : public OXTStatement
 {
 	Repeat_form condition;
-	MCExpression *duration;
+	OXTExpression *duration;
 	Functions units;
 	Boolean messages;
 public:
-	MCWait()
+	OXTWait()
 	{
 		duration = NULL;
 		messages = False;
 	}
-	virtual ~MCWait();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTWait();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
 // creation related commands in cmdsc.cc
 
-class MCClone : public MCStatement
+class OXTClone : public OXTStatement
 {
-	MCChunk *source;
-	MCExpression *newname;
+	OXTChunk *source;
+	OXTExpression *newname;
 	Boolean visible;
 public:
-	MCClone()
+	OXTClone()
 	{
 		source = NULL;
 		newname = NULL;
 		visible = True;
 	}
-	virtual ~MCClone();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTClone();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCClipboardCmd: public MCStatement
+class OXTClipboardCmd: public OXTStatement
 {
-	MCChunk *targets;
-	MCChunk *dest;
+	OXTChunk *targets;
+	OXTChunk *dest;
 
 public:
-	MCClipboardCmd(void)
+	OXTClipboardCmd(void)
 	{
 		targets = NULL;
 		dest = NULL;
 	}
 
-	virtual ~MCClipboardCmd(void);
+	virtual ~OXTClipboardCmd(void);
 
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 
 protected:
 	virtual bool iscut(void) const = 0;
@@ -467,33 +467,33 @@ protected:
 private:
 };
 
-class MCCopyCmd: public MCClipboardCmd
+class OXTCopyCmd: public OXTClipboardCmd
 {
 protected:
 	virtual bool iscut(void) const;
 };
 
-class MCCutCmd: public MCClipboardCmd
+class OXTCutCmd: public OXTClipboardCmd
 {
 protected:
 	virtual bool iscut(void) const;
 };
 
 // MW-2004-11-26: Initialise otype (VG)
-class MCCreate : public MCStatement
+class OXTCreate : public OXTStatement
 {
 	Chunk_term otype;
-	MCExpression *newname;
-	MCExpression *file;
-    MCExpression *kind;
-    MCChunk *container;
+	OXTExpression *newname;
+	OXTExpression *file;
+    OXTExpression *kind;
+    OXTChunk *container;
     bool directory: 1;
     bool visible: 1;
     bool alias: 1;
     // MW-2014-09-30: [[ ScriptOnlyStack ]] For 'create script only stack ...' form.
     bool script_only_stack : 1;
 public:
-	MCCreate()
+	OXTCreate()
 	{
 		otype = CT_UNDEFINED;
 		newname = NULL;
@@ -506,57 +506,57 @@ public:
         // MW-2014-09-30: [[ ScriptOnlyStack ]] Initial value.
         script_only_stack = False;
 	}
-	virtual ~MCCreate();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
-	MCControl *getobject(MCObject *&parent);
+	virtual ~OXTCreate();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
+	OXTControl *getobject(OXTObject *&parent);
 };
 
-class MCCustomProp : public MCStatement
+class OXTCustomProp : public OXTStatement
 {
-	MCExpression *prop;
-	MCChunk *target;
+	OXTExpression *prop;
+	OXTChunk *target;
 protected:
 	Boolean define;
 public:
-	MCCustomProp()
+	OXTCustomProp()
 	{
 		prop = NULL;
 		target = NULL;
 	}
-	virtual ~MCCustomProp();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTCustomProp();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCDefine : public MCCustomProp
+class OXTDefine : public OXTCustomProp
 {
 public:
-	MCDefine()
+	OXTDefine()
 	{
 		define = True;
 	}
 };
 
-class MCUndefine : public MCCustomProp
+class OXTUndefine : public OXTCustomProp
 {
 public:
-	MCUndefine()
+	OXTUndefine()
 	{
 		define = False;
 	}
 };
 
-class MCDelete : public MCStatement
+class OXTDelete : public OXTStatement
 {
-	MCExpression *file;
-	MCChunk *targets;
+	OXTExpression *file;
+	OXTChunk *targets;
 	Boolean directory;
 	Boolean url;
-	MCVarref *var;
+	OXTVarref *var;
 	bool session;
 public:
-	MCDelete()
+	OXTDelete()
 	{
 		file = NULL;
 		targets = NULL;
@@ -564,258 +564,258 @@ public:
 		var = NULL;
 		session = false;
 	}
-	virtual ~MCDelete();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTDelete();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCChangeProp : public MCStatement
+class OXTChangeProp : public OXTStatement
 {
 protected:
-	MCChunk *targets;
+	OXTChunk *targets;
 	Properties prop;
 	Boolean value;
 public:
-	MCChangeProp()
+	OXTChangeProp()
 	{
 		targets = NULL;
 	}
-	virtual ~MCChangeProp();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTChangeProp();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCDisable : public MCChangeProp
+class OXTDisable : public OXTChangeProp
 {
 public:
-	MCDisable()
+	OXTDisable()
 	{
 		prop = P_DISABLED;
 		value = True;
 	}
 };
 
-class MCEnable : public MCChangeProp
+class OXTEnable : public OXTChangeProp
 {
 public:
-	MCEnable()
+	OXTEnable()
 	{
 		prop = P_DISABLED;
 		value = False;
 	}
 };
 
-class MCHilite : public MCChangeProp
+class OXTHilite : public OXTChangeProp
 {
 public:
-	MCHilite()
+	OXTHilite()
 	{
 		prop = P_HILITE;
 		value = True;
 	}
 };
 
-class MCUnhilite : public MCChangeProp
+class OXTUnhilite : public OXTChangeProp
 {
 public:
-	MCUnhilite()
+	OXTUnhilite()
 	{
 		prop = P_HILITE;
 		value = False;
 	}
 };
 
-class MCCrop : public MCStatement
+class OXTCrop : public OXTStatement
 {
-	MCExpression *newrect;
-	MCChunk *image;
+	OXTExpression *newrect;
+	OXTChunk *image;
 public:
-	MCCrop()
+	OXTCrop()
 	{
 		image = NULL;
 		newrect = NULL;
 	}
-	virtual ~MCCrop();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTCrop();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCFlip : public MCStatement
+class OXTFlip : public OXTStatement
 {
 	Flip_dir direction;
-	MCChunk *image;
+	OXTChunk *image;
 public:
-	MCFlip()
+	OXTFlip()
 	{
 		direction = FL_UNDEFINED;
 		image = NULL;
 	}
-	virtual ~MCFlip();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTFlip();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCGrab : public MCStatement
+class OXTGrab : public OXTStatement
 {
-	MCChunk *control;
+	OXTChunk *control;
 public:
-	MCGrab()
+	OXTGrab()
 	{
 		control = NULL;
 	}
-	virtual ~MCGrab();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTGrab();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCLaunch : public MCStatement
+class OXTLaunch : public OXTStatement
 {
-	MCExpression *doc;
-	MCExpression *app;
-	MCChunk *widget;
+	OXTExpression *doc;
+	OXTExpression *app;
+	OXTChunk *widget;
 	bool as_url;
 
 public:
-	MCLaunch()
+	OXTLaunch()
 	{
 		doc = app = NULL;
 		as_url = false;
 		widget = nil;
 	}
-	virtual ~MCLaunch();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTLaunch();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCLoad : public MCStatement
+class OXTLoad : public OXTStatement
 {
-	MCExpression *url;
-	MCExpression *message;
+	OXTExpression *url;
+	OXTExpression *message;
     bool is_extension : 1;
 	bool has_resource_path : 1;
     bool from_data : 1;
 public:
-	MCLoad()
+	OXTLoad()
 	{
 		url = message = NULL;
         is_extension = false;
 		has_resource_path = false;
         from_data = false;
 	}
-	virtual ~MCLoad();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTLoad();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCUnload : public MCStatement
+class OXTUnload : public OXTStatement
 {
-	MCExpression *url;
+	OXTExpression *url;
     bool is_extension : 1;
 public:
-	MCUnload()
+	OXTUnload()
 	{
 		url = NULL;
         is_extension = false;
 	}
-	virtual ~MCUnload();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTUnload();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCMakeGroup : public MCStatement
+class OXTMakeGroup : public OXTStatement
 {
-	MCChunk *targets;
+	OXTChunk *targets;
 public:
-	MCMakeGroup()
+	OXTMakeGroup()
 	{
 		targets = NULL;
 	}
-	virtual ~MCMakeGroup();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTMakeGroup();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCPasteCmd : public MCStatement
+class OXTPasteCmd : public OXTStatement
 {
 public:
-	MCPasteCmd()
+	OXTPasteCmd()
 	{
 	}
-	virtual ~MCPasteCmd();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTPasteCmd();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCPlace : public MCStatement
+class OXTPlace : public OXTStatement
 {
-	MCChunk *group;
-	MCChunk *card;
+	OXTChunk *group;
+	OXTChunk *card;
 public:
-	MCPlace()
+	OXTPlace()
 	{
 		group = NULL;
 		card = NULL;
 	}
-	virtual ~MCPlace();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTPlace();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCRecord : public MCStatement
+class OXTRecord : public OXTStatement
 {
-	MCExpression *file;
+	OXTExpression *file;
     Boolean pause;
 public:
-	MCRecord()
+	OXTRecord()
 	{
 		file = NULL;
         pause = False;
 	}
-	virtual ~MCRecord();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRecord();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCRedo : public MCStatement
+class OXTRedo : public OXTStatement
 {
 public:
-    virtual void exec_ctxt(MCExecContext &);
+    virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCRemove : public MCStatement
+class OXTRemove : public OXTStatement
 {
-	MCChunk *target;
-	MCChunk *card;
+	OXTChunk *target;
+	OXTChunk *card;
 	Boolean script;
 	Boolean all;
 	Insert_point where;
 public:
-	MCRemove()
+	OXTRemove()
 	{
 		target = NULL;
 		card = NULL;
 		script = all = False;
 	}
-	virtual ~MCRemove();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRemove();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCRename : public MCStatement
+class OXTRename : public OXTStatement
 {
-	MCExpression *source;
-	MCExpression *dest;
+	OXTExpression *source;
+	OXTExpression *dest;
 public:
-	MCRename()
+	OXTRename()
 	{
 		source = dest = NULL;
 	}
-	virtual ~MCRename();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRename();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCReplace : public MCStatement
+class OXTReplace : public OXTStatement
 {
 	enum Mode
 	{
@@ -824,96 +824,96 @@ class MCReplace : public MCStatement
 		kPreserveStyles,
 	};
 	
-	MCExpression *pattern;
-	MCExpression *replacement;
-	MCChunk *container;
+	OXTExpression *pattern;
+	OXTExpression *replacement;
+	OXTChunk *container;
 	Mode mode;
 	
 public:
-	MCReplace()
+	OXTReplace()
 	{
 		pattern = replacement = NULL;
 		container = NULL;
 		mode = kIgnoreStyles;
 	}
-	virtual ~MCReplace();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTReplace();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCRevert : public MCStatement
+class OXTRevert : public OXTStatement
 {
-    MCChunk *stack;
+    OXTChunk *stack;
 public:
-    MCRevert() : stack(NULL) {}
-    virtual ~MCRevert();
-    virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+    OXTRevert() : stack(NULL) {}
+    virtual ~OXTRevert();
+    virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCRotate : public MCStatement
+class OXTRotate : public OXTStatement
 {
-	MCExpression *angle;
-	MCChunk *image;
+	OXTExpression *angle;
+	OXTChunk *image;
 public:
-	MCRotate()
+	OXTRotate()
 	{
 		image = NULL;
 		angle = NULL;
 	}
-	virtual ~MCRotate();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRotate();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCSelect : public MCStatement
+class OXTSelect : public OXTStatement
 {
 	Preposition_type where;
 	Boolean text;
-	MCChunk *targets;
+	OXTChunk *targets;
 public:
-	MCSelect()
+	OXTSelect()
 	{
 		where = PT_AT;
 		text = False;
 		targets = NULL;
 	}
-	virtual ~MCSelect();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTSelect();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCUngroup : public MCStatement
+class OXTUngroup : public OXTStatement
 {
-	MCChunk *group;
+	OXTChunk *group;
 public:
-	MCUngroup()
+	OXTUngroup()
 	{
 		group = NULL;
 	}
-	virtual ~MCUngroup();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTUngroup();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCUndoCmd : public MCStatement
+class OXTUndoCmd : public OXTStatement
 {
 public:
-	virtual void exec_ctxt(MCExecContext &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
 // event related comands in cmdse.cc
 
-class MCAccept : public MCStatement
+class OXTAccept : public OXTStatement
 {
-	MCExpression *port;
-	MCExpression *message;
+	OXTExpression *port;
+	OXTExpression *message;
 	Boolean datagram;
 	Boolean secure;
 	Boolean secureverify;
-	MCExpression *certificate;
+	OXTExpression *certificate;
 public:
-	MCAccept()
+	OXTAccept()
 	{
 		port = message = NULL;
 		datagram = False;
@@ -921,88 +921,88 @@ public:
 		certificate = NULL;
 		secureverify = False;
 	}
-	virtual ~MCAccept();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTAccept();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCBeep : public MCStatement
+class OXTBeep : public OXTStatement
 {
-	MCExpression *times;
+	OXTExpression *times;
 public:
-	MCBeep()
+	OXTBeep()
 	{
 		times = NULL;
 	}
-	virtual ~MCBeep();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	virtual ~OXTBeep();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 };
 
-class MCBreakPoint : public MCStatement
+class OXTBreakPoint : public OXTStatement
 {
 public:
-	virtual void exec_ctxt(MCExecContext &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCCancel : public MCStatement
+class OXTCancel : public OXTStatement
 {
-	MCExpression *m_id;
+	OXTExpression *m_id;
 public:
-	MCCancel()
+	OXTCancel()
 	{
 		m_id = NULL;
 	}
-	virtual ~MCCancel();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTCancel();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCClickCmd : public MCStatement
+class OXTClickCmd : public OXTStatement
 {
-	MCExpression *button;
-	MCExpression *location;
+	OXTExpression *button;
+	OXTExpression *location;
 	uint2 mstate;
 	uint2 which;
 public:
-	MCClickCmd()
+	OXTClickCmd()
 	{
 		button = location = NULL;
 		which = 1;
 		mstate = 0;
 	}
-	virtual ~MCClickCmd();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTClickCmd();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCDrag : public MCStatement
+class OXTDrag : public OXTStatement
 {
-	MCExpression *button;
-	MCExpression *startloc;
-	MCExpression *endloc;
-	MCExpression *duration;
+	OXTExpression *button;
+	OXTExpression *startloc;
+	OXTExpression *endloc;
+	OXTExpression *duration;
 	uint2 mstate;
 	uint2 which;
 public:
-	MCDrag()
+	OXTDrag()
 	{
 		button = startloc = endloc = duration = NULL;
 		which = 1;
 		mstate = 0;
 	}
-	virtual ~MCDrag();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTDrag();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
 // MW-2008-11-05: [[ Dispatch Command ]] The statement class for the 'dispatch' command.
 //   'dispatch' [ command | function ] <message> [ 'to' <target> ] [ 'with' <arguments> ]
-class MCDispatchCmd: public MCStatement
+class OXTDispatchCmd: public OXTStatement
 {
-	MCExpression *message;
-	MCChunk *target;
-	MCParameter *params;
+	OXTExpression *message;
+	OXTChunk *target;
+	OXTParameter *params;
     struct
     {
         /* The container count is the number of containers needed to execute
@@ -1012,7 +1012,7 @@ class MCDispatchCmd: public MCStatement
     };
 
 public:
-	MCDispatchCmd(void)
+	OXTDispatchCmd(void)
 	{
 		message = NULL;
 		target = NULL;
@@ -1020,72 +1020,72 @@ public:
 		is_function = false;
         container_count = 0;
 	}
-	~MCDispatchCmd(void);
+	~OXTDispatchCmd(void);
 	
-	virtual Parse_stat parse(MCScriptPoint& sp);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& sp);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCLogCmd: public MCStatement
+class OXTLogCmd: public OXTStatement
 {
-    MCParameter *params;
+    OXTParameter *params;
     struct
     {
         unsigned container_count : 16;
     };
     
 public:
-    MCLogCmd(void)
+    OXTLogCmd(void)
     {
         params = nullptr;
         container_count = 0;
     }
-    ~MCLogCmd(void);
+    ~OXTLogCmd(void);
     
-    virtual Parse_stat parse(MCScriptPoint& sp);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+    virtual Parse_stat parse(OXTScriptPoint& sp);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCFocus : public MCStatement
+class OXTFocus : public OXTStatement
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCFocus()
+	OXTFocus()
 	{
 		object = NULL;
 	}
-	virtual ~MCFocus();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTFocus();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCInsert : public MCStatement
+class OXTInsert : public OXTStatement
 {
-	MCChunk *target;
+	OXTChunk *target;
 	Insert_point where;
 public:
-	MCInsert()
+	OXTInsert()
 	{
 		target = NULL;
 	}
-	virtual ~MCInsert();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTInsert();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCMessage : public MCStatement
+class OXTMessage : public OXTStatement
 {
-	MCAutoPointer<MCExpression> message;
-	MCAutoPointer<MCExpression> eventtype;
-	MCAutoPointer<MCChunk> target;
-	MCAutoPointer<MCExpression> in;
+	OXTAutoPointer<OXTExpression> message;
+	OXTAutoPointer<OXTExpression> eventtype;
+	OXTAutoPointer<OXTChunk> target;
+	OXTAutoPointer<OXTExpression> in;
 	Functions units;
 	Boolean program;
 	Boolean reply;
 	Boolean send;
     Boolean script;
 public:
-    MCMessage(Boolean p_send) :
+    OXTMessage(Boolean p_send) :
         message(nullptr),
         eventtype(nullptr),
         target(nullptr),
@@ -1097,41 +1097,41 @@ public:
 	{
         send = p_send;
     }
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCCall : public MCMessage
+class OXTCall : public OXTMessage
 {
 public:
-    MCCall() : MCMessage(False)
+    OXTCall() : OXTMessage(False)
 	{
     }
 };
 
-class MCSend : public MCMessage
+class OXTSend : public OXTMessage
 {
 public:
-    MCSend(): MCMessage(True)
+    OXTSend(): OXTMessage(True)
 	{
 	}
 };
 
-class MCMove : public MCStatement
+class OXTMove : public OXTStatement
 {
-	MCChunk *object;
-	MCExpression *startloc;
-	MCExpression *endloc;
-	MCExpression *durationexp;
+	OXTChunk *object;
+	OXTExpression *startloc;
+	OXTExpression *endloc;
+	OXTExpression *durationexp;
 	Functions units;
 	Boolean relative;
 	Boolean messages;
 	Boolean waiting;
 	// OXT-Beyond: "move file|folder <path> to trash": the path, which is
 	// set only for that form (from HyperXTalk #538)
-	MCExpression *trash_path;
+	OXTExpression *trash_path;
 public:
-	MCMove()
+	OXTMove()
 	{
 		object = NULL;
 		startloc = endloc = durationexp = NULL;
@@ -1140,22 +1140,22 @@ public:
 		messages = waiting = True;
 		trash_path = NULL;
 	}
-	virtual ~MCMove();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTMove();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCMM : public MCStatement
+class OXTMM : public OXTStatement
 {
-	MCExpression *clip;
+	OXTExpression *clip;
 	// OXT-Beyond: the clip read again with the "card" or "background"
 	//   before it, where a field or a button follows that word
-	//   (MCMM::parse), which a HyperCard stack plays in its place
-	MCExpression *hcclip;
-	MCExpression *tempo;
-	MCExpression *loc;
-	MCExpression *options;
-	MCChunk *stack;
+	//   (OXTMM::parse), which a HyperCard stack plays in its place
+	OXTExpression *hcclip;
+	OXTExpression *tempo;
+	OXTExpression *loc;
+	OXTExpression *options;
+	OXTChunk *stack;
 	Boolean audio;
 	Boolean video;
 	Boolean player;
@@ -1172,7 +1172,7 @@ class MCMM : public MCStatement
 protected:
 	Boolean prepare;
 public:
-	MCMM()
+	OXTMM()
 	{
 		clip = hcclip = tempo = loc = options = NULL;
 		stack = NULL;
@@ -1181,72 +1181,72 @@ public:
 		ptype = CT_CARD;
 		etype = CT_EXPRESSION;
 	}
-	virtual ~MCMM();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTMM();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCPlay : public MCMM
+class OXTPlay : public OXTMM
 {
 public:
-	MCPlay()
+	OXTPlay()
 	{
 		prepare = False;
 	}
 };
 
-class MCPrepare : public MCMM
+class OXTPrepare : public OXTMM
 {
 public:
-	MCPrepare()
+	OXTPrepare()
 	{
 		prepare = True;
 	}
 };
 
-class MCReply : public MCStatement
+class OXTReply : public OXTStatement
 {
-	MCExpression *message;
-	MCExpression *keyword;
+	OXTExpression *message;
+	OXTExpression *keyword;
 	Boolean error;
 public:
-	MCReply()
+	OXTReply()
 	{
 		message = keyword = NULL;
 		error = False;
 	}
-	virtual ~MCReply();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTReply();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCRequest : public MCStatement
+class OXTRequest : public OXTStatement
 {
-	MCExpression *message;
-	MCExpression *program;
+	OXTExpression *message;
+	OXTExpression *program;
 	Apple_event ae;
 public:
-	MCRequest()
+	OXTRequest()
 	{
 		message = program = NULL;
 		ae = AE_UNDEFINED;
 	}
-	virtual ~MCRequest();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRequest();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCStart : public MCStatement
+class OXTStart : public OXTStatement
 {
-	MCChunk *target;
-	MCExpression *stack;
+	OXTChunk *target;
+	OXTExpression *stack;
     // TD-2013-06-12: [[ DynamicFonts ]] Property to store font path
-    MCExpression *font;
+    OXTExpression *font;
     bool is_globally : 1;
 protected:
 	Start_constants mode;
 public:
-	MCStart()
+	OXTStart()
 	{
 		target = NULL;
 		stack = NULL;
@@ -1255,96 +1255,96 @@ public:
         font = NULL;
         is_globally = 0;
 	}
-	virtual ~MCStart();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTStart();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCLibrary : public MCStart
+class OXTLibrary : public OXTStart
 {
 public:
-	MCLibrary()
+	OXTLibrary()
 	{
 		mode = SC_USING;
 	}
 };
 
-class MCStop : public MCStatement
+class OXTStop : public OXTStatement
 {
-	MCChunk *target;
-	MCExpression *stack;
+	OXTChunk *target;
+	OXTExpression *stack;
     // TD-2013-06-20: [[ DynamicFonts ]] Property to store font path
-    MCExpression *font;
+    OXTExpression *font;
 	Start_constants mode;
 public:
-	MCStop()
+	OXTStop()
 	{
 		target = NULL;
 		stack = NULL;
         // TD-2013-06-20: [[ DynamicFonts ]] Property to store font path
         font = NULL;
 	}
-	virtual ~MCStop();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTStop();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCType : public MCStatement
+class OXTType : public OXTStatement
 {
-	MCExpression *message;
-	MCExpression *duration;
+	OXTExpression *message;
+	OXTExpression *duration;
 	uint2 mstate;
 public:
-	MCType()
+	OXTType()
 	{
 		message = duration = NULL;
 		mstate = 0;
 	}
-	virtual ~MCType();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTType();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
 // file related comands in cmdsf.cc
 
-class MCClose : public MCStatement
+class OXTClose : public OXTStatement
 {
 	Open_argument arg;
-	MCExpression *fname;
-	MCChunk *stack;
+	OXTExpression *fname;
+	OXTChunk *stack;
 public:
-	MCClose()
+	OXTClose()
 	{
 		fname = NULL;
 		stack = NULL;
 		arg = OA_OBJECT;
 	}
-	virtual ~MCClose();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTClose();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
 // MW-2004-11-26: Initialise format and sformat (VG)
-class MCExport : public MCStatement
+class OXTExport : public OXTStatement
 {
 	Export_format format;
 	Export_format sformat;
-	MCExpression *exsrect;
-	MCExpression *exsstack;
-	MCExpression *exsdisplay;
-	MCExpression *fname;
-	MCExpression *mname;
-	MCImagePaletteType palette_type;
-	MCExpression *palette_color_list;
-	MCExpression *palette_color_count;
-	MCChunk *image;
-	MCChunk *dest;
-	MCExpression *size;
+	OXTExpression *exsrect;
+	OXTExpression *exsstack;
+	OXTExpression *exsdisplay;
+	OXTExpression *fname;
+	OXTExpression *mname;
+	OXTImagePaletteType palette_type;
+	OXTExpression *palette_color_list;
+	OXTExpression *palette_color_count;
+	OXTChunk *image;
+	OXTChunk *dest;
+	OXTExpression *size;
 	bool with_effects : 1;
     // MERG-2014-07-11: metadata array
-    MCExpression *metadata;
+    OXTExpression *metadata;
 public:
-	MCExport()
+	OXTExport()
 	{
 		format = EX_UNDEFINED;
 		sformat = EX_UNDEFINED;
@@ -1355,7 +1355,7 @@ public:
 		exsstack = NULL;
 		exsrect = NULL;
 		exsdisplay = NULL;
-		palette_type = kMCImagePaletteTypeEmpty;
+		palette_type = kOXTImagePaletteTypeEmpty;
 		palette_color_list = NULL;
 		palette_color_count = NULL;
 		with_effects = false;
@@ -1363,77 +1363,77 @@ public:
         // MERG-2014-07-11: metadata array
         metadata = NULL;
 	}
-	virtual ~MCExport();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTExport();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 private:
 	// OXT-Beyond: `export audioClip ...` and `export videoClip ...`
-	void exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_filename);
+	void exec_clip(OXTExecContext &ctxt, OXTObject *p_object, OXTStringRef p_filename);
 };
 
-class MCEncryptionOp : public MCStatement
+class OXTEncryptionOp : public OXTStatement
 {
-	MCExpression *ciphername;
-	MCExpression *source;
-	MCExpression *keystr;
-	MCExpression *keylen;
-	MCExpression *salt;
-	MCExpression *iv;
+	OXTExpression *ciphername;
+	OXTExpression *source;
+	OXTExpression *keystr;
+	OXTExpression *keylen;
+	OXTExpression *salt;
+	OXTExpression *iv;
 	Boolean ispassword;
 
 	bool is_rsa;
 	RSA_KEYTYPE rsa_keytype;
-	MCExpression *rsa_key;
-	MCExpression *rsa_passphrase;
+	OXTExpression *rsa_key;
+	OXTExpression *rsa_passphrase;
 protected:
 	Boolean isdecrypt;
 public:
-	MCEncryptionOp()
+	OXTEncryptionOp()
 	{
 		source = ciphername = keystr = keylen = NULL;
 		salt = NULL;
 		iv = NULL;
 		rsa_key = rsa_passphrase = NULL;
 	}
-	virtual ~MCEncryptionOp();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTEncryptionOp();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCCipherEncrypt : public MCEncryptionOp
+class OXTCipherEncrypt : public OXTEncryptionOp
 {
 public:
-	MCCipherEncrypt()
+	OXTCipherEncrypt()
 	{
 		isdecrypt = False;
 	}
 };
 
-class MCCipherDecrypt : public MCEncryptionOp
+class OXTCipherDecrypt : public OXTEncryptionOp
 {
 public:
-	MCCipherDecrypt()
+	OXTCipherDecrypt()
 	{
 		isdecrypt = True;
 	}
 };
 
-class MCFilter : public MCStatement
+class OXTFilter : public OXTStatement
 {
 	// JS-2013-07-01: [[ EnhancedFilter ]] Type of the filter (items or lines).
 	Chunk_term chunktype;
-	MCChunk *container;
+	OXTChunk *container;
 	// JS-2013-07-01: [[ EnhancedFilter ]] Optional output container (into ... clause).
-	MCChunk *target;
+	OXTChunk *target;
 	// JS-2013-07-01: [[ EnhancedFilter ]] Source expression if source not a container.
-	MCExpression *source;
-	MCExpression *pattern;
+	OXTExpression *source;
+	OXTExpression *pattern;
 	// JS-2013-07-01: [[ EnhancedFilter ]] Whether to use regex or wildcard pattern matcher.
 	Match_mode matchmode;
 	// JS-2013-07-01: [[ EnhancedFilter ]] Whether it is 'matching' (False) or 'not matching' (True)
 	Boolean discardmatches;
 public:
-	MCFilter()
+	OXTFilter()
 	{
 		chunktype = CT_UNDEFINED;
 		container = NULL;
@@ -1443,60 +1443,60 @@ public:
 		matchmode = MA_UNDEFINED;
 		discardmatches = False;
 	}
-	virtual ~MCFilter();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTFilter();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCImport : public MCStatement
+class OXTImport : public OXTStatement
 {
 	Export_format format;
-	MCExpression *fname;
-	MCExpression *mname;
-	MCExpression *dname;
-	MCChunk *container;
-	MCExpression *size;
+	OXTExpression *fname;
+	OXTExpression *mname;
+	OXTExpression *dname;
+	OXTChunk *container;
+	OXTExpression *size;
 	bool with_effects : 1;
 public:
-	MCImport()
+	OXTImport()
 	{
 		fname = mname = dname = NULL;
 		container = NULL;
 		size = NULL;
 		with_effects = false;
 	}
-	virtual ~MCImport();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTImport();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCKill : public MCStatement
+class OXTKill : public OXTStatement
 {
-	MCExpression *sig;
-	MCExpression *pname;
+	OXTExpression *sig;
+	OXTExpression *pname;
 public:
-	MCKill()
+	OXTKill()
 	{
 		sig = NULL;
 		pname = NULL;
 	}
-	virtual ~MCKill();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTKill();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCOpen : public MCStatement
+class OXTOpen : public OXTStatement
 {
-	MCExpression *fname;
-	MCExpression *message;
-    MCExpression *encoding;
+	OXTExpression *fname;
+	OXTExpression *message;
+    OXTExpression *encoding;
 	union
 	{
-		MCExpression *certificate; // if open secure socket
-		MCExpression *options; // if open printing to
+		OXTExpression *certificate; // if open secure socket
+		OXTExpression *options; // if open printing to
 	};
-	MCGo *go;
-	MCStringRef destination;
+	OXTGo *go;
+	OXTStringRef destination;
 	Open_argument arg : 4;
 	Open_mode mode : 4;
 	bool dialog : 1;
@@ -1511,10 +1511,10 @@ class MCOpen : public MCStatement
 	bool elevated : 1;
 	
 	// MM-2014-06-13: [[ Bug 12567 ]] Added new "open socket <socket> with verification for <host>" variant.
-	MCExpression *verifyhostname;
-    MCAutoPointer<MCExpression> fromaddress;
+	OXTExpression *verifyhostname;
+    OXTAutoPointer<OXTExpression> fromaddress;
 public:
-	MCOpen()
+	OXTOpen()
 	{
 		fname = message = NULL;
 		mode = OM_UPDATE;
@@ -1529,23 +1529,23 @@ public:
         textmode = True;		
 		verifyhostname = NULL;
 	}
-	virtual ~MCOpen();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTOpen();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCRead : public MCStatement
+class OXTRead : public OXTStatement
 {
 	Open_argument arg;
-	MCExpression *fname;
+	OXTExpression *fname;
 	Repeat_form cond;
-	MCExpression *stop;
+	OXTExpression *stop;
 	File_unit unit;
-	MCExpression *maxwait;
+	OXTExpression *maxwait;
 	Functions timeunits;
-	MCExpression *at;
+	OXTExpression *at;
 public:
-    MCRead() :
+    OXTRead() :
       arg(OA_UNDEFINED),
       fname(NULL),
       cond(RF_UNDEFINED),
@@ -1557,138 +1557,138 @@ public:
 	{
         ;
 	}
-	virtual ~MCRead();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRead();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCSeek : public MCStatement
+class OXTSeek : public OXTStatement
 {
 	Preposition_type mode;
-	MCExpression *where;
-	MCExpression *fname;
+	OXTExpression *where;
+	OXTExpression *fname;
 public:
-	MCSeek()
+	OXTSeek()
 	{
 		fname = NULL;
 		where = NULL;
 	}
-	virtual ~MCSeek();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTSeek();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class MCWrite : public MCStatement
+class OXTWrite : public OXTStatement
 {
-	MCExpression *source;
+	OXTExpression *source;
 	Open_argument arg;
-	MCExpression *fname;
+	OXTExpression *fname;
 	File_unit unit;
-	MCExpression *at;
+	OXTExpression *at;
 public:
-	MCWrite()
+	OXTWrite()
 	{
 		source = NULL;
 		fname = NULL;
 		unit = FU_CHARACTER;
 		at = NULL;
 	}
-	virtual ~MCWrite();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTWrite();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
 // math comands in cmdsm.cc
 
-class MCAdd : public MCStatement
+class OXTAdd : public OXTStatement
 {
-	MCExpression *source;
-	MCChunk *dest;
-	MCVarref *destvar;
+	OXTExpression *source;
+	OXTChunk *dest;
+	OXTVarref *destvar;
 	// OXT-Beyond: the compile step's choice (parse; variable.h,
-	// MCfastpaths): destvar is a whole local of the handler.
+	// OXTfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
-	MCAdd()
+	OXTAdd()
 	{
 		source = NULL;
 		dest = NULL;
 		destvar = NULL;
 		m_fast_dest = false;
 	}
-	virtual ~MCAdd();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTAdd();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCDivide : public MCStatement
+class OXTDivide : public OXTStatement
 {
-	MCExpression *source;
-	MCChunk *dest;
-	MCVarref *destvar;
+	OXTExpression *source;
+	OXTChunk *dest;
+	OXTVarref *destvar;
 	// OXT-Beyond: the compile step's choice (parse; variable.h,
-	// MCfastpaths): destvar is a whole local of the handler.
+	// OXTfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
-	MCDivide()
+	OXTDivide()
 	{
 		source = NULL;
 		dest = NULL;
 		destvar = NULL;
 		m_fast_dest = false;
 	}
-	virtual ~MCDivide();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTDivide();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCMultiply : public MCStatement
+class OXTMultiply : public OXTStatement
 {
-	MCExpression *source;
-	MCChunk *dest;
-	MCVarref *destvar;
+	OXTExpression *source;
+	OXTChunk *dest;
+	OXTVarref *destvar;
 	// OXT-Beyond: the compile step's choice (parse; variable.h,
-	// MCfastpaths): destvar is a whole local of the handler.
+	// OXTfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
-	MCMultiply()
+	OXTMultiply()
 	{
 		source = NULL;
 		dest = NULL;
 		destvar = NULL;
 		m_fast_dest = false;
 	}
-	virtual ~MCMultiply();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTMultiply();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCSubtract : public MCStatement
+class OXTSubtract : public OXTStatement
 {
-	MCExpression *source;
-	MCChunk *dest;
-	MCVarref *destvar;
+	OXTExpression *source;
+	OXTChunk *dest;
+	OXTVarref *destvar;
 	// OXT-Beyond: the compile step's choice (parse; variable.h,
-	// MCfastpaths): destvar is a whole local of the handler.
+	// OXTfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
-	MCSubtract()
+	OXTSubtract()
 	{
 		source = NULL;
 		dest = NULL;
 		destvar = NULL;
 		m_fast_dest = false;
 	}
-	virtual ~MCSubtract();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTSubtract();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCArrayOp : public MCStatement
+class OXTArrayOp : public OXTStatement
 {
-	MCVarref *destvar;
-	MCExpression *element;
-	MCExpression *key;
+	OXTVarref *destvar;
+	OXTExpression *element;
+	OXTExpression *key;
 protected:
 	enum
 	{
@@ -1714,37 +1714,37 @@ protected:
 	unsigned mode : 4;
 	unsigned form : 4;
 public:
-	MCArrayOp()
+	OXTArrayOp()
 	{
 		destvar = NULL;
 		element = key = NULL;
 		mode = TYPE_USER;
 		form = FORM_NONE;
 	}
-	virtual ~MCArrayOp();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTArrayOp();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCCombine : public MCArrayOp
+class OXTCombine : public OXTArrayOp
 {
 public:
-	MCCombine()
+	OXTCombine()
 	{
 		is_combine = true;
 	}
 };
 
-class MCSplit : public MCArrayOp
+class OXTSplit : public OXTArrayOp
 {
 public:
-	MCSplit()
+	OXTSplit()
 	{
 		is_combine = false;
 	}
 };
 
-class MCSetOp : public MCStatement
+class OXTSetOp : public OXTStatement
 {
 public:
     enum Op
@@ -1759,161 +1759,161 @@ public:
     };
     
 private:
-	MCAutoPointer<MCVarref> destvar;
-    MCAutoPointer<MCExpression> destexpr;
-	MCAutoPointer<MCExpression> source;
+	OXTAutoPointer<OXTVarref> destvar;
+    OXTAutoPointer<OXTExpression> destexpr;
+	OXTAutoPointer<OXTExpression> source;
     Op op = kOpNone;
     bool is_into = false;
     
 public:
-    MCSetOp(Op p_op)
+    OXTSetOp(Op p_op)
         : op(p_op)
     {
     }
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
 
-// MCStack manipulation comands in cmdss.cc
+// OXTStack manipulation comands in cmdss.cc
 
-class MCCompact : public MCStatement
+class OXTCompact : public OXTStatement
 {
-	MCChunk *target;
+	OXTChunk *target;
 public:
-	MCCompact()
+	OXTCompact()
 	{
 		target = NULL;
 	}
-	virtual ~MCCompact();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTCompact();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCGo : public MCStatement
+class OXTGo : public OXTStatement
 {
-	MCCRef *background;
-	MCCRef *stack;
-	MCCRef *card;
-	MCExpression *window;
+	OXTCRef *background;
+	OXTCRef *stack;
+	OXTCRef *card;
+	OXTExpression *window;
 	Window_mode mode;
 	Boolean marked;
-	MCInterfaceExecGoVisibility visibility_type;
+	OXTInterfaceExecGoVisibility visibility_type;
 	Boolean thisstack;
 	
-	MCChunk *widget;
+	OXTChunk *widget;
 	Chunk_term direction;
 public:
-    MCGo() :
+    OXTGo() :
         background(nil),
         stack(nil),
         card(nil),
 		window(nil),
 		mode(WM_LAST),
         marked(False),
-        visibility_type(kMCInterfaceExecGoVisibilityImplicit),
+        visibility_type(kOXTInterfaceExecGoVisibilityImplicit),
         thisstack(False),
 		widget(nil),
         direction(CT_BACKWARD)
     {
         ;
     };
-	virtual ~MCGo();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
-    MCStack *findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term etype, MCCard *&cptr);
+	virtual ~OXTGo();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
+    OXTStack *findstack(OXTExecContext &ctxt, OXTStringRef p_value, Chunk_term etype, OXTCard *&cptr);
 private:
-	bool finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, MCStringRef &r_window);
+	bool finddestination(OXTExecContext &ctxt, OXTCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, OXTStringRef &r_window);
 };
 
-class MCHide : public MCStatement
+class OXTHide : public OXTStatement
 {
 	Show_object which;
-	MCChunk *object;
+	OXTChunk *object;
 	Boolean card;
-	MCVisualEffect *effect;
+	OXTVisualEffect *effect;
 public:
-	MCHide()
+	OXTHide()
 	{
 		which = SO_OBJECT;
 		object = NULL;
 		effect = NULL;
 	}
-	virtual ~MCHide();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTHide();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCLock : public MCStatement
+class OXTLock : public OXTStatement
 {
 	Lock_constants which;
 	// MW-2011-09-24: [[ Effects ]] Holds the rect expr for 'lock screen for visual effect in <rect>'.
-	MCExpression *rect;
+	OXTExpression *rect;
 public:
-	MCLock(void)
+	OXTLock(void)
 	{
 		which = LC_UNDEFINED;
 		rect = nil;
 	}
-	virtual ~MCLock(void);
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTLock(void);
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCPop : public MCStatement
+class OXTPop : public OXTStatement
 {
 	Preposition_type prep;
-	MCChunk *dest;
+	OXTChunk *dest;
 public:
-	MCPop()
+	OXTPop()
 	{
 		dest = NULL;
 	}
-	virtual ~MCPop();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTPop();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCPush : public MCStatement
+class OXTPush : public OXTStatement
 {
-	MCChunk *card;
+	OXTChunk *card;
 	Boolean recent;
 public:
-	MCPush()
+	OXTPush()
 	{
 		card = NULL;
 		recent = False;
 	}
-	virtual ~MCPush();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTPush();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCSave : public MCStatement
+class OXTSave : public OXTStatement
 {
-	MCChunk *target;
-	MCExpression *filename;
-	MCExpression *format;
+	OXTChunk *target;
+	OXTExpression *filename;
+	OXTExpression *format;
 	bool newest_format;
 public:
-	MCSave() : target(NULL), filename(NULL), format(NULL), newest_format(false) {}
-	virtual ~MCSave();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	OXTSave() : target(NULL), filename(NULL), format(NULL), newest_format(false) {}
+	virtual ~OXTSave();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCShow : public MCStatement
+class OXTShow : public OXTStatement
 {
 	Show_object which;
 	Boolean card;
-	MCChunk *ton;
-	MCExpression *location;
-	MCVisualEffect *effect;
+	OXTChunk *ton;
+	OXTExpression *location;
+	OXTVisualEffect *effect;
 	// OXT-Beyond: "show <path> in finder|explorer": ton is the path (from
 	// HyperXTalk #539)
 	bool reveal;
 public:
-	MCShow()
+	OXTShow()
 	{
 		which = SO_OBJECT;
 		ton = NULL;
@@ -1921,25 +1921,25 @@ public:
 		effect = NULL;
 		reveal = false;
 	}
-	virtual ~MCShow();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTShow();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCSubwindow : public MCStatement
+class OXTSubwindow : public OXTStatement
 {
-	MCChunk *target;
+	OXTChunk *target;
 	Boolean thisstack;
-	MCExpression *parent;
-	MCExpression *at;
-	MCExpression *aligned;
+	OXTExpression *parent;
+	OXTExpression *at;
+	OXTExpression *aligned;
 
-	MCExpression *widget;
-	MCExpression *properties;
+	OXTExpression *widget;
+	OXTExpression *properties;
 protected:
 	Window_mode mode;
 public:
-	MCSubwindow()
+	OXTSubwindow()
 	{
 		target = NULL;
 		at = NULL;
@@ -1950,159 +1950,159 @@ public:
 		widget = nil;
 		properties = nil;
 	}
-	virtual ~MCSubwindow();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTSubwindow();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-class MCTopLevel : public MCSubwindow
+class OXTTopLevel : public OXTSubwindow
 {
 public:
-	MCTopLevel()
+	OXTTopLevel()
 	{
 		mode = WM_TOP_LEVEL;
 	}
 };
 
-class MCModal : public MCSubwindow
+class OXTModal : public OXTSubwindow
 {
 public:
-	MCModal()
+	OXTModal()
 	{
 		mode = WM_MODAL;
 	}
 };
 
-class MCModeless : public MCSubwindow
+class OXTModeless : public OXTSubwindow
 {
 public:
-	MCModeless()
+	OXTModeless()
 	{
 		mode = WM_MODELESS;
 	}
 };
 
-class MCOption : public MCSubwindow
+class OXTOption : public OXTSubwindow
 {
 public:
-	MCOption()
+	OXTOption()
 	{
 		mode = WM_OPTION;
 	}
 };
 
-class MCPalette : public MCSubwindow
+class OXTPalette : public OXTSubwindow
 {
 public:
-	MCPalette()
+	OXTPalette()
 	{
 		mode = WM_PALETTE;
 	}
 };
 
-class MCPopup : public MCSubwindow
+class OXTPopup : public OXTSubwindow
 {
 public:
-	MCPopup()
+	OXTPopup()
 	{
 		mode = WM_POPUP;
 	}
 };
 
-class MCPulldown : public MCSubwindow
+class OXTPulldown : public OXTSubwindow
 {
 public:
-	MCPulldown()
+	OXTPulldown()
 	{
 		mode = WM_PULLDOWN;
 	}
 };
 
-class MCSheet : public MCSubwindow
+class OXTSheet : public OXTSubwindow
 {
 public:
-	MCSheet()
+	OXTSheet()
 	{
 		mode = WM_SHEET;
 	}
 };
 
 
-class MCDrawer : public MCSubwindow
+class OXTDrawer : public OXTSubwindow
 {
 public:
-	MCDrawer()
+	OXTDrawer()
 	{
 		mode = WM_DRAWER;
 	}
 };
 
-class MCUnlock : public MCStatement
+class OXTUnlock : public OXTStatement
 {
 	Lock_constants which;
-	MCVisualEffect *effect;
+	OXTVisualEffect *effect;
 public:
-	MCUnlock()
+	OXTUnlock()
 	{
 		effect = NULL;
 	}
-	virtual ~MCUnlock();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTUnlock();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-// MCPrinting cmdsp.cc
+// OXTPrinting cmdsp.cc
 
-class MCPrint : public MCStatement
+class OXTPrint : public OXTStatement
 {
 	Print_mode mode;
-	MCChunk *target;
-	MCExpression *from;
-	MCExpression *to;
-	MCExpression *rect;
-	MCExpression *initial_state;
+	OXTChunk *target;
+	OXTExpression *from;
+	OXTExpression *to;
+	OXTExpression *rect;
+	OXTExpression *initial_state;
 	bool bookmark_closed;
 public:
-	MCPrint();
-	virtual ~MCPrint();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	OXTPrint();
+	virtual ~OXTPrint();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 private:
-    bool evaluate_src_rect(MCExecContext& ctxt, MCPoint& r_from, MCPoint& r_to);
+    bool evaluate_src_rect(OXTExecContext& ctxt, OXTPoint& r_from, OXTPoint& r_to);
 };
 
-class MCInclude: public MCStatement
+class OXTInclude: public OXTStatement
 {
 public:
-	MCInclude(bool p_is_require)
+	OXTInclude(bool p_is_require)
 	{
 		is_require = p_is_require;
 		filename = NULL;
 	}
 	
-	virtual ~MCInclude(void);
-	virtual Parse_stat parse(MCScriptPoint& sp);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	virtual ~OXTInclude(void);
+	virtual Parse_stat parse(OXTScriptPoint& sp);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 
 private:
 	bool is_require;
-	MCExpression *filename;
+	OXTExpression *filename;
 };
 
-class MCEcho: public MCStatement
+class OXTEcho: public OXTStatement
 {
 public:
-	MCEcho(void)
+	OXTEcho(void)
 	{
 		data = nil;
 	}
 	
-	virtual ~MCEcho(void);
-	virtual Parse_stat parse(MCScriptPoint& sp);
-	virtual void exec_ctxt(MCExecContext& ctxt);
+	virtual ~OXTEcho(void);
+	virtual Parse_stat parse(OXTScriptPoint& sp);
+	virtual void exec_ctxt(OXTExecContext& ctxt);
 
 private:
-	MCStringRef data;
+	OXTStringRef data;
 };
 
 // Feature:
@@ -2122,63 +2122,63 @@ private:
 //   it is set empty if the command fails to resolve the image which means it's
 //   not on any stack in memory.
 
-class MCResolveImage : public MCStatement
+class OXTResolveImage : public OXTStatement
 {
 public:
-    MCResolveImage(void)
+    OXTResolveImage(void)
     {
         m_relative_object = nil;
         m_id_or_name  = nil;
     }
 	
-    virtual ~MCResolveImage(void);
+    virtual ~OXTResolveImage(void);
     
-    virtual Parse_stat parse(MCScriptPoint &p_sp);
+    virtual Parse_stat parse(OXTScriptPoint &p_sp);
     
-    virtual void exec_ctxt(MCExecContext &ctxt);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
     
 private:
-    MCChunk *m_relative_object;
-    MCExpression *m_id_or_name;
+    OXTChunk *m_relative_object;
+    OXTExpression *m_id_or_name;
     bool m_is_id : 1;
 };
 
 // MM-2014-02-12: [[ SecureSocket ]] secure socket <socket> [with|without verification]
 //  New secure socket command, used to ensure all future communications over the given socket are encrypted.
-class MCSecure : public MCStatement
+class OXTSecure : public OXTStatement
 {
 public:
-	MCSecure(void)
+	OXTSecure(void)
 	{
 		m_sock_name = NULL;
 		m_verify_host_name = NULL;
 		secureverify = True;
 	}
 	
-	virtual ~MCSecure();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual ~OXTSecure();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 	
 private:
-	MCExpression *m_sock_name;
+	OXTExpression *m_sock_name;
 	bool secureverify : 1;
 	
 	// MM-2014-06-13: [[ Bug 12567 ]] Added new host name variant for use with verification.
-	MCExpression *m_verify_host_name;
+	OXTExpression *m_verify_host_name;
 };
 
-class MCMacSetIconCmd : public MCStatement
+class OXTMacSetIconCmd : public OXTStatement
 {
-	MCExpression *m_icon_path;
-	MCExpression *m_file_path;
+	OXTExpression *m_icon_path;
+	OXTExpression *m_file_path;
 public:
-	MCMacSetIconCmd()
+	OXTMacSetIconCmd()
 	{
 		m_icon_path = m_file_path = NULL;
 	}
-	virtual ~MCMacSetIconCmd();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual ~OXTMacSetIconCmd();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 };
 
 #endif

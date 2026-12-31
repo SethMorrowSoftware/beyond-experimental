@@ -50,12 +50,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCSystemInterface *MCDesktopCreateMacSystem(void);
-extern MCSystemInterface *MCDesktopCreateWindowsSystem(void);
-extern MCSystemInterface *MCDesktopCreateLinuxSystem(void);
-extern MCSystemInterface *MCMobileCreateIPhoneSystem(void);
-extern MCSystemInterface *MCMobileCreateAndroidSystem(void);
-extern MCSystemInterface *MCDesktopCreateEmscriptenSystem(void);
+extern OXTSystemInterface *OXTDesktopCreateMacSystem(void);
+extern OXTSystemInterface *OXTDesktopCreateWindowsSystem(void);
+extern OXTSystemInterface *OXTDesktopCreateLinuxSystem(void);
+extern OXTSystemInterface *OXTMobileCreateIPhoneSystem(void);
+extern OXTSystemInterface *OXTMobileCreateAndroidSystem(void);
+extern OXTSystemInterface *OXTDesktopCreateEmscriptenSystem(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -123,8 +123,8 @@ static void handle_signal(int p_signal)
 	{
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCEngineQuit();
-			MCExitToTop::SetAsked(true);
+			OXTEngineQuit();
+			OXTExitToTop::SetAsked(true);
 			break;
 		case SIGILL:
 		case SIGSEGV:
@@ -135,8 +135,8 @@ static void handle_signal(int p_signal)
 			break;
 		case SIGINT:
 			// We received an interrupt so let the debugger (if present) handle it.
-			extern void MCServerDebugInterrupt();
-			MCServerDebugInterrupt();
+			extern void OXTServerDebugInterrupt();
+			OXTServerDebugInterrupt();
 			break;
 		case SIGFPE:
 			errno = EDOM;
@@ -151,15 +151,15 @@ static void handle_signal(int p_signal)
 	switch(p_signal)
 	{
 		case SIGUSR1:
-			MCUserSignalCame(1);
+			OXTUserSignalCame(1);
 			break;
 		case SIGUSR2:
-			MCUserSignalCame(2);
+			OXTUserSignalCame(2);
 			break;
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCEngineQuit();
-			MCExitToTop::SetAsked(true);
+			OXTEngineQuit();
+			OXTExitToTop::SetAsked(true);
 			break;
 		case SIGILL:
 		case SIGSEGV:
@@ -170,8 +170,8 @@ static void handle_signal(int p_signal)
 			break;
 		case SIGINT:
 			// We received an interrupt so let the debugger (if present) handle it.
-			extern void MCServerDebugInterrupt();
-			MCServerDebugInterrupt();
+			extern void OXTServerDebugInterrupt();
+			OXTServerDebugInterrupt();
 			break;
 		case SIGHUP:
 		case SIGQUIT:
@@ -179,7 +179,7 @@ static void handle_signal(int p_signal)
 			exit(1);
 			break;
 		case SIGFPE:
-			MCS_seterrno(EDOM);
+			OXTS_seterrno(EDOM);
 			break;
 		case SIGCHLD:
 			break;
@@ -195,66 +195,66 @@ static void handle_signal(int p_signal)
 #endif
 
 #if defined(_ANDROID_MOBILE)
-extern bool MCIsPlatformMessage(MCNameRef name);
-extern bool MCHandlePlatformMessage(MCNameRef name, MCParameter *parameters, Exec_stat& r_result);
-static MCHookGlobalHandlersDescriptor s_global_handlers_desc =
+extern bool OXTIsPlatformMessage(OXTNameRef name);
+extern bool OXTHandlePlatformMessage(OXTNameRef name, OXTParameter *parameters, Exec_stat& r_result);
+static OXTHookGlobalHandlersDescriptor s_global_handlers_desc =
 {
-    MCIsPlatformMessage,
-    MCHandlePlatformMessage,
+    OXTIsPlatformMessage,
+    OXTHandlePlatformMessage,
 };
 
-extern bool MCNativeControlCreate(MCNativeControlType type, MCNativeControl*& r_control);
-static MCHookNativeControlsDescriptor s_native_control_desc =
+extern bool OXTNativeControlCreate(OXTNativeControlType type, OXTNativeControl*& r_control);
+static OXTHookNativeControlsDescriptor s_native_control_desc =
 {
-    (bool(*)(MCStringRef,intenum_t&))MCNativeControl::LookupType,
-    (bool(*)(MCStringRef,intenum_t&))MCNativeControl::LookupProperty,
-    (bool(*)(MCStringRef,intenum_t&))MCNativeControl::LookupAction,
-    (bool(*)(intenum_t,void*&))MCNativeControlCreate,
+    (bool(*)(OXTStringRef,intenum_t&))OXTNativeControl::LookupType,
+    (bool(*)(OXTStringRef,intenum_t&))OXTNativeControl::LookupProperty,
+    (bool(*)(OXTStringRef,intenum_t&))OXTNativeControl::LookupAction,
+    (bool(*)(intenum_t,void*&))OXTNativeControlCreate,
     nil,
 };
 #endif
 
-void MCS_common_init(void)
+void OXTS_common_init(void)
 {
-	MCsystem -> Initialize();    
-    MCsystem -> SetErrno(errno);
+	OXTsystem -> Initialize();    
+    OXTsystem -> SetErrno(errno);
     
 #if defined(_ANDROID_MOBILE)
-    MCHookRegister(kMCHookGlobalHandlers, &s_global_handlers_desc);
-    MCHookRegister(kMCHookNativeControls, &s_native_control_desc);
+    OXTHookRegister(kOXTHookGlobalHandlers, &s_global_handlers_desc);
+    OXTHookRegister(kOXTHookNativeControls, &s_native_control_desc);
 #endif
     
-	MCStackSecurityInit();
+	OXTStackSecurityInit();
 }
 
-void MCS_preinit()
+void OXTS_preinit()
 {
 #if defined(_WINDOWS_SERVER)
-	MCsystem = MCDesktopCreateWindowsSystem();
+	OXTsystem = OXTDesktopCreateWindowsSystem();
 #elif defined(_MAC_SERVER)
-	MCsystem = MCDesktopCreateMacSystem();
+	OXTsystem = OXTDesktopCreateMacSystem();
 #elif defined(_LINUX_SERVER) /*|| defined(_DARWIN_SERVER)*/
-	MCsystem = MCDesktopCreateLinuxSystem();
+	OXTsystem = OXTDesktopCreateLinuxSystem();
 #elif defined(_MAC_DESKTOP)
-    MCsystem = MCDesktopCreateMacSystem();
+    OXTsystem = OXTDesktopCreateMacSystem();
 #elif defined(_WINDOWS_DESKTOP)
-    MCsystem = MCDesktopCreateWindowsSystem();
+    OXTsystem = OXTDesktopCreateWindowsSystem();
 #elif defined(_LINUX_DESKTOP)
-    MCsystem = MCDesktopCreateLinuxSystem();
+    OXTsystem = OXTDesktopCreateLinuxSystem();
 #elif defined (_ANDROID_MOBILE)
-    MCsystem = MCMobileCreateAndroidSystem();
+    OXTsystem = OXTMobileCreateAndroidSystem();
 #elif defined (__EMSCRIPTEN__)
-    MCsystem = MCDesktopCreateEmscriptenSystem();
+    OXTsystem = OXTDesktopCreateEmscriptenSystem();
 #else
 #error Unknown server platform.
 #endif
 }
 
-void MCS_init()
+void OXTS_init()
 {
     // Do the pre-init if not already complete
-    if (MCsystem == nil)
-        MCS_preinit();
+    if (OXTsystem == nil)
+        OXTS_preinit();
     
 #ifdef _SERVER
 #ifndef _WINDOWS_SERVER
@@ -277,12 +277,12 @@ void MCS_init()
     
 #endif // _SERVER
 
-	MCS_common_init();
+	OXTS_common_init();
 }
 
-void MCS_shutdown(void)
+void OXTS_shutdown(void)
 {
-	MCsystem -> Finalize();
+	OXTsystem -> Finalize();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

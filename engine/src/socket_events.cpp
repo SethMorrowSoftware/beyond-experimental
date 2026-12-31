@@ -46,14 +46,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // While a secure connection waits for the other end's part of the handshake, there
 // is nothing to write to it. (In LiveCode it was written to all the same, again and
 // again, which kept a processor busy for as long as it took.)
-bool MCSocket::awaitsanswer() const
+bool OXTSocket::awaitsanswer() const
 {
 	return connected && (sslstate & SSTATE_AWAITANSWER) != 0;
 }
 
-uint32_t MCSocket::eventswanted() const
+uint32_t OXTSocket::eventswanted() const
 {
-	if (fd == 0 || resolve_state == kMCSocketStateResolving || resolve_state == kMCSocketStateError)
+	if (fd == 0 || resolve_state == kOXTSocketStateResolving || resolve_state == kOXTSocketStateError)
 		return 0;
 
 	// The descriptor of a sender that a listener has heard is the listener's,
@@ -63,7 +63,7 @@ uint32_t MCSocket::eventswanted() const
 	if (shared || orphaned)
 		return 0;
 
-	// A write without a message is that of a command that waits (MCS_write_socket).
+	// A write without a message is that of a command that waits (OXTS_write_socket).
 	// Once all of it is written that command is over, though it may not have looked
 	// yet, and whatever comes now is for after it. (In LiveCode the other end could
 	// have answered and closed the connection by the time the command looked, on a
@@ -74,22 +74,22 @@ uint32_t MCSocket::eventswanted() const
 
 	uint32_t t_events = 0;
 	if (accepting || (connected && !closing) || awaitsanswer())
-		t_events |= kMCSocketEventRead;
+		t_events |= kOXTSocketEventRead;
 	if (!accepting && (!connected || wevents != NULL) && !awaitsanswer())
-		t_events |= kMCSocketEventWrite;
+		t_events |= kOXTSocketEventWrite;
 	// (a command that waits for this socket does not hear of it: handleevents)
 	if (!waiting)
-		t_events |= kMCSocketEventException;
+		t_events |= kOXTSocketEventException;
 	return t_events;
 }
 
-void MCSocket::handleevents(uint32_t p_events)
+void OXTSocket::handleevents(uint32_t p_events)
 {
 	// What was found can be of no interest any more: the socket has been closed,
 	// say, and is only there for what is still to be written
 	p_events &= eventswanted();
 
-	if (p_events & kMCSocketEventException)
+	if (p_events & kOXTSocketEventException)
 	{
 		error = strclone("select error");
 		doclose();
@@ -100,16 +100,16 @@ void MCSocket::handleevents(uint32_t p_events)
 	 * read & write on the socket as part of the sslconnect handshaking
 	 * and so consumed during writesome() leaving no data to read
 	 */
-	if (p_events & kMCSocketEventRead)
+	if (p_events & kOXTSocketEventRead)
 		readsome();
 	// (the read can have found the end of the connection)
-	if ((p_events & kMCSocketEventWrite) && fd != 0)
+	if ((p_events & kOXTSocketEventWrite) && fd != 0)
 		writesome();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSocket::setselect()
+void OXTSocket::setselect()
 {
 	uint2 bioselectstate = 0;
 	if (fd)
@@ -130,7 +130,7 @@ void MCSocket::setselect()
 	}
 }
 
-void MCSocket::setselect(uint2 sflags)
+void OXTSocket::setselect(uint2 sflags)
 {
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	long event = FD_CLOSE;
@@ -151,21 +151,21 @@ void MCSocket::setselect(uint2 sflags)
 // any window of the engine can get (w32dc.h).
 static const UINT kFirstSocketMessage = WM_USER + 0x100;
 
-UINT MCSocket::windowmessage() const
+UINT OXTSocket::windowmessage() const
 {
 	return kFirstSocketMessage + UINT(number % (WM_APP - kFirstSocketMessage));
 }
 
-bool MCSocket::askfor(long p_events)
+bool OXTSocket::askfor(long p_events)
 {
-	if (!MCStartupHasUI())
-		return WSAEventSelect(fd, MCWindowsGetSocketEvent(), p_events) == 0;
+	if (!OXTStartupHasUI())
+		return WSAEventSelect(fd, OXTWindowsGetSocketEvent(), p_events) == 0;
 
 	// What Windows has posted stays in the queue when the socket is closed, and the next
 	// socket gets its descriptor. (All of them had one message in LiveCode. So a socket that
 	// was opened in the handler that had closed another could end at once, with the other's
 	// error or without one.)
-	return WSAAsyncSelect(fd, MCWindowsGetSocketWindow(), windowmessage(), p_events) == 0;
+	return WSAAsyncSelect(fd, OXTWindowsGetSocketWindow(), windowmessage(), p_events) == 0;
 }
 
 #endif
@@ -178,39 +178,39 @@ static void tell_of_found_sockets(void);
 
 // (It is there until the engine has ended, however it does: the thread may still
 // be running then.)
-static MCSocketWatcher& s_watcher = *new MCSocketWatcher(tell_of_found_sockets);
+static OXTSocketWatcher& s_watcher = *new OXTSocketWatcher(tell_of_found_sockets);
 
 static void handle_found_sockets(void *p_context)
 {
-	MCAutoArray<MCWatchedSocket> t_found;
+	OXTAutoArray<OXTWatchedSocket> t_found;
 	s_watcher.TakeFound(t_found);
 	for (uindex_t i = 0; i < t_found.Size(); i++)
 	{
 		// (it can be gone, or go because of the one before it)
 		uindex_t t_index;
-		if (MCsockets.FindNumber(t_found[i].number, t_index))
-			MCsockets[t_index]->handleevents(t_found[i].events);
+		if (OXTsockets.FindNumber(t_found[i].number, t_index))
+			OXTsockets[t_index]->handleevents(t_found[i].events);
 	}
 
-	MCSocketsUpdateWatch();
+	OXTSocketsUpdateWatch();
 	s_watcher.LookAgain();
 }
 
 // On the watcher's thread
 static void tell_of_found_sockets(void)
 {
-	MCNotifyPush(handle_found_sockets, nullptr, false, false);
+	OXTNotifyPush(handle_found_sockets, nullptr, false, false);
 }
 
-bool MCSocketsUpdateWatch(void)
+bool OXTSocketsUpdateWatch(void)
 {
-	MCAutoArray<MCWatchedSocket> t_watched;
-	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
+	OXTAutoArray<OXTWatchedSocket> t_watched;
+	for (uindex_t i = 0; i < OXTsockets.GetCount(); i++)
 	{
-		MCWatchedSocket t_socket;
-		t_socket.number = MCsockets[i]->number;
-		t_socket.descriptor = MCsockets[i]->fd;
-		t_socket.events = MCsockets[i]->eventswanted();
+		OXTWatchedSocket t_socket;
+		t_socket.number = OXTsockets[i]->number;
+		t_socket.descriptor = OXTsockets[i]->fd;
+		t_socket.events = OXTsockets[i]->eventswanted();
 		if (t_socket.events != 0 && !t_watched.Push(t_socket))
 			return false;
 	}
@@ -219,7 +219,7 @@ bool MCSocketsUpdateWatch(void)
 
 #else
 
-bool MCSocketsUpdateWatch(void)
+bool OXTSocketsUpdateWatch(void)
 {
 	return true;
 }
@@ -232,35 +232,35 @@ bool MCSocketsUpdateWatch(void)
 
 #if defined(_WINDOWS_DESKTOP)
 
-void MCSocketsReadWhatIsLeft(void)
+void OXTSocketsReadWhatIsLeft(void)
 {
 	// (With nothing left, a read was answered in LiveCode too, and socketClosed came a
 	// second time with that, if a message was there before the engine had let go of the
 	// socket.)
-	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
-		if (MCsockets[i]->fd == 0 && MCsockets[i]->nread != 0)
-			MCsockets[i]->readsome();
+	for (uindex_t i = 0; i < OXTsockets.GetCount(); i++)
+		if (OXTsockets[i]->fd == 0 && OXTsockets[i]->nread != 0)
+			OXTsockets[i]->readsome();
 }
 
-bool MCSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM wParam, LPARAM lParam)
+bool OXTSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM wParam, LPARAM lParam)
 {
-	if (p_window != MCWindowsGetSocketWindow() || p_message < kFirstSocketMessage || p_message >= WM_APP)
+	if (p_window != OXTWindowsGetSocketWindow() || p_message < kFirstSocketMessage || p_message >= WM_APP)
 		return false;
 
-	MCSocketsReadWhatIsLeft();
+	OXTSocketsReadWhatIsLeft();
 
 	uindex_t i;
-	for (i = 0 ; i < MCsockets.GetCount() ; i++)
-		if (wParam == MCsockets[i]->fd && p_message == MCsockets[i]->windowmessage())
+	for (i = 0 ; i < OXTsockets.GetCount() ; i++)
+		if (wParam == OXTsockets[i]->fd && p_message == OXTsockets[i]->windowmessage())
 			break;
-	if (i < MCsockets.GetCount())
+	if (i < OXTsockets.GetCount())
 	{
 		if (WSAGETSELECTERROR(lParam))
 		{
-			MCsockets[i]->error = new (nothrow) char[16 + I4L];
-			sprintf(MCsockets[i]->error, "Error %d on socket",
+			OXTsockets[i]->error = new (nothrow) char[16 + I4L];
+			sprintf(OXTsockets[i]->error, "Error %d on socket",
 			        WSAGETSELECTERROR(lParam));
-			MCsockets[i]->doclose();
+			OXTsockets[i]->doclose();
 		}
 		else
 		{
@@ -288,34 +288,34 @@ bool MCSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM wParam, 
 				t_events |= FD_WRITE;
 			switch (WSAGETSELECTEVENT(lParam))
 			{
-			case FD_OOB: // bogus, from MCS_read_socket
+			case FD_OOB: // bogus, from OXTS_read_socket
 			case FD_READ:
 				if (t_events & FD_READ)
-					MCsockets[i]->readsome();
+					OXTsockets[i]->readsome();
 				break;
 			case FD_WRITE:
-				MCsockets[i]->writesome();
-				MCsockets[i]->setselect();
+				OXTsockets[i]->writesome();
+				OXTsockets[i]->setselect();
 				break;
 			case FD_CONNECT:
-				MCsockets[i]->writesome();
-				MCsockets[i]->readsome();
-				MCsockets[i]->setselect();
+				OXTsockets[i]->writesome();
+				OXTsockets[i]->readsome();
+				OXTsockets[i]->setselect();
 				break;
 			case FD_ACCEPT:
-				MCsockets[i]->acceptone();
+				OXTsockets[i]->acceptone();
 				break;
 			case FD_CLOSE:
-				MCsockets[i]->readsome();
-#ifdef MCSSL
+				OXTsockets[i]->readsome();
+#ifdef OXTSSL
 
-				if (MCsockets[i]->fd != 0 && !MCsockets[i]->secure)
+				if (OXTsockets[i]->fd != 0 && !OXTsockets[i]->secure)
 #else
 
-				if (MCsockets[i]->fd != 0)
+				if (OXTsockets[i]->fd != 0)
 #endif
 
-					MCsockets[i]->doend();
+					OXTsockets[i]->doend();
 				break;
 			}
 		}
@@ -333,22 +333,22 @@ struct ReadySocket
 
 // Asks about the sockets from p_first on, as many as select() takes at once, and
 // adds those that something can be done with
-static void ask_sockets(uindex_t p_first, MCAutoArray<ReadySocket>& x_ready)
+static void ask_sockets(uindex_t p_first, OXTAutoArray<ReadySocket>& x_ready)
 {
-	uindex_t t_last = MCMin(p_first + FD_SETSIZE, MCsockets.GetCount());
+	uindex_t t_last = OXTMin(p_first + FD_SETSIZE, OXTsockets.GetCount());
 	fd_set t_read, t_write, t_exception;
 	FD_ZERO(&t_read);
 	FD_ZERO(&t_write);
 	FD_ZERO(&t_exception);
 	for (uindex_t i = p_first; i < t_last; i++)
 	{
-		uint32_t t_events = MCsockets[i]->eventswanted();
-		if (t_events & kMCSocketEventRead)
-			FD_SET(MCsockets[i]->fd, &t_read);
-		if (t_events & kMCSocketEventWrite)
-			FD_SET(MCsockets[i]->fd, &t_write);
-		if (t_events & kMCSocketEventException)
-			FD_SET(MCsockets[i]->fd, &t_exception);
+		uint32_t t_events = OXTsockets[i]->eventswanted();
+		if (t_events & kOXTSocketEventRead)
+			FD_SET(OXTsockets[i]->fd, &t_read);
+		if (t_events & kOXTSocketEventWrite)
+			FD_SET(OXTsockets[i]->fd, &t_write);
+		if (t_events & kOXTSocketEventException)
+			FD_SET(OXTsockets[i]->fd, &t_exception);
 	}
 
 	// (it fails when it is asked about none)
@@ -360,67 +360,67 @@ static void ask_sockets(uindex_t p_first, MCAutoArray<ReadySocket>& x_ready)
 	for (uindex_t i = p_first; i < t_last; i++)
 	{
 		ReadySocket t_socket;
-		t_socket.number = MCsockets[i]->number;
+		t_socket.number = OXTsockets[i]->number;
 		t_socket.events = 0;
-		if (FD_ISSET(MCsockets[i]->fd, &t_read))
-			t_socket.events |= kMCSocketEventRead;
-		if (FD_ISSET(MCsockets[i]->fd, &t_write))
-			t_socket.events |= kMCSocketEventWrite;
-		if (FD_ISSET(MCsockets[i]->fd, &t_exception))
-			t_socket.events |= kMCSocketEventException;
+		if (FD_ISSET(OXTsockets[i]->fd, &t_read))
+			t_socket.events |= kOXTSocketEventRead;
+		if (FD_ISSET(OXTsockets[i]->fd, &t_write))
+			t_socket.events |= kOXTSocketEventWrite;
+		if (FD_ISSET(OXTsockets[i]->fd, &t_exception))
+			t_socket.events |= kOXTSocketEventException;
 		// (a sender that a listener has heard has the listener's descriptor)
-		if ((t_socket.events & MCsockets[i]->eventswanted()) != 0)
+		if ((t_socket.events & OXTsockets[i]->eventswanted()) != 0)
 			/* UNCHECKED */ x_ready.Push(t_socket);
 	}
 }
 
-static void ask_all_sockets(MCAutoArray<ReadySocket>& r_ready)
+static void ask_all_sockets(OXTAutoArray<ReadySocket>& r_ready)
 {
 #if !defined(_WINDOWS_SERVER)
-	for (uindex_t i = 0; i < MCsockets.GetCount(); i += FD_SETSIZE)
+	for (uindex_t i = 0; i < OXTsockets.GetCount(); i += FD_SETSIZE)
 		ask_sockets(i, r_ready);
 #endif
 }
 
-bool MCSocketsAnyReady(void)
+bool OXTSocketsAnyReady(void)
 {
-	MCAutoArray<ReadySocket> t_ready;
+	OXTAutoArray<ReadySocket> t_ready;
 	ask_all_sockets(t_ready);
 	return t_ready.Size() != 0;
 }
 
-bool MCSocketsHandleReady(void)
+bool OXTSocketsHandleReady(void)
 {
-	MCAutoArray<ReadySocket> t_ready;
+	OXTAutoArray<ReadySocket> t_ready;
 	ask_all_sockets(t_ready);
 	for (uindex_t i = 0; i < t_ready.Size(); i++)
 	{
 		// (it can be gone, or go because of the one before it)
 		uindex_t t_index;
-		if (MCsockets.FindNumber(t_ready[i].number, t_index))
-			MCsockets[t_index]->handleevents(t_ready[i].events);
+		if (OXTsockets.FindNumber(t_ready[i].number, t_index))
+			OXTsockets[t_index]->handleevents(t_ready[i].events);
 	}
 	return t_ready.Size() != 0;
 }
 
-bool MCSocketsHandleAsked(void)
+bool OXTSocketsHandleAsked(void)
 {
-	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
+	for (uindex_t i = 0; i < OXTsockets.GetCount(); i++)
 	{
 		// (A secure one is asked when it is connected: that starts the handshake.)
-		if (MCsockets[i]->doread && (MCsockets[i]->connected || !MCsockets[i]->secure))
+		if (OXTsockets[i]->doread && (OXTsockets[i]->connected || !OXTsockets[i]->secure))
 		{
-			MCsockets[i]->readsome();
+			OXTsockets[i]->readsome();
 			i = 0;
 		}
 	}
 
 	bool t_any = false;
-	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
+	for (uindex_t i = 0; i < OXTsockets.GetCount(); i++)
 	{
-		MCSocket *t_socket = MCsockets[i];
-		if (t_socket->added && t_socket->fd != 0 && t_socket->resolve_state != kMCSocketStateResolving
-		    && t_socket->resolve_state != kMCSocketStateError)
+		OXTSocket *t_socket = OXTsockets[i];
+		if (t_socket->added && t_socket->fd != 0 && t_socket->resolve_state != kOXTSocketStateResolving
+		    && t_socket->resolve_state != kOXTSocketStateError)
 		{
 			t_socket->added = False;
 			t_any = true;
@@ -433,21 +433,21 @@ bool MCSocketsHandleAsked(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSocketsAppendToSocketList(MCSocket *p_socket)
+void OXTSocketsAppendToSocketList(OXTSocket *p_socket)
 {
-	/* UNCHECKED */ MCsockets.Add(p_socket);
-	MCSocketsUpdateWatch();
+	/* UNCHECKED */ OXTsockets.Add(p_socket);
+	OXTSocketsUpdateWatch();
 }
 
-void MCSocketsRemoveFromSocketList(uint32_t p_socket_no)
+void OXTSocketsRemoveFromSocketList(uint32_t p_socket_no)
 {
-	MCsockets.Remove(p_socket_no);
-	MCSocketsUpdateWatch();
+	OXTsockets.Remove(p_socket_no);
+	OXTSocketsUpdateWatch();
 }
 
-void MCSocketsDeleteAll(void)
+void OXTSocketsDeleteAll(void)
 {
-	MCsockets.Clear();
+	OXTsockets.Clear();
 #if defined(USE_SOCKET_WATCHER)
 	s_watcher.Stop();
 #endif

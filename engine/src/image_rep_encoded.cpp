@@ -39,7 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // IM-2014-11-25: [[ ImageRep ]] Reworked encoded image rep to keep image loader until the image frames have been loaded.
 
-MCEncodedImageRep::MCEncodedImageRep()
+OXTEncodedImageRep::OXTEncodedImageRep()
 {
 	m_compression = F_RLE;
 	m_have_compression = false;
@@ -47,13 +47,13 @@ MCEncodedImageRep::MCEncodedImageRep()
 	m_stream = nil;
 }
 
-MCEncodedImageRep::~MCEncodedImageRep()
+OXTEncodedImageRep::~OXTEncodedImageRep()
 {
 	ClearImageLoader();
 }
 
-extern bool MCImageLoaderFormatToCompression(MCImageLoaderFormat p_format, uint32_t &r_compression);
-bool MCEncodedImageRep::SetupImageLoader()
+extern bool OXTImageLoaderFormatToCompression(OXTImageLoaderFormat p_format, uint32_t &r_compression);
+bool OXTEncodedImageRep::SetupImageLoader()
 {
 	if (m_loader != nil)
 		return true;
@@ -64,21 +64,21 @@ bool MCEncodedImageRep::SetupImageLoader()
 	IO_handle t_stream;
 	t_stream = nil;
 	
-	MCImageLoader *t_loader;
+	OXTImageLoader *t_loader;
 	t_loader = nil;
 	
 	if (t_success)
 		t_success = GetDataStream(t_stream);
 	
 	if (t_success)
-		t_success = MCImageLoader::LoaderForStream(t_stream, t_loader);
+		t_success = OXTImageLoader::LoaderForStream(t_stream, t_loader);
 	
 	if (t_success)
 	{
 		m_stream = t_stream;
 		m_loader = t_loader;
 		
-		m_have_compression = MCImageLoaderFormatToCompression(m_loader->GetFormat(), m_compression);
+		m_have_compression = OXTImageLoaderFormatToCompression(m_loader->GetFormat(), m_compression);
 	}
 	else
 	{
@@ -87,13 +87,13 @@ bool MCEncodedImageRep::SetupImageLoader()
 		
 		// PM-2015-10-20: [[ Bug 15256 ]] Prevent crash when loading a remote image and there is no internet connection
 		if (t_stream != nil)
-			MCS_close(t_stream);
+			OXTS_close(t_stream);
 	}
 	
 	return t_success;
 }
 
-void MCEncodedImageRep::ClearImageLoader()
+void OXTEncodedImageRep::ClearImageLoader()
 {
 	if (m_loader != nil)
 	{
@@ -102,12 +102,12 @@ void MCEncodedImageRep::ClearImageLoader()
 	}
 	if (m_stream != nil)
 	{
-		MCS_close(m_stream);
+		OXTS_close(m_stream);
 		m_stream = nil;
 	}
 }
 
-bool MCEncodedImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
+bool OXTEncodedImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
 {
 	bool t_success;
 	t_success = true;
@@ -142,7 +142,7 @@ bool MCEncodedImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32
 }
 
 // IM-2014-07-31: [[ ImageLoader ]] Use image loader class to read image frames
-bool MCEncodedImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
+bool OXTEncodedImageRep::LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
 {
 	bool t_success = true;
 
@@ -167,7 +167,7 @@ bool MCEncodedImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_fr
 }
 	
 // IM-2014-07-31: [[ ImageLoader ]] Use image loader method to identify stream format
-uint32_t MCEncodedImageRep::GetDataCompression()
+uint32_t OXTEncodedImageRep::GetDataCompression()
 {
 	if (m_have_compression)
 		return m_compression;
@@ -175,49 +175,49 @@ uint32_t MCEncodedImageRep::GetDataCompression()
 	IO_handle t_stream;
 	t_stream = nil;
 	
-	MCImageLoaderFormat t_format;
+	OXTImageLoaderFormat t_format;
 	
-	if (GetDataStream(t_stream) && MCImageLoader::IdentifyFormat(t_stream, t_format))
-		/* UNCHECKED */ MCImageLoaderFormatToCompression(t_format, m_compression);
+	if (GetDataStream(t_stream) && OXTImageLoader::IdentifyFormat(t_stream, t_format))
+		/* UNCHECKED */ OXTImageLoaderFormatToCompression(t_format, m_compression);
 
 	if (t_stream != nil)
-		MCS_close(t_stream);
+		OXTS_close(t_stream);
 
 	return m_compression;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCReferencedImageRep::Fetcher MCReferencedImageRep::s_fetcher = nil;
+OXTReferencedImageRep::Fetcher OXTReferencedImageRep::s_fetcher = nil;
 
-void MCReferencedImageRep::SetFetcher(Fetcher p_fetcher)
+void OXTReferencedImageRep::SetFetcher(Fetcher p_fetcher)
 {
 	s_fetcher = p_fetcher;
 }
 
-MCReferencedImageRep::MCReferencedImageRep(MCStringRef p_file_name, MCStringRef p_search_key)
+OXTReferencedImageRep::OXTReferencedImageRep(OXTStringRef p_file_name, OXTStringRef p_search_key)
 {
-	m_file_name = MCValueRetain(p_file_name);
-	m_search_key = MCValueRetain(p_search_key);
+	m_file_name = OXTValueRetain(p_file_name);
+	m_search_key = OXTValueRetain(p_search_key);
 	m_url_data = nil;
 	
 	// MW-2013-09-25: [[ Bug 10983 ]] No load has yet been attempted.
 	m_url_load_attempted = false;
 }
 
-MCReferencedImageRep::~MCReferencedImageRep()
+OXTReferencedImageRep::~OXTReferencedImageRep()
 {
-	MCValueRelease(m_file_name);
-	MCValueRelease(m_search_key);
+	OXTValueRelease(m_file_name);
+	OXTValueRelease(m_search_key);
 
-	MCMemoryDeallocate(m_url_data);
+	OXTMemoryDeallocate(m_url_data);
 }
 
-bool MCReferencedImageRep::GetDataStream(IO_handle &r_stream)
+bool OXTReferencedImageRep::GetDataStream(IO_handle &r_stream)
 {
 	IO_handle t_stream = nil;
-	if (MCSecureModeCanAccessDisk())
-		t_stream = MCS_open(m_file_name, kMCOpenFileModeRead, false, false, 0);
+	if (OXTSecureModeCanAccessDisk())
+		t_stream = OXTS_open(m_file_name, kOXTOpenFileModeRead, false, false, 0);
 	
 	if (t_stream == nil)
     {
@@ -227,17 +227,17 @@ bool MCReferencedImageRep::GetDataStream(IO_handle &r_stream)
             // MW-2013-09-25: [[ Bug 10983 ]] Mark the rep has having attempted url load.
             m_url_load_attempted = true;
 
-            MCAutoDataRef t_dataref;
+            OXTAutoDataRef t_dataref;
             if (s_fetcher == nil || !s_fetcher(m_file_name, &t_dataref))
                 return false;
 
-            /* UNCHECKED */ MCMemoryAllocateCopy(MCDataGetBytePtr(*t_dataref), MCDataGetLength(*t_dataref), m_url_data);
-            m_url_data_size = MCDataGetLength(*t_dataref);
+            /* UNCHECKED */ OXTMemoryAllocateCopy(OXTDataGetBytePtr(*t_dataref), OXTDataGetLength(*t_dataref), m_url_data);
+            m_url_data_size = OXTDataGetLength(*t_dataref);
         }
 
         // IM-2014-09-30: [[ Bug 13501 ]] If we already have the url data then make sure we use it.
         if (m_url_data != nil)
-            t_stream =  MCS_fakeopen((const char *)m_url_data, m_url_data_size);
+            t_stream =  OXTS_fakeopen((const char *)m_url_data, m_url_data_size);
 	}
 
 	if (t_stream != nil)
@@ -248,37 +248,37 @@ bool MCReferencedImageRep::GetDataStream(IO_handle &r_stream)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCResidentImageRep::MCResidentImageRep(const void *p_data, uindex_t p_size)
+OXTResidentImageRep::OXTResidentImageRep(const void *p_data, uindex_t p_size)
 {
-	/* UNCHECKED */ MCMemoryAllocateCopy(p_data, p_size, m_data);
+	/* UNCHECKED */ OXTMemoryAllocateCopy(p_data, p_size, m_data);
 	m_size = p_size;
 }
 
-MCResidentImageRep::~MCResidentImageRep()
+OXTResidentImageRep::~OXTResidentImageRep()
 {
-	MCMemoryDeallocate(m_data);
+	OXTMemoryDeallocate(m_data);
 }
 
-bool MCResidentImageRep::GetDataStream(IO_handle &r_stream)
+bool OXTResidentImageRep::GetDataStream(IO_handle &r_stream)
 {
-    r_stream = MCS_fakeopen((const char *)m_data, m_size);
+    r_stream = OXTS_fakeopen((const char *)m_data, m_size);
 	return r_stream != nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCVectorImageRep::MCVectorImageRep(const void *p_data, uindex_t p_size)
+OXTVectorImageRep::OXTVectorImageRep(const void *p_data, uindex_t p_size)
 {
-	/* UNCHECKED */ MCMemoryAllocateCopy(p_data, p_size, m_data);
+	/* UNCHECKED */ OXTMemoryAllocateCopy(p_data, p_size, m_data);
 	m_size = p_size;
 }
 
-MCVectorImageRep::~MCVectorImageRep()
+OXTVectorImageRep::~OXTVectorImageRep()
 {
-	MCMemoryDeallocate(m_data);
+	OXTMemoryDeallocate(m_data);
 }
 
-bool MCVectorImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
+bool OXTVectorImageRep::LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
 {
 	/* OVERHAUL - REVISIT - should be able to render into an image context
 	but we need to know the size of image required first */
@@ -286,53 +286,53 @@ bool MCVectorImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_fra
 	return false;
 }
 
-bool MCVectorImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
+bool OXTVectorImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
 {
 	bool t_success = true;
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
 
 	IO_handle t_stream = nil;
     if (t_success)
-        t_success = nil != (t_stream = MCS_fakeopen((const char *)m_data, m_size));
+        t_success = nil != (t_stream = OXTS_fakeopen((const char *)m_data, m_size));
 
 	if (t_success)
-		t_success = MCImageGetMetafileGeometry(t_stream, r_width, r_height);
+		t_success = OXTImageGetMetafileGeometry(t_stream, r_width, r_height);
 
 	if (t_success)
 		r_frame_count = 1;
 	
 	if (t_stream != nil)
-		MCS_close(t_stream);
+		OXTS_close(t_stream);
 
 	return t_success;
 }
 
-uint32_t MCVectorImageRep::GetDataCompression()
+uint32_t OXTVectorImageRep::GetDataCompression()
 {
 	return F_PICT;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCompressedImageRep::MCCompressedImageRep(MCImageCompressedBitmap *p_compressed)
+OXTCompressedImageRep::OXTCompressedImageRep(OXTImageCompressedBitmap *p_compressed)
 {
 	m_compressed = nil;
-	/* UNCHECKED */ MCImageCopyCompressedBitmap(p_compressed, m_compressed);
+	/* UNCHECKED */ OXTImageCopyCompressedBitmap(p_compressed, m_compressed);
 }
 
-MCCompressedImageRep::~MCCompressedImageRep()
+OXTCompressedImageRep::~OXTCompressedImageRep()
 {
-	MCImageFreeCompressedBitmap(m_compressed);
+	OXTImageFreeCompressedBitmap(m_compressed);
 }
 
-bool MCCompressedImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
+bool OXTCompressedImageRep::LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
 {
 	bool t_success = true;
 
-	MCBitmapFrame *t_frame = nil;
-	t_success = MCMemoryNewArray(1, t_frame);
+	OXTBitmapFrame *t_frame = nil;
+	t_success = OXTMemoryNewArray(1, t_frame);
 	if (t_success)
-		t_success = MCImageDecompressRLE(m_compressed, t_frame->image);
+		t_success = OXTImageDecompressRLE(m_compressed, t_frame->image);
 
 	if (t_success)
 	{
@@ -343,12 +343,12 @@ bool MCCompressedImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r
 		r_frames_premultiplied = false;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
 	return t_success;
 }
 
-bool MCCompressedImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
+bool OXTCompressedImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
 {
 	r_width = m_compressed->width;
 	r_height = m_compressed->height;
@@ -357,7 +357,7 @@ bool MCCompressedImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uin
 	return true;
 }
 
-uint32_t MCCompressedImageRep::GetDataCompression()
+uint32_t OXTCompressedImageRep::GetDataCompression()
 {
 	return F_RLE;
 }

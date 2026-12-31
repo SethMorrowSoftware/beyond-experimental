@@ -36,39 +36,39 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSocketList MCsockets;
+OXTSocketList OXTsockets;
 
-bool MCSocketList::Add(MCSocket *p_socket)
+bool OXTSocketList::Add(OXTSocket *p_socket)
 {
 	// (FindNumber relies on it)
-	MCAssert(m_count == 0 || m_sockets[m_count - 1]->number < p_socket->number);
-	if (!MCMemoryResizeArray(m_count + 1, m_sockets, m_count))
+	OXTAssert(m_count == 0 || m_sockets[m_count - 1]->number < p_socket->number);
+	if (!OXTMemoryResizeArray(m_count + 1, m_sockets, m_count))
 		return false;
 	m_sockets[m_count - 1] = p_socket;
 	return true;
 }
 
-void MCSocketList::Remove(uindex_t p_index)
+void OXTSocketList::Remove(uindex_t p_index)
 {
-	MCSocket *t_socket = m_sockets[p_index];
+	OXTSocket *t_socket = m_sockets[p_index];
 	m_count--;
 	for (uindex_t i = p_index; i < m_count; i++)
 		m_sockets[i] = m_sockets[i + 1];
 	delete t_socket;
 }
 
-void MCSocketList::Clear(void)
+void OXTSocketList::Clear(void)
 {
 	while (m_count > 0)
 		Remove(m_count - 1);
-	MCMemoryDeleteArray(m_sockets);
+	OXTMemoryDeleteArray(m_sockets);
 	m_sockets = nullptr;
 }
 
-bool MCSocketList::Find(MCNameRef p_name, uindex_t& r_index) const
+bool OXTSocketList::Find(OXTNameRef p_name, uindex_t& r_index) const
 {
 	for (uindex_t i = 0; i < m_count; i++)
-		if (MCNameIsEqualToCaseless(p_name, m_sockets[i]->name))
+		if (OXTNameIsEqualToCaseless(p_name, m_sockets[i]->name))
 		{
 			r_index = i;
 			return true;
@@ -76,7 +76,7 @@ bool MCSocketList::Find(MCNameRef p_name, uindex_t& r_index) const
 	return false;
 }
 
-bool MCSocketList::FindNumber(uint64_t p_number, uindex_t& r_index) const
+bool OXTSocketList::FindNumber(uint64_t p_number, uindex_t& r_index) const
 {
 	// (each socket has a higher number than those before it)
 	uindex_t t_from = 0, t_to = m_count;
@@ -98,29 +98,29 @@ bool MCSocketList::FindNumber(uint64_t p_number, uindex_t& r_index) const
 
 real8 IO_cleansockets(real8 ctime)
 {
-	real8 etime = ctime + kMCMaxWait;
+	real8 etime = ctime + kOXTMaxWait;
 	uindex_t i = 0;
-	while (i < MCsockets.GetCount())
-		if (!MCsockets[i]->waiting && MCsockets[i]->fd == 0
-			&& MCsockets[i]->nread == 0 && MCsockets[i]->resolve_state != kMCSocketStateResolving)
-            MCSocketsRemoveFromSocketList(i);
+	while (i < OXTsockets.GetCount())
+		if (!OXTsockets[i]->waiting && OXTsockets[i]->fd == 0
+			&& OXTsockets[i]->nread == 0 && OXTsockets[i]->resolve_state != kOXTSocketStateResolving)
+            OXTSocketsRemoveFromSocketList(i);
 		else
 		{
-			MCSocket *s = MCsockets[i++];
+			OXTSocket *s = OXTsockets[i++];
 			if (!s->waiting && !s->accepting
 			    && ((!s->connected && ctime > s->timeout)
 			        || (s->wevents != NULL && ctime > s->wevents->timeout)
 			        || (s->revents != NULL && ctime > s->revents->timeout)))
 			{
 				if (!s->connected)
-					s->timeout = ctime  + MCNetworkConnectionSettings() . socket_timeout;
+					s->timeout = ctime  + OXTNetworkConnectionSettings() . socket_timeout;
 				if (s->revents != NULL)
-					s->revents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
+					s->revents->timeout = ctime + OXTNetworkConnectionSettings() . socket_timeout;
 				if (s->wevents != NULL)
-					s->wevents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
+					s->wevents->timeout = ctime + OXTNetworkConnectionSettings() . socket_timeout;
                 
                 if (s->object.IsValid())
-                    MCsockets.GetScriptHost()->Send(s->object, MCM_socket_timeout, MCNameGetString(s->name));
+                    OXTsockets.GetScriptHost()->Send(s->object, OXTM_socket_timeout, OXTNameGetString(s->name));
 			}
 			if (s->wevents != NULL && s->wevents->timeout < etime)
 				etime = s->wevents->timeout;
@@ -130,27 +130,27 @@ real8 IO_cleansockets(real8 ctime)
 	return etime;
 }
 
-bool IO_findsocket(MCNameRef p_name, uindex_t& r_index)
+bool IO_findsocket(OXTNameRef p_name, uindex_t& r_index)
 {
-	IO_cleansockets(MCS_time());
-	return MCsockets.Find(p_name, r_index);
+	IO_cleansockets(OXTS_time());
+	return OXTsockets.Find(p_name, r_index);
 }
 
-void IO_freeobject(MCObject *o)
+void IO_freeobject(OXTObject *o)
 {
-	IO_cleansockets(MCS_time());
+	IO_cleansockets(OXTS_time());
 	uindex_t i = 0;
-	while (i < MCsockets.GetCount())
+	while (i < OXTsockets.GetCount())
 #if 1
 	{
-		if (!MCsockets[i]->object.IsValid() ||
-            MCsockets[i]->object == o)
-			MCsockets[i]->doclose();
+		if (!OXTsockets[i]->object.IsValid() ||
+            OXTsockets[i]->object == o)
+			OXTsockets[i]->doclose();
 		i++;
 	}
 #else
-		if (MCsockets[i]->object == o)
-            MCSocketsRemoveFromSocketList(i);
+		if (OXTsockets[i]->object == o)
+            OXTSocketsRemoveFromSocketList(i);
 		else
 			i++;
 #endif

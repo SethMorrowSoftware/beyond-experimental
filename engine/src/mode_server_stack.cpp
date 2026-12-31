@@ -33,12 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What is different about the stacks of the server engine
 
-MCPropertyInfo MCStack::kModeProperties[] =
+OXTPropertyInfo OXTStack::kModeProperties[] =
 {
-	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}
+	{ P_UNDEFINED, false, kOXTPropertyTypeAny, nil, nil, nil, false, false, kOXTPropertyInfoChunkTypeNone}
 };
 
-MCObjectPropertyTable MCStack::kModePropertyTable =
+OXTObjectPropertyTable OXTStack::kModePropertyTable =
 {
 	nil,
 	0,
@@ -48,20 +48,20 @@ MCObjectPropertyTable MCStack::kModePropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::mode_load(void)
+void OXTStack::mode_load(void)
 {
 }
 
-void MCStack::mode_getrealrect(MCRectangle& r_rect)
+void OXTStack::mode_getrealrect(OXTRectangle& r_rect)
 {
-	MCU_set_rect(r_rect, 0, 0, 0, 0);
+	OXTU_set_rect(r_rect, 0, 0, 0, 0);
 }
 
-void MCStack::mode_takefocus(void)
+void OXTStack::mode_takefocus(void)
 {
 }
 
-void MCStack::mode_setcursor(void)
+void OXTStack::mode_setcursor(void)
 {
 }
 

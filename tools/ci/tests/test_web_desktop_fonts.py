@@ -69,7 +69,7 @@ def font_names(path, platform=3):
 def stand_ins():
     """(name, family) of the engine's table"""
     source = read('engine', 'src', 'em-font.cpp')
-    table = source.split('kMCEmscriptenFontStandIns[][2] =', 1)[1].split('};', 1)[0]
+    table = source.split('kOXTEmscriptenFontStandIns[][2] =', 1)[1].split('};', 1)[0]
     return re.findall(r'\{"([^"]+)", "([^"]+)"\}', table)
 
 
@@ -93,7 +93,7 @@ class TheFonts(unittest.TestCase):
             # the licence goes with them: the SIL Open Font License
             self.assertIn('SIL Open Font License', names.get(13, ''), name)
             # the engine skips a file without a Macintosh full name
-            # (MCFreeTypeGetFontInfoFromData, engine/src/freetype-font.cpp)
+            # (OXTFreeTypeGetFontInfoFromData, engine/src/freetype-font.cpp)
             mac = font_names(os.path.join(FONTS, name), 1)
             self.assertEqual(mac.get(4), names.get(4), name)
             self.assertEqual(mac.get(4), '%s %s' % (family, names.get(2)), name)
@@ -109,16 +109,16 @@ class TheFonts(unittest.TestCase):
         # it: the folder's entries are file names alone, and the
         # defaultFolder is seldom the fonts folder by then
         source = read('engine', 'src', 'em-font.cpp')
-        callback = source.split('MCEmscriptenCustomFontLoadCallback(void *p_context', 1)[1].split('\n}\n', 1)[0]
-        self.assertIn('MCStringFormat(&t_path, "%s/%@", MCEMSCRIPTEN_FONT_FOLDER, p_entry->name)', callback)
-        self.assertIn('MCEmscriptenCreateCustomFontFromPath(*t_path,', callback)
-        self.assertNotIn('MCEmscriptenCreateCustomFontFromPath(p_entry->name', callback)
+        callback = source.split('OXTEmscriptenCustomFontLoadCallback(void *p_context', 1)[1].split('\n}\n', 1)[0]
+        self.assertIn('OXTStringFormat(&t_path, "%s/%@", OXTEMSCRIPTEN_FONT_FOLDER, p_entry->name)', callback)
+        self.assertIn('OXTEmscriptenCreateCustomFontFromPath(*t_path,', callback)
+        self.assertNotIn('OXTEmscriptenCreateCustomFontFromPath(p_entry->name', callback)
 
     def test_a_desktop_name_falls_back_to_its_family(self):
         source = read('engine', 'src', 'em-font.cpp')
-        create = source.split('void* MCEmscriptenFontCreate(', 1)[1].split('\n}\n', 1)[0]
-        self.assertLess(create.index('MCSkiaTypefaceCreateWithName(*t_stand_in,'),
-                        create.index('MCSkiaTypefaceCreateWithName(p_name,'))
+        create = source.split('void* OXTEmscriptenFontCreate(', 1)[1].split('\n}\n', 1)[0]
+        self.assertLess(create.index('OXTSkiaTypefaceCreateWithName(*t_stand_in,'),
+                        create.index('OXTSkiaTypefaceCreateWithName(p_name,'))
 
     def test_the_builder_script_makes_these_files(self):
         script = read('tools', 'oxt', 'build_web_desktop_fonts.py')

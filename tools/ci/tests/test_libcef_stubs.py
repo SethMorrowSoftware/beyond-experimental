@@ -85,7 +85,7 @@ class Generated(unittest.TestCase):
 
 def revbrowser_on_linux(text):
     """What revBrowser's app tells Chromium as it starts, on Linux alone."""
-    app = re.search(r'\nclass MCRevBrowserCefApp : public CefApp\n.*?\n\};\n', text, re.S).group(0)
+    app = re.search(r'\nclass OXTRevBrowserCefApp : public CefApp\n.*?\n\};\n', text, re.S).group(0)
     return re.search(r'\n#if defined\(__linux__\)\n(.*?)\n#endif\n', app, re.S).group(1)
 
 
@@ -97,7 +97,7 @@ class MainArgs(unittest.TestCase):
             text = read(os.path.join(REPO, *path.split('/')))
             self.assertIn('readlink("/proc/self/exe"', text, path)
             self.assertIn('return CefMainArgs(1, s_argv);', text, path)
-            self.assertRegex(text, r'#if defined\(__linux__\)\n\tCefMainArgs t_args = MCCefLinuxMainArgs\(\);', path)
+            self.assertRegex(text, r'#if defined\(__linux__\)\n\tCefMainArgs t_args = OXTCefLinuxMainArgs\(\);', path)
 
     def test_chromium_loads_no_gtk_3_into_the_gtk_2_engine(self):
         # Chromium's Linux UI would load GTK 3 beside the engine's GTK 2,
@@ -117,7 +117,7 @@ class MainArgs(unittest.TestCase):
         self.assertNotIn('AppendLinuxUiToolkit', m.group(0))
         rev = read(os.path.join(REPO, 'revbrowser', 'src', 'cefbrowser.cpp'))
         # revBrowser had no CefApp; it now has one, that gives the switch on Linux
-        self.assertIn('\n\tCefRefPtr<CefApp> t_app = new MCRevBrowserCefApp();\n', rev)
+        self.assertIn('\n\tCefRefPtr<CefApp> t_app = new OXTRevBrowserCefApp();\n', rev)
         self.assertIn('p_command_line->AppendSwitchWithValue(kUiToolkit, "fallback");', revbrowser_on_linux(rev))
 
     def test_chromium_is_told_x11_whatever_the_session_is_named(self):
@@ -174,16 +174,16 @@ class RevBrowserAsCef74(unittest.TestCase):
         self.assertIn('bool Has(const CefString &p_url)', source)
 
     def test_the_error_page_by_its_cef_74_url(self):
-        self.assertIn('static const char kMCCefErrorPageURL[] = "chrome-error://chromewebdata/";', self.text)
+        self.assertIn('static const char kOXTCefErrorPageURL[] = "chrome-error://chromewebdata/";', self.text)
         end = self.body('OnLoadEnd')
-        self.assertLess(end.index('CB_DocumentFailed('), end.index('CB_DocumentComplete(m_owner->GetInst(), kMCCefErrorPageURL);'))
+        self.assertLess(end.index('CB_DocumentFailed('), end.index('CB_DocumentComplete(m_owner->GetInst(), kOXTCefErrorPageURL);'))
         self.assertIn('m_shows_error_page = true;', end)
         # a page that loads, or the next page that starts, leaves it
         self.assertIn('m_shows_error_page = false;', end)
         self.assertIn('m_shows_error_page = false;', self.body('OnLoadStart'))
         # the url property names it meanwhile
         self.assertIn('t_url = m_client->MainFrameURL(m_browser->GetMainFrame());', self.text)
-        self.assertRegex(self.body('MainFrameURL'), r'if \(m_shows_error_page\)\n\t\t\treturn kMCCefErrorPageURL;')
+        self.assertRegex(self.body('MainFrameURL'), r'if \(m_shows_error_page\)\n\t\t\treturn kOXTCefErrorPageURL;')
 
 
 class WidgetAsCef74(unittest.TestCase):
@@ -198,20 +198,20 @@ class WidgetAsCef74(unittest.TestCase):
         return m.group(0)
 
     def test_the_error_page_by_its_cef_74_url(self):
-        self.assertIn('static const char kMCCefErrorPageURL[] = "chrome-error://chromewebdata/";', self.text)
+        self.assertIn('static const char kOXTCefErrorPageURL[] = "chrome-error://chromewebdata/";', self.text)
         end = self.body('OnLoadEnd')
         failed = end.index('m_owner->OnNavigationFailed(')
-        load = end.index('m_owner->OnDocumentLoadComplete(t_frame, kMCCefErrorPageURL);')
-        nav = end.index('m_owner->OnNavigationComplete(t_frame, kMCCefErrorPageURL);')
+        load = end.index('m_owner->OnDocumentLoadComplete(t_frame, kOXTCefErrorPageURL);')
+        nav = end.index('m_owner->OnNavigationComplete(t_frame, kOXTCefErrorPageURL);')
         self.assertLess(failed, load)
         self.assertLess(load, nav)
         self.assertIn('m_shows_error_page = true;', end)
         self.assertIn('m_shows_error_page = false;', end)
         self.assertIn('m_shows_error_page = false;', self.body('OnLoadStart'))
-        url = re.search(r'char \*MCCefBrowserBase::GetURL\(void\)\n\{.*?\n\}', self.text, re.S).group(0)
+        url = re.search(r'char \*OXTCefBrowserBase::GetURL\(void\)\n\{.*?\n\}', self.text, re.S).group(0)
         # an htmlText page's url stays empty, as CEF 74 left it
         self.assertLess(url.index('PageOrigin::kSetSource'), url.index('ShowsErrorPage()'))
-        self.assertIn('t_url = kMCCefErrorPageURL;', url)
+        self.assertIn('t_url = kOXTCefErrorPageURL;', url)
 
 
 class RendererMessages(unittest.TestCase):
@@ -223,16 +223,16 @@ class RendererMessages(unittest.TestCase):
     def test_script_messages_go_through_the_scripts_frame(self):
         for path in ('libbrowser/src/libbrowser_cefprocess.cpp', 'revbrowser/src/cefprocess.cpp'):
             text = read(os.path.join(REPO, *path.split('/')))
-            helper = re.search(r'static inline bool MCCefSendProcessMessageFromScript\(.*?\n\}\n', text, re.S)
+            helper = re.search(r'static inline bool OXTCefSendProcessMessageFromScript\(.*?\n\}\n', text, re.S)
             self.assertIsNotNone(helper, path)
             self.assertIn('CefRefPtr<CefFrame> t_frame = p_context->GetFrame();', helper.group(0))
-            handler = re.search(r'bool MCCefSendHandlerMessage\(.*?\n\}\n', text, re.S).group(0)
-            self.assertIn('MCCefSendProcessMessageFromScript(CefV8Context::GetCurrentContext(), PID_BROWSER, t_message);',
+            handler = re.search(r'bool OXTCefSendHandlerMessage\(.*?\n\}\n', text, re.S).group(0)
+            self.assertIn('OXTCefSendProcessMessageFromScript(CefV8Context::GetCurrentContext(), PID_BROWSER, t_message);',
                           handler, path)
         focus = read(os.path.join(REPO, 'libbrowser', 'src', 'libbrowser_cef_take_focus_lnx.h'))
-        focus = re.search(r'class MCCefTakeFocusHandler.*?IMPLEMENT_REFCOUNTING', focus, re.S).group(0)
-        self.assertIn('MCCefSendProcessMessageFromScript(t_context, PID_BROWSER, t_message);', focus)
-        self.assertNotIn('MCCefSendProcessMessage(t_browser', focus)
+        focus = re.search(r'class OXTCefTakeFocusHandler.*?IMPLEMENT_REFCOUNTING', focus, re.S).group(0)
+        self.assertIn('OXTCefSendProcessMessageFromScript(t_context, PID_BROWSER, t_message);', focus)
+        self.assertNotIn('OXTCefSendProcessMessage(t_browser', focus)
 
     def test_a_click_into_a_page_gives_its_browser_the_keyboard(self):
         # (on Linux, where Chromium takes it itself only under some window
@@ -246,10 +246,10 @@ class RendererMessages(unittest.TestCase):
             created = text[text.index('virtual void OnContextCreated('):]
             created = created[:created.index('\n\t}\n')]
             # each frame of the page, so before anything looks at which one it is
-            self.assertIn('MCCefAddTakeFocusListener(p_context);', created, process)
-            self.assertNotIn('return', created[:created.index('MCCefAddTakeFocusListener(p_context);')], process)
+            self.assertIn('OXTCefAddTakeFocusListener(p_context);', created, process)
+            self.assertNotIn('return', created[:created.index('OXTCefAddTakeFocusListener(p_context);')], process)
             text = read(os.path.join(REPO, *browser.split('/')))
-            asked = text[text.index('t_message_name == MC_CEFMSG_TAKE_FOCUS'):]
+            asked = text[text.index('t_message_name == OXT_CEFMSG_TAKE_FOCUS'):]
             self.assertIn('p_browser->GetHost()->SetFocus(true);', asked[:asked.index('return true;')], browser)
 
 
@@ -259,10 +259,10 @@ class SourceKey(unittest.TestCase):
         # key is put together from the parts without the spec (CefCreateURL
         # takes one or the other), and loses any fragment left
         text = read(os.path.join(REPO, 'libbrowser', 'src', 'libbrowser_cef_source.h'))
-        key = re.search(r'inline std::string MCCefSourceKey\(const CefString &p_url\)\n\{.*?\n\}\n', text, re.S).group(0)
+        key = re.search(r'inline std::string OXTCefSourceKey\(const CefString &p_url\)\n\{.*?\n\}\n', text, re.S).group(0)
         self.assertIn('cef_string_clear(&t_without_spec.spec);', key)
         self.assertIn('cef_string_clear(&t_without_spec.fragment);', key)
-        self.assertEqual(key.count('return MCCefSourceKeyWithoutFragment('), 4)
+        self.assertEqual(key.count('return OXTCefSourceKeyWithoutFragment('), 4)
         self.assertNotRegex(key, r'return (p_url|t_canonical)\.ToString\(\);')
 
 

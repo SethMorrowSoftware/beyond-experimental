@@ -45,17 +45,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "visualeffect.h"
 
-extern bool MCCoreImageIsRegistered(void);
+extern bool OXTCoreImageIsRegistered(void);
 
 extern rei_boolean_t coreimage_visualeffect_lookup(const char *p_name, rei_visualeffect_info_ref_t *r_info);
-extern rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, MCGImageRef p_image_a, MCGImageRef p_image_b, rei_rectangle_ref_t p_area, float p_surface_height, rei_visualeffect_parameter_list_ref_t p_parameters);
-extern rei_boolean_t coreimage_visualeffect_step(MCStackSurface *p_target, float p_time);
+extern rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, OXTGImageRef p_image_a, OXTGImageRef p_image_b, rei_rectangle_ref_t p_area, float p_surface_height, rei_visualeffect_parameter_list_ref_t p_parameters);
+extern rei_boolean_t coreimage_visualeffect_step(OXTStackSurface *p_target, float p_time);
 extern rei_boolean_t coreimage_visualeffect_end(void);
 
 // IM-2013-08-29: [[ RefactorGraphics ]] add surface height param to pass through to coreimage_visualeffect_begin
-bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImageRef p_source_b, const MCRectangle& p_rect, MCGFloat p_surface_height, MCEffectArgument *p_arguments)
+bool OXTCoreImageEffectBegin(const char *p_name, OXTGImageRef p_source_a, OXTGImageRef p_source_b, const OXTRectangle& p_rect, OXTGFloat p_surface_height, OXTEffectArgument *p_arguments)
 {	
-	if (!MCCoreImageIsRegistered())
+	if (!OXTCoreImageIsRegistered())
 		return false;
 	
 	rei_visualeffect_info_ref_t t_info;
@@ -69,7 +69,7 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 	t_rect . height = p_rect . height;
 	
 	unsigned int t_argument_count = 0;
-	for(MCEffectArgument *t_argument = p_arguments; t_argument != NULL; t_argument = t_argument -> next)
+	for(OXTEffectArgument *t_argument = p_arguments; t_argument != NULL; t_argument = t_argument -> next)
 		t_argument_count += 1;
 	
 	rei_visualeffect_parameter_list_ref_t t_parameters;
@@ -85,11 +85,11 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 		rei_visualeffect_parameter_type_t t_type = REI_VISUALEFFECT_PARAMETER_TYPE_UNDEFINED;
 		rei_identifier_t t_name = NULL;
 		bool t_success = true;
-		MCEffectArgument *t_argument;
+		OXTEffectArgument *t_argument;
 		
 		for(t_argument = p_arguments; t_argument != NULL; t_argument = t_argument -> next)
             // AL-2014-08-14: [[ Bug 13176 ]] argument key is caseless comparison
-			if (MCStringIsEqualToCString(t_argument -> key, t_info -> parameters[t_parameter] . name, kMCStringOptionCompareCaseless))
+			if (OXTStringIsEqualToCString(t_argument -> key, t_info -> parameters[t_parameter] . name, kOXTStringOptionCompareCaseless))
 			{
 				t_name = t_info -> parameters[t_parameter] . name;
 				t_type = t_info -> parameters[t_parameter] . type;
@@ -105,13 +105,13 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 		switch(t_type)
 		{
 			case REI_VISUALEFFECT_PARAMETER_TYPE_NUMBER:
-                /* UNCHECKED */ MCStringToDouble(t_argument -> value, t_parameters -> entries[t_index] . value . number);
+                /* UNCHECKED */ OXTStringToDouble(t_argument -> value, t_parameters -> entries[t_index] . value . number);
 			break;
 			
 			case REI_VISUALEFFECT_PARAMETER_TYPE_STRING:
             {
                 char *t_value;
-                /* UNCHECKED */ MCStringConvertToCString(t_argument -> value, t_value);
+                /* UNCHECKED */ OXTStringConvertToCString(t_argument -> value, t_value);
 				t_parameters -> entries[t_index] . value . string = t_value;
                 delete t_value;
             }
@@ -119,8 +119,8 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 			
 			case REI_VISUALEFFECT_PARAMETER_TYPE_COLOUR:
 			{
-				MCColor t_colour;
-				if (MCscreen -> parsecolor(t_argument -> value, t_colour, NULL))
+				OXTColor t_colour;
+				if (OXTscreen -> parsecolor(t_argument -> value, t_colour, NULL))
 				{
 					t_parameters -> entries[t_index] . value . colour . red = t_colour . red >> 8;
 					t_parameters -> entries[t_index] . value . colour . green = t_colour . green >> 8;
@@ -138,17 +138,17 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 				unsigned int t_count = 0;
 				uindex_t t_pos = 0;
 				uindex_t t_comma, t_length;
-                t_length = MCStringGetLength(t_argument -> value);
+                t_length = OXTStringGetLength(t_argument -> value);
                 // AL-2014-08-14: [[ Bug 13176 ]] Parse last vector element correctly  
 				do
 				{
-					if (!MCStringFirstIndexOfChar(t_argument -> value, ',', t_pos, kMCCompareExact, t_comma))
+					if (!OXTStringFirstIndexOfChar(t_argument -> value, ',', t_pos, kOXTCompareExact, t_comma))
 						t_comma = t_length;
-					MCAutoStringRef t_substring;
-					if (!MCStringCopySubstring(t_argument -> value, MCRangeMakeMinMax(t_pos, t_comma), &t_substring))
+					OXTAutoStringRef t_substring;
+					if (!OXTStringCopySubstring(t_argument -> value, OXTRangeMakeMinMax(t_pos, t_comma), &t_substring))
 						t_success = false;
 
-					if (!MCStringToDouble(*t_substring, t_vector[t_count]))
+					if (!OXTStringToDouble(*t_substring, t_vector[t_count]))
 						t_success = false;
 					
 					t_pos = t_comma + 1;
@@ -170,35 +170,35 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 			break;
 			
 			case REI_VISUALEFFECT_PARAMETER_TYPE_IMAGE:
-				MCImage *t_image;
-				if (MCStringBeginsWith(t_argument -> value, MCSTR("id "), kMCStringOptionCompareCaseless))
+				OXTImage *t_image;
+				if (OXTStringBeginsWith(t_argument -> value, OXTSTR("id "), kOXTStringOptionCompareCaseless))
                 {
-                    MCAutoStringRef t_id;
-                    /* UNCHECKED */ MCStringCopySubstring(t_argument -> value, MCRangeMakeMinMax(3, MCStringGetLength(t_argument -> value)), &t_id); 
+                    OXTAutoStringRef t_id;
+                    /* UNCHECKED */ OXTStringCopySubstring(t_argument -> value, OXTRangeMakeMinMax(3, OXTStringGetLength(t_argument -> value)), &t_id); 
                     integer_t t_int;
-                    /* UNCHECKED */ MCStringToInteger(*t_id, t_int);
-					t_image = (MCImage *)(MCDefaultStackGet() -> getobjid(CT_IMAGE, t_int));
+                    /* UNCHECKED */ OXTStringToInteger(*t_id, t_int);
+					t_image = (OXTImage *)(OXTDefaultStackGet() -> getobjid(CT_IMAGE, t_int));
                 }
 				else
                 {
-                    MCNewAutoNameRef t_value;
-                    /* UNCHECKED */ MCNameCreate(t_argument -> value, &t_value);
-					t_image = (MCImage *)(MCDefaultStackGet() -> getobjname(CT_IMAGE, *t_value));
+                    OXTNewAutoNameRef t_value;
+                    /* UNCHECKED */ OXTNameCreate(t_argument -> value, &t_value);
+					t_image = (OXTImage *)(OXTDefaultStackGet() -> getobjname(CT_IMAGE, *t_value));
                 }
 				if (t_image != NULL)
 				{
-					MCRectangle t_image_rect;
+					OXTRectangle t_image_rect;
 					t_image_rect = t_image -> getrect();
 					
 					rei_uint32_t *t_data;
 					t_data = (rei_uint32_t *)malloc(t_image_rect . width * t_image_rect . height * 4);
 					if (t_data != NULL)
 					{
-						MCImageBitmap *t_bitmap = nil;
+						OXTImageBitmap *t_bitmap = nil;
 						if (t_image->lockbitmap(t_bitmap, true))
-							MCImageBitmapPremultiplyRegion(t_bitmap, 0, 0, t_bitmap->width, t_bitmap->height, t_image_rect.width * sizeof(uint32_t), t_data);
+							OXTImageBitmapPremultiplyRegion(t_bitmap, 0, 0, t_bitmap->width, t_bitmap->height, t_image_rect.width * sizeof(uint32_t), t_data);
 						else
-							MCMemoryClear(t_data, t_image_rect.width * sizeof(uint32_t) * t_image_rect.height);
+							OXTMemoryClear(t_data, t_image_rect.width * sizeof(uint32_t) * t_image_rect.height);
 						t_image->unlockbitmap(t_bitmap);
 						
 						t_parameters -> entries[t_index] . value . image . width = t_image_rect . width;
@@ -238,12 +238,12 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
 	return true;
 }
 
-bool MCCoreImageEffectStep(MCStackSurface *p_target, float p_time)
+bool OXTCoreImageEffectStep(OXTStackSurface *p_target, float p_time)
 {
 	return coreimage_visualeffect_step(p_target, p_time);
 }
 
-void MCCoreImageEffectEnd(void)
+void OXTCoreImageEffectEnd(void)
 {
 	coreimage_visualeffect_end();
 }

@@ -27,70 +27,70 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // Returns true if the list is indirect.
-bool MCProperListIsIndirect(MCProperListRef self);
+bool OXTProperListIsIndirect(OXTProperListRef self);
 
 // Creates an indirect mutable list with contents.
-static bool __MCProperListCreateIndirect(__MCProperList *contents, __MCProperList*& r_list);
+static bool __OXTProperListCreateIndirect(__OXTProperList *contents, __OXTProperList*& r_list);
 
 // Returns true if the list is indirect.
-static bool __MCProperListIsIndirect(__MCProperList *self);
+static bool __OXTProperListIsIndirect(__OXTProperList *self);
 
 // Replaces all the values in the list with immutable copies.
-static bool __MCProperListMakeContentsImmutable(__MCProperList *self);
+static bool __OXTProperListMakeContentsImmutable(__OXTProperList *self);
 
 // Creates an immutable list from this one, changing 'self' to indirect.
-static bool __MCProperListMakeIndirect(__MCProperList *self);
+static bool __OXTProperListMakeIndirect(__OXTProperList *self);
 
 // Ensures the given mutable but indirect list is direct.
-static bool __MCProperListResolveIndirect(__MCProperList *self);
+static bool __OXTProperListResolveIndirect(__OXTProperList *self);
 
-static bool __MCProperListExpandAt(MCProperListRef self, uindex_t p_at, uindex_t p_count);
+static bool __OXTProperListExpandAt(OXTProperListRef self, uindex_t p_at, uindex_t p_count);
 
-static bool __MCProperListShrinkAt(MCProperListRef self, uindex_t p_at, uindex_t p_count);
+static bool __OXTProperListShrinkAt(OXTProperListRef self, uindex_t p_at, uindex_t p_count);
 
-static void __MCProperListClampRange(MCProperListRef self, MCRange& x_range);
+static void __OXTProperListClampRange(OXTProperListRef self, OXTRange& x_range);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListCreate(const MCValueRef *p_values, uindex_t p_length, MCProperListRef& r_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListCreate(const OXTValueRef *p_values, uindex_t p_length, OXTProperListRef& r_list)
 {
 	bool t_success;
 	t_success = true;
 
-	MCProperListRef t_list;
+	OXTProperListRef t_list;
 	t_list = nil;
 	if (t_success)
-		t_success = MCProperListCreateMutable(t_list);
+		t_success = OXTProperListCreateMutable(t_list);
 
 	if (t_success)
-        t_success = MCProperListPushElementsOntoBack(t_list, p_values, p_length);
+        t_success = OXTProperListPushElementsOntoBack(t_list, p_values, p_length);
 
 	if (t_success)
-		return MCProperListCopyAndRelease(t_list, r_list);
+		return OXTProperListCopyAndRelease(t_list, r_list);
 
-	MCValueRelease(t_list);
+	OXTValueRelease(t_list);
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListCreateWithForeignValues(MCTypeInfoRef p_typeinfo, const void *p_values, uindex_t p_value_count, MCProperListRef& r_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListCreateWithForeignValues(OXTTypeInfoRef p_typeinfo, const void *p_values, uindex_t p_value_count, OXTProperListRef& r_list)
 {
-    __MCAssertIsForeignTypeInfo(p_typeinfo);
-    MCAssert(p_values != nullptr || p_value_count == 0);
+    __OXTAssertIsForeignTypeInfo(p_typeinfo);
+    OXTAssert(p_values != nullptr || p_value_count == 0);
 
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
     {
         return false;
     }
 
-    const MCForeignTypeDescriptor *t_descriptor =
-            MCForeignTypeInfoGetDescriptor(p_typeinfo);
+    const OXTForeignTypeDescriptor *t_descriptor =
+            OXTForeignTypeInfoGetDescriptor(p_typeinfo);
 
     while(p_value_count > 0)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (t_descriptor->doimport != nil)
         {
             if (!t_descriptor->doimport(t_descriptor,
@@ -103,15 +103,15 @@ bool MCProperListCreateWithForeignValues(MCTypeInfoRef p_typeinfo, const void *p
         }
         else
         {
-            if (!MCForeignValueCreate(p_typeinfo,
+            if (!OXTForeignValueCreate(p_typeinfo,
                                       (void *)p_values,
-                                      (MCForeignValueRef&)&t_value))
+                                      (OXTForeignValueRef&)&t_value))
             {
                    return false;
             }
         }
 
-        if (!MCProperListPushElementOntoBack(*t_list,
+        if (!OXTProperListPushElementOntoBack(*t_list,
                                              *t_value))
         {
             return false;
@@ -131,17 +131,17 @@ bool MCProperListCreateWithForeignValues(MCTypeInfoRef p_typeinfo, const void *p
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListConvertToForeignValues(MCProperListRef self, MCTypeInfoRef p_typeinfo, void*& r_values_ptr, uindex_t& r_values_count)
+OXT_DLLEXPORT_DEF
+bool OXTProperListConvertToForeignValues(OXTProperListRef self, OXTTypeInfoRef p_typeinfo, void*& r_values_ptr, uindex_t& r_values_count)
 {
-    __MCAssertIsForeignTypeInfo(p_typeinfo);
+    __OXTAssertIsForeignTypeInfo(p_typeinfo);
     
-    const MCForeignTypeDescriptor *t_descriptor =
-    MCForeignTypeInfoGetDescriptor(p_typeinfo);
+    const OXTForeignTypeDescriptor *t_descriptor =
+    OXTForeignTypeInfoGetDescriptor(p_typeinfo);
     
-    uindex_t t_values_count = MCProperListGetLength(self);
+    uindex_t t_values_count = OXTProperListGetLength(self);
     void *t_values = nullptr;
-    if (!MCMemoryNew(t_values_count * t_descriptor->size, t_values))
+    if (!OXTMemoryNew(t_values_count * t_descriptor->size, t_values))
     {
         return false;
     }
@@ -149,22 +149,22 @@ bool MCProperListConvertToForeignValues(MCProperListRef self, MCTypeInfoRef p_ty
     byte_t *t_values_ptr = (byte_t*)t_values;
     for(uindex_t t_index = 0; t_index < t_values_count; t_index++)
     {
-        MCValueRef t_value = MCProperListFetchElementAtIndex(self, t_index);
-        if (MCValueGetTypeInfo(t_value) == p_typeinfo)
+        OXTValueRef t_value = OXTProperListFetchElementAtIndex(self, t_index);
+        if (OXTValueGetTypeInfo(t_value) == p_typeinfo)
         {
-            MCMemoryCopy(t_values_ptr, MCForeignValueGetContentsPtr(t_value), t_descriptor->size);
+            OXTMemoryCopy(t_values_ptr, OXTForeignValueGetContentsPtr(t_value), t_descriptor->size);
         }
-        else if (MCValueGetTypeInfo(t_value) == t_descriptor->bridgetype)
+        else if (OXTValueGetTypeInfo(t_value) == t_descriptor->bridgetype)
         {
             if (!t_descriptor->doexport(t_descriptor, t_value, false, t_values_ptr))
             {
-                MCMemoryDelete(t_values);
+                OXTMemoryDelete(t_values);
                 return false;
             }
         }
         else
         {
-            MCMemoryDelete(t_values);
+            OXTMemoryDelete(t_values);
             return false;
         }
         t_values_ptr += t_descriptor->size;
@@ -176,24 +176,24 @@ bool MCProperListConvertToForeignValues(MCProperListRef self, MCTypeInfoRef p_ty
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListCreateMutable(MCProperListRef& r_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListCreateMutable(OXTProperListRef& r_list)
 {
-	if (!__MCValueCreate(kMCValueTypeCodeProperList, r_list))
+	if (!__OXTValueCreate(kOXTValueTypeCodeProperList, r_list))
 		return false;
 
-	r_list -> flags |= kMCProperListFlagIsMutable;
+	r_list -> flags |= kOXTProperListFlagIsMutable;
 
 	return true;
 }	
 
 bool
-MCProperListCreateAndRelease(MCValueRef *p_values,
+OXTProperListCreateAndRelease(OXTValueRef *p_values,
                              uindex_t p_length,
-                             MCProperListRef& r_list)
+                             OXTProperListRef& r_list)
 {
-	__MCProperList *t_list;
-	if (!__MCValueCreate(kMCValueTypeCodeProperList, t_list))
+	__OXTProperList *t_list;
+	if (!__OXTValueCreate(kOXTValueTypeCodeProperList, t_list))
 		return false;
 
 	t_list -> list = p_values;
@@ -203,64 +203,64 @@ MCProperListCreateAndRelease(MCValueRef *p_values,
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListCopy(MCProperListRef self, MCProperListRef& r_new_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListCopy(OXTProperListRef self, OXTProperListRef& r_new_list)
 {
 	// If we aren't mutable, then we can just copy directly.
-	if (!MCProperListIsMutable(self))
+	if (!OXTProperListIsMutable(self))
 	{
-		r_new_list = MCValueRetain(self);
+		r_new_list = OXTValueRetain(self);
 		return true;
 	}
 
 	// If we mutable, but still indirect just take the contents list.
-	if (__MCProperListIsIndirect(self))
+	if (__OXTProperListIsIndirect(self))
 	{
-		r_new_list = MCValueRetain(self -> contents);
+		r_new_list = OXTValueRetain(self -> contents);
 		return true;
 	}
 
 	// Make the contents immutable.
-	if (!__MCProperListMakeContentsImmutable(self))
+	if (!__OXTProperListMakeContentsImmutable(self))
 		return false;
 
 	// Make the array indirect.
-	if (!__MCProperListMakeIndirect(self))
+	if (!__OXTProperListMakeIndirect(self))
 		return false;
 
 	// Return a copy of the contents.
-	r_new_list = MCValueRetain(self -> contents);
+	r_new_list = OXTValueRetain(self -> contents);
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListCopyAndRelease(MCProperListRef self, MCProperListRef& r_new_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListCopyAndRelease(OXTProperListRef self, OXTProperListRef& r_new_list)
 {
 	// If we aren't mutable, then new list is just us.
-	if (!MCProperListIsMutable(self))
+	if (!OXTProperListIsMutable(self))
 	{
 		r_new_list = self;
 		return true;
 	}
 
 	// If we are indirect, then new list is the contents, we are released.
-	if (__MCProperListIsIndirect(self))
+	if (__OXTProperListIsIndirect(self))
 	{
-		r_new_list = MCValueRetain(self -> contents);
-		MCValueRelease(self);
+		r_new_list = OXTValueRetain(self -> contents);
+		OXTValueRelease(self);
 		return true;
 	}
 
 	// We need to make an immutable copy, so first change all our contents
 	// to immutable.
-	if (!__MCProperListMakeContentsImmutable(self))
+	if (!__OXTProperListMakeContentsImmutable(self))
 		return false;
 
 	// If we have a reference count of one 'self' becomes the immutable copy.
 	if (self -> references == 1)
 	{
 		// We are no longer immutable.
-		self -> flags &= ~kMCProperListFlagIsMutable;
+		self -> flags &= ~kOXTProperListFlagIsMutable;
 
 		// Return this as the new list.
 		r_new_list = self;
@@ -268,59 +268,59 @@ bool MCProperListCopyAndRelease(MCProperListRef self, MCProperListRef& r_new_lis
 	}
 
 	// Otherwise we must build a new indirect value.
-	if (!__MCProperListMakeIndirect(self))
+	if (!__OXTProperListMakeIndirect(self))
 		return false;
 
 	// Reduce our reference count.
 	self -> references -= 1;
 
 	// Return a copy of the contents.
-	r_new_list = MCValueRetain(self -> contents);
+	r_new_list = OXTValueRetain(self -> contents);
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListMutableCopy(MCProperListRef self, MCProperListRef& r_new_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListMutableCopy(OXTProperListRef self, OXTProperListRef& r_new_list)
 {
 	// If the list is immutable, then the new mutable list will be indirect
 	// referencing it. [ non-mutable lists cannot be indirect so self does not
 	// need resolving ].
-	if (!MCProperListIsMutable(self))
-		return __MCProperListCreateIndirect(self, r_new_list);
+	if (!OXTProperListIsMutable(self))
+		return __OXTProperListCreateIndirect(self, r_new_list);
 
 	// If the list is already indirect, we just create a new reference to the
 	// same contents.
-	if (__MCProperListIsIndirect(self))
-		return __MCProperListCreateIndirect(self -> contents, r_new_list);
+	if (__OXTProperListIsIndirect(self))
+		return __OXTProperListCreateIndirect(self -> contents, r_new_list);
 
 	// If the list is mutable, we make it immutable and indirect and share
 	// the indirect copy.
-	if (!__MCProperListMakeContentsImmutable(self))
+	if (!__OXTProperListMakeContentsImmutable(self))
 		return false;
 
 	// Make self indirect, and fetch its contents.
-	if (!__MCProperListMakeIndirect(self))
+	if (!__OXTProperListMakeIndirect(self))
 		return false;
 
 	// Finally, create a new indirect list with contents of self.
-	return __MCProperListCreateIndirect(self -> contents, r_new_list);
+	return __OXTProperListCreateIndirect(self -> contents, r_new_list);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListMutableCopyAndRelease(MCProperListRef self, MCProperListRef& r_new_list)
+OXT_DLLEXPORT_DEF
+bool OXTProperListMutableCopyAndRelease(OXTProperListRef self, OXTProperListRef& r_new_list)
 {
 	// (A unique value is one that others may get at any time, so it can't be the
 	// one that changes.)
-	if (self -> references == 1 && !MCValueIsUnique(self))
+	if (self -> references == 1 && !OXTValueIsUnique(self))
 	{
-		if (!MCProperListIsMutable(self))
-			self -> flags |= kMCProperListFlagIsMutable;
+		if (!OXTProperListIsMutable(self))
+			self -> flags |= kOXTProperListFlagIsMutable;
 
 		r_new_list = self;
 		return true;
 	}
 
-	if (!MCProperListMutableCopy(self, r_new_list))
+	if (!OXTProperListMutableCopy(self, r_new_list))
 		return false;
 
 	self -> references -= 1;
@@ -329,29 +329,29 @@ bool MCProperListMutableCopyAndRelease(MCProperListRef self, MCProperListRef& r_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListIsMutable(MCProperListRef self)
+OXT_DLLEXPORT_DEF
+bool OXTProperListIsMutable(OXTProperListRef self)
 {
-	return (self -> flags & kMCProperListFlagIsMutable) != 0;
+	return (self -> flags & kOXTProperListFlagIsMutable) != 0;
 }
 
-bool MCProperListIsIndirect(MCProperListRef self)
+bool OXTProperListIsIndirect(OXTProperListRef self)
 {
-	return (self -> flags & kMCProperListFlagIsIndirect) != 0;
+	return (self -> flags & kOXTProperListFlagIsIndirect) != 0;
 }
 
-MC_DLLEXPORT_DEF
-uindex_t MCProperListGetLength(MCProperListRef self)
+OXT_DLLEXPORT_DEF
+uindex_t OXTProperListGetLength(OXTProperListRef self)
 {
-	if (!__MCProperListIsIndirect(self))
+	if (!__OXTProperListIsIndirect(self))
 		return self -> length;
 	return self -> contents -> length;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListIsEmpty(MCProperListRef self)
+OXT_DLLEXPORT_DEF
+bool OXTProperListIsEmpty(OXTProperListRef self)
 {
-	if (!__MCProperListIsIndirect(self))
+	if (!__OXTProperListIsIndirect(self))
         return (self -> length == 0);
     
     return (self -> contents -> length == 0);
@@ -359,235 +359,235 @@ bool MCProperListIsEmpty(MCProperListRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListPushElementsOntoBack(MCProperListRef self, const MCValueRef *p_values, uindex_t p_length)
+OXT_DLLEXPORT_DEF
+bool OXTProperListPushElementsOntoBack(OXTProperListRef self, const OXTValueRef *p_values, uindex_t p_length)
 {
-    return MCProperListInsertElements(self, p_values, p_length, MCProperListGetLength(self));
+    return OXTProperListInsertElements(self, p_values, p_length, OXTProperListGetLength(self));
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListPushElementsOntoFront(MCProperListRef self, const MCValueRef *p_values, uindex_t p_length)
+OXT_DLLEXPORT_DEF
+bool OXTProperListPushElementsOntoFront(OXTProperListRef self, const OXTValueRef *p_values, uindex_t p_length)
 {
-    return MCProperListInsertElements(self, p_values, p_length, 0);
+    return OXTProperListInsertElements(self, p_values, p_length, 0);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListPushElementOntoBack(MCProperListRef self, const MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTProperListPushElementOntoBack(OXTProperListRef self, const OXTValueRef p_value)
 {
-    return MCProperListPushElementsOntoBack(self, &p_value, 1);
+    return OXTProperListPushElementsOntoBack(self, &p_value, 1);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListPushElementOntoFront(MCProperListRef self, const MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTProperListPushElementOntoFront(OXTProperListRef self, const OXTValueRef p_value)
 {
-    return MCProperListPushElementsOntoFront(self, &p_value, 1);
+    return OXTProperListPushElementsOntoFront(self, &p_value, 1);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListAppendList(MCProperListRef self, MCProperListRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTProperListAppendList(OXTProperListRef self, OXTProperListRef p_value)
 {
     // (OXT-Beyond: asked before its contents are taken: they are self's own too,
     // which gives them up before it adds to them)
     if (p_value != self)
     {
-        if (MCProperListIsIndirect(p_value))
+        if (OXTProperListIsIndirect(p_value))
             p_value = p_value -> contents;
-        return MCProperListPushElementsOntoBack(self, p_value -> list, p_value -> length);
+        return OXTProperListPushElementsOntoBack(self, p_value -> list, p_value -> length);
     }
     
-    MCAutoProperListRef t_list;
-	if (!MCProperListCopy(p_value, &t_list))
+    OXTAutoProperListRef t_list;
+	if (!OXTProperListCopy(p_value, &t_list))
 		return false;
 
-    return MCProperListAppendList(self, *t_list);
+    return OXTProperListAppendList(self, *t_list);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListInsertElements(MCProperListRef self, const MCValueRef *p_values, uindex_t p_length, index_t p_index)
+OXT_DLLEXPORT_DEF
+bool OXTProperListInsertElements(OXTProperListRef self, const OXTValueRef *p_values, uindex_t p_length, index_t p_index)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
     
-    if (__MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (__OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
     
-    if (!__MCProperListExpandAt(self, p_index, p_length))
+    if (!__OXTProperListExpandAt(self, p_index, p_length))
         return false;
     
     for (uindex_t i = 0; i < p_length; i++)
-        self -> list[i + p_index] = MCValueRetain(p_values[i]);
+        self -> list[i + p_index] = OXTValueRetain(p_values[i]);
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListInsertElement(MCProperListRef self, MCValueRef p_value, index_t p_index)
+OXT_DLLEXPORT_DEF
+bool OXTProperListInsertElement(OXTProperListRef self, OXTValueRef p_value, index_t p_index)
 {
-    return MCProperListInsertElements(self, &p_value, 1, p_index);
+    return OXTProperListInsertElements(self, &p_value, 1, p_index);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListInsertList(MCProperListRef self, MCProperListRef p_value, index_t p_index)
+OXT_DLLEXPORT_DEF
+bool OXTProperListInsertList(OXTProperListRef self, OXTProperListRef p_value, index_t p_index)
 {
     if (p_value != self)
     {
-        if (MCProperListIsIndirect(p_value))
+        if (OXTProperListIsIndirect(p_value))
             p_value = p_value -> contents;
-        return MCProperListInsertElements(self, p_value -> list, p_value -> length, p_index);
+        return OXTProperListInsertElements(self, p_value -> list, p_value -> length, p_index);
     }
     
-    MCAutoProperListRef t_list;
-	if (!MCProperListCopy(p_value, &t_list))
+    OXTAutoProperListRef t_list;
+	if (!OXTProperListCopy(p_value, &t_list))
 		return false;
 
-    return MCProperListInsertList(self, *t_list, p_index);
+    return OXTProperListInsertList(self, *t_list, p_index);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListRemoveElements(MCProperListRef self, uindex_t p_start, uindex_t p_count)
+OXT_DLLEXPORT_DEF
+bool OXTProperListRemoveElements(OXTProperListRef self, uindex_t p_start, uindex_t p_count)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
     
-    if (__MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (__OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
     
-    MCAutoArray<MCValueRef> t_values;
+    OXTAutoArray<OXTValueRef> t_values;
     for (uindex_t i = p_start; i < p_start + p_count; i++)
 	{
 		if (!t_values . Push(self -> list[i]))
 			return false;
 	}
     
-    if (!__MCProperListShrinkAt(self, p_start, p_count))
+    if (!__OXTProperListShrinkAt(self, p_start, p_count))
         return false;
     
     for (uindex_t i = 0; i < t_values . Size(); i++)
-        MCValueRelease(t_values[i]);
+        OXTValueRelease(t_values[i]);
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListRemoveElement(MCProperListRef self, uindex_t p_index)
+OXT_DLLEXPORT_DEF
+bool OXTProperListRemoveElement(OXTProperListRef self, uindex_t p_index)
 {
-    return MCProperListRemoveElements(self, p_index, 1);
+    return OXTProperListRemoveElements(self, p_index, 1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-MCValueRef MCProperListFetchHead(MCProperListRef self)
+OXT_DLLEXPORT_DEF
+OXTValueRef OXTProperListFetchHead(OXTProperListRef self)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
 
-	MCAssert (self->length > 0);
+	OXTAssert (self->length > 0);
 
     return self -> list[0];
 }
 
-MC_DLLEXPORT_DEF
-MCValueRef MCProperListFetchTail(MCProperListRef self)
+OXT_DLLEXPORT_DEF
+OXTValueRef OXTProperListFetchTail(OXTProperListRef self)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
 
-	MCAssert (self->length > 0);
+	OXTAssert (self->length > 0);
 
     return self -> list[self -> length - 1];
 }
 
-MC_DLLEXPORT_DEF
-MCValueRef MCProperListFetchElementAtIndex(MCProperListRef self, uindex_t p_index)
+OXT_DLLEXPORT_DEF
+OXTValueRef OXTProperListFetchElementAtIndex(OXTProperListRef self, uindex_t p_index)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
     
     if (p_index >= self -> length)
-        return kMCNull;
+        return kOXTNull;
     
     return self -> list[p_index];
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListPopBack(MCProperListRef self, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTProperListPopBack(OXTProperListRef self, OXTValueRef& r_value)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
     
-    if (__MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (__OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
 
-	MCAssert (self -> length > 0);
+	OXTAssert (self -> length > 0);
 
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = self -> list[self -> length - 1];
     
-    if (!__MCProperListShrinkAt(self, self -> length - 1, 1))
+    if (!__OXTProperListShrinkAt(self, self -> length - 1, 1))
         return false;
     
     r_value = t_value;
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListPopFront(MCProperListRef self, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTProperListPopFront(OXTProperListRef self, OXTValueRef& r_value)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
     
-    if (__MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (__OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
 
-	MCAssert (self -> length > 0);
+	OXTAssert (self -> length > 0);
 
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = self -> list[0];
     
-    if (!__MCProperListShrinkAt(self, 0, 1))
+    if (!__OXTProperListShrinkAt(self, 0, 1))
         return false;
     
     r_value = t_value;
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListCopySublist(MCProperListRef self, MCRange p_range, MCProperListRef& r_elements)
+OXT_DLLEXPORT_DEF
+bool OXTProperListCopySublist(OXTProperListRef self, OXTRange p_range, OXTProperListRef& r_elements)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
     
-    __MCProperListClampRange(self, p_range);
-    return MCProperListCreate(self -> list + p_range . offset, p_range . length, r_elements);
+    __OXTProperListClampRange(self, p_range);
+    return OXTProperListCreate(self -> list + p_range . offset, p_range . length, r_elements);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListFirstIndexOfElement(MCProperListRef self, MCValueRef p_needle, uindex_t p_after, uindex_t& r_offset)
+OXT_DLLEXPORT_DEF
+bool OXTProperListFirstIndexOfElement(OXTProperListRef self, OXTValueRef p_needle, uindex_t p_after, uindex_t& r_offset)
 {
-	return MCProperListFirstIndexOfElementInRange(self, p_needle,
-	            MCRangeMake(p_after, UINDEX_MAX), r_offset);
+	return OXTProperListFirstIndexOfElementInRange(self, p_needle,
+	            OXTRangeMake(p_after, UINDEX_MAX), r_offset);
 }
 
-MC_DLLEXPORT_DEF bool
-MCProperListFirstIndexOfElementInRange (MCProperListRef self,
-                                        MCValueRef p_needle,
-                                        MCRange p_range,
+OXT_DLLEXPORT_DEF bool
+OXTProperListFirstIndexOfElementInRange (OXTProperListRef self,
+                                        OXTValueRef p_needle,
+                                        OXTRange p_range,
                                         uindex_t & r_offset)
 {
-	if (MCProperListIsIndirect (self))
+	if (OXTProperListIsIndirect (self))
 		self = self->contents;
 
-	__MCProperListClampRange (self, p_range);
+	__OXTProperListClampRange (self, p_range);
 
 	for (uindex_t t_offset = 0; /* Relative to start of range */
 	     t_offset < p_range.length;
 	     ++t_offset)
 	{
 		uindex_t t_index = p_range.offset + t_offset;
-		if (MCValueIsEqualTo(p_needle, self->list[t_index]))
+		if (OXTValueIsEqualTo(p_needle, self->list[t_index]))
 		{
 			r_offset = t_offset;
 			return true;
@@ -597,22 +597,22 @@ MCProperListFirstIndexOfElementInRange (MCProperListRef self,
 	return false;
 }
 
-MC_DLLEXPORT_DEF bool
-MCProperListLastIndexOfElementInRange (MCProperListRef self,
-                                       MCValueRef p_needle,
-                                       MCRange p_range,
+OXT_DLLEXPORT_DEF bool
+OXTProperListLastIndexOfElementInRange (OXTProperListRef self,
+                                       OXTValueRef p_needle,
+                                       OXTRange p_range,
                                        uindex_t & r_offset)
 {
-	if (MCProperListIsIndirect (self))
+	if (OXTProperListIsIndirect (self))
 		self = self->contents;
 
-	__MCProperListClampRange (self, p_range);
+	__OXTProperListClampRange (self, p_range);
 
 	uindex_t t_offset = p_range.length; /* Relative to start of range */
 	while (0 < t_offset--)
 	{
 		uindex_t t_index = p_range.offset + t_offset;
-		if (MCValueIsEqualTo (p_needle, self->list[t_index]))
+		if (OXTValueIsEqualTo (p_needle, self->list[t_index]))
 		{
 			r_offset = t_offset;
 			return true;
@@ -621,30 +621,30 @@ MCProperListLastIndexOfElementInRange (MCProperListRef self,
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListFirstOffsetOfList(MCProperListRef self, MCProperListRef p_needle, uindex_t p_after, uindex_t& r_offset)
+OXT_DLLEXPORT_DEF
+bool OXTProperListFirstOffsetOfList(OXTProperListRef self, OXTProperListRef p_needle, uindex_t p_after, uindex_t& r_offset)
 {
-	return MCProperListFirstOffsetOfListInRange (self, p_needle,
-	            MCRangeMake (p_after, UINDEX_MAX), r_offset);
+	return OXTProperListFirstOffsetOfListInRange (self, p_needle,
+	            OXTRangeMake (p_after, UINDEX_MAX), r_offset);
 }
 
-MC_DLLEXPORT_DEF bool
-MCProperListFirstOffsetOfListInRange (MCProperListRef self,
-                                      MCProperListRef p_needle,
-                                      MCRange p_range,
+OXT_DLLEXPORT_DEF bool
+OXTProperListFirstOffsetOfListInRange (OXTProperListRef self,
+                                      OXTProperListRef p_needle,
+                                      OXTRange p_range,
                                       uindex_t & r_offset)
 {
-	if (MCProperListIsIndirect(p_needle))
+	if (OXTProperListIsIndirect(p_needle))
 		p_needle = p_needle->contents;
 
 	/* Empty lists are never found */
 	if (0 == p_needle->length)
 		return false;
 
-	if (MCProperListIsIndirect(self))
+	if (OXTProperListIsIndirect(self))
 		self = self->contents;
 
-	__MCProperListClampRange (self, p_range);
+	__OXTProperListClampRange (self, p_range);
 
 	/* If the range is too short to contain the needle, the needle
 	 * clearly can't be found. */
@@ -669,7 +669,7 @@ MCProperListFirstOffsetOfListInRange (MCProperListRef self,
 			uindex_t t_needle_index = p_needle->length - t_needle_rindex - 1;
 			uindex_t t_self_index = p_range.offset + t_offset + t_needle_index;
 
-			t_match = MCValueIsEqualTo (p_needle->list[t_needle_index],
+			t_match = OXTValueIsEqualTo (p_needle->list[t_needle_index],
 			                            self->list[t_self_index]);
 		}
 
@@ -682,23 +682,23 @@ MCProperListFirstOffsetOfListInRange (MCProperListRef self,
 	return false;
 }
 
-MC_DLLEXPORT_DEF bool
-MCProperListLastOffsetOfListInRange (MCProperListRef self,
-                                     MCProperListRef p_needle,
-                                     MCRange p_range,
+OXT_DLLEXPORT_DEF bool
+OXTProperListLastOffsetOfListInRange (OXTProperListRef self,
+                                     OXTProperListRef p_needle,
+                                     OXTRange p_range,
                                      uindex_t & r_offset)
 {
-	if (MCProperListIsIndirect (p_needle))
+	if (OXTProperListIsIndirect (p_needle))
 		p_needle = p_needle->contents;
 
 	/* Empty lists are never found */
 	if (0 == p_needle->length)
 		return false;
 
-	if (MCProperListIsIndirect (self))
+	if (OXTProperListIsIndirect (self))
 		self = self->contents;
 
-	__MCProperListClampRange (self, p_range);
+	__OXTProperListClampRange (self, p_range);
 
 	/* If the range is too short to contain the needle, the needle clearly
 	 * can't be found. */
@@ -729,7 +729,7 @@ MCProperListLastOffsetOfListInRange (MCProperListRef self,
 		{
 			uindex_t t_self_index = p_range.offset + t_offset + t_needle_index;
 
-			t_match = MCValueIsEqualTo (p_needle->list[t_needle_index],
+			t_match = OXTValueIsEqualTo (p_needle->list[t_needle_index],
 			                            self->list[t_self_index]);
 		}
 
@@ -744,10 +744,10 @@ MCProperListLastOffsetOfListInRange (MCProperListRef self,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListIterate(MCProperListRef self, uintptr_t& x_iterator, MCValueRef& r_element)
+OXT_DLLEXPORT_DEF
+bool OXTProperListIterate(OXTProperListRef self, uintptr_t& x_iterator, OXTValueRef& r_element)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
     
     if (x_iterator == self -> length)
@@ -760,10 +760,10 @@ bool MCProperListIterate(MCProperListRef self, uintptr_t& x_iterator, MCValueRef
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListApply(MCProperListRef self, MCProperListApplyCallback p_callback, void *context)
+OXT_DLLEXPORT_DEF
+bool OXTProperListApply(OXTProperListRef self, OXTProperListApplyCallback p_callback, void *context)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
     
     for (uindex_t i = 0; i < self -> length; i++)
@@ -773,13 +773,13 @@ bool MCProperListApply(MCProperListRef self, MCProperListApplyCallback p_callbac
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListMap(MCProperListRef self, MCProperListMapCallback p_callback, MCProperListRef& r_new_list, void *context)
+OXT_DLLEXPORT_DEF
+bool OXTProperListMap(OXTProperListRef self, OXTProperListMapCallback p_callback, OXTProperListRef& r_new_list, void *context)
 {
-    if (MCProperListIsIndirect(self))
+    if (OXTProperListIsIndirect(self))
         self = self -> contents;
     
-	MCAutoValueRefArray t_values;
+	OXTAutoValueRefArray t_values;
 	if (!t_values.New (self -> length))
 		return false;
 
@@ -788,7 +788,7 @@ bool MCProperListMap(MCProperListRef self, MCProperListMapCallback p_callback, M
     
     for (uindex_t i = 0; t_success && i < self -> length; i++)
     {
-        MCValueRef t_value;
+        OXTValueRef t_value;
 		t_value = NULL;
 
         if (!p_callback(context, self -> list[i], t_value))
@@ -801,7 +801,7 @@ bool MCProperListMap(MCProperListRef self, MCProperListMapCallback p_callback, M
 		if (t_success)
 			t_values[i] = t_value;
 		else
-			MCValueRelease (t_value);
+			OXTValueRelease (t_value);
     }
     
     if (t_success)
@@ -810,46 +810,46 @@ bool MCProperListMap(MCProperListRef self, MCProperListMapCallback p_callback, M
     return t_success;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListSort(MCProperListRef self, bool p_reverse, MCProperListQuickSortCallback p_callback)
+OXT_DLLEXPORT_DEF
+bool OXTProperListSort(OXTProperListRef self, bool p_reverse, OXTProperListQuickSortCallback p_callback)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
  
     uindex_t t_item_count;
-    t_item_count = MCProperListGetLength(self);
+    t_item_count = OXTProperListGetLength(self);
     
     if (t_item_count < 2)
         return true;
     
-    if (MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
 
-    qsort(self -> list, self -> length, sizeof(MCValueRef), (int (*)(const void *, const void *))p_callback);
+    qsort(self -> list, self -> length, sizeof(OXTValueRef), (int (*)(const void *, const void *))p_callback);
     
     // (OXT-Beyond: nothing was done with p_reverse)
     if (p_reverse)
-        MCInplaceReverse(self -> list, self -> length);
+        OXTInplaceReverse(self -> list, self -> length);
 
     return true;
 }
 
-static void MCProperListDoStableSort(MCValueRef*& list, uindex_t p_item_count, MCValueRef*& p_temp, bool p_reverse, MCProperListCompareElementCallback p_callback, void *context)
+static void OXTProperListDoStableSort(OXTValueRef*& list, uindex_t p_item_count, OXTValueRef*& p_temp, bool p_reverse, OXTProperListCompareElementCallback p_callback, void *context)
 {
     if (p_item_count <= 1)
         return;
     
     uint32_t t_first_half_count = p_item_count / 2;
     uint32_t t_second_half_count = p_item_count - t_first_half_count;
-    MCValueRef *t_first_half = list;
-    MCValueRef *t_second_half = t_first_half + t_first_half_count;
+    OXTValueRef *t_first_half = list;
+    OXTValueRef *t_second_half = t_first_half + t_first_half_count;
     
     // Sort the halves recursively
-    MCProperListDoStableSort(t_first_half, t_first_half_count, p_temp, p_reverse, p_callback, context);
-    MCProperListDoStableSort(t_second_half, t_second_half_count, p_temp, p_reverse, p_callback, context);
+    OXTProperListDoStableSort(t_first_half, t_first_half_count, p_temp, p_reverse, p_callback, context);
+    OXTProperListDoStableSort(t_second_half, t_second_half_count, p_temp, p_reverse, p_callback, context);
     
     // And interleave appropriately
-    MCValueRef *tmp = p_temp;
+    OXTValueRef *tmp = p_temp;
     while (t_first_half_count > 0 && t_second_half_count > 0)
     {
         compare_t t_result;
@@ -875,51 +875,51 @@ static void MCProperListDoStableSort(MCValueRef*& list, uindex_t p_item_count, M
         list[i] = p_temp[i];
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListStableSort(MCProperListRef self, bool p_reverse, MCProperListCompareElementCallback p_callback, void *context)
+OXT_DLLEXPORT_DEF
+bool OXTProperListStableSort(OXTProperListRef self, bool p_reverse, OXTProperListCompareElementCallback p_callback, void *context)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
     
     uindex_t t_item_count;
-    t_item_count = MCProperListGetLength(self);
+    t_item_count = OXTProperListGetLength(self);
         
     if (t_item_count < 2)
         return true;
         
-    if (__MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (__OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
     
-    MCAutoArray<MCValueRef> t_temp_array;
+    OXTAutoArray<OXTValueRef> t_temp_array;
     if (!t_temp_array . New(t_item_count))
         return false;
     
-    MCValueRef *t_temp;
+    OXTValueRef *t_temp;
     t_temp = t_temp_array . Ptr();
-    MCProperListDoStableSort(self -> list, t_item_count, t_temp, p_reverse, p_callback, context);
+    OXTProperListDoStableSort(self -> list, t_item_count, t_temp, p_reverse, p_callback, context);
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListIsEqualTo(MCProperListRef self, MCProperListRef p_other)
+OXT_DLLEXPORT_DEF
+bool OXTProperListIsEqualTo(OXTProperListRef self, OXTProperListRef p_other)
 {
-    return __MCProperListIsEqualTo(self, p_other);
+    return __OXTProperListIsEqualTo(self, p_other);
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListBeginsWithList(MCProperListRef self, MCProperListRef p_prefix)
+OXT_DLLEXPORT_DEF
+bool OXTProperListBeginsWithList(OXTProperListRef self, OXTProperListRef p_prefix)
 {
     // If the list is indirect, get the contents.
-    MCProperListRef t_contents;
-    if (!__MCProperListIsIndirect(self))
+    OXTProperListRef t_contents;
+    if (!__OXTProperListIsIndirect(self))
         t_contents = self;
     else
         t_contents = self -> contents;
     
     // If the other list is indirect, get its contents.
-    MCProperListRef t_other_contents;
-    if (!__MCProperListIsIndirect(p_prefix))
+    OXTProperListRef t_other_contents;
+    if (!__OXTProperListIsIndirect(p_prefix))
         t_other_contents = p_prefix;
     else
         t_other_contents = p_prefix -> contents;
@@ -929,7 +929,7 @@ bool MCProperListBeginsWithList(MCProperListRef self, MCProperListRef p_prefix)
     
     for(uindex_t i = 0; i < t_other_contents -> length; i++)
     {
-        if (!MCValueIsEqualTo(t_contents -> list[i], t_other_contents -> list[i]))
+        if (!OXTValueIsEqualTo(t_contents -> list[i], t_other_contents -> list[i]))
             return false;
     }
     
@@ -937,19 +937,19 @@ bool MCProperListBeginsWithList(MCProperListRef self, MCProperListRef p_prefix)
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListEndsWithList(MCProperListRef self, MCProperListRef p_suffix)
+OXT_DLLEXPORT_DEF
+bool OXTProperListEndsWithList(OXTProperListRef self, OXTProperListRef p_suffix)
 {
     // If the list is indirect, get the contents.
-    MCProperListRef t_contents;
-    if (!__MCProperListIsIndirect(self))
+    OXTProperListRef t_contents;
+    if (!__OXTProperListIsIndirect(self))
         t_contents = self;
     else
         t_contents = self -> contents;
     
     // If the other list is indirect, get its contents.
-    MCProperListRef t_other_contents;
-    if (!__MCProperListIsIndirect(p_suffix))
+    OXTProperListRef t_other_contents;
+    if (!__OXTProperListIsIndirect(p_suffix))
         t_other_contents = p_suffix;
     else
         t_other_contents = p_suffix -> contents;
@@ -959,7 +959,7 @@ bool MCProperListEndsWithList(MCProperListRef self, MCProperListRef p_suffix)
     
     for(uindex_t i = 1; i <= t_other_contents -> length; i++)
     {
-        if (!MCValueIsEqualTo(t_contents -> list[t_contents -> length - i], t_other_contents -> list[t_other_contents -> length - i]))
+        if (!OXTValueIsEqualTo(t_contents -> list[t_contents -> length - i], t_other_contents -> list[t_other_contents -> length - i]))
             return false;
     }
     
@@ -969,45 +969,45 @@ bool MCProperListEndsWithList(MCProperListRef self, MCProperListRef p_suffix)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListIsListOfType(MCProperListRef self, MCValueTypeCode p_type)
+OXT_DLLEXPORT_DEF
+bool OXTProperListIsListOfType(OXTProperListRef self, OXTValueTypeCode p_type)
 {
     // If the list is indirect, get the contents.
-    MCProperListRef t_contents;
-    if (!__MCProperListIsIndirect(self))
+    OXTProperListRef t_contents;
+    if (!__OXTProperListIsIndirect(self))
         t_contents = self;
     else
         t_contents = self -> contents;
     
     for(uindex_t i = 0; i < t_contents -> length; i++)
     {
-        if (MCValueGetTypeCode(t_contents -> list[i]) != p_type)
+        if (OXTValueGetTypeCode(t_contents -> list[i]) != p_type)
             return false;
     }
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListIsHomogeneous(MCProperListRef self, MCValueTypeCode& r_type)
+OXT_DLLEXPORT_DEF
+bool OXTProperListIsHomogeneous(OXTProperListRef self, OXTValueTypeCode& r_type)
 {
-    if (MCProperListIsEmpty(self))
+    if (OXTProperListIsEmpty(self))
     {
-        r_type = kMCValueTypeCodeNull;
+        r_type = kOXTValueTypeCodeNull;
         return true;
     }
     
     // If the list is indirect, get the contents.
-    MCProperListRef t_contents;
-    if (!__MCProperListIsIndirect(self))
+    OXTProperListRef t_contents;
+    if (!__OXTProperListIsIndirect(self))
         t_contents = self;
     else
         t_contents = self -> contents;
     
-    MCValueTypeCode t_type;
-    t_type = MCValueGetTypeCode(t_contents -> list[0]);
+    OXTValueTypeCode t_type;
+    t_type = OXTValueGetTypeCode(t_contents -> list[0]);
     
-    if (MCProperListIsListOfType(t_contents, t_type))
+    if (OXTProperListIsListOfType(t_contents, t_type))
     {
         r_type = t_type;
         return true;
@@ -1016,34 +1016,34 @@ bool MCProperListIsHomogeneous(MCProperListRef self, MCValueTypeCode& r_type)
     return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCProperListReverse(MCProperListRef self)
+OXT_DLLEXPORT_DEF
+bool OXTProperListReverse(OXTProperListRef self)
 {
-    MCAssert(MCProperListIsMutable(self));
+    OXTAssert(OXTProperListIsMutable(self));
 
     // Ensure the list ref is not indirect
-    if (__MCProperListIsIndirect(self))
-        if (!__MCProperListResolveIndirect(self))
+    if (__OXTProperListIsIndirect(self))
+        if (!__OXTProperListResolveIndirect(self))
             return false;
 
-    MCInplaceReverse(self->list, self->length);
+    OXTInplaceReverse(self->list, self->length);
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCProperListConvertToArray(MCProperListRef p_list, MCArrayRef& r_array)
+OXT_DLLEXPORT_DEF
+bool OXTProperListConvertToArray(OXTProperListRef p_list, OXTArrayRef& r_array)
 {
-    MCAutoArrayRef t_array;
-    if (!MCArrayCreateMutable(&t_array))
+    OXTAutoArrayRef t_array;
+    if (!OXTArrayCreateMutable(&t_array))
     {
         return false;
     }
     
-    for(uindex_t t_index = 0; t_index < MCProperListGetLength(p_list); t_index++)
+    for(uindex_t t_index = 0; t_index < OXTProperListGetLength(p_list); t_index++)
     {
-        if (!MCArrayStoreValueAtIndex(*t_array, t_index + 1, MCProperListFetchElementAtIndex(p_list, t_index)))
+        if (!OXTArrayStoreValueAtIndex(*t_array, t_index + 1, OXTProperListFetchElementAtIndex(p_list, t_index)))
         {
             return false;
         }
@@ -1061,37 +1061,37 @@ bool MCProperListConvertToArray(MCProperListRef p_list, MCArrayRef& r_array)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCProperListDestroy(__MCProperList *self, __MCNestedValues& x_nested)
+void __OXTProperListDestroy(__OXTProperList *self, __OXTNestedValues& x_nested)
 {
-	if (__MCProperListIsIndirect(self))
+	if (__OXTProperListIsIndirect(self))
 		x_nested . Release(self -> contents);
 	else
 	{
 		for(uindex_t i = 0; i < self -> length; i++)
 			x_nested . Release(self -> list[i]);
 
-		MCMemoryDeleteArray(self -> list);
+		OXTMemoryDeleteArray(self -> list);
 	}
 }
 
-hash_t __MCProperListHash(__MCProperList *self)
+hash_t __OXTProperListHash(__OXTProperList *self)
 {
 	// (OXT-Beyond: also of one that shares its contents with a copy)
-	return (hash_t)MCProperListGetLength(self);
+	return (hash_t)OXTProperListGetLength(self);
 }
 
-bool __MCProperListIsEqualTo(__MCProperList *self, __MCProperList *other_self)
+bool __OXTProperListIsEqualTo(__OXTProperList *self, __OXTProperList *other_self)
 {
 	// If the list is indirect, get the contents.
-	MCProperListRef t_contents;
-	if (!__MCProperListIsIndirect(self))
+	OXTProperListRef t_contents;
+	if (!__OXTProperListIsIndirect(self))
 		t_contents = self;
 	else
 		t_contents = self -> contents;
 
 	// If the other list is indirect, get its contents.
-	MCProperListRef t_other_contents;
-	if (!__MCProperListIsIndirect(other_self))
+	OXTProperListRef t_other_contents;
+	if (!__OXTProperListIsIndirect(other_self))
 		t_other_contents = other_self;
 	else
 		t_other_contents = other_self -> contents;
@@ -1101,7 +1101,7 @@ bool __MCProperListIsEqualTo(__MCProperList *self, __MCProperList *other_self)
 
 	for(uindex_t i = 0; i < t_contents -> length; i++)
 	{
-		if (!MCValueIsEqualTo(t_contents -> list[i], t_other_contents -> list[i]))
+		if (!OXTValueIsEqualTo(t_contents -> list[i], t_other_contents -> list[i]))
             return false;
 	}
 
@@ -1109,117 +1109,117 @@ bool __MCProperListIsEqualTo(__MCProperList *self, __MCProperList *other_self)
 	return true;
 }
 
-bool __MCProperListCopyDescription(__MCProperList *self, MCStringRef& r_string)
+bool __OXTProperListCopyDescription(__OXTProperList *self, OXTStringRef& r_string)
 {
 	/* Shortcut for empty lists */
-	if (MCProperListIsEmpty (self))
-		return MCStringCopy (MCSTR("[]"), r_string);
+	if (OXTProperListIsEmpty (self))
+		return OXTStringCopy (OXTSTR("[]"), r_string);
 
-	MCAutoListRef t_contents_list;
-	if (!MCListCreateMutable (MCSTR(", "), &t_contents_list))
+	OXTAutoListRef t_contents_list;
+	if (!OXTListCreateMutable (OXTSTR(", "), &t_contents_list))
 		return false;
 
 	uintptr_t t_iter = 0;
-	MCValueRef t_value;
-	while (MCProperListIterate (self, t_iter, t_value))
+	OXTValueRef t_value;
+	while (OXTProperListIterate (self, t_iter, t_value))
 	{
-        // AL-2015-03-26: [[ Bug 15005 ]] Use MCValueCopyDescription to ensure the
+        // AL-2015-03-26: [[ Bug 15005 ]] Use OXTValueCopyDescription to ensure the
         //  description of a proper list is as full as possible.
-        MCAutoStringRef t_string;
-        if (!MCValueCopyDescription(t_value, &t_string))
+        OXTAutoStringRef t_string;
+        if (!OXTValueCopyDescription(t_value, &t_string))
             return false;
         
-		if (!MCListAppend (*t_contents_list, *t_string))
+		if (!OXTListAppend (*t_contents_list, *t_string))
 			return false;
 	}
 
-	MCAutoStringRef t_contents_string;
-	if (!MCListCopyAsString (*t_contents_list, &t_contents_string))
+	OXTAutoStringRef t_contents_string;
+	if (!OXTListCopyAsString (*t_contents_list, &t_contents_string))
 		return false;
 
-	return MCStringFormat(r_string, "[%@]", *t_contents_string);
+	return OXTStringFormat(r_string, "[%@]", *t_contents_string);
 }
 
-bool __MCProperListImmutableCopy(__MCProperList *self, bool p_release, __MCProperList*& r_immutable_self)
+bool __OXTProperListImmutableCopy(__OXTProperList *self, bool p_release, __OXTProperList*& r_immutable_self)
 {
 	if (!p_release)
-		return MCProperListCopy(self, r_immutable_self);
+		return OXTProperListCopy(self, r_immutable_self);
 
-	return MCProperListCopyAndRelease(self, r_immutable_self);
+	return OXTProperListCopyAndRelease(self, r_immutable_self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCProperListClampRange(MCProperListRef self, MCRange& x_range)
+static void __OXTProperListClampRange(OXTProperListRef self, OXTRange& x_range)
 {
 	uindex_t t_left, t_right;
-	t_left = MCMin(x_range . offset, self -> length);
-	t_right = MCMin(x_range . offset + MCMin(x_range . length, UINDEX_MAX - x_range . offset), self -> length);
+	t_left = OXTMin(x_range . offset, self -> length);
+	t_right = OXTMin(x_range . offset + OXTMin(x_range . length, UINDEX_MAX - x_range . offset), self -> length);
 	x_range . offset = t_left;
 	x_range . length = t_right - t_left;
 }
 
-static bool __MCProperListExpandAt(MCProperListRef self, uindex_t p_at, uindex_t p_count)
+static bool __OXTProperListExpandAt(OXTProperListRef self, uindex_t p_at, uindex_t p_count)
 {
-    MCAssert(!MCProperListIsIndirect(self));
+    OXTAssert(!OXTProperListIsIndirect(self));
     
     uindex_t t_old_length;
     t_old_length = self -> length;
     
-    if (!MCMemoryResizeArray(self -> length + p_count, self -> list, self -> length))
+    if (!OXTMemoryResizeArray(self -> length + p_count, self -> list, self -> length))
         return false;
     
     // (an empty list has no memory, and nothing may not be moved)
     if (t_old_length != p_at)
-        MCMemoryMove(self -> list + p_at + p_count, self -> list + p_at, (t_old_length - p_at) * sizeof(MCValueRef));
+        OXTMemoryMove(self -> list + p_at + p_count, self -> list + p_at, (t_old_length - p_at) * sizeof(OXTValueRef));
     
     return true;
 }
 
-static bool __MCProperListShrinkAt(MCProperListRef self, uindex_t p_at, uindex_t p_count)
+static bool __OXTProperListShrinkAt(OXTProperListRef self, uindex_t p_at, uindex_t p_count)
 {
-    MCAssert(!MCProperListIsIndirect(self));
+    OXTAssert(!OXTProperListIsIndirect(self));
     
     // (as above)
     if (self -> length != p_at + p_count)
-        MCMemoryMove(self -> list + p_at, self -> list + p_at + p_count, (self -> length - (p_at + p_count)) * sizeof(MCValueRef));
+        OXTMemoryMove(self -> list + p_at, self -> list + p_at + p_count, (self -> length - (p_at + p_count)) * sizeof(OXTValueRef));
     
-    if (!MCMemoryResizeArray(self -> length - p_count, self -> list, self -> length))
+    if (!OXTMemoryResizeArray(self -> length - p_count, self -> list, self -> length))
         return false;
     
     return true;
 }
 
-static bool __MCProperListCreateIndirect(__MCProperList *p_contents, __MCProperList*& r_list)
+static bool __OXTProperListCreateIndirect(__OXTProperList *p_contents, __OXTProperList*& r_list)
 {
-	MCProperListRef self;
-	if (!__MCValueCreate(kMCValueTypeCodeProperList, self))
+	OXTProperListRef self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeProperList, self))
 		return false;
 
-	self -> flags |= kMCProperListFlagIsMutable | kMCProperListFlagIsIndirect;
-	self -> contents = MCValueRetain(p_contents);
+	self -> flags |= kOXTProperListFlagIsMutable | kOXTProperListFlagIsIndirect;
+	self -> contents = OXTValueRetain(p_contents);
 
 	r_list = self;
 	return true;
 }
 
 
-static bool __MCProperListIsIndirect(__MCProperList *self)
+static bool __OXTProperListIsIndirect(__OXTProperList *self)
 {
-	return (self -> flags & kMCProperListFlagIsIndirect) != 0;
+	return (self -> flags & kOXTProperListFlagIsIndirect) != 0;
 }
 
-static bool __MCProperListMakeContentsImmutable(__MCProperList *self)
+static bool __OXTProperListMakeContentsImmutable(__OXTProperList *self)
 {
-	__MCMutableValues t_mutable;
-	return __MCProperListMakeContentsImmutable(self, t_mutable) && t_mutable . Finish();
+	__OXTMutableValues t_mutable;
+	return __OXTProperListMakeContentsImmutable(self, t_mutable) && t_mutable . Finish();
 }
 
-bool __MCProperListMakeContentsImmutable(__MCProperList *self, __MCMutableValues& x_mutable)
+bool __OXTProperListMakeContentsImmutable(__OXTProperList *self, __OXTMutableValues& x_mutable)
 {
 	for(uindex_t i = 0; i < self -> length; i++)
 	{
-        __MCValue *t_value = (__MCValue *)self -> list[i];
+        __OXTValue *t_value = (__OXTValue *)self -> list[i];
         if (!x_mutable . Add(t_value))
             return false;
 
@@ -1229,16 +1229,16 @@ bool __MCProperListMakeContentsImmutable(__MCProperList *self, __MCMutableValues
 	return true;
 }
 
-static bool __MCProperListMakeIndirect(__MCProperList *self)
+static bool __OXTProperListMakeIndirect(__OXTProperList *self)
 {
 	// If we are already indirect, there's nothing to do.
-	if (__MCProperListIsIndirect(self))
+	if (__OXTProperListIsIndirect(self))
 		return true;
 
 	// Our key-values are now all immutable, so create a new immutable list
 	// with them.
-	MCProperListRef t_list;
-	if (!__MCValueCreate(kMCValueTypeCodeProperList, t_list))
+	OXTProperListRef t_list;
+	if (!__OXTValueCreate(kOXTValueTypeCodeProperList, t_list))
 		return false;
 
 	// Fill in our new list.
@@ -1246,23 +1246,23 @@ static bool __MCProperListMakeIndirect(__MCProperList *self)
 	t_list -> list = self -> list;
 
 	// 'self' now becomes indirect with a reference to the new list.
-	self -> flags |= kMCProperListFlagIsIndirect;
+	self -> flags |= kOXTProperListFlagIsIndirect;
 	self -> contents = t_list;
 	return true;
 }
 
-static bool __MCProperListResolveIndirect(__MCProperList *self)
+static bool __OXTProperListResolveIndirect(__OXTProperList *self)
 {
 	// Make sure we are indirect.
-	MCAssert(__MCProperListIsIndirect(self));
+	OXTAssert(__OXTProperListIsIndirect(self));
 
 	// Fetch the contents.
-	MCProperListRef t_contents;
+	OXTProperListRef t_contents;
 	t_contents = self -> contents;
 
 	// If the contents only has a single reference, then re-absorb; otherwise
 	// copy. (A unique value has to stay what it is while it is there.)
-	if (self -> contents -> references == 1 && !MCValueIsUnique(t_contents))
+	if (self -> contents -> references == 1 && !OXTValueIsUnique(t_contents))
 	{
 		self -> length = t_contents -> length;
 		self -> list = t_contents -> list;
@@ -1275,41 +1275,41 @@ static bool __MCProperListResolveIndirect(__MCProperList *self)
 		uindex_t t_size;
 		t_size = t_contents -> length;
 
-		if (!MCMemoryNewArray(t_size, self -> list))
+		if (!OXTMemoryNewArray(t_size, self -> list))
 			return false;
 
 		self -> length = t_contents -> length;
 
 		for(uindex_t i = 0; i < t_size; i++)
-            self -> list[i] = MCValueRetain(t_contents -> list[i]);
+            self -> list[i] = OXTValueRetain(t_contents -> list[i]);
 	}
 
 	// Make sure the list is no longer marked as indirect.
-	self -> flags &= ~kMCProperListFlagIsIndirect;
+	self -> flags &= ~kOXTProperListFlagIsIndirect;
 
 	// Destroy the contents.
-	MCValueRelease(t_contents);
+	OXTValueRelease(t_contents);
 
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCProperListRef kMCEmptyProperList;
+OXT_DLLEXPORT_DEF OXTProperListRef kOXTEmptyProperList;
 
-bool __MCProperListInitialize(void)
+bool __OXTProperListInitialize(void)
 {
-	if (!MCProperListCreate(nil, 0, kMCEmptyProperList))
+	if (!OXTProperListCreate(nil, 0, kOXTEmptyProperList))
 		return false;
 
 	return true;
 }
 
-void __MCProperListFinalize(void)
+void __OXTProperListFinalize(void)
 {
-	MCValueRelease(kMCEmptyProperList);
-	// OXT-Beyond: forgotten, as kMCEmptyArray is (__MCArrayFinalize)
-	kMCEmptyProperList = nil;
+	OXTValueRelease(kOXTEmptyProperList);
+	// OXT-Beyond: forgotten, as kOXTEmptyArray is (__OXTArrayFinalize)
+	kOXTEmptyProperList = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

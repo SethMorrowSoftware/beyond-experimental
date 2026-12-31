@@ -59,7 +59,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define CS_DROPSHADOW   0x00020000
 #endif
 
-Boolean MCScreenDC::open()
+Boolean OXTScreenDC::open()
 {
 	WNDCLASSA  wc;  //window class
 
@@ -70,27 +70,27 @@ Boolean MCScreenDC::open()
 	//   with certain kinds of window. Also, given we always double-buffer rendering
 	//   now, the only thing we have to (potentially) setup a DC with is a palette.
 	wc.style         = CS_DBLCLKS;
-	wc.lpfnWndProc   = (WNDPROC)MCWindowProc;
+	wc.lpfnWndProc   = (WNDPROC)OXTWindowProc;
 	wc.cbClsExtra    = 0;
 	wc.cbWndExtra    = 4;
-	wc.hInstance     = MChInst;
-	wc.hIcon         = LoadIconA(MChInst, MAKEINTRESOURCEA(IDI_ICON1));
+	wc.hInstance     = OXThInst;
+	wc.hIcon         = LoadIconA(OXThInst, MAKEINTRESOURCEA(IDI_ICON1));
 	wc.hCursor       = NULL;
 	wc.hbrBackground = NULL;
-	wc.lpszMenuName  = MC_APP_NAME;
-	wc.lpszClassName = MC_WIN_CLASS_NAME;
+	wc.lpszMenuName  = OXT_APP_NAME;
+	wc.lpszClassName = OXT_WIN_CLASS_NAME;
 
 	WNDCLASSW wwc;
 	wwc.style         = CS_DBLCLKS;
-	wwc.lpfnWndProc   = (WNDPROC)MCWindowProc;
+	wwc.lpfnWndProc   = (WNDPROC)OXTWindowProc;
 	wwc.cbClsExtra    = 0;
 	wwc.cbWndExtra    = 4;
-	wwc.hInstance     = MChInst;
-	wwc.hIcon         = LoadIconA(MChInst, MAKEINTRESOURCEA(IDI_ICON1));
+	wwc.hInstance     = OXThInst;
+	wwc.hIcon         = LoadIconA(OXThInst, MAKEINTRESOURCEA(IDI_ICON1));
 	wwc.hCursor       = NULL;
 	wwc.hbrBackground = NULL;
-	wwc.lpszMenuName  = MC_APP_NAME_W;
-	wwc.lpszClassName = MC_WIN_CLASS_NAME_W;
+	wwc.lpszMenuName  = OXT_APP_NAME_W;
+	wwc.lpszClassName = OXT_WIN_CLASS_NAME_W;
 
 	// Register the window class and return success/failure code.
 	if (RegisterClassW(&wwc) == 0)
@@ -99,10 +99,10 @@ Boolean MCScreenDC::open()
 	if (RegisterClassA(&wc) == 0)
 		return FALSE;
 	wc.style |= CS_SAVEBITS;
-	wc.lpszClassName = MC_POPUP_WIN_CLASS_NAME;
+	wc.lpszClassName = OXT_POPUP_WIN_CLASS_NAME;
 	if (RegisterClassA(&wc) == 0)
 		return FALSE;
-	wc.lpszClassName = MC_MENU_WIN_CLASS_NAME;
+	wc.lpszClassName = OXT_MENU_WIN_CLASS_NAME;
 
 	HINSTANCE tdll = LoadLibraryA("UxTheme.dll");
 	if (tdll)
@@ -114,30 +114,30 @@ Boolean MCScreenDC::open()
 		return FALSE;
 	// Define the VIDEO CLIP window. Has its own DC
 	wc.style         = /*CS_OWNDC | */CS_VREDRAW | CS_HREDRAW;
-	wc.lpfnWndProc   = (WNDPROC)MCPlayerWindowProc;
-	wc.lpszClassName = MC_VIDEO_WIN_CLASS_NAME;  //video class
+	wc.lpfnWndProc   = (WNDPROC)OXTPlayerWindowProc;
+	wc.lpszClassName = OXT_VIDEO_WIN_CLASS_NAME;  //video class
 	if (RegisterClassA(&wc) == 0)
 		return FALSE;
 
 
 	// Define Snapshot window. Has its own window proc
 	wc.style         = CS_DBLCLKS | CS_CLASSDC;
-	wc.lpfnWndProc   = (WNDPROC)MCSnapshotWindowProc;
-	wc.lpszClassName = MC_SNAPSHOT_WIN_CLASS_NAME;  //snapshot class
+	wc.lpfnWndProc   = (WNDPROC)OXTSnapshotWindowProc;
+	wc.lpszClassName = OXT_SNAPSHOT_WIN_CLASS_NAME;  //snapshot class
 	if (RegisterClassA(&wc) == 0)
 		return FALSE;
 
 	// Define backdrop window class. Has its own window proc
 	wc.style         = CS_CLASSDC;
-	wc.lpfnWndProc   = (WNDPROC)MCBackdropWindowProc;
-	wc.lpszClassName = MC_BACKDROP_WIN_CLASS_NAME;  //backdrop class
+	wc.lpfnWndProc   = (WNDPROC)OXTBackdropWindowProc;
+	wc.lpszClassName = OXT_BACKDROP_WIN_CLASS_NAME;  //backdrop class
 	if (RegisterClassA(&wc) == 0)
 		return FALSE;
 
 	f_src_dc = CreateCompatibleDC(NULL);
 	f_dst_dc = CreateCompatibleDC(NULL);
 
-	vis = new (nothrow) MCVisualInfo;
+	vis = new (nothrow) OXTVisualInfo;
 
 	ncolors = 0;
 			redbits = greenbits = bluebits = 8;
@@ -153,39 +153,39 @@ Boolean MCScreenDC::open()
 
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MCSystemColorSettings t_colors;
+	OXTSystemColorSettings t_colors;
 	t_colors . selection_handle_color = black_pixel;
 
-    MCExecContext ctxt(nil, nil, nil);
-    MCStringRef t_key;
-    t_key = MCSTR("HKEY_CURRENT_USER\\Control Panel\\Colors\\Hilight");
-    MCAutoValueRef t_value;
-    MCAutoStringRef t_type, t_error;
-    /* UNCHECKED */ MCS_query_registry(t_key, &t_value, &t_type, &t_error);
+    OXTExecContext ctxt(nil, nil, nil);
+    OXTStringRef t_key;
+    t_key = OXTSTR("HKEY_CURRENT_USER\\Control Panel\\Colors\\Hilight");
+    OXTAutoValueRef t_value;
+    OXTAutoStringRef t_type, t_error;
+    /* UNCHECKED */ OXTS_query_registry(t_key, &t_value, &t_type, &t_error);
 
-	if (*t_value != nil && !MCValueIsEmpty(*t_value))
+	if (*t_value != nil && !OXTValueIsEmpty(*t_value))
 	{
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
 		/* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
-		MCAutoStringRef t_string_mutable;
-		MCStringMutableCopy(*t_string, &t_string_mutable);
-		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_string_mutable, ' ', ',', kMCCompareExact);
+		OXTAutoStringRef t_string_mutable;
+		OXTStringMutableCopy(*t_string, &t_string_mutable);
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_string_mutable, ' ', ',', kOXTCompareExact);
 		/* UNCHECKED */ parsecolor(*t_string_mutable, t_colors . hilite_color);
 	}
 	
 	t_colors . accent_color = t_colors . hilite_color;
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTInterfaceChangeSystemColors(t_colors);
 	
 	//-- tperry 8th November 2025: Set colors based on dark/light mode at startup
 	// Use system colors instead of registry values
-	MCWin32UpdateSystemColors();
+	OXTWin32UpdateSystemColors();
 	
 	SetBkMode(f_dst_dc, OPAQUE);
-	SetBkColor(f_dst_dc, MCColorGetPixel(black_pixel));
-	SetTextColor(f_dst_dc, MCColorGetPixel(white_pixel));
+	SetBkColor(f_dst_dc, OXTColorGetPixel(black_pixel));
+	SetTextColor(f_dst_dc, OXTColorGetPixel(white_pixel));
 	SetBkMode(f_src_dc, OPAQUE);
-	SetBkColor(f_src_dc, MCColorGetPixel(black_pixel));
-	SetTextColor(f_src_dc, MCColorGetPixel(white_pixel));
+	SetBkColor(f_src_dc, OXTColorGetPixel(black_pixel));
+	SetTextColor(f_src_dc, OXTColorGetPixel(white_pixel));
 
 	mousetimer = 0;
 	grabbed = False;
@@ -193,20 +193,20 @@ Boolean MCScreenDC::open()
 	//create an invisible main window for all the dlgs, secondary windows to use as their
 	//parent window, so that they will not have icons show up in the desktop taskbar
 	//use video class window which has it's own DC
-	invisiblehwnd = CreateWindowA(MC_WIN_CLASS_NAME, "MCdummy",
+	invisiblehwnd = CreateWindowA(OXT_WIN_CLASS_NAME, "MCdummy",
 	                             WS_POPUP, 0, 0, 8, 8,
-	                             NULL, NULL, MChInst, NULL);
+	                             NULL, NULL, OXThInst, NULL);
 	mutex = CreateMutexA(NULL, False, NULL);
 
-	MCInterfaceSetBlinkRate(ctxt, GetCaretBlinkTime());
-	MCInterfaceSetDoubleTime(ctxt, GetDoubleClickTime());
+	OXTInterfaceSetBlinkRate(ctxt, GetCaretBlinkTime());
+	OXTInterfaceSetDoubleTime(ctxt, GetDoubleClickTime());
 	opened++;
 
 	/* Fetch any system metrics we need which are updated on WM_SETTINGCHANGE or 
 	 * WM_DISPLAYCHANGE. */
 	updatemetrics();
 
-	MCInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
+	OXTInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
 
 	// The Input codepage is used to translate input characters: a keyboard
 	// layout will present characters via WM_CHAR in it.
@@ -216,7 +216,7 @@ Boolean MCScreenDC::open()
 	input_codepage = atoi(t_info);
 
 	// Make sure we initialize the dragDelta property
-	MCInterfaceSetDragDelta(ctxt, MCU_max(GetSystemMetrics(SM_CYDRAG), GetSystemMetrics(SM_CXDRAG)));
+	OXTInterfaceSetDragDelta(ctxt, OXTU_max(GetSystemMetrics(SM_CYDRAG), GetSystemMetrics(SM_CXDRAG)));
 
 	// MW-2009-12-10: Colorspace support
 	PROFILE t_profile_info;
@@ -228,7 +228,7 @@ Boolean MCScreenDC::open()
 	return True;
 }
 
-Boolean MCScreenDC::close(Boolean force)
+Boolean OXTScreenDC::close(Boolean force)
 {
 	if (m_srgb_profile != nil)
 	{
@@ -252,7 +252,7 @@ Boolean MCScreenDC::close(Boolean force)
 	opened = False;
 
 	if (mousetimer != 0)
-		if (MCClockUsesLowResolutionTimers())
+		if (OXTClockUsesLowResolutionTimers())
 			KillTimer(NULL, mousetimer);
 		else
 			timeKillEvent(mousetimer);
@@ -265,25 +265,25 @@ Boolean MCScreenDC::close(Boolean force)
 	return True;
 }
 
-MCNameRef MCScreenDC::getdisplayname()
+OXTNameRef OXTScreenDC::getdisplayname()
 {
-	return MCN_local_win32;
+	return OXTN_local_win32;
 }
 
-void MCScreenDC::grabpointer(Window w)
+void OXTScreenDC::grabpointer(Window w)
 {
 	if (w != nil)
 		SetCapture((HWND)w->handle.window);
 	grabbed = True;
 }
 
-void MCScreenDC::ungrabpointer()
+void OXTScreenDC::ungrabpointer()
 {
 	grabbed = False;
 	ReleaseCapture();
 }
 
-uint2 MCScreenDC::getwidthmm()
+uint2 OXTScreenDC::getwidthmm()
 {
 	HDC winhdc = GetDC(NULL);
 	uint2 widthmm = (uint2)GetDeviceCaps(winhdc, HORZSIZE);
@@ -291,7 +291,7 @@ uint2 MCScreenDC::getwidthmm()
 	return widthmm;
 }
 
-uint2 MCScreenDC::getheightmm()
+uint2 OXTScreenDC::getheightmm()
 {
 	HDC winhdc = GetDC(NULL);
 	uint2 heightmm = (uint2)GetDeviceCaps(winhdc, VERTSIZE);
@@ -299,22 +299,22 @@ uint2 MCScreenDC::getheightmm()
 	return heightmm;
 }
 
-uint2 MCScreenDC::getdepth()
+uint2 OXTScreenDC::getdepth()
 {
 	return 32;
 }
 
-uint2 MCScreenDC::getmaxpoints()
+uint2 OXTScreenDC::getmaxpoints()
 { //max points defined in a polygon
 	return MAX_POINT_IN_POLYGON;
 }
 
-uint2 MCScreenDC::getvclass()
+uint2 OXTScreenDC::getvclass()
 {
 	return DirectColor;
 }
 
-void MCScreenDC::sync(Window w)
+void OXTScreenDC::sync(Window w)
 {
 	GdiFlush();
 }
@@ -324,11 +324,11 @@ static BOOL IsRemoteSession(void)
    return GetSystemMetrics(SM_REMOTESESSION);
 }
 
-void MCScreenDC::beep()
+void OXTScreenDC::beep()
 {
 	bool t_use_internal = false ;
 	if ( m_sound_internal != NULL ) 
-		t_use_internal = (MCString(m_sound_internal) == "internal") == True;
+		t_use_internal = (OXTString(m_sound_internal) == "internal") == True;
 	
 	if ( t_use_internal || IsRemoteSession())
 		Beep(beeppitch, beepduration);
@@ -336,7 +336,7 @@ void MCScreenDC::beep()
 		MessageBeep(-1);
 }
 
-void MCScreenDC::getbeep(uint4 property, int4& r_value)
+void OXTScreenDC::getbeep(uint4 property, int4& r_value)
 {
 	switch (property)
 	{
@@ -352,7 +352,7 @@ void MCScreenDC::getbeep(uint4 property, int4& r_value)
 	}
 }
 
-void MCScreenDC::setbeep(uint4 which, int4 beep)
+void OXTScreenDC::setbeep(uint4 which, int4 beep)
 {
 	switch (which)
 	{
@@ -373,33 +373,33 @@ void MCScreenDC::setbeep(uint4 which, int4 beep)
 	}
 }
 
-MCNameRef MCScreenDC::getvendorname(void)
+OXTNameRef OXTScreenDC::getvendorname(void)
 {
-	return MCN_win32;
+	return OXTN_win32;
 }
 
-uint2 MCScreenDC::getpad()
+uint2 OXTScreenDC::getpad()
 {
 	return 32;
 }
 
-Window MCScreenDC::getroot()
+Window OXTScreenDC::getroot()
 {
 	static Meta::static_ptr_t<_Drawable> mydrawable;
 	if (mydrawable == DNULL)
 		mydrawable = new (nothrow) _Drawable;
 	mydrawable->type = DC_WINDOW;
-	mydrawable->handle.window = (MCSysWindowHandle)GetDesktopWindow();
+	mydrawable->handle.window = (OXTSysWindowHandle)GetDesktopWindow();
 	return mydrawable;
 }
 
 // MW-2014-02-20: [[ Bug 11811 ]] Updated to scale snapshot to requested size.
-void MCScreenDC::settaskbarstate(bool p_visible)
+void OXTScreenDC::settaskbarstate(bool p_visible)
 {
 	HWND taskbarwnd = FindWindowA("Shell_traywnd", "");
 	SetWindowPos(taskbarwnd, 0, 0, 0, 0, 0, SWP_NOACTIVATE | (p_visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
 
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
+	if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0))
 	{
 		HWND t_start_window;
 		t_start_window = FindWindowExA(NULL, NULL, "Button", "Start");
@@ -415,7 +415,7 @@ void MCScreenDC::settaskbarstate(bool p_visible)
 	processdesktopchanged(false, false);
 }
 
-void MCScreenDC::showtaskbar()
+void OXTScreenDC::showtaskbar()
 {
 	if (!taskbarhidden && !backdrop_active) //if the menu bar is already showing, bail out
 		return;
@@ -424,7 +424,7 @@ void MCScreenDC::showtaskbar()
 	settaskbarstate(true);
 }
 
-void MCScreenDC::hidetaskbar()
+void OXTScreenDC::hidetaskbar()
 {
 	if (taskbarhidden && !backdrop_active)
 		return;
@@ -434,7 +434,7 @@ void MCScreenDC::hidetaskbar()
 }
 
 // MW-2006-05-26: [[ Bug 3642 ]] Changed global allocation routines to use malloc
-HRGN MCScreenDC::BitmapToRegion(MCImageBitmap *p_bitmap)
+HRGN OXTScreenDC::BitmapToRegion(OXTImageBitmap *p_bitmap)
 {
 	HRGN hRgn = NULL;
 
@@ -551,7 +551,7 @@ no_mem_error:
 	return hRgn;
 }
 
-void MCScreenDC::enactraisewindows(void)
+void OXTScreenDC::enactraisewindows(void)
 {
 }
 

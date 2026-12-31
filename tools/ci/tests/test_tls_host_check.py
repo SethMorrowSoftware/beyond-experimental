@@ -20,7 +20,7 @@ for nothing else (so a refusal of "localhost" is the engine's host check
 and not a broken server); that Python's own client takes and refuses the
 certificates of NAMES as the table says; that the script, the Python and the workflow
 agree; and that a handshake that failed ends the connection in
-MCSocket::readsome however the read was asked for.
+OXTSocket::readsome however the read was asked for.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -251,19 +251,19 @@ class AgreementTest(unittest.TestCase):
         source = self.read('engine', 'src', 'opensslsocket.cpp')
         # The host check's failure marks the socket in sslconnect and
         # sslaccept, on the desktop path and Android's
-        connect = source[source.index('Boolean MCSocket::sslconnect()'):source.index('static bool ssl_match_component')]
-        accept = source[source.index('Boolean MCSocket::sslaccept()'):]
+        connect = source[source.index('Boolean OXTSocket::sslconnect()'):source.index('static bool ssl_match_component')]
+        accept = source[source.index('Boolean OXTSocket::sslaccept()'):]
         for body in (connect, accept):
             self.assertRegex(body, r'post_connection_check\(_ssl_conn, \*t_host(, true)?\);\s+(//[^\n]*\s+)*'
                                    r'if \(rc != X509_V_OK\)\s*\{[^}]*sslstate \|= SSTATE_FATALERROR;')
-            self.assertRegex(body, r'MCSSLVerifyCertificate\([^)]*\)\)\s*\{\s*sslstate \|= SSTATE_FATALERROR;')
+            self.assertRegex(body, r'OXTSSLVerifyCertificate\([^)]*\)\)\s*\{\s*sslstate \|= SSTATE_FATALERROR;')
         # readsome closes a marked socket even inside a read the script
         # asked for (doread), on Windows and elsewhere
         reads = self.read('engine', 'src', 'socket_io.cpp')
-        readsome = reads[reads.index('void MCSocket::readsome()'):reads.index('void MCSocket::processreadqueue()')]
+        readsome = reads[reads.index('void OXTSocket::readsome()'):reads.index('void OXTSocket::processreadqueue()')]
         self.assertEqual(readsome.count('if ((sslstate & SSTATE_FATALERROR) ||'), 2)
         # and no read or write goes through it again
-        for head in ('int4 MCSocket::sslread(', 'int4 MCSocket::sslwrite('):
+        for head in ('int4 OXTSocket::sslread(', 'int4 OXTSocket::sslwrite('):
             body = source[source.index(head):][:1200]
             self.assertIn('if (sslstate & SSTATE_FATALERROR)', body)
 

@@ -19,13 +19,13 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptDestroyPackage(MCScriptPackageRef self)
+void OXTScriptDestroyPackage(OXTScriptPackageRef self)
 {
-    __MCScriptValidateObjectAndKind__(self, kMCScriptObjectKindPackage);
+    __OXTScriptValidateObjectAndKind__(self, kOXTScriptObjectKindPackage);
     
-    MCValueRelease(self -> filename);
-    MCValueRelease(self -> name);
-    MCScriptReleaseArray(self -> modules, self -> module_count);
+    OXTValueRelease(self -> filename);
+    OXTValueRelease(self -> name);
+    OXTScriptReleaseArray(self -> modules, self -> module_count);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -17,7 +17,7 @@
 #include <foundation.h>
 #include <foundation-auto.h>
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationExecRoundRealToNearest(double& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationExecRoundRealToNearest(double& x_target)
 {
 	if (x_target < 0.0)
         x_target = ceil(x_target - 0.5);
@@ -25,62 +25,62 @@ extern "C" MC_DLLEXPORT_DEF void MCMathFoundationExecRoundRealToNearest(double& 
         x_target = floor(x_target + 0.5);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationExecRoundNumberToNearest(MCNumberRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationExecRoundNumberToNearest(OXTNumberRef& x_target)
 {
-    double t_target = MCNumberFetchAsReal(x_target);
-    MCMathFoundationExecRoundRealToNearest(t_target);
+    double t_target = OXTNumberFetchAsReal(x_target);
+    OXTMathFoundationExecRoundRealToNearest(t_target);
     
-    MCAutoNumberRef t_new_number;
-    if (!MCNumberCreateWithReal(t_target, &t_new_number))
+    OXTAutoNumberRef t_new_number;
+    if (!OXTNumberCreateWithReal(t_target, &t_new_number))
         return;
     
-    MCValueAssign(x_target, *t_new_number);
+    OXTValueAssign(x_target, *t_new_number);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalRoundedRealToNearest(double p_target, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalRoundedRealToNearest(double p_target, double& r_output)
 {
-    MCMathFoundationExecRoundRealToNearest(p_target);
+    OXTMathFoundationExecRoundRealToNearest(p_target);
     r_output = p_target;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalRoundedNumberToNearest(MCNumberRef p_target, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalRoundedNumberToNearest(OXTNumberRef p_target, OXTNumberRef& r_output)
 {
-    double t_target = MCNumberFetchAsReal(p_target);
-    MCMathFoundationExecRoundRealToNearest(t_target);
+    double t_target = OXTNumberFetchAsReal(p_target);
+    OXTMathFoundationExecRoundRealToNearest(t_target);
     
-    if (!MCNumberCreateWithReal(t_target, r_output))
+    if (!OXTNumberCreateWithReal(t_target, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalFloorReal(double p_target, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalFloorReal(double p_target, double& r_output)
 {
     r_output = floor(p_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalCeilingReal(double p_target, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalCeilingReal(double p_target, double& r_output)
 {
     r_output = ceil(p_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalFloorNumber(MCNumberRef p_target, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalFloorNumber(OXTNumberRef p_target, OXTNumberRef& r_output)
 {
-    double t_target = MCNumberFetchAsReal(p_target);
-    MCMathFoundationEvalFloorReal(t_target, t_target);
+    double t_target = OXTNumberFetchAsReal(p_target);
+    OXTMathFoundationEvalFloorReal(t_target, t_target);
     
-    if (!MCNumberCreateWithReal(t_target, r_output))
+    if (!OXTNumberCreateWithReal(t_target, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalCeilingNumber(MCNumberRef p_target, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalCeilingNumber(OXTNumberRef p_target, OXTNumberRef& r_output)
 {
-    double t_target = MCNumberFetchAsReal(p_target);
-    MCMathFoundationEvalCeilingReal(t_target, t_target);
+    double t_target = OXTNumberFetchAsReal(p_target);
+    OXTMathFoundationEvalCeilingReal(t_target, t_target);
     
-    if (!MCNumberCreateWithReal(t_target, r_output))
+    if (!OXTNumberCreateWithReal(t_target, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCMathFoundationEvalPi(double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTMathFoundationEvalPi(double& r_output)
 {
     r_output = 3.141592653589793238462643;
 }

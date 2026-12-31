@@ -263,7 +263,7 @@ private command makeStack
 
    -- A field with a white background of its own whose line has a dark one
    -- of its own: the line's words are on the dark colour, and stay the
-   -- dark appearance's too (MCField::getwordsback). The line fills what
+   -- dark appearance's too (OXTField::getwordsback). The line fills what
    -- is measured: no margins, and one line as tall as the field's inside
    create field "Shade"
    set the backgroundColor of field "Shade" to "255,255,255"

@@ -73,45 +73,45 @@
 // TITLE
 // MENU
 
-MCMacWindowStyle MCMacGetWindowStyle(const MCWindowTraits& p_traits)
+OXTMacWindowStyle OXTMacGetWindowStyle(const OXTWindowTraits& p_traits)
 {
-	MCMacWindowStyle t_style;
+	OXTMacWindowStyle t_style;
 
 	// Compute the level of the window
 	// MW-2014-06-11: [[ Bug 12297 ]] Make sure 'popup' mode means PopUp window (i.e. no decorations!)
 	if (p_traits.has_decorations && (p_traits.decorations & WD_UTILITY) != 0)
-		t_style.style = kMCPlatformWindowStyleUtility;
+		t_style.style = kOXTPlatformWindowStyleUtility;
 	else
 		switch (p_traits.mode)
 		{
 		case WM_PALETTE:
 		case WM_DRAWER: // COCOA-TODO: Implement drawers
-			t_style.style = kMCPlatformWindowStylePalette;
+			t_style.style = kOXTPlatformWindowStylePalette;
 			break;
 		case WM_MODAL:
 		case WM_SHEET:
-			t_style.style = kMCPlatformWindowStyleDialog;
+			t_style.style = kOXTPlatformWindowStyleDialog;
 			break;
 		case WM_PULLDOWN:
 		case WM_POPUP:
 		case WM_OPTION:
 		case WM_CASCADE:
 		case WM_COMBO:
-			t_style.style = kMCPlatformWindowStylePopUp;
+			t_style.style = kOXTPlatformWindowStylePopUp;
 			break;
 		case WM_TOOLTIP:
-			t_style.style = kMCPlatformWindowStyleToolTip;
+			t_style.style = kOXTPlatformWindowStyleToolTip;
 			break;
 		default:
-			t_style.style = kMCPlatformWindowStyleDocument;
+			t_style.style = kOXTPlatformWindowStyleDocument;
 			break;
 		}
 
 	bool t_is_document, t_is_palette, t_is_utility, t_is_dialog;
-	t_is_document = t_style.style == kMCPlatformWindowStyleDocument;
-	t_is_palette = t_style.style == kMCPlatformWindowStylePalette;
-	t_is_utility = t_style.style == kMCPlatformWindowStyleUtility;
-	t_is_dialog = t_style.style == kMCPlatformWindowStyleDialog;
+	t_is_document = t_style.style == kOXTPlatformWindowStyleDocument;
+	t_is_palette = t_style.style == kOXTPlatformWindowStylePalette;
+	t_is_utility = t_style.style == kOXTPlatformWindowStyleUtility;
+	t_is_dialog = t_style.style == kOXTPlatformWindowStyleDialog;
 
 	if (p_traits.has_decorations)
 	{
@@ -151,14 +151,14 @@ MCMacWindowStyle MCMacGetWindowStyle(const MCWindowTraits& p_traits)
 	return t_style;
 }
 
-void MCStack::realize(void)
+void OXTStack::realize(void)
 {
-	if (MCStartupHasUI())
+	if (OXTStartupHasUI())
 	{
 		// Sort out fullscreen mode
 		
 		// IM-2013-08-01: [[ ResIndependence ]] scale stack rect to device coords
-		MCRectangle t_device_rect;
+		OXTRectangle t_device_rect;
 		// IM-2014-06-06: [[ Bug 12321 ]] Get the window rect from the view rather than the stack
 		t_device_rect = view_getrect();
 	
@@ -167,33 +167,33 @@ void MCStack::realize(void)
 		loadwindowshape();
 		
 		// (The shape counts for the style: it is loaded above)
-		MCMacWindowStyle t_style;
-		t_style = MCMacGetWindowStyle(getwindowtraits());
+		OXTMacWindowStyle t_style;
+		t_style = OXTMacGetWindowStyle(getwindowtraits());
 		
-		MCPlatformWindowRef t_window;
-		MCPlatformCreateWindow(t_window);
+		OXTPlatformWindowRef t_window;
+		OXTPlatformCreateWindow(t_window);
 		
 		window = t_window;
 		
-		MCPlatformSetWindowContentRect(t_window, t_device_rect);
+		OXTPlatformSetWindowContentRect(t_window, t_device_rect);
 		
 		if (m_window_shape != nil)
-			MCPlatformSetWindowProperty(t_window, kMCPlatformWindowPropertyMask, kMCPlatformPropertyTypeWindowMask, (MCPlatformWindowMaskRef *)&m_window_shape -> handle);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyIsOpaque, isopaque());
-		MCPlatformSetWindowProperty(t_window, kMCPlatformWindowPropertyStyle, kMCPlatformPropertyTypeWindowStyle, &t_style . style);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasTitleWidget, t_style . has_title);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasCloseWidget, t_style . has_close_box);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasCollapseWidget, t_style . has_collapse_box);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasZoomWidget, t_style . has_zoom_box);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasSizeWidget, t_style . has_size_box);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasShadow, (decorations & WD_NOSHADOW) == 0);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyUseLiveResizing, (decorations & WD_LIVERESIZING) != 0);
+			OXTPlatformSetWindowProperty(t_window, kOXTPlatformWindowPropertyMask, kOXTPlatformPropertyTypeWindowMask, (OXTPlatformWindowMaskRef *)&m_window_shape -> handle);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyIsOpaque, isopaque());
+		OXTPlatformSetWindowProperty(t_window, kOXTPlatformWindowPropertyStyle, kOXTPlatformPropertyTypeWindowStyle, &t_style . style);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHasTitleWidget, t_style . has_title);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHasCloseWidget, t_style . has_close_box);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHasCollapseWidget, t_style . has_collapse_box);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHasZoomWidget, t_style . has_zoom_box);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHasSizeWidget, t_style . has_size_box);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHasShadow, (decorations & WD_NOSHADOW) == 0);
+		OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyUseLiveResizing, (decorations & WD_LIVERESIZING) != 0);
         
         // MW-2014-04-23: [[ Bug 12080 ]] If the window is a palette and hidePalettes is true then HideOnSuspend.
-        MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_style . style == kMCPlatformWindowStylePalette);
+        OXTPlatformSetWindowBoolProperty(t_window, kOXTPlatformWindowPropertyHideOnSuspend, OXTInterfaceWindowSettings() . hide_palettes && t_style . style == kOXTPlatformWindowStylePalette);
 		
 		setopacity(blendlevel * 255 / 100);
-		// OXT-Beyond: the opacity the window has (MCStack::SetBlendLevel)
+		// OXT-Beyond: the opacity the window has (OXTStack::SetBlendLevel)
 		old_blendlevel = blendlevel;
 		
 		// Sort out drawers
@@ -207,30 +207,30 @@ void MCStack::realize(void)
         resetcursor(True);
         
         // MERG-2015-10-11: [[ DocumentFilename ]] update the window with the document filename property
-        MCPlatformSetWindowProperty(t_window, kMCPlatformWindowPropertyDocumentFilename, kMCPlatformPropertyTypeMCString, &m_document_filename);
+        OXTPlatformSetWindowProperty(t_window, kOXTPlatformWindowPropertyDocumentFilename, kOXTPlatformPropertyTypeOXTString, &m_document_filename);
 	}
 	
 	start_externals();
 }
 
-void MCStack::view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const
+void OXTStack::view_platform_getframe(OXTRectangle& r_content, OXTRectangle& r_frame) const
 {
-	MCPlatformGetWindowFrameRect(window, r_frame);
-	MCscreen->platform_getwindowgeometry(window, r_content);
+	OXTPlatformGetWindowFrameRect(window, r_frame);
+	OXTscreen->platform_getwindowgeometry(window, r_content);
 }
 
-bool MCStack::view_platform_dirtyviewonresize() const
+bool OXTStack::view_platform_dirtyviewonresize() const
 {
 	return false;
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing
-void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 {
-	MCPlatformSetWindowContentRect(window, p_rect);
+	OXTPlatformSetWindowContentRect(window, p_rect);
 }
 
-void MCStack::syncscroll(void)
+void OXTStack::syncscroll(void)
 {
     // AL-2014-07-22: [[ Bug 12764 ]] Update the stack viewport after applying menu scroll
     view_setstackviewport(rect);
@@ -240,51 +240,51 @@ void MCStack::syncscroll(void)
 	OnViewTransformChanged();
 }
 
-void MCStack::start_externals()
+void OXTStack::start_externals()
 {
 	loadexternals();
 }
 
-void MCStack::stop_externals()
+void OXTStack::stop_externals()
 {
 	{
-		MCMessagesLocked t_locked;
-		MCPlayer::SyncPlayers(this, nil);
-		MCPlayer::StopPlayers(this);
+		OXTMessagesLocked t_locked;
+		OXTPlayer::SyncPlayers(this, nil);
+		OXTPlayer::StopPlayers(this);
 		destroywindowshape();
 	}
 	
 	unloadexternals();
 }
 
-void MCStack::setopacity(uint1 p_level)
+void OXTStack::setopacity(uint1 p_level)
 {
 	if (window == nil)
 		return;
 	
-	MCPlatformSetWindowFloatProperty(window, kMCPlatformWindowPropertyOpacity, p_level / 255.0f);
+	OXTPlatformSetWindowFloatProperty(window, kOXTPlatformWindowPropertyOpacity, p_level / 255.0f);
 }
 
-void MCStack::updatemodifiedmark(void)
+void OXTStack::updatemodifiedmark(void)
 {
 	if (window == nil)
 		return;
 	
-	MCPlatformSetWindowBoolProperty(window, kMCPlatformWindowPropertyHasModifiedMark, getextendedstate(ECS_MODIFIED_MARK) == True);
+	OXTPlatformSetWindowBoolProperty(window, kOXTPlatformWindowPropertyHasModifiedMark, getextendedstate(ECS_MODIFIED_MARK) == True);
 }
 
 // MERG-2014-06-02: [[ IgnoreMouseEvents ]] update the window with the ignore mouse events property
-void MCStack::updateignoremouseevents(void)
+void OXTStack::updateignoremouseevents(void)
 {
 	if (window == nil)
 		return;
 	
-	MCPlatformSetWindowBoolProperty(window, kMCPlatformWindowPropertyIgnoreMouseEvents, getextendedstate(ECS_IGNORE_MOUSE_EVENTS) == True);
+	OXTPlatformSetWindowBoolProperty(window, kOXTPlatformWindowPropertyIgnoreMouseEvents, getextendedstate(ECS_IGNORE_MOUSE_EVENTS) == True);
 }
 
 // MW-2011-09-11: [[ Redraw ]] Force an immediate update of the window within the given
 //   region. The actual rendering is done by deferring to the 'redrawwindow' method.
-void MCStack::view_platform_updatewindow(MCRegionRef p_region)
+void OXTStack::view_platform_updatewindow(OXTRegionRef p_region)
 {
 	if (window == nil)
 		return;
@@ -295,16 +295,16 @@ void MCStack::view_platform_updatewindow(MCRegionRef p_region)
     if (!isvisible())
         return;
     
-	MCPlatformInvalidateWindow(window, p_region);
-	MCPlatformUpdateWindow(window);
+	OXTPlatformInvalidateWindow(window, p_region);
+	OXTPlatformUpdateWindow(window);
 }
 
-void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCStackUpdateCallback p_callback, void *p_context)
+void OXTStack::view_platform_updatewindowwithcallback(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context)
 {
-	MCStackPaintedBy t_painter(this, p_callback, p_context);
+	OXTStackPaintedBy t_painter(this, p_callback, p_context);
 	// IM-2013-08-29: [[ RefactorGraphics ]] simplify by calling device_updatewindow, which performs the same actions
 	view_platform_updatewindow(p_region);
-	// The callback draws only while it is set: MCDispatch::wredraw asks for it
+	// The callback draws only while it is set: OXTDispatch::wredraw asks for it
 	// when the window's view draws. On macOS 11 and later the update above
 	// asks AppKit for the draw and returns before it happens (DoUpdate in
 	// mac-window.mm), so with the callback cleared at once the draw came
@@ -316,54 +316,54 @@ void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCSta
 	// each frame is drawn by the callback that renders it. Only the
 	// effect's frames come this way; other updates stay asynchronous.
 	if (window != nil)
-		MCPlatformFlushWindowPendingDraws(window);
+		OXTPlatformFlushWindowPendingDraws(window);
 }
 
 // MERG-2015-10-12: [[ DocumentFilename ]] Stub for documentFilename.
-void MCStack::updatedocumentfilename(void)
+void OXTStack::updatedocumentfilename(void)
 {
     if (window != nil)
-        MCPlatformSetWindowProperty(window, kMCPlatformWindowPropertyDocumentFilename, kMCPlatformPropertyTypeMCString, &m_document_filename);
+        OXTPlatformSetWindowProperty(window, kOXTPlatformWindowPropertyDocumentFilename, kOXTPlatformPropertyTypeOXTString, &m_document_filename);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2014-06-11: [[ Bug 12495 ]] Update windowshape by setting window property.
-void MCStack::updatewindowshape(MCWindowShape *p_shape)
+void OXTStack::updatewindowshape(OXTWindowShape *p_shape)
 {
     destroywindowshape();
     m_window_shape = p_shape;
     // IM-2014-10-22: [[ Bug 13746 ]] Check for platform window before setting mask
 	if (window != nil)
-		MCPlatformSetWindowProperty(window, kMCPlatformWindowPropertyMask, kMCPlatformPropertyTypeWindowMask, (MCPlatformWindowMaskRef *)&m_window_shape -> handle);
+		OXTPlatformSetWindowProperty(window, kOXTPlatformWindowPropertyMask, kOXTPlatformPropertyTypeWindowMask, (OXTPlatformWindowMaskRef *)&m_window_shape -> handle);
     dirtyall();
 }
 
-void MCStack::destroywindowshape(void)
+void OXTStack::destroywindowshape(void)
 {
 	if (m_window_shape == nil)
 		return;
 	
-	// (MCImage::makewindowshape has the shape from MCMemoryNew)
-	MCMemoryDeallocate(m_window_shape -> data);
+	// (OXTImage::makewindowshape has the shape from OXTMemoryNew)
+	OXTMemoryDeallocate(m_window_shape -> data);
 	if (m_window_shape -> handle != nil)
-		MCPlatformWindowMaskRelease((MCPlatformWindowMaskRef)m_window_shape -> handle);
-	MCMemoryDelete(m_window_shape);
+		OXTPlatformWindowMaskRelease((OXTPlatformWindowMaskRef)m_window_shape -> handle);
+	OXTMemoryDelete(m_window_shape);
 	m_window_shape = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCDesktopStackSurface: public MCStackSurface
+class OXTDesktopStackSurface: public OXTStackSurface
 {
-	MCPlatformSurfaceRef m_surface;
+	OXTPlatformSurfaceRef m_surface;
 public:
-	MCDesktopStackSurface(MCPlatformSurfaceRef p_surface)
+	OXTDesktopStackSurface(OXTPlatformSurfaceRef p_surface)
 	{
 		m_surface = p_surface;
 	}
 	
-	~MCDesktopStackSurface(void)
+	~OXTDesktopStackSurface(void)
 	{
 	}
 	
@@ -377,66 +377,66 @@ public:
 	}
 	
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to wrap new platform surface API.
-	bool LockGraphics(MCGIntegerRectangle p_region, MCGContextRef& r_context, MCGRaster &r_raster)
+	bool LockGraphics(OXTGIntegerRectangle p_region, OXTGContextRef& r_context, OXTGRaster &r_raster)
 	{
-		return MCPlatformSurfaceLockGraphics(m_surface, p_region, r_context, r_raster);
+		return OXTPlatformSurfaceLockGraphics(m_surface, p_region, r_context, r_raster);
 	}
     
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to wrap new platform surface API.
-	void UnlockGraphics(MCGIntegerRectangle p_region, MCGContextRef p_context, MCGRaster &p_raster)
+	void UnlockGraphics(OXTGIntegerRectangle p_region, OXTGContextRef p_context, OXTGRaster &p_raster)
 	{
-		MCPlatformSurfaceUnlockGraphics(m_surface, p_region, p_context, p_raster);
+		OXTPlatformSurfaceUnlockGraphics(m_surface, p_region, p_context, p_raster);
 	}
 	
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to wrap new platform surface API.
-	bool LockPixels(MCGIntegerRectangle p_area, MCGRaster& r_raster, MCGIntegerRectangle &r_locked_area)
+	bool LockPixels(OXTGIntegerRectangle p_area, OXTGRaster& r_raster, OXTGIntegerRectangle &r_locked_area)
 	{
-		return MCPlatformSurfaceLockPixels(m_surface, p_area, r_raster, r_locked_area);
+		return OXTPlatformSurfaceLockPixels(m_surface, p_area, r_raster, r_locked_area);
 	}
 	
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to wrap new platform surface API.
-	void UnlockPixels(MCGIntegerRectangle p_area, MCGRaster& p_raster)
+	void UnlockPixels(OXTGIntegerRectangle p_area, OXTGRaster& p_raster)
 	{
-		MCPlatformSurfaceUnlockPixels(m_surface, p_area, p_raster);
+		OXTPlatformSurfaceUnlockPixels(m_surface, p_area, p_raster);
 	}
 	
-	bool LockTarget(MCStackSurfaceTargetType p_type, void*& r_context)
+	bool LockTarget(OXTStackSurfaceTargetType p_type, void*& r_context)
 	{
-		assert(p_type == kMCStackSurfaceTargetCoreGraphics);
-		return MCPlatformSurfaceLockSystemContext(m_surface, r_context);
+		assert(p_type == kOXTStackSurfaceTargetCoreGraphics);
+		return OXTPlatformSurfaceLockSystemContext(m_surface, r_context);
 	}
 	
 	void UnlockTarget(void)
 	{
-		MCPlatformSurfaceUnlockSystemContext(m_surface);
+		OXTPlatformSurfaceUnlockSystemContext(m_surface);
 	}
 	
-	bool Composite(MCGRectangle p_dst_rect, MCGImageRef p_source, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend)
+	bool Composite(OXTGRectangle p_dst_rect, OXTGImageRef p_source, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend)
 	{
-		return MCPlatformSurfaceComposite(m_surface, p_dst_rect, p_source, p_src_rect, p_alpha, p_blend);
+		return OXTPlatformSurfaceComposite(m_surface, p_dst_rect, p_source, p_src_rect, p_alpha, p_blend);
 	}
 };
 
-// This method is not an MCStack method, however it is related to the file locals
+// This method is not an OXTStack method, however it is related to the file locals
 // in here to do with update. At some point it should be refactored appropriately.
-void MCDispatch::wredraw(Window p_window, MCPlatformSurfaceRef p_surface, MCGRegionRef p_update_rgn)
+void OXTDispatch::wredraw(Window p_window, OXTPlatformSurfaceRef p_surface, OXTGRegionRef p_update_rgn)
 {
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
 	// IM-2014-01-24: [[ HiRes ]] Update the view backing scale to match the surface
-	t_stack -> view_setbackingscale(MCPlatformSurfaceGetBackingScaleFactor(p_surface));
+	t_stack -> view_setbackingscale(OXTPlatformSurfaceGetBackingScaleFactor(p_surface));
 	
-	MCDesktopStackSurface t_stack_surface(p_surface);
+	OXTDesktopStackSurface t_stack_surface(p_surface);
 	
 	t_stack -> view_surface_paint(&t_stack_surface, p_update_rgn);
 }
 
-void MCDispatch::wiconify(Window p_window)
+void OXTDispatch::wiconify(Window p_window)
 {
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = findstackd(p_window);
 	if (t_stack == nil)
 		return;
@@ -444,9 +444,9 @@ void MCDispatch::wiconify(Window p_window)
 	t_stack -> iconify();
 }
 
-void MCDispatch::wuniconify(Window p_window)
+void OXTDispatch::wuniconify(Window p_window)
 {
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = findstackd(p_window);
 	if (t_stack == nil)
 		return;

@@ -306,28 +306,28 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 
-	MCEmscriptenBeep__deps: ['$LiveCodeSound'],
-	MCEmscriptenBeep: function(p_pitch, p_duration, p_loudness) {
+	OXTEmscriptenBeep__deps: ['$LiveCodeSound'],
+	OXTEmscriptenBeep: function(p_pitch, p_duration, p_loudness) {
 		LiveCodeSound.beep(p_pitch, p_duration, p_loudness);
 	},
 
-	MCEmscriptenSoundPlay__deps: ['$LiveCodeSound'],
-	MCEmscriptenSoundPlay: function(p_samples, p_size, p_format, p_width, p_channels, p_rate, p_loudness, p_looping) {
+	OXTEmscriptenSoundPlay__deps: ['$LiveCodeSound'],
+	OXTEmscriptenSoundPlay: function(p_samples, p_size, p_format, p_width, p_channels, p_rate, p_loudness, p_looping) {
 		return LiveCodeSound.play(p_samples, p_size, p_format, p_width, p_channels, p_rate, p_loudness, p_looping);
 	},
 
-	MCEmscriptenSoundIsPlaying__deps: ['$LiveCodeSound'],
-	MCEmscriptenSoundIsPlaying: function(p_sound) {
+	OXTEmscriptenSoundIsPlaying__deps: ['$LiveCodeSound'],
+	OXTEmscriptenSoundIsPlaying: function(p_sound) {
 		return LiveCodeSound.isPlaying(p_sound);
 	},
 
-	MCEmscriptenSoundStop__deps: ['$LiveCodeSound'],
-	MCEmscriptenSoundStop: function(p_sound) {
+	OXTEmscriptenSoundStop__deps: ['$LiveCodeSound'],
+	OXTEmscriptenSoundStop: function(p_sound) {
 		LiveCodeSound.stop(p_sound);
 	},
 
-	MCEmscriptenSoundSetVolume__deps: ['$LiveCodeSound'],
-	MCEmscriptenSoundSetVolume: function(p_loudness) {
+	OXTEmscriptenSoundSetVolume__deps: ['$LiveCodeSound'],
+	OXTEmscriptenSoundSetVolume: function(p_loudness) {
 		LiveCodeSound.setVolume(p_loudness);
 	},
 });

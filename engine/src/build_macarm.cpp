@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 //  Description:
 //    Implementation of _internal build MacARM command.
-//    Uses the engine's own MCDeployToMacOSX to embed a .oxtstack file
+//    Uses the engine's own OXTDeployToMacOSX to embed a .oxtstack file
 //    into a blank ARM64 standalone binary, producing a self-contained
 //    macOS application on the Desktop.
 //
@@ -178,20 +178,20 @@ static std::string build_remove_extension(const std::string &name) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// MCInternalBuildMacARM implementation
+// OXTInternalBuildMacARM implementation
 ////////////////////////////////////////////////////////////////////////////////
 
-MCInternalBuildMacARM::MCInternalBuildMacARM(void)
+OXTInternalBuildMacARM::OXTInternalBuildMacARM(void)
 {
     m_folder_name = nil;
 }
 
-MCInternalBuildMacARM::~MCInternalBuildMacARM(void)
+OXTInternalBuildMacARM::~OXTInternalBuildMacARM(void)
 {
     delete m_folder_name;
 }
 
-Parse_stat MCInternalBuildMacARM::parse(MCScriptPoint& sp)
+Parse_stat OXTInternalBuildMacARM::parse(OXTScriptPoint& sp)
 {
     if (sp.parseexp(False, True, &m_folder_name) != PS_NORMAL)
     {
@@ -201,19 +201,19 @@ Parse_stat MCInternalBuildMacARM::parse(MCScriptPoint& sp)
     return PS_NORMAL;
 }
 
-void MCInternalBuildMacARM::exec_ctxt(MCExecContext &ctxt)
+void OXTInternalBuildMacARM::exec_ctxt(OXTExecContext &ctxt)
 {
 #ifndef _MACOSX
     ctxt.SetTheResultToCString("build MacARM is only supported on macOS");
     return;
 #else
     // Evaluate the folder name parameter
-    MCAutoStringRef t_folder_name;
+    OXTAutoStringRef t_folder_name;
     if (!ctxt.EvalExprAsStringRef(m_folder_name, EE_UNDEFINED, &t_folder_name))
         return;
 
     // Convert to C string for file operations
-    MCAutoStringRefAsCString t_folder_cstr;
+    OXTAutoStringRefAsCString t_folder_cstr;
     t_folder_cstr.Lock(*t_folder_name);
 
     // Build the desktop path
@@ -332,60 +332,60 @@ void MCInternalBuildMacARM::exec_ctxt(MCExecContext &ctxt)
         return;
     }
 
-    // Use the engine's own deploy infrastructure (MCDeployToMacOSX)
+    // Use the engine's own deploy infrastructure (OXTDeployToMacOSX)
     // to correctly build the capsule and embed it into the Mach-O binary.
-    MCDeployParameters t_params;
+    OXTDeployParameters t_params;
 
     // Set the engine (blank standalone binary)
-    MCAutoStringRef t_engine_str;
-    MCStringCreateWithCString(engine_binary.c_str(), &t_engine_str);
-    MCValueRelease(t_params.engine);
-    t_params.engine = MCValueRetain(*t_engine_str);
+    OXTAutoStringRef t_engine_str;
+    OXTStringCreateWithCString(engine_binary.c_str(), &t_engine_str);
+    OXTValueRelease(t_params.engine);
+    t_params.engine = OXTValueRetain(*t_engine_str);
 
     // Set the stackfile
-    MCAutoStringRef t_stack_str;
-    MCStringCreateWithCString(stack_path.c_str(), &t_stack_str);
-    MCValueRelease(t_params.stackfile);
-    t_params.stackfile = MCValueRetain(*t_stack_str);
+    OXTAutoStringRef t_stack_str;
+    OXTStringCreateWithCString(stack_path.c_str(), &t_stack_str);
+    OXTValueRelease(t_params.stackfile);
+    t_params.stackfile = OXTValueRetain(*t_stack_str);
 
     // Set the output (the binary inside the copied app bundle)
-    MCAutoStringRef t_output_str;
-    MCStringCreateWithCString(output_binary.c_str(), &t_output_str);
-    MCValueRelease(t_params.output);
-    t_params.output = MCValueRetain(*t_output_str);
+    OXTAutoStringRef t_output_str;
+    OXTStringCreateWithCString(output_binary.c_str(), &t_output_str);
+    OXTValueRelease(t_params.output);
+    t_params.output = OXTValueRetain(*t_output_str);
 
     // Build auxiliary_stackfiles array if any were found
     if (!t_aux_paths.empty())
     {
-        MCArrayRef t_aux_array = nil;
-        /* UNCHECKED */ MCArrayCreateMutable(t_aux_array);
+        OXTArrayRef t_aux_array = nil;
+        /* UNCHECKED */ OXTArrayCreateMutable(t_aux_array);
         for (uindex_t i = 0; i < t_aux_paths.size(); i++)
         {
-            MCAutoStringRef t_aux_str;
-            MCStringCreateWithCString(t_aux_paths[i].c_str(), &t_aux_str);
-            /* UNCHECKED */ MCArrayStoreValueAtIndex(t_aux_array, i + 1, *t_aux_str);
+            OXTAutoStringRef t_aux_str;
+            OXTStringCreateWithCString(t_aux_paths[i].c_str(), &t_aux_str);
+            /* UNCHECKED */ OXTArrayStoreValueAtIndex(t_aux_array, i + 1, *t_aux_str);
         }
-        MCValueRelease(t_params.auxiliary_stackfiles);
-        t_params.auxiliary_stackfiles = MCValueRetain(t_aux_array);
-        MCValueRelease(t_aux_array);
+        OXTValueRelease(t_params.auxiliary_stackfiles);
+        t_params.auxiliary_stackfiles = OXTValueRetain(t_aux_array);
+        OXTValueRelease(t_aux_array);
     }
 
     // Run the security pre-deploy step (no-op for community)
-    MCStackSecurityPreDeploy(kMCLicenseDeployToMacOSX, t_params);
+    OXTStackSecurityPreDeploy(kOXTLicenseDeployToMacOSX, t_params);
 
     // Clear the result before deploying
     ctxt.SetTheResultToEmpty();
 
     // Call the engine's own macOS deploy function
     Exec_stat t_stat;
-    t_stat = MCDeployToMacOSX(t_params);
+    t_stat = OXTDeployToMacOSX(t_params);
 
     // Check for deploy errors
-    MCDeployError t_error;
-    t_error = MCDeployCatch();
-    if (t_error != kMCDeployErrorNone)
+    OXTDeployError t_error;
+    t_error = OXTDeployCatch();
+    if (t_error != kOXTDeployErrorNone)
     {
-        ctxt.SetTheResultToCString(MCDeployErrorToString(t_error));
+        ctxt.SetTheResultToCString(OXTDeployErrorToString(t_error));
         return;
     }
 
@@ -403,8 +403,8 @@ void MCInternalBuildMacARM::exec_ctxt(MCExecContext &ctxt)
     system(sign_cmd.c_str());
 
     // Success - set the result to the output path
-    MCAutoStringRef t_result;
-    MCStringCreateWithCString(output_app.c_str(), &t_result);
+    OXTAutoStringRef t_result;
+    OXTStringCreateWithCString(output_app.c_str(), &t_result);
     ctxt.SetTheResultToValue(*t_result);
 #endif
 }

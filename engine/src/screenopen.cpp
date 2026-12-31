@@ -33,18 +33,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Opening the screen: the only place that needs to know which kind of a screen the platform has
 
-extern MCUIDC *MCCreateScreenDC(void);
+extern OXTUIDC *OXTCreateScreenDC(void);
 
-bool MCScreenOpen(bool p_has_windows)
+bool OXTScreenOpen(bool p_has_windows)
 {
 	if (!p_has_windows)
 	{
-		MCScreenReplace(new (nothrow) MCUIDC);
-		return MCscreen != nil;
+		OXTScreenReplace(new (nothrow) OXTUIDC);
+		return OXTscreen != nil;
 	}
 
-	MCScreenReplace(MCCreateScreenDC());
-	return MCscreen != nil && MCscreen->open();
+	OXTScreenReplace(OXTCreateScreenDC());
+	return OXTscreen != nil && OXTscreen->open();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

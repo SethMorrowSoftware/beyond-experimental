@@ -61,7 +61,7 @@ Strings Split(const std::string& p_line)
 
 	char **t_arguments = nullptr;
 	uint32_t t_count = 0;
-	EXPECT_TRUE(MCUnixSplitCommandLine(t_line.data(), t_arguments, t_count));
+	EXPECT_TRUE(OXTUnixSplitCommandLine(t_line.data(), t_arguments, t_count));
 	EXPECT_EQ(t_arguments[t_count], nullptr);
 
 	Strings t_split(t_arguments, t_arguments + t_count);
@@ -73,12 +73,12 @@ Strings Split(const std::string& p_line)
 pid_t StartScript(const char *p_script, int p_input, int p_output)
 {
 	const char *t_arguments[] = { "/bin/sh", "-c", p_script, nullptr };
-	MCUnixProgram t_program;
+	OXTUnixProgram t_program;
 	t_program.path = t_arguments[0];
 	t_program.arguments = (char *const *)t_arguments;
 	t_program.input = p_input;
 	t_program.output = p_output;
-	return MCUnixStartProgram(t_program);
+	return OXTUnixStartProgram(t_program);
 }
 
 // The exit code, or minus the signal that ended it
@@ -106,15 +106,15 @@ int WaitAWhileFor(pid_t p_pid)
 	return 1000;
 }
 
-void ReadToEnd(int p_fd, MCUnixOutput& x_output)
+void ReadToEnd(int p_fd, OXTUnixOutput& x_output)
 {
 	for (;;)
 	{
-		MCUnixOutput::Result t_result = x_output.Read(p_fd);
-		ASSERT_NE(t_result, MCUnixOutput::kTooMuch);
-		if (t_result == MCUnixOutput::kEnd)
+		OXTUnixOutput::Result t_result = x_output.Read(p_fd);
+		ASSERT_NE(t_result, OXTUnixOutput::kTooMuch);
+		if (t_result == OXTUnixOutput::kEnd)
 			return;
-		if (t_result == MCUnixOutput::kNothingYet)
+		if (t_result == OXTUnixOutput::kNothingYet)
 		{
 			struct pollfd t_poll = { p_fd, POLLIN, 0 };
 			ASSERT_NE(poll(&t_poll, 1, 10000), 0) << "nothing for 10 seconds";
@@ -122,7 +122,7 @@ void ReadToEnd(int p_fd, MCUnixOutput& x_output)
 	}
 }
 
-std::string BytesOf(const MCUnixOutput& p_output)
+std::string BytesOf(const OXTUnixOutput& p_output)
 {
 	return std::string(p_output.GetBytes(), p_output.GetLength());
 }
@@ -130,12 +130,12 @@ std::string BytesOf(const MCUnixOutput& p_output)
 // What the script writes. Its exit code is in r_code.
 std::string OutputOf(const char *p_script, int& r_code)
 {
-	MCUnixPipe t_pipe;
+	OXTUnixPipe t_pipe;
 	EXPECT_TRUE(t_pipe.Open());
 	pid_t t_pid = StartScript(p_script, -1, t_pipe.GetWriteEnd());
 	t_pipe.CloseWriteEnd();
-	MCUnixSetNonBlocking(t_pipe.GetReadEnd());
-	MCUnixOutput t_output;
+	OXTUnixSetNonBlocking(t_pipe.GetReadEnd());
+	OXTUnixOutput t_output;
 	ReadToEnd(t_pipe.GetReadEnd(), t_output);
 	r_code = WaitFor(t_pid);
 	return BytesOf(t_output);
@@ -223,7 +223,7 @@ TEST(unixprocess, argumentsWithSpacesAtTheEnd)
 
 TEST(unixprocess, pipeEnds)
 {
-	MCUnixPipe t_pipe;
+	OXTUnixPipe t_pipe;
 	EXPECT_EQ(t_pipe.GetReadEnd(), -1);
 	EXPECT_EQ(t_pipe.GetWriteEnd(), -1);
 
@@ -248,7 +248,7 @@ TEST(unixprocess, pipeIsClosedAtTheEnd)
 {
 	int t_read_end, t_taken;
 	{
-		MCUnixPipe t_pipe;
+		OXTUnixPipe t_pipe;
 		ASSERT_TRUE(t_pipe.Open());
 		t_read_end = t_pipe.GetReadEnd();
 		t_taken = t_pipe.TakeWriteEnd();
@@ -266,7 +266,7 @@ TEST(unixprocess, pipeWithoutInputOrOutput)
 		close(0);
 		close(1);
 		close(2);
-		MCUnixPipe t_to_program, t_from_program;
+		OXTUnixPipe t_to_program, t_from_program;
 		if (!t_to_program.Open() || !t_from_program.Open())
 			_exit(1);
 		if (t_to_program.GetReadEnd() < 3 || t_to_program.GetWriteEnd() < 3 ||
@@ -300,21 +300,21 @@ TEST(unixprocess, outputAndExitCode)
 TEST(unixprocess, programThatIsNotThere)
 {
 	const char *t_arguments[] = { "no-such-program-here", nullptr };
-	MCUnixProgram t_program;
+	OXTUnixProgram t_program;
 	t_program.path = t_arguments[0];
 	t_program.arguments = (char *const *)t_arguments;
 
-	pid_t t_pid = MCUnixStartProgram(t_program);
+	pid_t t_pid = OXTUnixStartProgram(t_program);
 	ASSERT_GT(t_pid, 0);
 	EXPECT_EQ(WaitFor(t_pid), 255);
 
 	t_program.search_path = true;
-	t_pid = MCUnixStartProgram(t_program);
+	t_pid = OXTUnixStartProgram(t_program);
 	ASSERT_GT(t_pid, 0);
 	EXPECT_EQ(WaitFor(t_pid), 255);
 
 	t_program.path = nullptr;
-	t_pid = MCUnixStartProgram(t_program);
+	t_pid = OXTUnixStartProgram(t_program);
 	ASSERT_GT(t_pid, 0);
 	EXPECT_EQ(WaitFor(t_pid), 255);
 }
@@ -322,27 +322,27 @@ TEST(unixprocess, programThatIsNotThere)
 TEST(unixprocess, programInPath)
 {
 	const char *t_arguments[] = { "sh", "-c", "exit 4", nullptr };
-	MCUnixProgram t_program;
+	OXTUnixProgram t_program;
 	t_program.path = t_arguments[0];
 	t_program.arguments = (char *const *)t_arguments;
 
 	// "sh" is not in this folder
-	EXPECT_EQ(WaitFor(MCUnixStartProgram(t_program)), 255);
+	EXPECT_EQ(WaitFor(OXTUnixStartProgram(t_program)), 255);
 	t_program.search_path = true;
-	EXPECT_EQ(WaitFor(MCUnixStartProgram(t_program)), 4);
+	EXPECT_EQ(WaitFor(OXTUnixStartProgram(t_program)), 4);
 }
 
 TEST(unixprocess, environment)
 {
 	const char *t_arguments[] = { "/bin/sh", "-c", "test \"$OXT_TEST_WORD\" = here", nullptr };
 	const char *t_environment[] = { "OXT_TEST_WORD=here", nullptr };
-	MCUnixProgram t_program;
+	OXTUnixProgram t_program;
 	t_program.path = t_arguments[0];
 	t_program.arguments = (char *const *)t_arguments;
-	EXPECT_EQ(WaitFor(MCUnixStartProgram(t_program)), 1);
+	EXPECT_EQ(WaitFor(OXTUnixStartProgram(t_program)), 1);
 
 	t_program.environment = (char **)t_environment;
-	EXPECT_EQ(WaitFor(MCUnixStartProgram(t_program)), 0);
+	EXPECT_EQ(WaitFor(OXTUnixStartProgram(t_program)), 0);
 
 	// This process keeps its own
 	EXPECT_EQ(getenv("OXT_TEST_WORD"), nullptr);
@@ -353,7 +353,7 @@ TEST(unixprocess, noInputNoOutput)
 	// "cat" can't read an input that is closed
 	EXPECT_NE(WaitFor(StartScript("cat", -1, -1)), 0);
 
-	MCUnixPipe t_input, t_output;
+	OXTUnixPipe t_input, t_output;
 	ASSERT_TRUE(t_input.Open());
 	ASSERT_TRUE(t_output.Open());
 	pid_t t_pid = StartScript("cat", t_input.GetReadEnd(), t_output.GetWriteEnd());
@@ -367,7 +367,7 @@ TEST(unixprocess, noInputNoOutput)
 // whatever else was started meanwhile
 TEST(unixprocess, pipesAreNotInherited)
 {
-	MCUnixPipe t_input;
+	OXTUnixPipe t_input;
 	ASSERT_TRUE(t_input.Open());
 	pid_t t_reader = StartScript("cat >/dev/null; exit 6", t_input.GetReadEnd(), -1);
 	t_input.CloseReadEnd();
@@ -424,14 +424,14 @@ TEST(unixprocess, signalsAfterwards)
 	while (t_blocked_here.compare(0, 7, "SigBlk:") != 0 && std::getline(t_status, t_blocked_here))
 		;
 	const char *t_arguments[] = { "grep", "SigBlk:", "/proc/self/status", nullptr };
-	MCUnixProgram t_program;
+	OXTUnixProgram t_program;
 	t_program.path = t_arguments[0];
 	t_program.search_path = true;
 	t_program.arguments = (char *const *)t_arguments;
-	MCUnixPipe t_pipe;
+	OXTUnixPipe t_pipe;
 	pid_t t_pid = -1;
-	ASSERT_TRUE(MCUnixStartProgramWithPipes(t_program, nullptr, &t_pipe, t_pid));
-	MCUnixOutput t_output;
+	ASSERT_TRUE(OXTUnixStartProgramWithPipes(t_program, nullptr, &t_pipe, t_pid));
+	OXTUnixOutput t_output;
 	ReadToEnd(t_pipe.GetReadEnd(), t_output);
 	EXPECT_EQ(WaitFor(t_pid), 0);
 	EXPECT_EQ(BytesOf(t_output), t_blocked_here + "\n");
@@ -557,7 +557,7 @@ TEST(unixthread, signals)
 	StartedThread t_context;
 	t_context.runs = 0;
 	pthread_t t_thread;
-	ASSERT_TRUE(MCUnixStartThread(RunThread, &t_context, t_thread));
+	ASSERT_TRUE(OXTUnixStartThread(RunThread, &t_context, t_thread));
 	pthread_join(t_thread, nullptr);
 	pthread_sigmask(SIG_SETMASK, &t_before, &t_after);
 
@@ -587,7 +587,7 @@ TEST(unixthread, signalsMeanwhile)
 	for (int i = 1; i <= 2000 && t_sender.lost == 0; i++)
 	{
 		pthread_t t_thread;
-		ASSERT_TRUE(MCUnixStartThread(RunThread, &t_context, t_thread));
+		ASSERT_TRUE(OXTUnixStartThread(RunThread, &t_context, t_thread));
 		pthread_join(t_thread, nullptr);
 		ASSERT_EQ(t_context.runs, i);
 	}
@@ -603,15 +603,15 @@ TEST(unixthread, signalsMeanwhile)
 TEST(unixprocess, writeAndRead)
 {
 	std::string t_bytes = SomeBytes(3000000);
-	MCUnixPipe t_input, t_from_program;
+	OXTUnixPipe t_input, t_from_program;
 	ASSERT_TRUE(t_input.Open());
 	ASSERT_TRUE(t_from_program.Open());
 	pid_t t_pid = StartScript("cat", t_input.GetReadEnd(), t_from_program.GetWriteEnd());
 	t_input.CloseReadEnd();
 	t_from_program.CloseWriteEnd();
 
-	MCUnixOutput t_output;
-	EXPECT_TRUE(MCUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
+	OXTUnixOutput t_output;
+	EXPECT_TRUE(OXTUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
 	t_input.CloseWriteEnd();
 	ReadToEnd(t_from_program.GetReadEnd(), t_output);
 	EXPECT_EQ(WaitFor(t_pid), 0);
@@ -635,15 +635,15 @@ TEST(unixprocess, writeAndReadWithSignals)
 	ASSERT_EQ(setitimer(ITIMER_REAL, &t_timer, &t_before), 0);
 
 	std::string t_bytes = SomeBytes(20000000);
-	MCUnixPipe t_input, t_from_program;
+	OXTUnixPipe t_input, t_from_program;
 	ASSERT_TRUE(t_input.Open());
 	ASSERT_TRUE(t_from_program.Open());
 	pid_t t_pid = StartScript("cat", t_input.GetReadEnd(), t_from_program.GetWriteEnd());
 	t_input.CloseReadEnd();
 	t_from_program.CloseWriteEnd();
 
-	MCUnixOutput t_output;
-	EXPECT_TRUE(MCUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
+	OXTUnixOutput t_output;
+	EXPECT_TRUE(OXTUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
 	setitimer(ITIMER_REAL, &t_before, nullptr);
 	t_input.CloseWriteEnd();
 	ReadToEnd(t_from_program.GetReadEnd(), t_output);
@@ -657,15 +657,15 @@ TEST(unixprocess, writeToProgramThatEnds)
 {
 	SignalHandler t_ignored(SIGPIPE, SIG_IGN);
 	std::string t_bytes = SomeBytes(1000000);
-	MCUnixPipe t_input, t_from_program;
+	OXTUnixPipe t_input, t_from_program;
 	ASSERT_TRUE(t_input.Open());
 	ASSERT_TRUE(t_from_program.Open());
 	pid_t t_pid = StartScript("echo done; exit 3", t_input.GetReadEnd(), t_from_program.GetWriteEnd());
 	t_input.CloseReadEnd();
 	t_from_program.CloseWriteEnd();
 
-	MCUnixOutput t_output;
-	EXPECT_TRUE(MCUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
+	OXTUnixOutput t_output;
+	EXPECT_TRUE(OXTUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
 	ReadToEnd(t_from_program.GetReadEnd(), t_output);
 	EXPECT_EQ(WaitFor(t_pid), 3);
 	EXPECT_EQ(BytesOf(t_output), "done\n");
@@ -675,15 +675,15 @@ TEST(unixprocess, writeToProgramThatEnds)
 TEST(unixprocess, writeToProgramWithoutOutput)
 {
 	std::string t_bytes = SomeBytes(1000000);
-	MCUnixPipe t_input, t_from_program;
+	OXTUnixPipe t_input, t_from_program;
 	ASSERT_TRUE(t_input.Open());
 	ASSERT_TRUE(t_from_program.Open());
 	pid_t t_pid = StartScript("exec >&- 2>&-; test $(wc -c) -eq 1000000", t_input.GetReadEnd(), t_from_program.GetWriteEnd());
 	t_input.CloseReadEnd();
 	t_from_program.CloseWriteEnd();
 
-	MCUnixOutput t_output;
-	EXPECT_TRUE(MCUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
+	OXTUnixOutput t_output;
+	EXPECT_TRUE(OXTUnixWriteAll(t_input.GetWriteEnd(), t_bytes.data(), t_bytes.size(), t_from_program.GetReadEnd(), t_output));
 	t_input.CloseWriteEnd();
 	EXPECT_EQ(WaitAWhileFor(t_pid), 0);
 	EXPECT_EQ(t_output.GetLength(), (size_t)0);
@@ -691,14 +691,14 @@ TEST(unixprocess, writeToProgramWithoutOutput)
 
 TEST(unixprocess, noOutput)
 {
-	MCUnixPipe t_pipe;
+	OXTUnixPipe t_pipe;
 	ASSERT_TRUE(t_pipe.Open());
-	ASSERT_TRUE(MCUnixSetNonBlocking(t_pipe.GetReadEnd()));
+	ASSERT_TRUE(OXTUnixSetNonBlocking(t_pipe.GetReadEnd()));
 
-	MCUnixOutput t_output;
-	EXPECT_EQ(t_output.Read(t_pipe.GetReadEnd()), MCUnixOutput::kNothingYet);
+	OXTUnixOutput t_output;
+	EXPECT_EQ(t_output.Read(t_pipe.GetReadEnd()), OXTUnixOutput::kNothingYet);
 	t_pipe.CloseWriteEnd();
-	EXPECT_EQ(t_output.Read(t_pipe.GetReadEnd()), MCUnixOutput::kEnd);
+	EXPECT_EQ(t_output.Read(t_pipe.GetReadEnd()), OXTUnixOutput::kEnd);
 
 	// There are bytes to own all the same
 	size_t t_length = 1;

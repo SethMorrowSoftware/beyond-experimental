@@ -34,165 +34,165 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCSensorTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTSensorTypeElementInfo[] =
 {
-	{ "unknown", kMCSensorTypeUnknown, true },
-    { "location", kMCSensorTypeLocation, false },
-    { "heading", kMCSensorTypeHeading, false },
-    { "acceleration", kMCSensorTypeAcceleration, false },
-    { "rotation rate", kMCSensorTypeRotationRate, false }
+	{ "unknown", kOXTSensorTypeUnknown, true },
+    { "location", kOXTSensorTypeLocation, false },
+    { "heading", kOXTSensorTypeHeading, false },
+    { "acceleration", kOXTSensorTypeAcceleration, false },
+    { "rotation rate", kOXTSensorTypeRotationRate, false }
 };
 
-static MCExecEnumTypeInfo _kMCSensorTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTSensorTypeTypeInfo =
 {
 	"Sensor.Type",
-	sizeof(_kMCSensorTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCSensorTypeElementInfo
+	sizeof(_kOXTSensorTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTSensorTypeElementInfo
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCSensorTypeTypeInfo = &_kMCSensorTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTSensorTypeTypeInfo = &_kOXTSensorTypeTypeInfo;
 
 //////////
 
-void MCSensorExecStartTrackingSensor(MCExecContext& ctxt, intenum_t p_sensor, bool p_loosely)
+void OXTSensorExecStartTrackingSensor(OXTExecContext& ctxt, intenum_t p_sensor, bool p_loosely)
 {
-    MCSensorType t_sensor;
-    t_sensor = (MCSensorType)p_sensor;
+    OXTSensorType t_sensor;
+    t_sensor = (OXTSensorType)p_sensor;
     
     switch (t_sensor)
     {
-        case kMCSensorTypeLocation:
-            MCSystemStartTrackingLocation(p_loosely);
+        case kOXTSensorTypeLocation:
+            OXTSystemStartTrackingLocation(p_loosely);
             break;
-        case kMCSensorTypeHeading:
-            MCSystemStartTrackingHeading(p_loosely);
+        case kOXTSensorTypeHeading:
+            OXTSystemStartTrackingHeading(p_loosely);
             break;
-        case kMCSensorTypeAcceleration:
-            MCSystemStartTrackingAcceleration(p_loosely);
+        case kOXTSensorTypeAcceleration:
+            OXTSystemStartTrackingAcceleration(p_loosely);
             break;
-        case kMCSensorTypeRotationRate:
-            MCSystemStartTrackingRotationRate(p_loosely);
+        case kOXTSensorTypeRotationRate:
+            OXTSystemStartTrackingRotationRate(p_loosely);
             break;
         default:
             break;
     }
 }
 
-void MCSensorExecStopTrackingSensor(MCExecContext& ctxt, intenum_t p_sensor)
+void OXTSensorExecStopTrackingSensor(OXTExecContext& ctxt, intenum_t p_sensor)
 {
-    MCSensorType t_sensor;
-    t_sensor = (MCSensorType)p_sensor;
+    OXTSensorType t_sensor;
+    t_sensor = (OXTSensorType)p_sensor;
     
     switch (t_sensor)
     {
-        case kMCSensorTypeLocation:
-            MCSystemStopTrackingLocation();
+        case kOXTSensorTypeLocation:
+            OXTSystemStopTrackingLocation();
             break;
-        case kMCSensorTypeHeading:
-            MCSystemStopTrackingHeading();
+        case kOXTSensorTypeHeading:
+            OXTSystemStopTrackingHeading();
             break;
-        case kMCSensorTypeAcceleration:
-            MCSystemStopTrackingAcceleration();
+        case kOXTSensorTypeAcceleration:
+            OXTSystemStopTrackingAcceleration();
             break;
-        case kMCSensorTypeRotationRate:
-            MCSystemStopTrackingRotationRate();
+        case kOXTSensorTypeRotationRate:
+            OXTSystemStopTrackingRotationRate();
             break;
         default:
             break;
     }
 }
 
-void MCSensorAllowBackgroundLocationUpdates(MCExecContext& ctxt, bool p_allow)
+void OXTSensorAllowBackgroundLocationUpdates(OXTExecContext& ctxt, bool p_allow)
 {
-    MCSystemAllowBackgroundLocationUpdates(p_allow);
+    OXTSystemAllowBackgroundLocationUpdates(p_allow);
 }
 
-void MCSensorGetSensorAvailable(MCExecContext& ctxt, intenum_t p_sensor, bool& r_available)
+void OXTSensorGetSensorAvailable(OXTExecContext& ctxt, intenum_t p_sensor, bool& r_available)
 {
-    MCSystemGetSensorAvailable((MCSensorType)p_sensor, r_available);
+    OXTSystemGetSensorAvailable((OXTSensorType)p_sensor, r_available);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __MCSensorGetDetailedLocationArray(const MCSensorLocationReading& p_reading, MCArrayRef& r_detailed_location)
+static bool __OXTSensorGetDetailedLocationArray(const OXTSensorLocationReading& p_reading, OXTArrayRef& r_detailed_location)
 {
-    MCAutoArrayRef t_location_array;
-    /* UNCHECKED */ MCArrayCreateMutable(&t_location_array);
+    OXTAutoArrayRef t_location_array;
+    /* UNCHECKED */ OXTArrayCreateMutable(&t_location_array);
     
-    MCAutoNumberRef t_latitude;
-    /* UNCHECKED */ MCNumberCreateWithReal(p_reading.latitude, &t_latitude);
-    /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("latitude"), *t_latitude);
+    OXTAutoNumberRef t_latitude;
+    /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.latitude, &t_latitude);
+    /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("latitude"), *t_latitude);
     
-    MCAutoNumberRef t_longitude;
-    /* UNCHECKED */ MCNumberCreateWithReal(p_reading.longitude, &t_longitude);
-    /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("longitude"), *t_longitude);
+    OXTAutoNumberRef t_longitude;
+    /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.longitude, &t_longitude);
+    /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("longitude"), *t_longitude);
     
-    MCAutoNumberRef t_altitude;
-    /* UNCHECKED */ MCNumberCreateWithReal(p_reading.altitude, &t_altitude);
-    /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("altitude"), *t_altitude);
+    OXTAutoNumberRef t_altitude;
+    /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.altitude, &t_altitude);
+    /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("altitude"), *t_altitude);
     
     // MM-2013-02-21: Add speed and course to detailed location readings.
     if (p_reading.speed >= 0.0f)
     {
-        MCAutoNumberRef t_speed;
-        /* UNCHECKED */ MCNumberCreateWithReal(p_reading.speed, &t_speed);
-        /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("speed"), *t_speed);
+        OXTAutoNumberRef t_speed;
+        /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.speed, &t_speed);
+        /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("speed"), *t_speed);
     }
     if (p_reading.course >= 0.0f)
     {
-        MCAutoNumberRef t_course;
-        /* UNCHECKED */ MCNumberCreateWithReal(p_reading.course, &t_course);
-        /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("course"), *t_course);
+        OXTAutoNumberRef t_course;
+        /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.course, &t_course);
+        /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("course"), *t_course);
     }
     
-    MCAutoNumberRef t_timestamp;
-    /* UNCHECKED */ MCNumberCreateWithReal(p_reading.timestamp, &t_timestamp);
-    /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("timestamp"), *t_timestamp);
+    OXTAutoNumberRef t_timestamp;
+    /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.timestamp, &t_timestamp);
+    /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("timestamp"), *t_timestamp);
     
-    MCAutoNumberRef t_horizontal_accuracy;
-    /* UNCHECKED */ MCNumberCreateWithReal(p_reading.horizontal_accuracy, &t_horizontal_accuracy);
-    /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("horizontal accuracy"), *t_horizontal_accuracy);
+    OXTAutoNumberRef t_horizontal_accuracy;
+    /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.horizontal_accuracy, &t_horizontal_accuracy);
+    /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("horizontal accuracy"), *t_horizontal_accuracy);
     
-    MCAutoNumberRef t_vertical_accuracy;
-    /* UNCHECKED */ MCNumberCreateWithReal(p_reading.vertical_accuracy, &t_vertical_accuracy);
-    /* UNCHECKED */ MCArrayStoreValue(*t_location_array, false, MCNAME("vertical accuracy"), *t_vertical_accuracy);
+    OXTAutoNumberRef t_vertical_accuracy;
+    /* UNCHECKED */ OXTNumberCreateWithReal(p_reading.vertical_accuracy, &t_vertical_accuracy);
+    /* UNCHECKED */ OXTArrayStoreValue(*t_location_array, false, OXTNAME("vertical accuracy"), *t_vertical_accuracy);
     
     r_detailed_location = t_location_array.Take();
     
     return true;
 }
 
-void MCSensorGetDetailedLocationOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_location)
+void OXTSensorGetDetailedLocationOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_location)
 {
-	MCSensorLocationReading t_reading;
-    if (MCSystemGetLocationReading(t_reading, true))
+	OXTSensorLocationReading t_reading;
+    if (OXTSystemGetLocationReading(t_reading, true))
     {
-        __MCSensorGetDetailedLocationArray(t_reading, r_detailed_location);
+        __OXTSensorGetDetailedLocationArray(t_reading, r_detailed_location);
     }
 }
 
-void MCSensorGetLocationHistoryOfDevice(MCExecContext& ctxt, MCArrayRef& r_location_history)
+void OXTSensorGetLocationHistoryOfDevice(OXTExecContext& ctxt, OXTArrayRef& r_location_history)
 {
-    MCAutoArrayRef t_history;
-    if (!MCArrayCreateMutable(&t_history))
+    OXTAutoArrayRef t_history;
+    if (!OXTArrayCreateMutable(&t_history))
         return;
     
     uindex_t t_index;
     t_index = 1;
     for(;;)
     {
-        MCSensorLocationReading t_reading;
-        if (!MCSensorPopLocationSample(t_reading))
+        OXTSensorLocationReading t_reading;
+        if (!OXTSensorPopLocationSample(t_reading))
             break;
         
-        MCAutoArrayRef t_sample;
-        if (!__MCSensorGetDetailedLocationArray(t_reading,
+        OXTAutoArrayRef t_sample;
+        if (!__OXTSensorGetDetailedLocationArray(t_reading,
                                                 &t_sample))
             return;
         
-        if (!MCArrayStoreValueAtIndex(*t_history,
+        if (!OXTArrayStoreValueAtIndex(*t_history,
                                       t_index,
                                       *t_sample))
             return;
@@ -203,39 +203,39 @@ void MCSensorGetLocationHistoryOfDevice(MCExecContext& ctxt, MCArrayRef& r_locat
     r_location_history = t_history.Take();
 }
 
-void MCSensorGetLocationOfDevice(MCExecContext& ctxt, MCStringRef &r_location)
+void OXTSensorGetLocationOfDevice(OXTExecContext& ctxt, OXTStringRef &r_location)
 {
-    MCSensorLocationReading t_reading;
-    if (MCSystemGetLocationReading(t_reading, false))
+    OXTSensorLocationReading t_reading;
+    if (OXTSystemGetLocationReading(t_reading, false))
     {
         bool t_success = true;
-        MCAutoStringRef t_location(kMCEmptyString);
+        OXTAutoStringRef t_location(kOXTEmptyString);
         t_success = t_location.MakeMutable();
         if (t_success)
         {
             if (isfinite(t_reading.latitude))
-                t_success = MCStringAppendFormat(*t_location, "%lf,", t_reading.latitude);
+                t_success = OXTStringAppendFormat(*t_location, "%lf,", t_reading.latitude);
             else
-                t_success = MCStringAppendChar(*t_location, ',');
+                t_success = OXTStringAppendChar(*t_location, ',');
         }
         if (t_success)
         {
             if (isfinite(t_reading.longitude))
-                t_success = MCStringAppendFormat(*t_location, "%lf,", t_reading.longitude);
+                t_success = OXTStringAppendFormat(*t_location, "%lf,", t_reading.longitude);
             else
-                t_success = MCStringAppendChar(*t_location, ',');
+                t_success = OXTStringAppendChar(*t_location, ',');
         }
         if (t_success)
         {
             if (isfinite(t_reading.altitude))
-                t_success = MCStringAppendFormat(*t_location, "%lf", t_reading.altitude);
+                t_success = OXTStringAppendFormat(*t_location, "%lf", t_reading.altitude);
         }
         
         if (t_success)
             t_success = t_location.MakeImmutable();
         
         if (t_success)
-            r_location = MCValueRetain(*t_location);
+            r_location = OXTValueRetain(*t_location);
         else
             ctxt.Throw();
     }
@@ -243,154 +243,154 @@ void MCSensorGetLocationOfDevice(MCExecContext& ctxt, MCStringRef &r_location)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSensorGetDetailedHeadingOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_heading)
+void OXTSensorGetDetailedHeadingOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_heading)
 {
-    MCSensorHeadingReading t_reading;
-    if (MCSystemGetHeadingReading(t_reading, true))
+    OXTSensorHeadingReading t_reading;
+    if (OXTSystemGetHeadingReading(t_reading, true))
     {
-        MCAutoArrayRef t_heading_array;
-		/* UNCHECKED */ MCArrayCreateMutable(&t_heading_array);
+        OXTAutoArrayRef t_heading_array;
+		/* UNCHECKED */ OXTArrayCreateMutable(&t_heading_array);
 
-		MCAutoNumberRef t_heading;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.heading, &t_heading);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("heading"), *t_heading);
+		OXTAutoNumberRef t_heading;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.heading, &t_heading);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("heading"), *t_heading);
               
-		MCAutoNumberRef t_magnetic_heading;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.magnetic_heading, &t_magnetic_heading);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("magnetic heading"), *t_magnetic_heading);
+		OXTAutoNumberRef t_magnetic_heading;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.magnetic_heading, &t_magnetic_heading);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("magnetic heading"), *t_magnetic_heading);
 
-		MCAutoNumberRef t_true_heading;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.true_heading, &t_true_heading);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("true heading"), *t_true_heading);
+		OXTAutoNumberRef t_true_heading;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.true_heading, &t_true_heading);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("true heading"), *t_true_heading);
         
-		MCAutoNumberRef t_x;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.x, &t_x);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("x"), *t_x);
+		OXTAutoNumberRef t_x;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.x, &t_x);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("x"), *t_x);
    
-		MCAutoNumberRef t_y;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.y, &t_y);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("y"), *t_y);
+		OXTAutoNumberRef t_y;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.y, &t_y);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("y"), *t_y);
 
-		MCAutoNumberRef t_z;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.z, &t_z);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("z"), *t_z);
+		OXTAutoNumberRef t_z;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.z, &t_z);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("z"), *t_z);
 		
-		MCAutoNumberRef t_timestamp;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.timestamp, &t_timestamp);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("timestamp"), *t_timestamp);
+		OXTAutoNumberRef t_timestamp;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.timestamp, &t_timestamp);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("timestamp"), *t_timestamp);
               
-		MCAutoNumberRef t_accuracy;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.accuracy, &t_accuracy);
-		/* UNCHECKED */ MCArrayStoreValue(*t_heading_array, false, MCNAME("accuracy"), *t_accuracy);
+		OXTAutoNumberRef t_accuracy;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.accuracy, &t_accuracy);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_heading_array, false, OXTNAME("accuracy"), *t_accuracy);
         
-        r_detailed_heading = MCValueRetain(*t_heading_array);
+        r_detailed_heading = OXTValueRetain(*t_heading_array);
     }
 }
 
-void MCSensorGetHeadingOfDevice(MCExecContext& ctxt, MCStringRef &r_heading)
+void OXTSensorGetHeadingOfDevice(OXTExecContext& ctxt, OXTStringRef &r_heading)
 {
-    MCSensorHeadingReading t_reading;
-    if (MCSystemGetHeadingReading(t_reading, true))
+    OXTSensorHeadingReading t_reading;
+    if (OXTSystemGetHeadingReading(t_reading, true))
         // PM-2014-10-09: [[ Bug 12142 ]] The old %Lf format worked for device but failed on simulator.
         //  Currently, simulator does not support heading, acceleration or rotation, but since this might
         //  change in the future, use %lf instead
-        MCStringFormat(r_heading, "%lf", t_reading.heading);
+        OXTStringFormat(r_heading, "%lf", t_reading.heading);
 }
 
-void MCSensorGetDetailedAccelerationOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_acceleration)
+void OXTSensorGetDetailedAccelerationOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_acceleration)
 {
-    MCSensorAccelerationReading t_reading;
-    if (MCSystemGetAccelerationReading(t_reading, true))
+    OXTSensorAccelerationReading t_reading;
+    if (OXTSystemGetAccelerationReading(t_reading, true))
     {
-		MCAutoArrayRef t_acceleration_array;
-		/* UNCHECKED */ MCArrayCreateMutable(&t_acceleration_array);
+		OXTAutoArrayRef t_acceleration_array;
+		/* UNCHECKED */ OXTArrayCreateMutable(&t_acceleration_array);
 
-		MCAutoNumberRef t_x;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.x, &t_x);
-		/* UNCHECKED */ MCArrayStoreValue(*t_acceleration_array, false, MCNAME("x"), *t_x);
+		OXTAutoNumberRef t_x;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.x, &t_x);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_acceleration_array, false, OXTNAME("x"), *t_x);
    
-		MCAutoNumberRef t_y;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.y, &t_y);
-		/* UNCHECKED */ MCArrayStoreValue(*t_acceleration_array, false, MCNAME("y"), *t_y);
+		OXTAutoNumberRef t_y;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.y, &t_y);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_acceleration_array, false, OXTNAME("y"), *t_y);
 
-		MCAutoNumberRef t_z;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.z, &t_z);
-		/* UNCHECKED */ MCArrayStoreValue(*t_acceleration_array, false, MCNAME("z"), *t_z);
+		OXTAutoNumberRef t_z;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.z, &t_z);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_acceleration_array, false, OXTNAME("z"), *t_z);
 		
-		MCAutoNumberRef t_timestamp;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.timestamp, &t_timestamp);
-		/* UNCHECKED */ MCArrayStoreValue(*t_acceleration_array, false, MCNAME("timestamp"), *t_timestamp);
+		OXTAutoNumberRef t_timestamp;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.timestamp, &t_timestamp);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_acceleration_array, false, OXTNAME("timestamp"), *t_timestamp);
         
-        r_detailed_acceleration = MCValueRetain(*t_acceleration_array);
+        r_detailed_acceleration = OXTValueRetain(*t_acceleration_array);
 	}
 }
 
-void MCSensorGetAccelerationOfDevice(MCExecContext& ctxt, MCStringRef &r_acceleration)
+void OXTSensorGetAccelerationOfDevice(OXTExecContext& ctxt, OXTStringRef &r_acceleration)
 {
-    MCSensorAccelerationReading t_reading;
-    if (MCSystemGetAccelerationReading(t_reading, true))
+    OXTSensorAccelerationReading t_reading;
+    if (OXTSystemGetAccelerationReading(t_reading, true))
         // PM-2014-10-09: [[ Bug 12142 ]] The old %Lf format worked for device but failed on simulator.
         //  Currently, simulator does not support heading, acceleration or rotation, but since this might
         //  change in the future, use %lf instead
-        MCStringFormat(r_acceleration, "%lf,%lf,%lf", t_reading.x, t_reading.y, t_reading.z);
+        OXTStringFormat(r_acceleration, "%lf,%lf,%lf", t_reading.x, t_reading.y, t_reading.z);
 }
 
-void MCSensorGetDetailedRotationRateOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_rotation_rate)
+void OXTSensorGetDetailedRotationRateOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_rotation_rate)
 {
-    MCSensorRotationRateReading t_reading;
-    if (MCSystemGetRotationRateReading(t_reading, true))
+    OXTSensorRotationRateReading t_reading;
+    if (OXTSystemGetRotationRateReading(t_reading, true))
     {
-		MCAutoArrayRef t_rotation_array;
-		/* UNCHECKED */ MCArrayCreateMutable(&t_rotation_array);
+		OXTAutoArrayRef t_rotation_array;
+		/* UNCHECKED */ OXTArrayCreateMutable(&t_rotation_array);
 
-		MCAutoNumberRef t_x;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.x, &t_x);
-		/* UNCHECKED */ MCArrayStoreValue(*t_rotation_array, false, MCNAME("x"), *t_x);
+		OXTAutoNumberRef t_x;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.x, &t_x);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_rotation_array, false, OXTNAME("x"), *t_x);
    
-		MCAutoNumberRef t_y;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.y, &t_y);
-		/* UNCHECKED */ MCArrayStoreValue(*t_rotation_array, false, MCNAME("y"), *t_y);
+		OXTAutoNumberRef t_y;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.y, &t_y);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_rotation_array, false, OXTNAME("y"), *t_y);
 
-		MCAutoNumberRef t_z;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.z, &t_z);
-		/* UNCHECKED */ MCArrayStoreValue(*t_rotation_array, false, MCNAME("z"), *t_z);
+		OXTAutoNumberRef t_z;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.z, &t_z);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_rotation_array, false, OXTNAME("z"), *t_z);
 		
-		MCAutoNumberRef t_timestamp;
-		/* UNCHECKED */ MCNumberCreateWithReal(t_reading.timestamp, &t_timestamp);
-		/* UNCHECKED */ MCArrayStoreValue(*t_rotation_array, false, MCNAME("timestamp"), *t_timestamp);
+		OXTAutoNumberRef t_timestamp;
+		/* UNCHECKED */ OXTNumberCreateWithReal(t_reading.timestamp, &t_timestamp);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_rotation_array, false, OXTNAME("timestamp"), *t_timestamp);
         
-        r_detailed_rotation_rate = MCValueRetain(*t_rotation_array);
+        r_detailed_rotation_rate = OXTValueRetain(*t_rotation_array);
 	}
 }
 
-void MCSensorGetRotationRateOfDevice(MCExecContext& ctxt, MCStringRef &r_rotation_rate)
+void OXTSensorGetRotationRateOfDevice(OXTExecContext& ctxt, OXTStringRef &r_rotation_rate)
 {
-    MCSensorRotationRateReading t_reading;
-    if (MCSystemGetRotationRateReading(t_reading, true))
+    OXTSensorRotationRateReading t_reading;
+    if (OXTSystemGetRotationRateReading(t_reading, true))
     {
         r_rotation_rate = nil;
         // PM-2014-10-09: [[ Bug 12142 ]] The old %Lf format worked for device but failed on simulator.
         //  Currently, simulator does not support heading, acceleration or rotation, but since this might
         //  change in the future, use %lf instead
-        MCStringFormat(r_rotation_rate, "%lf,%lf,%lf", t_reading.x, t_reading.y, t_reading.z);
+        OXTStringFormat(r_rotation_rate, "%lf,%lf,%lf", t_reading.x, t_reading.y, t_reading.z);
     }
 }
 
 // MM-2012-02-11: Added support for iPhoneGet/SetCalibrationTimeout
-void MCSensorSetLocationCalibrationTimeout(MCExecContext& ctxt, int32_t p_timeout)
+void OXTSensorSetLocationCalibrationTimeout(OXTExecContext& ctxt, int32_t p_timeout)
 {
-    MCSystemSetLocationCalibrationTimeout(p_timeout);
+    OXTSystemSetLocationCalibrationTimeout(p_timeout);
 }
 
-void MCSensorGetLocationCalibrationTimeout(MCExecContext& ctxt, int32_t& r_timeout)
+void OXTSensorGetLocationCalibrationTimeout(OXTExecContext& ctxt, int32_t& r_timeout)
 {
-    MCSystemGetLocationCalibrationTimeout(r_timeout);
+    OXTSystemGetLocationCalibrationTimeout(r_timeout);
 }
 
 // SN-2014-10-15: [[ Merge-6.7.0-rc-3 ]]
-void MCSensorGetLocationAuthorizationStatus(MCExecContext& ctxt, MCStringRef &r_status)
+void OXTSensorGetLocationAuthorizationStatus(OXTExecContext& ctxt, OXTStringRef &r_status)
 {
-    if (MCSystemGetLocationAuthorizationStatus(r_status))
+    if (OXTSystemGetLocationAuthorizationStatus(r_status))
         return;
 
     ctxt . Throw();

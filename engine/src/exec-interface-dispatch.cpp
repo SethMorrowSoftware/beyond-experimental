@@ -39,48 +39,48 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCDispatch::kProperties[] =
+OXTPropertyInfo OXTDispatch::kProperties[] =
 {
-	DEFINE_RO_OBJ_PROPERTY(P_TEXT_FONT, String, MCDispatch, DefaultTextFont)
-    DEFINE_RO_OBJ_PROPERTY(P_TEXT_SIZE, UInt32, MCDispatch, DefaultTextSize)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCDispatch, DefaultTextAlign)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, MCDispatch, DefaultTextStyle)
-	DEFINE_RO_OBJ_PROPERTY(P_TEXT_HEIGHT, UInt32, MCDispatch, DefaultTextHeight)
+	DEFINE_RO_OBJ_PROPERTY(P_TEXT_FONT, String, OXTDispatch, DefaultTextFont)
+    DEFINE_RO_OBJ_PROPERTY(P_TEXT_SIZE, UInt32, OXTDispatch, DefaultTextSize)
+	DEFINE_RO_OBJ_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, OXTDispatch, DefaultTextAlign)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, OXTDispatch, DefaultTextStyle)
+	DEFINE_RO_OBJ_PROPERTY(P_TEXT_HEIGHT, UInt32, OXTDispatch, DefaultTextHeight)
     
-    DEFINE_RO_OBJ_PROPERTY(P_FORE_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_HILITE_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_BORDER_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_BOTTOM_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_SHADOW_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_FOCUS_PIXEL, UInt32, MCDispatch, DefaultForePixel)
+    DEFINE_RO_OBJ_PROPERTY(P_FORE_PIXEL, UInt32, OXTDispatch, DefaultForePixel)
+    DEFINE_RO_OBJ_PROPERTY(P_HILITE_PIXEL, UInt32, OXTDispatch, DefaultForePixel)
+    DEFINE_RO_OBJ_PROPERTY(P_BORDER_PIXEL, UInt32, OXTDispatch, DefaultForePixel)
+    DEFINE_RO_OBJ_PROPERTY(P_BOTTOM_PIXEL, UInt32, OXTDispatch, DefaultForePixel)
+    DEFINE_RO_OBJ_PROPERTY(P_SHADOW_PIXEL, UInt32, OXTDispatch, DefaultForePixel)
+    DEFINE_RO_OBJ_PROPERTY(P_FOCUS_PIXEL, UInt32, OXTDispatch, DefaultForePixel)
     
-    DEFINE_RO_OBJ_PROPERTY(P_BACK_PIXEL, UInt32, MCDispatch, DefaultBackPixel)
+    DEFINE_RO_OBJ_PROPERTY(P_BACK_PIXEL, UInt32, OXTDispatch, DefaultBackPixel)
     
-    DEFINE_RO_OBJ_PROPERTY(P_TOP_PIXEL, UInt32, MCDispatch, DefaultTopPixel)
+    DEFINE_RO_OBJ_PROPERTY(P_TOP_PIXEL, UInt32, OXTDispatch, DefaultTopPixel)
     
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_TOP_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BOTTOM_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_SHADOW_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_FOCUS_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, OXTDispatch, DefaultForeColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, OXTDispatch, DefaultForeColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_TOP_COLOR, InterfaceNamedColor, OXTDispatch, DefaultForeColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BOTTOM_COLOR, InterfaceNamedColor, OXTDispatch, DefaultForeColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_SHADOW_COLOR, InterfaceNamedColor, OXTDispatch, DefaultForeColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_FOCUS_COLOR, InterfaceNamedColor, OXTDispatch, DefaultForeColor)
     
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCDispatch, DefaultBackColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_HILITE_COLOR, InterfaceNamedColor, MCDispatch, DefaultBackColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, OXTDispatch, DefaultBackColor)
+    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_HILITE_COLOR, InterfaceNamedColor, OXTDispatch, DefaultBackColor)
 
-    DEFINE_RO_OBJ_PROPERTY(P_FORE_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_BACK_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_HILITE_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_BORDER_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_TOP_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_BOTTOM_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_SHADOW_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_FOCUS_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_FORE_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_BACK_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_HILITE_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_BORDER_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_TOP_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_BOTTOM_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_SHADOW_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
+    DEFINE_RO_OBJ_PROPERTY(P_FOCUS_PATTERN, OptionalUInt32, OXTDispatch, DefaultPattern)
 };
 
-MCObjectPropertyTable MCDispatch::kPropertyTable =
+OXTObjectPropertyTable OXTDispatch::kPropertyTable =
 {
-	&MCObject::kPropertyTable,
+	&OXTObject::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -88,7 +88,7 @@ MCObjectPropertyTable MCDispatch::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDispatch::GetColor(MCExecContext& ctxt, Properties which, bool effective, MCInterfaceNamedColor& r_color)
+bool OXTDispatch::GetColor(OXTExecContext& ctxt, Properties which, bool effective, OXTInterfaceNamedColor& r_color)
 {
     // SN-2014-12-05: [[ Bug 14154 ]] Added forgotten properties
     if (which == P_FORE_COLOR
@@ -102,71 +102,71 @@ bool MCDispatch::GetColor(MCExecContext& ctxt, Properties which, bool effective,
              || which == P_HILITE_COLOR)
         GetDefaultBackColor(ctxt, r_color);
     else
-        r_color . name = MCValueRetain(kMCEmptyString);
+        r_color . name = OXTValueRetain(kOXTEmptyString);
     
     return true;
 }
 
-void MCDispatch::GetDefaultTextFont(MCExecContext& ctxt, MCStringRef& r_font)
+void OXTDispatch::GetDefaultTextFont(OXTExecContext& ctxt, OXTStringRef& r_font)
 {
-	if (MCStringCreateWithCString(DEFAULT_TEXT_FONT, r_font))
+	if (OXTStringCreateWithCString(DEFAULT_TEXT_FONT, r_font))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCDispatch::GetDefaultTextSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTDispatch::GetDefaultTextSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
 	r_size = DEFAULT_TEXT_SIZE;
 }
 
-void MCDispatch::GetDefaultTextStyle(MCExecContext& ctxt, MCInterfaceTextStyle& r_style)
+void OXTDispatch::GetDefaultTextStyle(OXTExecContext& ctxt, OXTInterfaceTextStyle& r_style)
 {
 	r_style . style = FA_DEFAULT_STYLE;
 }
 
-void MCDispatch::GetDefaultTextAlign(MCExecContext& ctxt, intenum_t& r_align)
+void OXTDispatch::GetDefaultTextAlign(OXTExecContext& ctxt, intenum_t& r_align)
 {
     r_align = F_ALIGN_LEFT;
 }
 
-void MCDispatch::GetDefaultTextHeight(MCExecContext& ctxt, uinteger_t& r_height)
+void OXTDispatch::GetDefaultTextHeight(OXTExecContext& ctxt, uinteger_t& r_height)
 {
     r_height = heightfromsize(DEFAULT_TEXT_SIZE);
 }
 
-void MCDispatch::GetDefaultForePixel(MCExecContext& ctxt, uinteger_t& r_pixel)
+void OXTDispatch::GetDefaultForePixel(OXTExecContext& ctxt, uinteger_t& r_pixel)
 {
-    r_pixel = MCColorGetPixel(MCscreen->black_pixel) & 0xFFFFFF;
+    r_pixel = OXTColorGetPixel(OXTscreen->black_pixel) & 0xFFFFFF;
 }
 
-void MCDispatch::GetDefaultBackPixel(MCExecContext& ctxt, uinteger_t& r_pixel)
+void OXTDispatch::GetDefaultBackPixel(OXTExecContext& ctxt, uinteger_t& r_pixel)
 {
-    r_pixel = MCColorGetPixel(MCscreen->background_pixel) & 0xFFFFFF;
+    r_pixel = OXTColorGetPixel(OXTscreen->background_pixel) & 0xFFFFFF;
 }
 
-void MCDispatch::GetDefaultTopPixel(MCExecContext& ctxt, uinteger_t& r_pixel)
+void OXTDispatch::GetDefaultTopPixel(OXTExecContext& ctxt, uinteger_t& r_pixel)
 {
-    r_pixel = MCColorGetPixel(MCscreen->white_pixel) & 0xFFFFFF;
+    r_pixel = OXTColorGetPixel(OXTscreen->white_pixel) & 0xFFFFFF;
 }
 
-void MCDispatch::GetDefaultForeColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTDispatch::GetDefaultForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-    if (MCStringCreateWithCString("black", r_color . name))
+    if (OXTStringCreateWithCString("black", r_color . name))
         return;
     
     ctxt . Throw();
 }
 
-void MCDispatch::GetDefaultBackColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTDispatch::GetDefaultBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-    if (MCStringCreateWithCString("white", r_color . name))
+    if (OXTStringCreateWithCString("white", r_color . name))
         return;
     
     ctxt . Throw();
 }
 
-void MCDispatch::GetDefaultPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
+void OXTDispatch::GetDefaultPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern)
 {
     r_pattern = nil;
 }

@@ -23,11 +23,11 @@
 
 #include "foundation.h"
 
-extern bool MCPathIsRemoteURL(MCStringRef p_path);
-extern bool MCPathIsAbsolute(MCStringRef p_path);
-extern bool MCPathAppend(MCStringRef p_base, MCStringRef p_path, MCStringRef &r_new);
+extern bool OXTPathIsRemoteURL(OXTStringRef p_path);
+extern bool OXTPathIsAbsolute(OXTStringRef p_path);
+extern bool OXTPathAppend(OXTStringRef p_base, OXTStringRef p_path, OXTStringRef &r_new);
 
 // Takes "..", "." and what is between two slashes that have nothing between them out of a path
-extern void MCU_fix_path(MCStringRef in, MCStringRef& r_out);
+extern void OXTU_fix_path(OXTStringRef in, OXTStringRef& r_out);
 
 #endif//__FILEPATH_H__

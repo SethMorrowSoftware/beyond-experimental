@@ -22,25 +22,25 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNFCGetIsNFCAvailable(MCExecContext& ctxt)
+void OXTNFCGetIsNFCAvailable(OXTExecContext& ctxt)
 {
-	ctxt.SetTheResultToBool(MCSystemNFCIsAvailable());
+	ctxt.SetTheResultToBool(OXTSystemNFCIsAvailable());
 }
 
-void MCNFCGetIsNFCEnabled(MCExecContext& ctxt)
+void OXTNFCGetIsNFCEnabled(OXTExecContext& ctxt)
 {
-	ctxt.SetTheResultToBool(MCSystemNFCIsEnabled());
+	ctxt.SetTheResultToBool(OXTSystemNFCIsEnabled());
 }
 
-void MCNFCExecEnableNFCDispatch(MCExecContext& ctxt)
+void OXTNFCExecEnableNFCDispatch(OXTExecContext& ctxt)
 {
-	MCSystemEnableNFCDispatch();
+	OXTSystemEnableNFCDispatch();
 	ctxt.SetTheResultToEmpty();
 }
 
-void MCNFCExecDisableNFCDispatch(MCExecContext& ctxt)
+void OXTNFCExecDisableNFCDispatch(OXTExecContext& ctxt)
 {
-	MCSystemDisableNFCDispatch();
+	OXTSystemDisableNFCDispatch();
 	ctxt.SetTheResultToEmpty();
 }
 

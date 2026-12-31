@@ -14,8 +14,8 @@ details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_CLICK_COUNTER__
-#define __MC_CLICK_COUNTER__
+#ifndef __OXT_CLICK_COUNTER__
+#define __OXT_CLICK_COUNTER__
 
 #include "graphics.h"
 
@@ -26,12 +26,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // A press belongs to the one before it if it is of the same button, less than the
 // interval later and less than the distance away. What a script gets for the fourth
 // and the fifth is a matter of the platform, and is not the same on all of them.
-class MCClickCounter
+class OXTClickCounter
 {
 public:
 	// The interval is in milliseconds, the distance in points: the doubleClickInterval
 	// and the doubleClickDelta, which a script can set
-	uint32_t Press(uint32_t p_button, MCPoint p_place, uint32_t p_time, uint32_t p_interval, uint32_t p_distance);
+	uint32_t Press(uint32_t p_button, OXTPoint p_place, uint32_t p_time, uint32_t p_interval, uint32_t p_distance);
 
 	// The interval to the next press of this button is from now, not from its last
 	// press. (For the platforms that count from when a button is let go.)
@@ -61,7 +61,7 @@ private:
 	uint32_t m_counts[kButtons] = {};
 	uint32_t m_button = 0;
 	uint32_t m_time = 0;
-	MCPoint m_place = {0, 0};
+	OXTPoint m_place = {0, 0};
 };
 
 #endif

@@ -62,217 +62,217 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWidgetThrowNoCurrentWidgetError(void)
+bool OXTWidgetThrowNoCurrentWidgetError(void)
 {
-	return MCErrorCreateAndThrow(kMCWidgetNoCurrentWidgetErrorTypeInfo, nil);
+	return OXTErrorCreateAndThrow(kOXTWidgetNoCurrentWidgetErrorTypeInfo, nil);
 }
 
-bool MCWidgetThrowNotSupportedInChildWidgetError(void)
+bool OXTWidgetThrowNotSupportedInChildWidgetError(void)
 {
-	return MCErrorCreateAndThrow(kMCWidgetNoCurrentWidgetErrorTypeInfo, nil);
+	return OXTErrorCreateAndThrow(kOXTWidgetNoCurrentWidgetErrorTypeInfo, nil);
 }
 
-bool MCWidgetThrowNotAChildOfThisWidgetError(void)
+bool OXTWidgetThrowNotAChildOfThisWidgetError(void)
 {
-	return MCErrorCreateAndThrow(kMCWidgetNoCurrentWidgetErrorTypeInfo, nil);
+	return OXTErrorCreateAndThrow(kOXTWidgetNoCurrentWidgetErrorTypeInfo, nil);
 }
 
-bool MCWidgetEnsureCurrentWidget(void)
+bool OXTWidgetEnsureCurrentWidget(void)
 {
-    if (MCWidgetGetCurrent() == nil)
-        return MCWidgetThrowNoCurrentWidgetError();
+    if (OXTWidgetGetCurrent() == nil)
+        return OXTWidgetThrowNoCurrentWidgetError();
     
     return true;
 }
 
-bool MCWidgetEnsureCurrentWidgetIsRoot(void)
+bool OXTWidgetEnsureCurrentWidgetIsRoot(void)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return false;
     
-    if (!MCWidgetIsRoot(MCWidgetGetCurrent()))
-        return MCWidgetThrowNotSupportedInChildWidgetError();
+    if (!OXTWidgetIsRoot(OXTWidgetGetCurrent()))
+        return OXTWidgetThrowNotSupportedInChildWidgetError();
     
     return true;
 }
 
-bool MCWidgetEnsureCanManipulateWidget(MCWidgetRef p_other_widget)
+bool OXTWidgetEnsureCanManipulateWidget(OXTWidgetRef p_other_widget)
 {
-    MCWidgetRef t_owner;
-    t_owner = MCWidgetGetOwner(p_other_widget);
+    OXTWidgetRef t_owner;
+    t_owner = OXTWidgetGetOwner(p_other_widget);
     
     if (t_owner != nil &&
-        t_owner != MCWidgetGetCurrent())
-        return MCWidgetThrowNotAChildOfThisWidgetError();
+        t_owner != OXTWidgetGetCurrent())
+        return OXTWidgetThrowNotAChildOfThisWidgetError();
     
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecRedrawAll(void)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecRedrawAll(void)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetRedrawAll(MCWidgetGetCurrent());
+    OXTWidgetRedrawAll(OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecScheduleTimerIn(double p_after)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecScheduleTimerIn(double p_after)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetScheduleTimerIn(MCWidgetGetCurrent(), p_after);
+    OXTWidgetScheduleTimerIn(OXTWidgetGetCurrent(), p_after);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecCancelTimer(void)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecCancelTimer(void)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetCancelTimer(MCWidgetGetCurrent());
+    OXTWidgetCancelTimer(OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalInEditMode(bool& r_in_edit_mode)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalInEditMode(bool& r_in_edit_mode)
 {
-    r_in_edit_mode = MCToolsGetCurrent() != T_BROWSE;
+    r_in_edit_mode = OXTToolsGetCurrent() != T_BROWSE;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecTriggerAll(void)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecTriggerAll(void)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetTriggerAll(MCWidgetGetCurrent());
+    OXTWidgetTriggerAll(OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecTriggerAllInWidget(MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecTriggerAllInWidget(OXTWidgetRef p_widget)
 {
-	MCWidgetTriggerAll(p_widget);
+	OXTWidgetTriggerAll(p_widget);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyScriptObject(MCScriptObjectRef& r_script_object)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyScriptObject(OXTScriptObjectRef& r_script_object)
 {
-    if (!MCWidgetEnsureCurrentWidgetIsRoot())
+    if (!OXTWidgetEnsureCurrentWidgetIsRoot())
         return;
     
-    if (!MCEngineScriptObjectCreate(MCWidgetGetHost(MCWidgetGetCurrent()), 0, r_script_object))
+    if (!OXTEngineScriptObjectCreate(OXTWidgetGetHost(OXTWidgetGetCurrent()), 0, r_script_object))
         return;
 }
 
-// This should only be called internally when MCWidgetGetCurrent() is known
+// This should only be called internally when OXTWidgetGetCurrent() is known
 // to be a non-root widget.
-void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRef p_arguments)
+void OXTWidgetExecPostToParentWithArguments(OXTStringRef p_message, OXTProperListRef p_arguments)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCAssert(!MCWidgetIsRoot(MCWidgetGetCurrent()));
+    OXTAssert(!OXTWidgetIsRoot(OXTWidgetGetCurrent()));
     
-    MCAutoStringRef t_modified_name;
-    if (!MCStringFormat(&t_modified_name, "On%@", p_message))
+    OXTAutoStringRef t_modified_name;
+    if (!OXTStringFormat(&t_modified_name, "On%@", p_message))
         return;
     
-    MCNewAutoNameRef t_message;
-    if (!MCNameCreate(*t_modified_name, &t_message))
+    OXTNewAutoNameRef t_message;
+    if (!OXTNameCreate(*t_modified_name, &t_message))
         return;
     
     // Note: At the moment 'post' isn't really a post in this case - it calls
     //   the handler immediately.
-    MCWidgetRef t_old_target;
-    t_old_target = MCWidgetGetEventManager() -> SetTargetWidget(MCWidgetGetCurrent());
-    MCWidgetPost(MCWidgetGetOwner(MCWidgetGetCurrent()), *t_message, p_arguments);
-    MCWidgetGetEventManager() -> SetTargetWidget(t_old_target);
+    OXTWidgetRef t_old_target;
+    t_old_target = OXTWidgetGetEventManager() -> SetTargetWidget(OXTWidgetGetCurrent());
+    OXTWidgetPost(OXTWidgetGetOwner(OXTWidgetGetCurrent()), *t_message, p_arguments);
+    OXTWidgetGetEventManager() -> SetTargetWidget(t_old_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyName(MCStringRef& r_name)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyName(OXTStringRef& r_name)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	r_name = MCValueRetain(MCNameGetString(MCWidgetGetHost(MCWidgetGetCurrent()) -> getname()));
+	r_name = OXTValueRetain(OXTNameGetString(OXTWidgetGetHost(OXTWidgetGetCurrent()) -> getname()));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyBounds(MCCanvasRectangleRef& r_rect)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyBounds(OXTCanvasRectangleRef& r_rect)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCGRectangle t_frame;
-    t_frame = MCWidgetGetFrame(MCWidgetGetCurrent());
-    MCCanvasRectangleCreateWithMCGRectangle(MCGRectangleMake(0.0f, 0.0f, t_frame . size . width, t_frame . size . height), r_rect);
+    OXTGRectangle t_frame;
+    t_frame = OXTWidgetGetFrame(OXTWidgetGetCurrent());
+    OXTCanvasRectangleCreateWithOXTGRectangle(OXTGRectangleMake(0.0f, 0.0f, t_frame . size . width, t_frame . size . height), r_rect);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyWidth(MCNumberRef& r_width)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyWidth(OXTNumberRef& r_width)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCNumberCreateWithReal(MCWidgetGetFrame(MCWidgetGetCurrent()) . size . width, r_width);
+    OXTNumberCreateWithReal(OXTWidgetGetFrame(OXTWidgetGetCurrent()) . size . width, r_width);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyHeight(MCNumberRef& r_height)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyHeight(OXTNumberRef& r_height)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCNumberCreateWithReal(MCWidgetGetFrame(MCWidgetGetCurrent()) . size . height, r_height);
+    OXTNumberCreateWithReal(OXTWidgetGetFrame(OXTWidgetGetCurrent()) . size . height, r_height);
 }
 
-// AL-2015-08-27: [[ Bug 15773 ]] Reinstate MCWidgetGetMyRectangle
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyRectangle(MCCanvasRectangleRef& r_rect)
+// AL-2015-08-27: [[ Bug 15773 ]] Reinstate OXTWidgetGetMyRectangle
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyRectangle(OXTCanvasRectangleRef& r_rect)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCCanvasRectangleCreateWithMCGRectangle(MCWidgetGetFrame(MCWidgetGetCurrent()), r_rect);
+    OXTCanvasRectangleCreateWithOXTGRectangle(OXTWidgetGetFrame(OXTWidgetGetCurrent()), r_rect);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyFont(MCCanvasFontRef& r_canvas_font)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyFont(OXTCanvasFontRef& r_canvas_font)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCAutoCustomPointer<struct MCFont, MCFontRelease> t_font;
-    if (!MCWidgetCopyFont(MCWidgetGetCurrent(), &t_font))
+    OXTAutoCustomPointer<struct OXTFont, OXTFontRelease> t_font;
+    if (!OXTWidgetCopyFont(OXTWidgetGetCurrent(), &t_font))
         return;
     
-    if (!MCCanvasFontCreateWithMCFont(*t_font, r_canvas_font))
+    if (!OXTCanvasFontCreateWithOXTFont(*t_font, r_canvas_font))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyEnabled(bool& r_enabled)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyEnabled(bool& r_enabled)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    r_enabled = !MCWidgetGetDisabled(MCWidgetGetCurrent());
+    r_enabled = !OXTWidgetGetDisabled(OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyDisabled(bool& r_disabled)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyDisabled(bool& r_disabled)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    r_disabled = MCWidgetGetDisabled(MCWidgetGetCurrent());
+    r_disabled = OXTWidgetGetDisabled(OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaint(uinteger_t p_type, MCCanvasPaintRef& r_paint)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyPaint(uinteger_t p_type, OXTCanvasPaintRef& r_paint)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
+    OXTWidget *t_host;
+    t_host = OXTWidgetGetHost(OXTWidgetGetCurrent());
     
     // If getforecolor() returns true then we have a solid color.
-    MCColor t_color;
-    MCPatternRef t_pattern = nil;
+    OXTColor t_color;
+    OXTPatternRef t_pattern = nil;
     int2 x, y;
     if (t_host -> getforecolor((uint2)p_type,
                                False,
@@ -284,16 +284,16 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaint(uinteger_t p_type, MCCanvasP
                                t_host,
                                False))
     {
-        MCAutoValueRefBase<MCCanvasColorRef> t_canvas_color;
-        if (!MCCanvasColorCreateWithRGBA(t_color . red / 65535.0f,
+        OXTAutoValueRefBase<OXTCanvasColorRef> t_canvas_color;
+        if (!OXTCanvasColorCreateWithRGBA(t_color . red / 65535.0f,
                                          t_color . green / 65535.0f,
                                          t_color . blue / 65535.0f,
                                          1.0f,
                                          &t_canvas_color))
             return;
         
-        MCCanvasSolidPaintMakeWithColor(*t_canvas_color,
-                                        (MCCanvasSolidPaintRef&)r_paint);
+        OXTCanvasSolidPaintMakeWithColor(*t_canvas_color,
+                                        (OXTCanvasSolidPaintRef&)r_paint);
         return;
     }
     
@@ -303,52 +303,52 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaint(uinteger_t p_type, MCCanvasP
     {
         // We have to adjust the x, y offset here as it is in card
         // co-ordinates, but canvas's operate in object co-ordinates.
-        MCAutoValueRefBase<MCCanvasTransformRef> t_canvas_transform;
-        if (!MCCanvasTransformCreateWithMCGAffineTransform(MCGAffineTransformPreTranslate(MCPatternGetTransform(t_pattern),
+        OXTAutoValueRefBase<OXTCanvasTransformRef> t_canvas_transform;
+        if (!OXTCanvasTransformCreateWithOXTGAffineTransform(OXTGAffineTransformPreTranslate(OXTPatternGetTransform(t_pattern),
                                                                                           x - t_host -> getrect() . x,
                                                                                           y - t_host -> getrect() . y),
                                                            &t_canvas_transform))
             return;
         
-        MCAutoValueRefBase<MCCanvasImageRef> t_canvas_image;
-        if (!MCCanvasImageCreateWithImageRep(MCPatternGetSource(t_pattern),
+        OXTAutoValueRefBase<OXTCanvasImageRef> t_canvas_image;
+        if (!OXTCanvasImageCreateWithImageRep(OXTPatternGetSource(t_pattern),
                                              &t_canvas_image))
             return;
         
-        MCCanvasPatternCreateWithImage(*t_canvas_image,
+        OXTCanvasPatternCreateWithImage(*t_canvas_image,
                                        *t_canvas_transform,
-                                       (MCCanvasPatternRef&)r_paint);
+                                       (OXTCanvasPatternRef&)r_paint);
         return;
     }
 
     // In all other cases just return solid black.
-    MCCanvasSolidPaintMakeWithColor(kMCCanvasColorBlack, (MCCanvasSolidPaintRef&)r_paint);
+    OXTCanvasSolidPaintMakeWithColor(kOXTCanvasColorBlack, (OXTCanvasSolidPaintRef&)r_paint);
 }
 
 // OXT-Beyond: whether the widget p_host is drawn in the dark appearance:
 // the systemAppearance is dark and what is behind the widget, its owner's
 // background as the engine draws it, is dark (as the web's arrows decide
-// it: MCControlArrowIsWhite in control.cpp). A light card in the dark
+// it: OXTControlArrowIsWhite in control.cpp). A light card in the dark
 // appearance, and every card in the light one, give false, so nothing
 // drawn in the light appearance changes.
-static bool MCWidgetIsInDarkAppearance(MCWidget *p_host)
+static bool OXTWidgetIsInDarkAppearance(OXTWidget *p_host)
 {
-    if (MCscreen == nil || p_host == nil)
+    if (OXTscreen == nil || p_host == nil)
         return false;
     
-    MCSystemAppearance t_appearance;
-    MCscreen -> getsystemappearance(t_appearance);
-    if (t_appearance != kMCSystemAppearanceDark)
+    OXTSystemAppearance t_appearance;
+    OXTscreen -> getsystemappearance(t_appearance);
+    if (t_appearance != kOXTSystemAppearanceDark)
         return false;
     
-    MCObject *t_back;
+    OXTObject *t_back;
     t_back = p_host -> getparent();
-    if (t_back == nil || t_back == MCdispatcher)
+    if (t_back == nil || t_back == OXTdispatcher)
         return false;
     
     // (a pattern behind it counts as light)
-    MCColor t_color;
-    MCPatternRef t_pattern = nil;
+    OXTColor t_color;
+    OXTPatternRef t_pattern = nil;
     int2 t_x, t_y;
     if (!t_back -> getforecolor(DI_BACK, False, False, t_color, t_pattern, t_x, t_y, CONTEXT_TYPE_SCREEN, t_back, False))
         return false;
@@ -361,20 +361,20 @@ static bool MCWidgetIsInDarkAppearance(MCWidget *p_host)
 
 // OXT-Beyond: whether the engine colour p_color is the canvas colour
 // p_canvas_color, to the nearest of 255 steps (its alpha aside)
-static bool MCWidgetColorIsCanvasColor(const MCColor& p_color, MCCanvasColorRef p_canvas_color)
+static bool OXTWidgetColorIsCanvasColor(const OXTColor& p_color, OXTCanvasColorRef p_canvas_color)
 {
-    MCCanvasFloat t_red, t_green, t_blue;
-    MCCanvasColorGetRed(p_canvas_color, t_red);
-    MCCanvasColorGetGreen(p_canvas_color, t_green);
-    MCCanvasColorGetBlue(p_canvas_color, t_blue);
-    const MCCanvasFloat t_step = 0.5f / 255.0f + 0.0001f;
+    OXTCanvasFloat t_red, t_green, t_blue;
+    OXTCanvasColorGetRed(p_canvas_color, t_red);
+    OXTCanvasColorGetGreen(p_canvas_color, t_green);
+    OXTCanvasColorGetBlue(p_canvas_color, t_blue);
+    const OXTCanvasFloat t_step = 0.5f / 255.0f + 0.0001f;
     return fabs(p_color . red / 65535.0f - t_red) <= t_step &&
            fabs(p_color . green / 65535.0f - t_green) <= t_step &&
            fabs(p_color . blue / 65535.0f - t_blue) <= t_step;
 }
 
 // OXT-Beyond: the widget's paint p_type, as 'my ... paint' gives it
-// (MCWidgetGetMyPaint), except that in the dark appearance a colour of the
+// (OXTWidgetGetMyPaint), except that in the dark appearance a colour of the
 // widget's own that is still p_light, the light default the widget gives
 // it (its metadata's default, which the IDE sets on a new widget), is drawn
 // as p_dark. So a widget whose colours nobody set by hand follows light
@@ -383,184 +383,184 @@ static bool MCWidgetColorIsCanvasColor(const MCColor& p_color, MCCanvasColorRef 
 // p=25680). A colour the widget inherits is the appearance's already. The
 // widget's properties read what they did; in the light appearance it is
 // drawn as before.
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaintForAppearance(uinteger_t p_type, MCCanvasColorRef p_light, MCCanvasColorRef p_dark, MCCanvasPaintRef& r_paint)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyPaintForAppearance(uinteger_t p_type, OXTCanvasColorRef p_light, OXTCanvasColorRef p_dark, OXTCanvasPaintRef& r_paint)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
+    OXTWidget *t_host;
+    t_host = OXTWidgetGetHost(OXTWidgetGetCurrent());
     
     uint2 t_index;
-    if (t_host != nil && t_host -> getcindex((uint2)p_type, t_index) && MCWidgetIsInDarkAppearance(t_host))
+    if (t_host != nil && t_host -> getcindex((uint2)p_type, t_index) && OXTWidgetIsInDarkAppearance(t_host))
     {
-        MCColor t_color;
-        MCPatternRef t_pattern = nil;
+        OXTColor t_color;
+        OXTPatternRef t_pattern = nil;
         int2 x, y;
         if (t_host -> getforecolor((uint2)p_type, False, False, t_color, t_pattern, x, y, CONTEXT_TYPE_SCREEN, t_host, False) &&
-            MCWidgetColorIsCanvasColor(t_color, p_light))
+            OXTWidgetColorIsCanvasColor(t_color, p_light))
         {
-            MCCanvasSolidPaintMakeWithColor(p_dark, (MCCanvasSolidPaintRef&)r_paint);
+            OXTCanvasSolidPaintMakeWithColor(p_dark, (OXTCanvasSolidPaintRef&)r_paint);
             return;
         }
     }
     
-    MCWidgetGetMyPaint(p_type, r_paint);
+    OXTWidgetGetMyPaint(p_type, r_paint);
 }
 
 // OXT-Beyond: whether the current widget is drawn in the dark appearance,
-// as MCWidgetGetMyPaintForAppearance decides it (MCWidgetIsInDarkAppearance:
+// as OXTWidgetGetMyPaintForAppearance decides it (OXTWidgetIsInDarkAppearance:
 // the systemAppearance is dark and the card behind the widget is drawn
 // dark). For a widget with no colour properties of its own, whose colours
 // are its source's, to pick its dark ones by; false in the light
 // appearance, so nothing drawn there changes (the SVG icon picker; bwmilby,
 // openxtalk.org p=26194).
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyAppearanceIsDark(bool& r_dark)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyAppearanceIsDark(bool& r_dark)
 {
     r_dark = false;
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCWidgetGetCurrent()));
+    r_dark = OXTWidgetIsInDarkAppearance(OXTWidgetGetHost(OXTWidgetGetCurrent()));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPixelScale(MCCanvasFloat& r_pixel_scale)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyPixelScale(OXTCanvasFloat& r_pixel_scale)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    r_pixel_scale = MCWidgetGetHost(MCWidgetGetCurrent())->getstack()->view_getbackingscale();
+    r_pixel_scale = OXTWidgetGetHost(OXTWidgetGetCurrent())->getstack()->view_getbackingscale();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMousePosition(bool p_current, MCCanvasPointRef& r_point)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMousePosition(bool p_current, OXTCanvasPointRef& r_point)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     // TODO - coordinate transform
     
     coord_t t_x, t_y;
     if (p_current)
-        MCWidgetGetEventManager()->GetAsynchronousMousePosition(t_x, t_y);
+        OXTWidgetGetEventManager()->GetAsynchronousMousePosition(t_x, t_y);
     else
-        MCWidgetGetEventManager()->GetSynchronousMousePosition(t_x, t_y);
+        OXTWidgetGetEventManager()->GetSynchronousMousePosition(t_x, t_y);
     
-    MCGPoint t_gpoint;
-    t_gpoint = MCGPointMake(t_x, t_y);
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), t_gpoint), r_point);
+    OXTGPoint t_gpoint;
+    t_gpoint = OXTGPointMake(t_x, t_y);
+    /* UNCHECKED */ OXTCanvasPointCreateWithOXTGPoint(OXTWidgetMapPointFromGlobal(OXTWidgetGetCurrent(), t_gpoint), r_point);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickPosition(bool p_current, MCCanvasPointRef& r_point)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetClickPosition(bool p_current, OXTCanvasPointRef& r_point)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     // TODO - coordinate transforms
     
     coord_t t_x, t_y;
     if (p_current)
-        MCWidgetGetEventManager()->GetAsynchronousClickPosition(t_x, t_y);
+        OXTWidgetGetEventManager()->GetAsynchronousClickPosition(t_x, t_y);
     else
-        MCWidgetGetEventManager()->GetSynchronousClickPosition(t_x, t_y);
+        OXTWidgetGetEventManager()->GetSynchronousClickPosition(t_x, t_y);
     
-    MCGPoint t_gpoint;
-    t_gpoint = MCGPointMake(t_x, t_y);
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), t_gpoint), r_point);
+    OXTGPoint t_gpoint;
+    t_gpoint = OXTGPointMake(t_x, t_y);
+    /* UNCHECKED */ OXTCanvasPointCreateWithOXTGPoint(OXTWidgetMapPointFromGlobal(OXTWidgetGetCurrent(), t_gpoint), r_point);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickButton(bool p_current, unsigned int& r_button)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetClickButton(bool p_current, unsigned int& r_button)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     // TODO: Implement asynchronous version.
     if (!p_current)
-        MCWidgetGetEventManager() -> GetSynchronousClickButton(r_button);
+        OXTWidgetGetEventManager() -> GetSynchronousClickButton(r_button);
     else
-        MCErrorThrowGeneric(MCSTR("'the current click button' is not implemented yet"));
+        OXTErrorThrowGeneric(OXTSTR("'the current click button' is not implemented yet"));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickCount(bool p_current, unsigned int& r_count)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetClickCount(bool p_current, unsigned int& r_count)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     // TODO: Implement asynchronous version.
     if (!p_current)
-        MCWidgetGetEventManager() -> GetSynchronousClickCount(r_count);
+        OXTWidgetGetEventManager() -> GetSynchronousClickCount(r_count);
     else
-        MCErrorThrowGeneric(MCSTR("'the current click count' is not implemented yet"));
+        OXTErrorThrowGeneric(OXTSTR("'the current click count' is not implemented yet"));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchId(MCValueRef& r_id)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetTouchId(OXTValueRef& r_id)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     integer_t t_id;
-    if (!MCWidgetGetEventManager()->GetActiveTouch(t_id))
+    if (!OXTWidgetGetEventManager()->GetActiveTouch(t_id))
     {
-        r_id = MCValueRetain(kMCNull);
+        r_id = OXTValueRetain(kOXTNull);
         return;
     }
     
-    MCNumberCreateWithInteger(t_id, (MCNumberRef&)r_id);
+    OXTNumberCreateWithInteger(t_id, (OXTNumberRef&)r_id);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchPosition(MCValueRef& r_point)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetTouchPosition(OXTValueRef& r_point)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     integer_t t_id;
-    MCPoint t_position;
-    if (!MCWidgetGetEventManager()->GetActiveTouch(t_id) ||
-        !MCWidgetGetEventManager()->GetTouchPosition(t_id, t_position))
+    OXTPoint t_position;
+    if (!OXTWidgetGetEventManager()->GetActiveTouch(t_id) ||
+        !OXTWidgetGetEventManager()->GetTouchPosition(t_id, t_position))
     {
-        r_point = MCValueRetain(kMCNull);
+        r_point = OXTValueRetain(kOXTNull);
         return;
     }
 
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), MCPointToMCGPoint(t_position)), (MCCanvasPointRef&)r_point);
+    /* UNCHECKED */ OXTCanvasPointCreateWithOXTGPoint(OXTWidgetMapPointFromGlobal(OXTWidgetGetCurrent(), OXTPointToOXTGPoint(t_position)), (OXTCanvasPointRef&)r_point);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetNumberOfTouches(uinteger_t& r_count)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetNumberOfTouches(uinteger_t& r_count)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    r_count = MCWidgetGetEventManager()->GetTouchCount();
+    r_count = OXTWidgetGetEventManager()->GetTouchCount();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetPositionOfTouch(integer_t p_id, MCValueRef& r_point)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetPositionOfTouch(integer_t p_id, OXTValueRef& r_point)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCPoint t_position;
-    if (!MCWidgetGetEventManager()->GetTouchPosition(p_id, t_position))
+    OXTPoint t_position;
+    if (!OXTWidgetGetEventManager()->GetTouchPosition(p_id, t_position))
     {
-        r_point = MCValueRetain(kMCNull);
+        r_point = OXTValueRetain(kOXTNull);
         return;
     }
     
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), MCPointToMCGPoint(t_position)), (MCCanvasPointRef&)r_point);
+    /* UNCHECKED */ OXTCanvasPointCreateWithOXTGPoint(OXTWidgetMapPointFromGlobal(OXTWidgetGetCurrent(), OXTPointToOXTGPoint(t_position)), (OXTCanvasPointRef&)r_point);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchIDs(MCValueRef& r_touch_ids)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetTouchIDs(OXTValueRef& r_touch_ids)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCAutoProperListRef t_touch_ids;
-    if (!MCWidgetGetEventManager()->GetTouchIDs(&t_touch_ids) ||
-        MCProperListIsEmpty(*t_touch_ids))
+    OXTAutoProperListRef t_touch_ids;
+    if (!OXTWidgetGetEventManager()->GetTouchIDs(&t_touch_ids) ||
+        OXTProperListIsEmpty(*t_touch_ids))
     {
-        r_touch_ids = MCValueRetain(kMCNull);
+        r_touch_ids = OXTValueRetain(kOXTNull);
         return;
     }
     
@@ -569,390 +569,390 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchIDs(MCValueRef& r_touch_ids)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct __MCPressedState* MCPressedStateRef;
-MCTypeInfoRef kMCPressedState;
+typedef struct __OXTPressedState* OXTPressedStateRef;
+OXTTypeInfoRef kOXTPressedState;
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMouseButtonState(uinteger_t p_index, MCPressedStateRef r_state)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMouseButtonState(uinteger_t p_index, OXTPressedStateRef r_state)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
     // TODO: implement
-    MCAssert(false);
+    OXTAssert(false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalThisWidget(MCWidgetRef& r_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalThisWidget(OXTWidgetRef& r_widget)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	r_widget = MCValueRetain(MCWidgetGetCurrent());
+	r_widget = OXTValueRetain(OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalTheTarget(MCWidgetRef& r_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalTheTarget(OXTWidgetRef& r_widget)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetRef t_target;
-    t_target = MCWidgetGetEventManager() -> GetTargetWidget();
+    OXTWidgetRef t_target;
+    t_target = OXTWidgetGetEventManager() -> GetTargetWidget();
     if (t_target != nil)
-        MCValueRetain(t_target);
+        OXTValueRetain(t_target);
     r_widget = t_target;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalMyChildren(MCProperListRef& r_children)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalMyChildren(OXTProperListRef& r_children)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetCopyChildren(MCWidgetGetCurrent(), r_children);
+    OXTWidgetCopyChildren(OXTWidgetGetCurrent(), r_children);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalANewWidget(MCStringRef p_kind, MCWidgetRef& r_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalANewWidget(OXTStringRef p_kind, OXTWidgetRef& r_widget)
 {
-    MCNewAutoNameRef t_kind;
-    if (!MCNameCreate(p_kind, &t_kind))
+    OXTNewAutoNameRef t_kind;
+    if (!OXTNameCreate(p_kind, &t_kind))
         return;
-    MCWidgetCreateChild(*t_kind, r_widget);
+    OXTWidgetCreateChild(*t_kind, r_widget);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidget(MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecPlaceWidget(OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCurrentWidget())
-        return;
-    
-    MCWidgetPlaceWidget(MCWidgetGetCurrent(), p_widget, nil, false);
-}
-
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidgetAt(MCWidgetRef p_widget, bool p_at_bottom)
-{
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetPlaceWidget(MCWidgetGetCurrent(), p_widget, nil, p_at_bottom);
+    OXTWidgetPlaceWidget(OXTWidgetGetCurrent(), p_widget, nil, false);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidgetRelative(MCWidgetRef p_widget, bool p_is_below, MCWidgetRef p_other_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecPlaceWidgetAt(OXTWidgetRef p_widget, bool p_at_bottom)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetPlaceWidget(MCWidgetGetCurrent(), p_widget, p_other_widget, p_is_below);
+    OXTWidgetPlaceWidget(OXTWidgetGetCurrent(), p_widget, nil, p_at_bottom);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecUnplaceWidget(MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecPlaceWidgetRelative(OXTWidgetRef p_widget, bool p_is_below, OXTWidgetRef p_other_widget)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetUnplaceWidget(MCWidgetGetCurrent(), p_widget);
+    OXTWidgetPlaceWidget(OXTWidgetGetCurrent(), p_widget, p_other_widget, p_is_below);
+}
+
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecUnplaceWidget(OXTWidgetRef p_widget)
+{
+    if (!OXTWidgetEnsureCurrentWidget())
+        return;
+    
+    OXTWidgetUnplaceWidget(OXTWidgetGetCurrent(), p_widget);
 }
 
 //////////
 
 #if WIDGET_LCB_SNAPSHOT
-extern "C" bool MCProperListFetchAsArrayOfFloat(MCProperListRef p_list, uindex_t p_size, float32_t *x_floats);
+extern "C" bool OXTProperListFetchAsArrayOfFloat(OXTProperListRef p_list, uindex_t p_size, float32_t *x_floats);
 
-static MCCanvasImageRef MCWidgetExecSnapshotWidgetAtSize(MCWidgetRef p_widget, MCGSize p_size)
+static OXTCanvasImageRef OXTWidgetExecSnapshotWidgetAtSize(OXTWidgetRef p_widget, OXTGSize p_size)
 {
-    MCGContextRef t_gcontext;
-    if (!MCGContextCreate(ceilf(p_size . width), ceilf(p_size . height), true, t_gcontext))
+    OXTGContextRef t_gcontext;
+    if (!OXTGContextCreate(ceilf(p_size . width), ceilf(p_size . height), true, t_gcontext))
         return nil;
     
-    MCGRectangle t_frame;
-    t_frame = MCWidgetGetFrame(p_widget);
+    OXTGRectangle t_frame;
+    t_frame = OXTWidgetGetFrame(p_widget);
     
-    MCGContextScaleCTM(t_gcontext, p_size . width / t_frame . size . width, p_size . height / t_frame . size . height);
-    MCGContextTranslateCTM(t_gcontext, -t_frame . origin . x, -t_frame . origin . y);
+    OXTGContextScaleCTM(t_gcontext, p_size . width / t_frame . size . width, p_size . height / t_frame . size . height);
+    OXTGContextTranslateCTM(t_gcontext, -t_frame . origin . x, -t_frame . origin . y);
     
-    MCGImageRef t_gimage;
-    MCImageRep *t_imagerep;
-    MCCanvasImageRef t_image;
+    OXTGImageRef t_gimage;
+    OXTImageRep *t_imagerep;
+    OXTCanvasImageRef t_image;
     t_gimage = nil;
     t_imagerep = nil;
-    if (!MCWidgetOnPaint(p_widget, t_gcontext) ||
-        !MCGContextCopyImage(t_gcontext, t_gimage) ||
-        !MCImageRepCreateWithGImage(t_gimage, t_imagerep) ||
-        !MCCanvasImageCreateWithImageRep(t_imagerep, t_image))
+    if (!OXTWidgetOnPaint(p_widget, t_gcontext) ||
+        !OXTGContextCopyImage(t_gcontext, t_gimage) ||
+        !OXTImageRepCreateWithGImage(t_gimage, t_imagerep) ||
+        !OXTCanvasImageCreateWithImageRep(t_imagerep, t_image))
         t_image = nil;
     
-    MCGContextRelease(t_gcontext);
+    OXTGContextRelease(t_gcontext);
     if (t_imagerep != nil)
         t_imagerep -> Release();
     if (t_gimage != nil)
-        MCGImageRelease(t_gimage);
+        OXTGImageRelease(t_gimage);
 
     return t_image;
 }
 
-extern "C" MC_DLLEXPORT_DEF MCCanvasImageRef MCWidgetExecSnapshotWidgetAtSizeAsList(MCWidgetRef p_widget, MCProperListRef p_size)
+extern "C" OXT_DLLEXPORT_DEF OXTCanvasImageRef OXTWidgetExecSnapshotWidgetAtSizeAsList(OXTWidgetRef p_widget, OXTProperListRef p_size)
 {
     float32_t t_size[2];
-    if (!MCProperListFetchAsArrayOfFloat(p_size, 2, t_size))
+    if (!OXTProperListFetchAsArrayOfFloat(p_size, 2, t_size))
 	{
-		MCCanvasThrowError(kMCCanvasImageSizeListFormatErrorTypeInfo);
+		OXTCanvasThrowError(kOXTCanvasImageSizeListFormatErrorTypeInfo);
 		return nil;
 	}
     
-    return MCWidgetExecSnapshotWidgetAtSize(p_widget, MCGSizeMake(t_size[0], t_size[1]));
+    return OXTWidgetExecSnapshotWidgetAtSize(p_widget, OXTGSizeMake(t_size[0], t_size[1]));
 }
 
-extern "C" MC_DLLEXPORT_DEF MCCanvasImageRef MCWidgetExecSnapshotWidget(MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF OXTCanvasImageRef OXTWidgetExecSnapshotWidget(OXTWidgetRef p_widget)
 {
-    return MCWidgetExecSnapshotWidgetAtSize(p_widget, MCWidgetGetFrame(p_widget) . size);
+    return OXTWidgetExecSnapshotWidgetAtSize(p_widget, OXTWidgetGetFrame(p_widget) . size);
 }
 #endif
 
 //////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetPropertyOfWidget(MCStringRef p_property, MCWidgetRef p_widget, MCValueRef& r_value)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetPropertyOfWidget(OXTStringRef p_property, OXTWidgetRef p_widget, OXTValueRef& r_value)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCNewAutoNameRef t_property;
-    if (!MCNameCreate(p_property, &t_property))
+    OXTNewAutoNameRef t_property;
+    if (!OXTNameCreate(p_property, &t_property))
         return;
     
-    MCWidgetGetProperty(p_widget, *t_property, r_value);
+    OXTWidgetGetProperty(p_widget, *t_property, r_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetPropertyOfWidget(MCValueRef p_value, MCStringRef p_property, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetPropertyOfWidget(OXTValueRef p_value, OXTStringRef p_property, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCNewAutoNameRef t_property;
-    if (!MCNameCreate(p_property, &t_property))
+    OXTNewAutoNameRef t_property;
+    if (!OXTNameCreate(p_property, &t_property))
         return;
     
-    MCWidgetSetProperty(p_widget, *t_property, p_value);
+    OXTWidgetSetProperty(p_widget, *t_property, p_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetRectangleOfWidget(MCWidgetRef p_widget, MCCanvasRectangleRef& r_value)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetRectangleOfWidget(OXTWidgetRef p_widget, OXTCanvasRectangleRef& r_value)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCCanvasRectangleCreateWithMCGRectangle(MCWidgetGetFrame(p_widget), r_value);
+    OXTCanvasRectangleCreateWithOXTGRectangle(OXTWidgetGetFrame(p_widget), r_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetRectangleOfWidget(MCCanvasRectangleRef p_rect, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetRectangleOfWidget(OXTCanvasRectangleRef p_rect, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCGRectangle t_frame;
-    MCCanvasRectangleGetMCGRectangle(p_rect, t_frame);
-    MCChildWidgetSetFrame(p_widget, t_frame);
+    OXTGRectangle t_frame;
+    OXTCanvasRectangleGetOXTGRectangle(p_rect, t_frame);
+    OXTChildWidgetSetFrame(p_widget, t_frame);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetWidthOfWidget(MCWidgetRef p_widget, MCCanvasFloat& r_width)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetWidthOfWidget(OXTWidgetRef p_widget, OXTCanvasFloat& r_width)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    r_width = MCWidgetGetFrame(p_widget) . size . width;
+    r_width = OXTWidgetGetFrame(p_widget) . size . width;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetWidthOfWidget(MCCanvasFloat p_width, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetWidthOfWidget(OXTCanvasFloat p_width, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCGRectangle t_frame;
-    t_frame = MCWidgetGetFrame(p_widget);
+    OXTGRectangle t_frame;
+    t_frame = OXTWidgetGetFrame(p_widget);
     t_frame . origin . x = t_frame . origin . x + t_frame . size . width / 2.0f - p_width / 2.0f;
     t_frame . size . width = p_width;
-    MCChildWidgetSetFrame(p_widget, t_frame);
+    OXTChildWidgetSetFrame(p_widget, t_frame);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetHeightOfWidget(MCWidgetRef p_widget, MCCanvasFloat& r_height)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetHeightOfWidget(OXTWidgetRef p_widget, OXTCanvasFloat& r_height)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    r_height = MCWidgetGetFrame(p_widget) . size . height;
+    r_height = OXTWidgetGetFrame(p_widget) . size . height;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetHeightOfWidget(MCCanvasFloat p_height, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetHeightOfWidget(OXTCanvasFloat p_height, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCGRectangle t_frame;
-    t_frame = MCWidgetGetFrame(p_widget);
+    OXTGRectangle t_frame;
+    t_frame = OXTWidgetGetFrame(p_widget);
     t_frame . origin . x = t_frame . origin . y + t_frame . size . height / 2.0f - p_height / 2.0f;
     t_frame . size . height = p_height;
-    MCChildWidgetSetFrame(p_widget, t_frame);
+    OXTChildWidgetSetFrame(p_widget, t_frame);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetLocationOfWidget(MCWidgetRef p_widget, MCCanvasPointRef& r_location)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetLocationOfWidget(OXTWidgetRef p_widget, OXTCanvasPointRef& r_location)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCCanvasPointCreateWithMCGPoint(MCGRectangleGetCenter(MCWidgetGetFrame(p_widget)), r_location);
+    OXTCanvasPointCreateWithOXTGPoint(OXTGRectangleGetCenter(OXTWidgetGetFrame(p_widget)), r_location);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetLocationOfWidget(MCCanvasPointRef p_location, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetLocationOfWidget(OXTCanvasPointRef p_location, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCGPoint t_location;
-    MCCanvasPointGetMCGPoint(p_location, t_location);
+    OXTGPoint t_location;
+    OXTCanvasPointGetOXTGPoint(p_location, t_location);
     
-    MCGRectangle t_frame;
-    t_frame = MCWidgetGetFrame(p_widget);
+    OXTGRectangle t_frame;
+    t_frame = OXTWidgetGetFrame(p_widget);
     t_frame . origin . x = t_location . x - t_frame . size . width / 2.0f;
     t_frame . origin . y = t_location . y - t_frame . size . height / 2.0f;
-    MCChildWidgetSetFrame(p_widget, t_frame);
+    OXTChildWidgetSetFrame(p_widget, t_frame);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetEnabledOfWidget(MCWidgetRef p_widget, bool& r_enabled)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetEnabledOfWidget(OXTWidgetRef p_widget, bool& r_enabled)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    r_enabled = !MCWidgetGetDisabled(p_widget);
+    r_enabled = !OXTWidgetGetDisabled(p_widget);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetEnabledOfWidget(bool p_enabled, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetEnabledOfWidget(bool p_enabled, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCChildWidgetSetDisabled(p_widget, !p_enabled);
+    OXTChildWidgetSetDisabled(p_widget, !p_enabled);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetDisabledOfWidget(MCWidgetRef p_widget, bool& r_disabled)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetDisabledOfWidget(OXTWidgetRef p_widget, bool& r_disabled)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    r_disabled = MCWidgetGetDisabled(p_widget);
+    r_disabled = OXTWidgetGetDisabled(p_widget);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetDisabledOfWidget(bool p_disabled, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetDisabledOfWidget(bool p_disabled, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCChildWidgetSetDisabled(p_widget, p_disabled);
+    OXTChildWidgetSetDisabled(p_widget, p_disabled);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetAnnotationOfWidget(MCStringRef p_annotation, MCWidgetRef p_widget, MCValueRef& r_value)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetAnnotationOfWidget(OXTStringRef p_annotation, OXTWidgetRef p_widget, OXTValueRef& r_value)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCNewAutoNameRef t_annotation;
-    if (!MCNameCreate(p_annotation, &t_annotation))
+    OXTNewAutoNameRef t_annotation;
+    if (!OXTNameCreate(p_annotation, &t_annotation))
         return;
     
-    MCWidgetCopyAnnotation(p_widget, *t_annotation, r_value);
+    OXTWidgetCopyAnnotation(p_widget, *t_annotation, r_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetAnnotationOfWidget(MCValueRef p_value, MCStringRef p_annotation, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetAnnotationOfWidget(OXTValueRef p_value, OXTStringRef p_annotation, OXTWidgetRef p_widget)
 {
-    if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+    if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
         return;
     
-    MCNewAutoNameRef t_annotation;
-    if (!MCNameCreate(p_annotation, &t_annotation))
+    OXTNewAutoNameRef t_annotation;
+    if (!OXTNameCreate(p_annotation, &t_annotation))
         return;
     
-    MCWidgetSetAnnotation(p_widget, *t_annotation, p_value);
+    OXTWidgetSetAnnotation(p_widget, *t_annotation, p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalIsPointWithinRect(MCCanvasPointRef p_point, MCCanvasRectangleRef p_rect, bool& r_within)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalIsPointWithinRect(OXTCanvasPointRef p_point, OXTCanvasRectangleRef p_rect, bool& r_within)
 {
-    MCGPoint t_p;
-    MCGRectangle t_r;
-    MCCanvasPointGetMCGPoint(p_point, t_p);
-    MCCanvasRectangleGetMCGRectangle(p_rect, t_r);
+    OXTGPoint t_p;
+    OXTGRectangle t_r;
+    OXTCanvasPointGetOXTGPoint(p_point, t_p);
+    OXTCanvasRectangleGetOXTGRectangle(p_rect, t_r);
     
     r_within = (t_r.origin.x <= t_p.x && t_p.x < t_r.origin.x+t_r.size.width)
     && (t_r.origin.y <= t_p.y && t_p.y < t_r.origin.y+t_r.size.height);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalIsPointNotWithinRect(MCCanvasPointRef p_point, MCCanvasRectangleRef p_rect, bool& r_not_within)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalIsPointNotWithinRect(OXTCanvasPointRef p_point, OXTCanvasRectangleRef p_rect, bool& r_not_within)
 {
     bool t_within;
-    MCWidgetEvalIsPointWithinRect(p_point, p_rect, t_within);
+    OXTWidgetEvalIsPointWithinRect(p_point, p_rect, t_within);
     r_not_within = !t_within;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetNativeLayerOfWidget(MCWidgetRef p_widget, void *&r_native_layer)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetNativeLayerOfWidget(OXTWidgetRef p_widget, void *&r_native_layer)
 {
-	if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+	if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
 		return;
 	
 	/* UNCHECKED */
-	MCWidgetGetHost(p_widget)->GetNativeView(r_native_layer);
+	OXTWidgetGetHost(p_widget)->GetNativeView(r_native_layer);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetNativeLayerOfWidget(void *p_native_layer, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetNativeLayerOfWidget(void *p_native_layer, OXTWidgetRef p_widget)
 {
-	if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+	if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
 		return;
 	
 	/* UNCHECKED */
-	MCWidgetGetHost(p_widget)->SetNativeView(p_native_layer);
+	OXTWidgetGetHost(p_widget)->SetNativeView(p_native_layer);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetNativeLayerCanRenderToContext(MCWidgetRef p_widget, bool &r_can_render)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetNativeLayerCanRenderToContext(OXTWidgetRef p_widget, bool &r_can_render)
 {
-	if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+	if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
 		return;
 	
-	if (MCWidgetGetHost(p_widget)->getNativeLayer() == nil)
+	if (OXTWidgetGetHost(p_widget)->getNativeLayer() == nil)
 	{
 		// TODO - throw error: no native layer
 		return;
 	}
 	
-	r_can_render = MCWidgetGetHost(p_widget)->getNativeLayer()->GetCanRenderToContext();
+	r_can_render = OXTWidgetGetHost(p_widget)->getNativeLayer()->GetCanRenderToContext();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetNativeLayerCanRenderToContext(bool p_can_render, MCWidgetRef p_widget)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetNativeLayerCanRenderToContext(bool p_can_render, OXTWidgetRef p_widget)
 {
-	if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+	if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
 		return;
 	
-	if (MCWidgetGetHost(p_widget)->getNativeLayer() == nil)
+	if (OXTWidgetGetHost(p_widget)->getNativeLayer() == nil)
 	{
 		// TODO - throw error: no native layer
 		return;
 	}
 	
-	MCWidgetGetHost(p_widget)->getNativeLayer()->SetCanRenderToContext(p_can_render);
+	OXTWidgetGetHost(p_widget)->getNativeLayer()->SetCanRenderToContext(p_can_render);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetStackNativeViewOfWidget(MCWidgetRef p_widget, void *&r_native_view)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetStackNativeViewOfWidget(OXTWidgetRef p_widget, void *&r_native_view)
 {
-	if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+	if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
 		return;
 	
 	/* UNCHECKED */
-	r_native_view = MCscreen->GetNativeWindowHandle(MCWidgetGetHost(p_widget)->getw());
+	r_native_view = OXTscreen->GetNativeWindowHandle(OXTWidgetGetHost(p_widget)->getw());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetStackNativeDisplayOfWidget(MCWidgetRef p_widget, void *&r_display)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetStackNativeDisplayOfWidget(OXTWidgetRef p_widget, void *&r_display)
 {
-	if (!MCWidgetEnsureCanManipulateWidget(p_widget))
+	if (!OXTWidgetEnsureCanManipulateWidget(p_widget))
 		return;
 	
 	/* UNCHECKED */
-	if (!MCscreen->platform_get_display_handle(r_display))
+	if (!OXTscreen->platform_get_display_handle(r_display))
 	{
 		// TODO - throw error
 		return;
@@ -961,124 +961,124 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetStackNativeDisplayOfWidget(MCWidgetR
 
 //////////
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyNativeLayer(void *&r_native_layer)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyNativeLayer(void *&r_native_layer)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetNativeLayerOfWidget(MCWidgetGetCurrent(), r_native_layer);
+	OXTWidgetGetNativeLayerOfWidget(OXTWidgetGetCurrent(), r_native_layer);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetMyNativeLayer(void *p_native_layer)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetMyNativeLayer(void *p_native_layer)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetSetNativeLayerOfWidget(p_native_layer, MCWidgetGetCurrent());
+	OXTWidgetSetNativeLayerOfWidget(p_native_layer, OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyNativeLayerCanRenderToContext(bool &r_can_render)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyNativeLayerCanRenderToContext(bool &r_can_render)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetNativeLayerCanRenderToContext(MCWidgetGetCurrent(), r_can_render);
+	OXTWidgetGetNativeLayerCanRenderToContext(OXTWidgetGetCurrent(), r_can_render);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetSetMyNativeLayerCanRenderToContext(bool p_can_render)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetSetMyNativeLayerCanRenderToContext(bool p_can_render)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetSetNativeLayerCanRenderToContext(p_can_render, MCWidgetGetCurrent());
+	OXTWidgetSetNativeLayerCanRenderToContext(p_can_render, OXTWidgetGetCurrent());
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyStackNativeView(void *&r_view)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyStackNativeView(void *&r_view)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetStackNativeViewOfWidget(MCWidgetGetCurrent(), r_view);
+	OXTWidgetGetStackNativeViewOfWidget(OXTWidgetGetCurrent(), r_view);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyStackNativeDisplay(void *&r_display)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyStackNativeDisplay(void *&r_display)
 {
-	if (!MCWidgetEnsureCurrentWidget())
+	if (!OXTWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetStackNativeDisplayOfWidget(MCWidgetGetCurrent(), r_display);
+	OXTWidgetGetStackNativeDisplayOfWidget(OXTWidgetGetCurrent(), r_display);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCWidgetDestroy(MCValueRef p_value)
+static void __OXTWidgetDestroy(OXTValueRef p_value)
 {
-    MCWidgetBase *t_widget;
-    t_widget = (MCWidgetBase *)MCValueGetExtraBytesPtr(p_value);
+    OXTWidgetBase *t_widget;
+    t_widget = (OXTWidgetBase *)OXTValueGetExtraBytesPtr(p_value);
     t_widget -> Destroy();
-    t_widget -> ~MCWidgetBase();
+    t_widget -> ~OXTWidgetBase();
 }
 
-static bool __MCWidgetCopy(MCValueRef p_value, bool p_release, MCValueRef& r_new_value)
+static bool __OXTWidgetCopy(OXTValueRef p_value, bool p_release, OXTValueRef& r_new_value)
 {
     if (p_release)
         r_new_value = p_value;
     else
-        r_new_value = MCValueRetain(p_value);
+        r_new_value = OXTValueRetain(p_value);
     
     return true;
 }
 
-static bool __MCWidgetEqual(MCValueRef p_left, MCValueRef p_right)
+static bool __OXTWidgetEqual(OXTValueRef p_left, OXTValueRef p_right)
 {
     if (p_left != p_right)
         return false;
     return true;
 }
 
-static hash_t __MCWidgetHash(MCValueRef p_value)
+static hash_t __OXTWidgetHash(OXTValueRef p_value)
 {
-    return MCHashPointer(p_value);
+    return OXTHashPointer(p_value);
 }
 
-static bool __MCWidgetDescribe(MCValueRef p_value, MCStringRef& r_desc)
+static bool __OXTWidgetDescribe(OXTValueRef p_value, OXTStringRef& r_desc)
 {
-    return MCStringFormat(r_desc, "<widget>");
+    return OXTStringFormat(r_desc, "<widget>");
 }
 
-static MCValueCustomCallbacks kMCWidgetCustomValueCallbacks =
+static OXTValueCustomCallbacks kOXTWidgetCustomValueCallbacks =
 {
     false,
-    __MCWidgetDestroy,
-    __MCWidgetCopy,
-    __MCWidgetEqual,
-    __MCWidgetHash,
-    __MCWidgetDescribe,
+    __OXTWidgetDestroy,
+    __OXTWidgetCopy,
+    __OXTWidgetEqual,
+    __OXTWidgetHash,
+    __OXTWidgetDescribe,
     nil,
     nil,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCWidgetNoCurrentWidgetErrorTypeInfo = nil;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCWidgetSizeFormatErrorTypeInfo = nil;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCWidgetTypeInfo = nil;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTWidgetNoCurrentWidgetErrorTypeInfo = nil;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTWidgetSizeFormatErrorTypeInfo = nil;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTWidgetTypeInfo = nil;
 
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCWidgetTypeInfo()
-{ return kMCWidgetTypeInfo; }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTWidgetTypeInfo()
+{ return kOXTWidgetTypeInfo; }
 
 bool com_livecode_widget_InitializePopups(void);
 void com_livecode_widget_FinalizePopups(void);
 
 extern "C" bool com_livecode_widget_Initialize(void)
 {
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.widget.NoCurrentWidgetError"), MCNAME("widget"), MCSTR("No current widget."), kMCWidgetNoCurrentWidgetErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.widget.NoCurrentWidgetError"), OXTNAME("widget"), OXTSTR("No current widget."), kOXTWidgetNoCurrentWidgetErrorTypeInfo))
 		return false;
 	
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.widget.WidgetSizeFormatError"), MCNAME("widget"), MCSTR("Size must be a list of two numbers"), kMCWidgetSizeFormatErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.widget.WidgetSizeFormatError"), OXTNAME("widget"), OXTSTR("Size must be a list of two numbers"), kOXTWidgetSizeFormatErrorTypeInfo))
 		return false;
 	
-    if (!MCNamedCustomTypeInfoCreate(MCNAME("com.livecode.widget.Widget"), kMCNullTypeInfo, &kMCWidgetCustomValueCallbacks, kMCWidgetTypeInfo))
+    if (!OXTNamedCustomTypeInfoCreate(OXTNAME("com.livecode.widget.Widget"), kOXTNullTypeInfo, &kOXTWidgetCustomValueCallbacks, kOXTWidgetTypeInfo))
         return false;
 
     com_livecode_widget_InitializePopups();
@@ -1088,14 +1088,14 @@ extern "C" bool com_livecode_widget_Initialize(void)
 
 extern "C" void com_livecode_widget_Finalize(void)
 {
-    MCValueRelease(kMCWidgetTypeInfo);
-    kMCWidgetTypeInfo = nil;
+    OXTValueRelease(kOXTWidgetTypeInfo);
+    kOXTWidgetTypeInfo = nil;
     
-	MCValueRelease(kMCWidgetNoCurrentWidgetErrorTypeInfo);
-	kMCWidgetNoCurrentWidgetErrorTypeInfo = nil;
+	OXTValueRelease(kOXTWidgetNoCurrentWidgetErrorTypeInfo);
+	kOXTWidgetNoCurrentWidgetErrorTypeInfo = nil;
 	
-	MCValueRelease(kMCWidgetSizeFormatErrorTypeInfo);
-	kMCWidgetSizeFormatErrorTypeInfo = nil;
+	OXTValueRelease(kOXTWidgetSizeFormatErrorTypeInfo);
+	kOXTWidgetSizeFormatErrorTypeInfo = nil;
     
     com_livecode_widget_FinalizePopups();
 }

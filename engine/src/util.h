@@ -32,185 +32,185 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filepath.h"
 #include "numbertext.h"
 
-struct MCSortnode
+struct OXTSortnode
 {
 	union
 	{
-		MCStringRef svalue;
-		MCNumberRef nvalue;
-        MCDataRef dvalue;
+		OXTStringRef svalue;
+		OXTNumberRef nvalue;
+        OXTDataRef dvalue;
 	};
 	
 	const void *data;
 	
-	MCSortnode()
+	OXTSortnode()
 	: svalue(nil), data(nullptr) {}
 	
-	~MCSortnode()
+	~OXTSortnode()
 	{
 		if (svalue != nil)
-			MCValueRelease(svalue);
+			OXTValueRelease(svalue);
 	}
 	
-	MCSortnode& operator= (const MCSortnode& s)
+	OXTSortnode& operator= (const OXTSortnode& s)
 	{
-		MCValueAssign(svalue, s.svalue);
+		OXTValueAssign(svalue, s.svalue);
 		data = s.data;
 		return *this;
 	}
 };
 
-extern void MCU_play();
-extern void MCU_play_stop();
-extern void MCU_init();
-extern void MCU_watchcursor(MCStack *sptr, Boolean force);
-extern void MCU_unwatchcursor(MCStack *sptr, Boolean force);
-extern int4 MCU_any(int4 max);
-extern bool MCU_getnumberformat(uint2 fw, uint2 trail, uint2 force, MCStringRef& r_string);
-extern void MCU_setnumberformat(MCStringRef p_input, uint2 &fw, uint2 &trailing, uint2 &force);
-extern real8 MCU_i4tor8(int4 in);
-extern real8 MCU_fwrap(real8 p_x, real8 p_y);
-extern int4 MCU_r8toi4(real8 in);
-extern Boolean MCU_comparechar(const char *sptr, char target,
+extern void OXTU_play();
+extern void OXTU_play_stop();
+extern void OXTU_init();
+extern void OXTU_watchcursor(OXTStack *sptr, Boolean force);
+extern void OXTU_unwatchcursor(OXTStack *sptr, Boolean force);
+extern int4 OXTU_any(int4 max);
+extern bool OXTU_getnumberformat(uint2 fw, uint2 trail, uint2 force, OXTStringRef& r_string);
+extern void OXTU_setnumberformat(OXTStringRef p_input, uint2 &fw, uint2 &trailing, uint2 &force);
+extern real8 OXTU_i4tor8(int4 in);
+extern real8 OXTU_fwrap(real8 p_x, real8 p_y);
+extern int4 OXTU_r8toi4(real8 in);
+extern Boolean OXTU_comparechar(const char *sptr, char target,
 	                               Boolean isunicode = False);
-extern Boolean MCU_strchr(const char *&, uint4 &, char,
+extern Boolean OXTU_strchr(const char *&, uint4 &, char,
 	                          Boolean isunicode = False);
-inline uint1 MCU_charsize(Boolean isunicode = False);
-extern char *MCU_strtok(char *, const char *);
-/* WRAPPER */ extern bool MCU_strtol(MCStringRef p_string, int4& r_l);
-extern int4 MCU_strtol(const char *&, uint4 &, int1, Boolean &done,
+inline uint1 OXTU_charsize(Boolean isunicode = False);
+extern char *OXTU_strtok(char *, const char *);
+/* WRAPPER */ extern bool OXTU_strtol(OXTStringRef p_string, int4& r_l);
+extern int4 OXTU_strtol(const char *&, uint4 &, int1, Boolean &done,
 	                       Boolean reals = False, Boolean octals = False);
-extern real8 MCU_strtor8(const char *&, uint4 &, int1, Boolean &r_done,
+extern real8 OXTU_strtor8(const char *&, uint4 &, int1, Boolean &r_done,
 						Boolean convertoctals = False);
-extern bool MCU_stor8(MCStringRef, real8& r_d, bool co = false);
-extern Boolean MCU_stor8(const MCString&, real8& d, Boolean co = False);
-extern bool MCU_stoi2(MCStringRef, int2 &r_d);
-extern Boolean MCU_stoi2(const MCString&, int2 &d);
-extern bool MCU_stoui2(MCStringRef p_string, uint2 &r_d);
-extern Boolean MCU_stoui2(const MCString&, uint2 &d);
-extern bool MCU_stoi2x2(MCStringRef p_string, int16_t& r_d1, int16_t& r_d2);
-extern Boolean MCU_stoi2x2(const MCString&, int2 &d1, int2 &d2);
-extern bool MCU_stoi2x4(MCStringRef p_string, int16_t& r_d1, int16_t& r_d2, int16_t& r_d3, int16_t& r_d4);
-extern Boolean MCU_stoi2x4(const MCString&, int2 &d1, int2 &d2, int2 &d3, int2 &d4);
-extern bool MCU_stoi4x4(MCStringRef p_string, int32_t& r_d1, int32_t& r_d2, int32_t& r_d3, int32_t& r_d4);
-extern Boolean MCU_stoi4x4(const MCString&, int32_t &d1, int32_t &d2, int32_t &d3, int32_t &d4);
-extern Boolean MCU_stoi4x2(const MCString &s, int32_t &d1, int32_t &d2);
-extern Boolean MCU_stobxb(const MCString& p_string, Boolean &r_left, Boolean& r_right);
-extern bool MCU_stoi4(MCStringRef p_string, int4& r_d);
-extern Boolean MCU_stoi4(const MCString&, int4& d);
-extern bool MCU_stoui4(MCStringRef p_string, uint4 &r_d);
-extern Boolean MCU_stoui4(const MCString&, uint4& d);
-extern bool MCU_stoui4x2(MCStringRef p_string, uint4 &r_d1, uint4 &r_d2);
-extern bool MCU_stob(MCStringRef p_string, bool& r_condition);
-extern Boolean MCU_stob(const MCString&, Boolean& condition);
-extern void MCU_lower(char *sptr, const MCString& s);
-extern int4 MCU_strncasecmp(const char *one, const char *two, size_t n);
-extern Boolean MCU_offset(const MCString &p, const MCString &w,
+extern bool OXTU_stor8(OXTStringRef, real8& r_d, bool co = false);
+extern Boolean OXTU_stor8(const OXTString&, real8& d, Boolean co = False);
+extern bool OXTU_stoi2(OXTStringRef, int2 &r_d);
+extern Boolean OXTU_stoi2(const OXTString&, int2 &d);
+extern bool OXTU_stoui2(OXTStringRef p_string, uint2 &r_d);
+extern Boolean OXTU_stoui2(const OXTString&, uint2 &d);
+extern bool OXTU_stoi2x2(OXTStringRef p_string, int16_t& r_d1, int16_t& r_d2);
+extern Boolean OXTU_stoi2x2(const OXTString&, int2 &d1, int2 &d2);
+extern bool OXTU_stoi2x4(OXTStringRef p_string, int16_t& r_d1, int16_t& r_d2, int16_t& r_d3, int16_t& r_d4);
+extern Boolean OXTU_stoi2x4(const OXTString&, int2 &d1, int2 &d2, int2 &d3, int2 &d4);
+extern bool OXTU_stoi4x4(OXTStringRef p_string, int32_t& r_d1, int32_t& r_d2, int32_t& r_d3, int32_t& r_d4);
+extern Boolean OXTU_stoi4x4(const OXTString&, int32_t &d1, int32_t &d2, int32_t &d3, int32_t &d4);
+extern Boolean OXTU_stoi4x2(const OXTString &s, int32_t &d1, int32_t &d2);
+extern Boolean OXTU_stobxb(const OXTString& p_string, Boolean &r_left, Boolean& r_right);
+extern bool OXTU_stoi4(OXTStringRef p_string, int4& r_d);
+extern Boolean OXTU_stoi4(const OXTString&, int4& d);
+extern bool OXTU_stoui4(OXTStringRef p_string, uint4 &r_d);
+extern Boolean OXTU_stoui4(const OXTString&, uint4& d);
+extern bool OXTU_stoui4x2(OXTStringRef p_string, uint4 &r_d1, uint4 &r_d2);
+extern bool OXTU_stob(OXTStringRef p_string, bool& r_condition);
+extern Boolean OXTU_stob(const OXTString&, Boolean& condition);
+extern void OXTU_lower(char *sptr, const OXTString& s);
+extern int4 OXTU_strncasecmp(const char *one, const char *two, size_t n);
+extern Boolean OXTU_offset(const OXTString &p, const OXTString &w,
 	                          uint4 &offset, Boolean casesensitive = False);
-extern void MCU_additem(char *&dptr, const char *sptr, Boolean first);
-extern void MCU_addline(char *&dptr, const char *sptr, Boolean first);
-extern bool MCU_matchname(MCNameRef p_name, Chunk_term type, MCNameRef name);
-extern void MCU_snap(int2 &p);
+extern void OXTU_additem(char *&dptr, const char *sptr, Boolean first);
+extern void OXTU_addline(char *&dptr, const char *sptr, Boolean first);
+extern bool OXTU_matchname(OXTNameRef p_name, Chunk_term type, OXTNameRef name);
+extern void OXTU_snap(int2 &p);
 
 // MDW-2014-07-06: [[ oval_points ]]
-extern bool MCU_roundrect(MCPoint *&r_points, uindex_t &r_point_count,
-                   const MCRectangle &rect, uint2 radius, uint2 startAngle, uint2 arcAngle, uint2 flags);
-extern Boolean MCU_parsepoints(MCPoint *&oldpoints, uindex_t &n, MCStringRef p_data);
-extern Boolean MCU_parsepoint(MCPoint &r_point, MCStringRef);
-extern void MCU_querymouse(int2 &x, int2 &y);
-extern void MCU_resetcursors();
-extern void MCU_set_rect(MCRectangle &rect, int2 x, int2 y, uint2 w, uint2 h);
-extern void MCU_set_rect(MCRectangle32 &rect, int32_t x, int32_t y, int32_t w, int32_t h);
-extern Boolean MCU_point_in_rect(const MCRectangle &srect, int2 x, int2 y);
-extern Boolean MCU_rect_in_rect(const MCRectangle &p, const MCRectangle &w);
-extern bool MCU_line_intersect_rect(const MCRectangle& srect, const MCRectangle& line);
-extern Boolean MCU_point_on_line(MCPoint *points, uint2 npoints,
+extern bool OXTU_roundrect(OXTPoint *&r_points, uindex_t &r_point_count,
+                   const OXTRectangle &rect, uint2 radius, uint2 startAngle, uint2 arcAngle, uint2 flags);
+extern Boolean OXTU_parsepoints(OXTPoint *&oldpoints, uindex_t &n, OXTStringRef p_data);
+extern Boolean OXTU_parsepoint(OXTPoint &r_point, OXTStringRef);
+extern void OXTU_querymouse(int2 &x, int2 &y);
+extern void OXTU_resetcursors();
+extern void OXTU_set_rect(OXTRectangle &rect, int2 x, int2 y, uint2 w, uint2 h);
+extern void OXTU_set_rect(OXTRectangle32 &rect, int32_t x, int32_t y, int32_t w, int32_t h);
+extern Boolean OXTU_point_in_rect(const OXTRectangle &srect, int2 x, int2 y);
+extern Boolean OXTU_rect_in_rect(const OXTRectangle &p, const OXTRectangle &w);
+extern bool OXTU_line_intersect_rect(const OXTRectangle& srect, const OXTRectangle& line);
+extern Boolean OXTU_point_on_line(OXTPoint *points, uint2 npoints,
 	                                 int2 x, int2 y, uint2 linesize);
-extern Boolean MCU_point_in_polygon(MCPoint *points, uint2 npoints,
+extern Boolean OXTU_point_in_polygon(OXTPoint *points, uint2 npoints,
 	                                    int2 x, int2 y);
-extern void MCU_offset_points(MCPoint *points, uint2 npoints,
+extern void OXTU_offset_points(OXTPoint *points, uint2 npoints,
 	                              int2 xoff, int2 yoff);
 
-extern MCRectangle MCU_compute_rect(int2 x1, int2 y1, int2 x2, int2 y2);
-extern MCRectangle MCU_center_rect(const MCRectangle &, const MCRectangle &);
-extern MCRectangle MCU_bound_rect(const MCRectangle &, int2, int2, uint2, uint2);
-extern MCRectangle MCU_clip_rect(const MCRectangle &, int2, int2, uint2, uint2);
-extern MCRectangle MCU_intersect_rect(const MCRectangle &one, const MCRectangle &two);
-extern MCRectangle MCU_union_rect(const MCRectangle &one, const MCRectangle &two);
-extern MCRectangle MCU_subtract_rect(const MCRectangle &one, const MCRectangle &two);
-extern MCRectangle MCU_reduce_rect(const MCRectangle &rect, int2 amount);
-extern MCRectangle MCU_scale_rect(const MCRectangle &rect, int2 factor);
-extern MCRectangle MCU_offset_rect(const MCRectangle& r, int2 ox, int2 oy);
+extern OXTRectangle OXTU_compute_rect(int2 x1, int2 y1, int2 x2, int2 y2);
+extern OXTRectangle OXTU_center_rect(const OXTRectangle &, const OXTRectangle &);
+extern OXTRectangle OXTU_bound_rect(const OXTRectangle &, int2, int2, uint2, uint2);
+extern OXTRectangle OXTU_clip_rect(const OXTRectangle &, int2, int2, uint2, uint2);
+extern OXTRectangle OXTU_intersect_rect(const OXTRectangle &one, const OXTRectangle &two);
+extern OXTRectangle OXTU_union_rect(const OXTRectangle &one, const OXTRectangle &two);
+extern OXTRectangle OXTU_subtract_rect(const OXTRectangle &one, const OXTRectangle &two);
+extern OXTRectangle OXTU_reduce_rect(const OXTRectangle &rect, int2 amount);
+extern OXTRectangle OXTU_scale_rect(const OXTRectangle &rect, int2 factor);
+extern OXTRectangle OXTU_offset_rect(const OXTRectangle& r, int2 ox, int2 oy);
 
-extern MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &o);
-extern void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
-//extern bool MCU_path2std(MCStringRef p_path, MCStringRef& r_std_path);
-//extern void MCU_path2std(char *dptr);
-//extern bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path);
-//extern void MCU_path2native(char *dptr);
-extern void MCU_base64encode(MCDataRef in, MCStringRef &out);
-extern void MCU_base64decode(MCStringRef in, MCDataRef &out);
-extern void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
-extern bool MCU_urlencode(MCStringRef p_url, bool p_use_utf8, MCStringRef &r_encoded);
-//extern void MCU_get_color(MCExecPoint &ep, const char *name, MCColor &c);
-extern void MCU_geturl(MCExecContext& ctxt, MCStringRef p_target, MCValueRef &r_output);
+extern OXTRectangle OXTU_recttoroot(OXTStack *sptr, const OXTRectangle &o);
+extern void OXTU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
+//extern bool OXTU_path2std(OXTStringRef p_path, OXTStringRef& r_std_path);
+//extern void OXTU_path2std(char *dptr);
+//extern bool OXTU_path2native(OXTStringRef p_path, OXTStringRef& r_native_path);
+//extern void OXTU_path2native(char *dptr);
+extern void OXTU_base64encode(OXTDataRef in, OXTStringRef &out);
+extern void OXTU_base64decode(OXTStringRef in, OXTDataRef &out);
+extern void OXTU_urldecode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result);
+extern bool OXTU_urlencode(OXTStringRef p_url, bool p_use_utf8, OXTStringRef &r_encoded);
+//extern void OXTU_get_color(OXTExecPoint &ep, const char *name, OXTColor &c);
+extern void OXTU_geturl(OXTExecContext& ctxt, OXTStringRef p_target, OXTValueRef &r_output);
 // The same for what is no script: the default stack's scripts are asked. False when there is nothing
-extern bool MCU_fetchurl(MCStringRef p_url, MCDataRef& r_data);
+extern bool OXTU_fetchurl(OXTStringRef p_url, OXTDataRef& r_data);
 
 // MW-2013-07-01: [[ Bug 10975 ]] This method returns true if the given string could be a url
-//   (as used by MCU_geturl, to determine whether to try and fetch via libUrl).
-extern bool MCU_couldbeurl(MCStringRef potential_url);
-extern void MCU_puturl(MCExecContext& ctxt, MCStringRef p_target, MCValueRef p_data);
-extern uint1 MCU_unicodetocharset(uint2 uchar);
-extern uint1 MCU_languagetocharset(MCNameRef langname);
-extern MCNameRef MCU_charsettolanguage(uint1 charset);
-/* LEGACY */ extern uint1 MCU_languagetocharset(MCStringRef langname);
-extern uint1 MCU_wincharsettocharset(uint2 wincharset);
-extern uint1 MCU_charsettowincharset(uint1 charset);
+//   (as used by OXTU_geturl, to determine whether to try and fetch via libUrl).
+extern bool OXTU_couldbeurl(OXTStringRef potential_url);
+extern void OXTU_puturl(OXTExecContext& ctxt, OXTStringRef p_target, OXTValueRef p_data);
+extern uint1 OXTU_unicodetocharset(uint2 uchar);
+extern uint1 OXTU_languagetocharset(OXTNameRef langname);
+extern OXTNameRef OXTU_charsettolanguage(uint1 charset);
+/* LEGACY */ extern uint1 OXTU_languagetocharset(OXTStringRef langname);
+extern uint1 OXTU_wincharsettocharset(uint2 wincharset);
+extern uint1 OXTU_charsettowincharset(uint1 charset);
 
-extern bool MCU_multibytetounicode(MCDataRef p_input, uinteger_t p_charset, MCDataRef &r_output);
-extern bool MCU_unicodetomultibyte(MCDataRef p_input, uinteger_t p_charset, MCDataRef &r_output);
-extern void MCU_multibytetounicode(const char *s, uint4 len, char *d,
+extern bool OXTU_multibytetounicode(OXTDataRef p_input, uinteger_t p_charset, OXTDataRef &r_output);
+extern bool OXTU_unicodetomultibyte(OXTDataRef p_input, uinteger_t p_charset, OXTDataRef &r_output);
+extern void OXTU_multibytetounicode(const char *s, uint4 len, char *d,
 	                                   uint4 destbufferlength, uint4 &destlen,
 	                                   uint1 charset);
-extern void MCU_unicodetomultibyte(const char *s, uint4 len, char *d,
+extern void OXTU_unicodetomultibyte(const char *s, uint4 len, char *d,
 	                                   uint4 destbufferlength, uint4 &destlen,
 	                                   uint1 charset);
 
-extern double MCU_squared_distance_from_line(int4 sx, int4 sy, int4 ex, int4 ey, int4 x, int4 y);
+extern double OXTU_squared_distance_from_line(int4 sx, int4 sy, int4 ex, int4 ey, int4 x, int4 y);
 
 // 
 
-struct MCInterval
+struct OXTInterval
 {
 	int from;
 	int to;
 };
 
-extern bool MCU_disjointrangeinclude(MCInterval*& p_ranges, int& p_count, int p_from, int p_to);
-extern bool MCU_disjointrangecontains(MCInterval* p_ranges, int p_count, int p_element);
+extern bool OXTU_disjointrangeinclude(OXTInterval*& p_ranges, int& p_count, int p_from, int p_to);
+extern bool OXTU_disjointrangecontains(OXTInterval* p_ranges, int p_count, int p_element);
 
 //
 
 // MW-2013-05-02: [[ x64 ]] The 'x_length' parameter is always IO_header::len
 //   which is now size_t, so match it.
-IO_stat MCU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, uint4 p_size, uint4 p_count);
+IO_stat OXTU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, uint4 p_size, uint4 p_count);
 
 //
 
-inline bool MCU_empty_rect(const MCRectangle& a)
+inline bool OXTU_empty_rect(const OXTRectangle& a)
 {
 	return a . width == 0 || a . height == 0;
 }
 
-inline bool MCU_equal_rect(const MCRectangle& a, const MCRectangle& b)
+inline bool OXTU_equal_rect(const OXTRectangle& a, const OXTRectangle& b)
 {
 	return a . x == b . x && a . y == b . y &&  a . width == b . width && a . height == b . height;
 }
 
-inline MCRectangle MCU_make_rect(int2 x, int2 y, uint2 w, uint2 h)
+inline OXTRectangle OXTU_make_rect(int2 x, int2 y, uint2 w, uint2 h)
 {
-	MCRectangle r;
+	OXTRectangle r;
 	r . x = x;
 	r . y = y;
 	r . width = w;
@@ -219,7 +219,7 @@ inline MCRectangle MCU_make_rect(int2 x, int2 y, uint2 w, uint2 h)
 }
 
 // Test whether p_string is a valid LiveCode script token
-extern bool MCU_is_token(MCStringRef p_string);
+extern bool OXTU_is_token(OXTStringRef p_string);
 
 // Load a library. If loading succeeds, then a non-nullptr value is returned;
 // otherwise nullptr is returned.
@@ -240,29 +240,29 @@ extern bool MCU_is_token(MCStringRef p_string);
 // If the library doesn't load and r_reason is given, it receives the
 // system's reason (or nullptr if there is none).
 //
-MCSLibraryRef
-MCU_library_load(MCStringRef p_library,
-                 MCStringRef *r_reason = nullptr);
+OXTSLibraryRef
+OXTU_library_load(OXTStringRef p_library,
+                 OXTStringRef *r_reason = nullptr);
 
 void
-MCU_library_unload(MCSLibraryRef handle);
+OXTU_library_unload(OXTSLibraryRef handle);
 
 void*
-MCU_library_lookup(MCSLibraryRef handle,
-                   MCStringRef p_symbol);
+OXTU_library_lookup(OXTSLibraryRef handle,
+                   OXTStringRef p_symbol);
 
-extern "C" void *MCSupportLibraryLoad(const char *name);
-extern "C" void MCSupportLibraryUnload(void *handle);
-extern "C" char *MCSupportLibraryCopyNativePath(void *handle);
-extern "C" void *MCSupportLibraryLookupSymbol(void *handle,
+extern "C" void *OXTSupportLibraryLoad(const char *name);
+extern "C" void OXTSupportLibraryUnload(void *handle);
+extern "C" char *OXTSupportLibraryCopyNativePath(void *handle);
+extern "C" void *OXTSupportLibraryLookupSymbol(void *handle,
                                               const char *symbol);
 
 /* Split a LiveCode path into dirname and basename, using the current platform's
  * rules. Any unnecessary trailing slashes will be trimmed from dir. */
 bool
-MCU_path_split(MCStringRef p_path,
-               MCStringRef* r_dir,
-               MCStringRef* r_base);
+OXTU_path_split(OXTStringRef p_path,
+               OXTStringRef* r_dir,
+               OXTStringRef* r_base);
 
 /* Split a LiveCode path into dirname and basename, using unix rules.
  * In this case, the string is split at the last '/' into prefix and suffix.
@@ -270,9 +270,9 @@ MCU_path_split(MCStringRef p_path,
  * Otherwise, dir is prefix and base is suffix - in this case dir will not end
  * with '/'. */
 bool
-MCU_path_split_unix(MCStringRef p_path,
-                    MCStringRef* r_dir,
-                    MCStringRef* r_base);
+OXTU_path_split_unix(OXTStringRef p_path,
+                    OXTStringRef* r_dir,
+                    OXTStringRef* r_base);
 
 /* Split a LiveCode path into dirname and basename, using win32 rules.
  * Win32 paths can have the following forms in addition to unix forms.
@@ -289,11 +289,11 @@ MCU_path_split_unix(MCStringRef p_path,
  * necessary to distinguish between drive relative and drive absolute paths.
  */
 bool
-MCU_path_split_win32(MCStringRef p_path,
-                     MCStringRef* r_dir,
-                     MCStringRef* r_base);
+OXTU_path_split_win32(OXTStringRef p_path,
+                     OXTStringRef* r_dir,
+                     OXTStringRef* r_base);
 
 // Format color as string
-extern bool MCU_format_color(const MCColor p_color, MCStringRef& r_string);
+extern bool OXTU_format_color(const OXTColor p_color, OXTStringRef& r_string);
 
 #endif

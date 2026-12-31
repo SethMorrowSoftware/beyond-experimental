@@ -28,8 +28,8 @@
 // So the page is loaded from its URL, and the request for that URL is
 // answered with the html instead of going to the network:
 //
-//   MCCefPendingSource::Set(url, html)    before CefFrame::LoadURL(url)
-//   MCCefPendingSource::Take(request url) in GetResourceHandler, for a
+//   OXTCefPendingSource::Set(url, html)    before CefFrame::LoadURL(url)
+//   OXTCefPendingSource::Take(request url) in GetResourceHandler, for a
 //                                         request of the main frame; a
 //                                         resource handler with the html
 //
@@ -55,17 +55,17 @@
 
 // The URL as Chromium requests it: canonical (CefCreateURL goes through
 // GURL), without its fragment, which a request never has
-inline std::string MCCefSourceKeyWithoutFragment(const std::string &p_url)
+inline std::string OXTCefSourceKeyWithoutFragment(const std::string &p_url)
 {
 	std::string::size_type t_hash = p_url.find('#');
 	return t_hash == std::string::npos ? p_url : p_url.substr(0, t_hash);
 }
 
-inline std::string MCCefSourceKey(const CefString &p_url)
+inline std::string OXTCefSourceKey(const CefString &p_url)
 {
 	CefURLParts t_parts;
 	if (!CefParseURL(p_url, t_parts))
-		return MCCefSourceKeyWithoutFragment(p_url.ToString());
+		return OXTCefSourceKeyWithoutFragment(p_url.ToString());
 	// CefCreateURL takes the spec or the parts, not both, and the spec is
 	// the URL as given, fragment and all: the parts without it first. A URL
 	// with no host (file:) needs its spec, canonicalised through GURL too.
@@ -74,19 +74,19 @@ inline std::string MCCefSourceKey(const CefString &p_url)
 	cef_string_clear(&t_without_spec.spec);
 	cef_string_clear(&t_without_spec.fragment);
 	if (CefCreateURL(t_without_spec, t_canonical))
-		return MCCefSourceKeyWithoutFragment(t_canonical.ToString());
+		return OXTCefSourceKeyWithoutFragment(t_canonical.ToString());
 	if (CefCreateURL(t_parts, t_canonical))
-		return MCCefSourceKeyWithoutFragment(t_canonical.ToString());
-	return MCCefSourceKeyWithoutFragment(p_url.ToString());
+		return OXTCefSourceKeyWithoutFragment(t_canonical.ToString());
+	return OXTCefSourceKeyWithoutFragment(p_url.ToString());
 }
 
-class MCCefPendingSource
+class OXTCefPendingSource
 {
 public:
 	void Set(const CefString &p_url, const std::string &p_html)
 	{
 		std::lock_guard<std::mutex> t_lock(m_mutex);
-		m_sources[MCCefSourceKey(p_url)] = p_html;
+		m_sources[OXTCefSourceKey(p_url)] = p_html;
 	}
 
 	// Whether the page of p_url waits for its request (OnBeforeBrowse
@@ -94,13 +94,13 @@ public:
 	bool Has(const CefString &p_url)
 	{
 		std::lock_guard<std::mutex> t_lock(m_mutex);
-		return m_sources.find(MCCefSourceKey(p_url)) != m_sources.end();
+		return m_sources.find(OXTCefSourceKey(p_url)) != m_sources.end();
 	}
 
 	bool Take(const CefString &p_url, std::string &r_html)
 	{
 		std::lock_guard<std::mutex> t_lock(m_mutex);
-		std::map<std::string, std::string>::iterator t_iter = m_sources.find(MCCefSourceKey(p_url));
+		std::map<std::string, std::string>::iterator t_iter = m_sources.find(OXTCefSourceKey(p_url));
 		if (t_iter == m_sources.end())
 			return false;
 		r_html.swap(t_iter->second);
@@ -116,10 +116,10 @@ private:
 // The html as a text/html response in UTF-8, as LoadString gave it to
 // Blink. Opened, read and cancelled on CEF's IO thread and its workers,
 // one call at a time.
-class MCCefSourceResourceHandler : public CefResourceHandler
+class OXTCefSourceResourceHandler : public CefResourceHandler
 {
 public:
-	explicit MCCefSourceResourceHandler(const std::string &p_html)
+	explicit OXTCefSourceResourceHandler(const std::string &p_html)
 		: m_html(p_html), m_offset(0)
 	{
 	}
@@ -161,12 +161,12 @@ private:
 	std::string m_html;
 	size_t m_offset;
 
-	IMPLEMENT_REFCOUNTING(MCCefSourceResourceHandler);
+	IMPLEMENT_REFCOUNTING(OXTCefSourceResourceHandler);
 };
 
-inline CefRefPtr<CefResourceHandler> MCCefCreateSourceResourceHandler(const std::string &p_html)
+inline CefRefPtr<CefResourceHandler> OXTCefCreateSourceResourceHandler(const std::string &p_html)
 {
-	return new MCCefSourceResourceHandler(p_html);
+	return new OXTCefSourceResourceHandler(p_html);
 }
 
 #endif

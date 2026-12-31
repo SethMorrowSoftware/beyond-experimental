@@ -44,56 +44,56 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef enum
 {
-    kMCAndroidMediaWaiting,
-    kMCAndroidMediaDone,
-    kMCAndroidMediaCanceled,
-} MCAndroidMediaStatus;
+    kOXTAndroidMediaWaiting,
+    kOXTAndroidMediaDone,
+    kOXTAndroidMediaCanceled,
+} OXTAndroidMediaStatus;
 
-static MCAndroidMediaStatus s_media_status = kMCAndroidMediaWaiting;
-static MCStringRef s_media_content = nil;
+static OXTAndroidMediaStatus s_media_status = kOXTAndroidMediaWaiting;
+static OXTStringRef s_media_content = nil;
 
-void MCAndroidMediaPickInitialize()
+void OXTAndroidMediaPickInitialize()
 {
-    s_media_content = MCValueRetain(kMCEmptyString);
+    s_media_content = OXTValueRetain(kOXTEmptyString);
 }
 
-bool MCSystemPickMedia(MCMediaType p_types, bool p_multiple, MCStringRef& r_result)
+bool OXTSystemPickMedia(OXTMediaType p_types, bool p_multiple, OXTStringRef& r_result)
 {
-    s_media_status = kMCAndroidMediaWaiting;
+    s_media_status = kOXTAndroidMediaWaiting;
     
     bool t_audio, t_video;
-    t_audio = (kMCMediaTypeAnyAudio & p_types) != 0;
-    t_video = (kMCMediaTypeAnyVideo & p_types) != 0;
+    t_audio = (kOXTMediaTypeAnyAudio & p_types) != 0;
+    t_video = (kOXTMediaTypeAnyVideo & p_types) != 0;
     
     if (t_audio && !t_video)
 	{
-        MCAndroidEngineCall("pickMedia", "vs", nil, "audio/*");
+        OXTAndroidEngineCall("pickMedia", "vs", nil, "audio/*");
 	}
 	else if (!t_audio && t_video)
 	{
-        MCAndroidEngineCall("pickMedia", "vs", nil, "video/*");
+        OXTAndroidEngineCall("pickMedia", "vs", nil, "video/*");
 	}
     else
 	{
-        MCAndroidEngineCall("pickMedia", "vs", nil, "audio/* video/*");
+        OXTAndroidEngineCall("pickMedia", "vs", nil, "audio/* video/*");
 	}
     
-    while (s_media_status == kMCAndroidMediaWaiting)
-        MCscreen->wait(60.0, False, True);
+    while (s_media_status == kOXTAndroidMediaWaiting)
+        OXTscreen->wait(60.0, False, True);
 
-    return MCStringCopy(s_media_content, r_result);
-    //    MCLog("Media Types Returned: %s", s_media_content);
+    return OXTStringCopy(s_media_content, r_result);
+    //    OXTLog("Media Types Returned: %s", s_media_content);
 }
 
-void MCAndroidMediaDone(MCStringRef p_media_content)
+void OXTAndroidMediaDone(OXTStringRef p_media_content)
 {
-    MCStringCopy(p_media_content, s_media_content);
-    //    MCLog("MCAndroidMediaDone() called %s", p_media_content);
-	s_media_status = kMCAndroidMediaDone;
+    OXTStringCopy(p_media_content, s_media_content);
+    //    OXTLog("OXTAndroidMediaDone() called %s", p_media_content);
+	s_media_status = kOXTAndroidMediaDone;
 }
 
-void MCAndroidMediaCanceled()
+void OXTAndroidMediaCanceled()
 {
-    //    MCLog("MCAndroidMediaCanceled() called", nil);
-	s_media_status = kMCAndroidMediaCanceled;
+    //    OXTLog("OXTAndroidMediaCanceled() called", nil);
+	s_media_status = kOXTAndroidMediaCanceled;
 }

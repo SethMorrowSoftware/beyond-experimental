@@ -54,15 +54,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 #include "stackfileformat.h"
 
-MCCompact::~MCCompact()
+OXTCompact::~OXTCompact()
 {
 delete target;
 }
 
-Parse_stat MCCompact::parse(MCScriptPoint &sp)
+Parse_stat OXTCompact::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	target = new (nothrow) MCChunk(False);
+	target = new (nothrow) OXTChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_COMPACT_BADPARAM);
@@ -71,9 +71,9 @@ Parse_stat MCCompact::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCCompact::exec_ctxt(MCExecContext &ctxt)
+void OXTCompact::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCObject *optr;
+	OXTObject *optr;
 	uint4 parid;
 
     if (!target->getobj(ctxt, optr, parid, True))
@@ -86,15 +86,15 @@ void MCCompact::exec_ctxt(MCExecContext &ctxt)
         ctxt . LegacyThrow(EE_COMPACT_NOTASTACK);
         return;
 	}
-    MCStack *sptr = (MCStack *)optr;
-    MCLegacyExecCompactStack(ctxt, sptr);
+    OXTStack *sptr = (OXTStack *)optr;
+    OXTLegacyExecCompactStack(ctxt, sptr);
 }
 
-MCGo::~MCGo()
+OXTGo::~OXTGo()
 {
 	while (stack != NULL)
 	{
-		MCCRef *tptr = stack;
+		OXTCRef *tptr = stack;
 		stack = stack->next;
 		delete tptr;
 	}
@@ -105,21 +105,21 @@ MCGo::~MCGo()
 	delete widget;
 }
 
-Parse_stat MCGo::parse(MCScriptPoint &sp)
+Parse_stat OXTGo::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	Boolean need_target = True;
 	const LT *te;
-	MCCRef *curref = NULL;
+	OXTCRef *curref = NULL;
 	Chunk_term oterm = CT_UNDEFINED;
 	Chunk_term nterm = CT_UNDEFINED;
 	Chunk_term lterm = CT_UNDEFINED;
 
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_PROPERTY, P_INVISIBLE) == PS_NORMAL)
-		visibility_type = kMCInterfaceExecGoVisibilityExplicitInvisible;
+		visibility_type = kOXTInterfaceExecGoVisibilityExplicitInvisible;
 	if (sp.skip_token(SP_FACTOR, TT_PROPERTY, P_VISIBLE) == PS_NORMAL)
-		visibility_type = kMCInterfaceExecGoVisibilityExplicitVisible;
+		visibility_type = kOXTInterfaceExecGoVisibilityExplicitVisible;
 	while (True)
 	{
 		if (sp.next(type) != PS_NORMAL)
@@ -128,7 +128,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 			{
 				if (ct_class(oterm) == CT_ORDINAL)
 				{
-					card = new (nothrow) MCCRef;
+					card = new (nothrow) OXTCRef;
 					card->otype = CT_CARD;
 					card->etype = oterm;
 					return PS_NORMAL;
@@ -160,15 +160,15 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 					        || sp.lookup(SP_COMMAND, te) != PS_NORMAL
 					        || te->type != TT_STATEMENT)
 					{
-                        MCAutoNumberRef t_mode;
+                        OXTAutoNumberRef t_mode;
 
-                        if (!MCNumberParse(sp.gettoken_stringref(), &t_mode)
-						        || MCNumberFetchAsInteger(*t_mode) < 1 || MCNumberFetchAsInteger(*t_mode) >= WM_LAST)
+                        if (!OXTNumberParse(sp.gettoken_stringref(), &t_mode)
+						        || OXTNumberFetchAsInteger(*t_mode) < 1 || OXTNumberFetchAsInteger(*t_mode) >= WM_LAST)
 						{
 							sp.adderror(PE_GO_NOMODE);
 							return PS_ERROR;
 						}
-                        mode = (Window_mode)MCNumberFetchAsUnsignedInteger(*t_mode);
+                        mode = (Window_mode)OXTNumberFetchAsUnsignedInteger(*t_mode);
 						return PS_NORMAL;
 					}
 					switch (te->which)
@@ -264,7 +264,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						{
 							if (sp.skip_token(SP_FACTOR, TT_IN) == PS_NORMAL)
 							{
-								widget = new (nothrow) MCChunk(False);
+								widget = new (nothrow) OXTChunk(False);
 								if (widget->parse(sp, False) != PS_NORMAL)
 								{
 									sp.adderror(PE_GO_BADWIDGETEXP);
@@ -275,10 +275,10 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 								break;
 							}
 
-							card = new (nothrow) MCCRef;
+							card = new (nothrow) OXTCRef;
 							card->etype = nterm;
-							MCScriptPoint oldsp(sp);
-							MCErrorsLocked t_locked;
+							OXTScriptPoint oldsp(sp);
+							OXTErrorsLocked t_locked;
 							if (sp.parseexp(False, True, &card->startpos) != PS_NORMAL)
 							{
 								sp = oldsp;
@@ -289,13 +289,13 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						break;
 					case CT_START:
 					case CT_FINISH:
-						card = new (nothrow) MCCRef;
+						card = new (nothrow) OXTCRef;
 						card->etype = nterm;
 						sp.skip_token(SP_FACTOR, TT_CHUNK, CT_CARD);
 						break;
 					case CT_HOME:
 					case CT_HELP:
-						stack = new (nothrow) MCCRef;
+						stack = new (nothrow) OXTCRef;
 						stack->etype = nterm;
 						break;
 					default:
@@ -312,7 +312,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						sp.adderror(PE_GO_BADCHUNKORDER);
 						return PS_ERROR;
 					}
-					curref = new (nothrow) MCCRef;
+					curref = new (nothrow) OXTCRef;
 					if (oterm == CT_UNDEFINED)
 					{
 						if (nterm >= CT_FIRST_TEXT_CHUNK || nterm == CT_URL)
@@ -379,7 +379,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						return PS_ERROR;
 					}
 					sp.backup();
-					card = new (nothrow) MCCRef;
+					card = new (nothrow) OXTCRef;
 					card->otype = CT_CARD;
 					card->etype = CT_EXPRESSION;
 					if (sp.parseexp(False, True, &card->startpos) != PS_NORMAL)
@@ -403,7 +403,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 					return PS_ERROR;
 				}
 				sp.backup();
-				stack = new (nothrow) MCCRef;
+				stack = new (nothrow) OXTCRef;
 				stack->otype = CT_STACK;
 				stack->etype = CT_EXPRESSION;
 				if (sp.parseexp(False, True, &stack->startpos) != PS_NORMAL)
@@ -423,16 +423,16 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term etype, MCCard *&cptr)
+OXTStack *OXTGo::findstack(OXTExecContext &ctxt, OXTStringRef p_value, Chunk_term etype, OXTCard *&cptr)
 {
-    MCStack *sptr = nullptr;
+    OXTStack *sptr = nullptr;
 
-    if (MCInterfaceStringCouldBeStack(p_value))
+    if (OXTInterfaceStringCouldBeStack(p_value))
     {
-        sptr = MCInterfaceTryToEvalStackFromString(p_value);
+        sptr = OXTInterfaceTryToEvalStackFromString(p_value);
         if (sptr == nullptr)
         {
-            if (MCScriptResultIsClear())
+            if (OXTScriptResultIsClear())
                 ctxt . SetTheResultToCString("can't build stack from string");
         }
         return sptr;
@@ -441,20 +441,20 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
     if (etype == CT_STACK)
         return nullptr;
     else
-        sptr = MCDefaultStackGet()->findstackname_string(p_value);
+        sptr = OXTDefaultStackGet()->findstackname_string(p_value);
 
     if (sptr != nullptr)
         return sptr;
 
-	MCObject *objptr;
-	MCChunk *tchunk = new (nothrow) MCChunk(False);
+	OXTObject *objptr;
+	OXTChunk *tchunk = new (nothrow) OXTChunk(False);
     // AL-2014-11-10: [[ Bug 13972 ]] Parsing the chunk without passing through the context results
     //  in a parse error for unquoted stack and card names, since there is then no handler in which to
     //  create a new unquoted literal variable.
-    MCScriptPoint sp(ctxt, p_value);
+    OXTScriptPoint sp(ctxt, p_value);
 	Parse_stat stat;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		stat = tchunk->parse(sp, False);
 		if (stat == PS_NORMAL)
 		{
@@ -469,10 +469,10 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
 		switch (objptr->gettype())
 		{
 		case CT_STACK:
-			sptr = (MCStack *)objptr;
+			sptr = (OXTStack *)objptr;
 			break;
 		case CT_CARD:
-			cptr = (MCCard *)objptr;
+			cptr = (OXTCard *)objptr;
 			sptr = cptr->getstack();
 			break;
 		default:
@@ -480,7 +480,7 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
 		}
 	}
     else
-		if (MCScriptResultIsClear())
+		if (OXTScriptResultIsClear())
             ctxt . SetTheResultToCString("no such card");
 	return sptr;
 }
@@ -488,7 +488,7 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
 // OXT-Beyond: whether what a go has found so far is still there. A function that
 // says the next part of the place to go to ("go to card nextOne() of stack 2")
 // can delete it: then there is no such card, which a go says in the result.
-static bool MCGoEnsureIsThere(MCExecContext& ctxt, const MCObjectHandle& p_place)
+static bool OXTGoEnsureIsThere(OXTExecContext& ctxt, const OXTObjectHandle& p_place)
 {
 	if (!p_place . IsBound() || p_place . IsValid())
 		return true;
@@ -501,14 +501,14 @@ static bool MCGoEnsureIsThere(MCExecContext& ctxt, const MCObjectHandle& p_place
 // forward, and the window to show it in. False when there is nothing (more) to
 // do: it has gone in a widget, or found nothing, and has said so.
 // (A function of its own, as the going runs the handlers of openCard and the
-// like, and these may go to a card as well: MC_NOT_DURING_CALLS)
-MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, MCStringRef &r_window)
+// like, and these may go to a card as well: OXT_NOT_DURING_CALLS)
+OXT_NOT_DURING_CALLS bool OXTGo::finddestination(OXTExecContext &ctxt, OXTCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, OXTStringRef &r_window)
 {
-	MCStack *sptr = MCDefaultStackGet();
+	OXTStack *sptr = OXTDefaultStackGet();
 	// OXT-Beyond: the background whose cards are meant, or 0. The stack is told only
 	// when it looks for the card, as a function in the card's name counts cards too
 	uint4 t_background_id = 0;
-	MCCard *&cptr = r_card;
+	OXTCard *&cptr = r_card;
 	cptr = NULL;
 
     ctxt . SetTheResultToEmpty();
@@ -516,7 +516,7 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 	// go ( forward | backward ) in widget ...
 	if (widget != nil)
 	{
-		MCObject *t_object;
+		OXTObject *t_object;
 		uint32_t t_parid;
 
 		if (!widget->getobj(ctxt, t_object, t_parid, True) || t_object->gettype() != CT_WIDGET)
@@ -526,9 +526,9 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		}
 		
 		if (direction == CT_BACKWARD)
-			MCInterfaceExecGoBackInWidget(ctxt, (MCWidget*)t_object);
+			OXTInterfaceExecGoBackInWidget(ctxt, (OXTWidget*)t_object);
 		else
-			MCInterfaceExecGoForwardInWidget(ctxt, (MCWidget*)t_object);
+			OXTInterfaceExecGoForwardInWidget(ctxt, (OXTWidget*)t_object);
 		
 		return false;
 	}
@@ -545,28 +545,28 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		switch (stack->etype)
 		{
 		case CT_HELP:
-			sptr = MCDefaultStackGet()->findstackname(MCNAME("help"));
+			sptr = OXTDefaultStackGet()->findstackname(OXTNAME("help"));
 			break;
 		case CT_HOME:
 			r_is_home = true;
-			sptr = MCdispatcher->gethome();
+			sptr = OXTdispatcher->gethome();
 			break;
 		case CT_THIS:
 		case CT_EXPRESSION:
 		case CT_ID:
 			if (stack->etype == CT_THIS)
-				sptr = MCDefaultStackGet();
+				sptr = OXTDefaultStackGet();
             else if (stack -> etype == CT_ID)
             {
                 uinteger_t t_stack_id;
                 if (!ctxt . EvalExprAsStrictUInt(stack -> startpos, EE_GO_BADSTACKEXP, t_stack_id))
                     return false;
 
-                sptr = MCDefaultStackGet()->findstackid(t_stack_id);
+                sptr = OXTDefaultStackGet()->findstackid(t_stack_id);
             }
             else
 			{
-                MCAutoStringRef t_value;
+                OXTAutoStringRef t_value;
                 if (!ctxt . EvalExprAsStringRef(stack -> startpos, EE_GO_BADSTACKEXP, &t_value))
                     return false;
 
@@ -575,14 +575,14 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 
 			if (sptr != nullptr && stack->next != NULL)
 			{
-				MCObjectHandle t_there(sptr);
+				OXTObjectHandle t_there(sptr);
 				switch (stack->next->etype)
 				{
 				case CT_ID:
                 {
                     uinteger_t t_stack_id;
                     if (!ctxt . EvalExprAsStrictUInt(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, t_stack_id) ||
-                        !MCGoEnsureIsThere(ctxt, t_there))
+                        !OXTGoEnsureIsThere(ctxt, t_there))
                         return false;
 
                     sptr = sptr -> findsubstackid(t_stack_id);
@@ -590,9 +590,9 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
                     break;
 				case CT_EXPRESSION:
                 {
-                    MCNewAutoNameRef t_name;
+                    OXTNewAutoNameRef t_name;
                     if (!ctxt . EvalExprAsNameRef(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, &t_name) ||
-                        !MCGoEnsureIsThere(ctxt, t_there))
+                        !OXTGoEnsureIsThere(ctxt, t_there))
                         return false;
 
                     sptr = sptr -> findsubstackname(*t_name);
@@ -615,21 +615,21 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
     if (sptr != nil)
         sptr -> leaveedit();
 	
-	MCObjectHandle t_there(sptr);
+	OXTObjectHandle t_there(sptr);
 	if (background != NULL && sptr != nil)
 	{
-		MCControl *bptr = NULL;
+		OXTControl *bptr = NULL;
 		switch (ct_class(background->etype))
 		{
 		case CT_ORDINAL:
-			bptr = sptr->getbackground(background->etype, kMCEmptyString, CT_GROUP);
+			bptr = sptr->getbackground(background->etype, kOXTEmptyString, CT_GROUP);
 			break;
 		case CT_ID:
 		case CT_EXPRESSION:
         {
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
             if (!ctxt . EvalExprAsStringRef(background -> startpos, EE_GO_BADBACKGROUNDEXP, &t_string) ||
-                !MCGoEnsureIsThere(ctxt, t_there))
+                !OXTGoEnsureIsThere(ctxt, t_there))
                 return false;
 
             bptr = sptr->getbackground(background->etype, *t_string, CT_GROUP);
@@ -673,16 +673,16 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
                 else if (marked)
                     sptr -> setmark();
 				sptr -> setbackground(t_background_id);
-				cptr = sptr->getchild(card->etype, kMCEmptyString, card->otype);
+				cptr = sptr->getchild(card->etype, kOXTEmptyString, card->otype);
 				sptr -> clearbackground();
 				sptr -> clearmark();
 			break;
 		case CT_ID:
 		case CT_EXPRESSION:
 		{
-            MCAutoStringRef t_exp;
+            OXTAutoStringRef t_exp;
             bool t_has_exp = ctxt . EvalExprAsStringRef(card -> startpos, EE_GO_BADCARDEXP, &t_exp);
-            if (!MCGoEnsureIsThere(ctxt, t_there))
+            if (!OXTGoEnsureIsThere(ctxt, t_there))
                 return false;
             if (!t_has_exp)
                 return false;
@@ -706,12 +706,12 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 				sptr = findstack(ctxt, *t_exp, CT_STACK, cptr);
 				if (sptr == nullptr)
 				{
-					if (MCScriptResultIsClear())
-						MCScriptResultSetValue(MCSTR("No such a card"));
+					if (OXTScriptResultIsClear())
+						OXTScriptResultSetValue(OXTSTR("No such a card"));
 
 					return false;
 				}
-				cptr = (MCCard *)sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+				cptr = (OXTCard *)sptr->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
             }
 		}
 			break;
@@ -729,7 +729,7 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
             // does: left set, the stack counted that background's cards
             // alone ("the number of cards") until a later go cleared it.
             sptr -> setbackground(t_background_id);
-            cptr = (MCCard *)sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+            cptr = (OXTCard *)sptr->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
             sptr -> clearbackground();
         }
 
@@ -737,23 +737,23 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		return true;
 
 	// (What says the window can delete the card)
-	MCObjectHandle t_card_there(cptr);
+	OXTObjectHandle t_card_there(cptr);
 	return ctxt . EvalOptionalExprAsNullableStringRef(window, EE_GO_BADWINDOWEXP, r_window) &&
-		MCGoEnsureIsThere(ctxt, t_card_there);
+		OXTGoEnsureIsThere(ctxt, t_card_there);
 }
 
-void MCGo::exec_ctxt(MCExecContext &ctxt)
+void OXTGo::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCCard *cptr;
+	OXTCard *cptr;
 	bool t_is_home, t_is_recent;
 	real8 n;
-	MCAutoStringRef t_window;
+	OXTAutoStringRef t_window;
 	if (!finddestination(ctxt, cptr, t_is_home, t_is_recent, n, &t_window))
 		return;
 
     ctxt . SetLineAndPos(line, pos);
 	if (t_is_home)
-		MCInterfaceExecGoHome(ctxt, cptr);
+		OXTInterfaceExecGoHome(ctxt, cptr);
 	else if (t_is_recent)
 	{
 		switch (ct_class(card->etype))
@@ -763,36 +763,36 @@ void MCGo::exec_ctxt(MCExecContext &ctxt)
 			{
 			case CT_BACKWARD:
 			case CT_FORWARD:
-				MCInterfaceExecGoCardRelative(ctxt, card->etype == CT_FORWARD, n);
+				OXTInterfaceExecGoCardRelative(ctxt, card->etype == CT_FORWARD, n);
 				break;
 			case CT_START:
 			case CT_FINISH:
-				MCInterfaceExecGoCardEnd(ctxt, card->etype == CT_START);
+				OXTInterfaceExecGoCardEnd(ctxt, card->etype == CT_START);
 				break;
 			default:
 				break;
 			}
 			break;
 		case CT_ORDINAL:
-			MCInterfaceExecGoRecentCard(ctxt);
+			OXTInterfaceExecGoRecentCard(ctxt);
 			break;
 		default:
 			break;
 		}
 	}
 	else if (window != nil)
-		MCInterfaceExecGoCardInWindow(ctxt, cptr, *t_window, visibility_type, thisstack == True);
+		OXTInterfaceExecGoCardInWindow(ctxt, cptr, *t_window, visibility_type, thisstack == True);
 	else
-        MCInterfaceExecGoCardAsMode(ctxt, cptr, mode, visibility_type, thisstack == True);
+        OXTInterfaceExecGoCardAsMode(ctxt, cptr, mode, visibility_type, thisstack == True);
 }
 
-MCHide::~MCHide()
+OXTHide::~OXTHide()
 {
 	delete object;
 	delete effect;
 }
 
-Parse_stat MCHide::parse(MCScriptPoint &sp)
+Parse_stat OXTHide::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	Symbol_type type;
@@ -804,7 +804,7 @@ Parse_stat MCHide::parse(MCScriptPoint &sp)
 		{
 			if (te->which == SO_CARD || te->which == SO_BACKGROUND)
 			{
-				MCScriptPoint oldsp(sp);
+				OXTScriptPoint oldsp(sp);
 				if (sp.skip_token(SP_FACTOR, TT_CLASS, CT_CARD) == PS_NORMAL)
 				{
 					card = (Show_object)te->which == SO_CARD;
@@ -848,7 +848,7 @@ Parse_stat MCHide::parse(MCScriptPoint &sp)
 		sp.adderror(PE_HIDE_BADTARGET);
 		return PS_ERROR;
 	}
-	object = new (nothrow) MCChunk(False);
+	object = new (nothrow) OXTChunk(False);
 	if (object->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_HIDE_BADTARGET);
@@ -857,7 +857,7 @@ Parse_stat MCHide::parse(MCScriptPoint &sp)
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED) == PS_NORMAL)
 	{
 		sp.skip_token(SP_COMMAND, TT_STATEMENT, S_VISUAL);
-		effect = new (nothrow) MCVisualEffect;
+		effect = new (nothrow) OXTVisualEffect;
 		if (effect->parse(sp) != PS_NORMAL)
 		{
 			sp.adderror(PE_HIDE_BADEFFECT);
@@ -867,47 +867,47 @@ Parse_stat MCHide::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCHide::exec_ctxt(MCExecContext &ctxt)
+void OXTHide::exec_ctxt(OXTExecContext &ctxt)
 {
 	switch (which)
 	{
 	case SO_GROUPS:
-		MCInterfaceExecHideGroups(ctxt);
+		OXTInterfaceExecHideGroups(ctxt);
 		break;
 	case SO_OBJECT:
     {
-		MCObjectPtr t_target;
+		OXTObjectPtr t_target;
         if (!object->getobj(ctxt, t_target, True))
 		{
             ctxt . LegacyThrow(EE_HIDE_NOOBJ);
             return;
 		}
 		if (effect != NULL)
-			MCInterfaceExecHideObjectWithEffect(ctxt, t_target, effect);
+			OXTInterfaceExecHideObjectWithEffect(ctxt, t_target, effect);
 		else
-			MCInterfaceExecHideObject(ctxt, t_target);
+			OXTInterfaceExecHideObject(ctxt, t_target);
     }
 		break;
 	case SO_MENU:
-		MCInterfaceExecHideMenuBar(ctxt);
+		OXTInterfaceExecHideMenuBar(ctxt);
 		break;
 	case SO_TASKBAR:
-		MCInterfaceExecHideTaskBar(ctxt);
+		OXTInterfaceExecHideTaskBar(ctxt);
 		break;
 	case SO_MESSAGE:
-		MCIdeExecHideMessageBox(ctxt);
+		OXTIdeExecHideMessageBox(ctxt);
 		break;
 	default:
 		break;
     }
 }
 
-MCLock::~MCLock(void)
+OXTLock::~OXTLock(void)
 {
 	delete rect;
 }
 
-Parse_stat MCLock::parse(MCScriptPoint &sp)
+Parse_stat OXTLock::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -964,62 +964,62 @@ Parse_stat MCLock::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCLock::exec_ctxt(MCExecContext &ctxt)
+void OXTLock::exec_ctxt(OXTExecContext &ctxt)
 {
 	
 	switch(which)
 	{
 	case LC_COLORMAP:
-		MCLegacyExecLockColormap(ctxt);
+		OXTLegacyExecLockColormap(ctxt);
 		break;
 	case LC_CURSOR:
-		MCInterfaceExecLockCursor(ctxt);
+		OXTInterfaceExecLockCursor(ctxt);
 		break;
 	case LC_ERRORS:
-		MCEngineExecLockErrors(ctxt);
+		OXTEngineExecLockErrors(ctxt);
 		break;
 	case LC_MENUS:
-		MCInterfaceExecLockMenus(ctxt);
+		OXTInterfaceExecLockMenus(ctxt);
 		break;
 	case LC_MSGS:
-		MCEngineExecLockMessages(ctxt);
+		OXTEngineExecLockMessages(ctxt);
 		break;
 	case LC_MOVES:
-		MCInterfaceExecLockMoves(ctxt);
+		OXTInterfaceExecLockMoves(ctxt);
 		break;
 	case LC_RECENT:
-		MCInterfaceExecLockRecent(ctxt);
+		OXTInterfaceExecLockRecent(ctxt);
 		break;
 	case LC_SCREEN:
-		MCInterfaceExecLockScreen(ctxt);
+		OXTInterfaceExecLockScreen(ctxt);
 		break;
 	// MW-2011-09-13: [[ Effects ]] If the screen is not locked capture a snapshot
 	//   of the default stack.
 	case LC_SCREEN_FOR_EFFECT:
 		{
-			MCRectangle t_region;
-            MCRectangle *t_region_ptr;
+			OXTRectangle t_region;
+            OXTRectangle *t_region_ptr;
             t_region_ptr = &t_region;
             if (!ctxt . EvalOptionalExprAsRectangle(rect, nil, EE_LOCK_BADRECT, t_region_ptr))
                 return;
 			
-			MCInterfaceExecLockScreenForEffect(ctxt, t_region_ptr);
+			OXTInterfaceExecLockScreenForEffect(ctxt, t_region_ptr);
 		}
 		break;
     case LC_CLIPBOARD:
-        MCPasteboardExecLockClipboard(ctxt);
+        OXTPasteboardExecLockClipboard(ctxt);
         break;
 	default:
 		break;
     }
 }
 
-MCPop::~MCPop()
+OXTPop::~OXTPop()
 {
 	delete dest;
 }
 
-Parse_stat MCPop::parse(MCScriptPoint &sp)
+Parse_stat OXTPop::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1044,7 +1044,7 @@ Parse_stat MCPop::parse(MCScriptPoint &sp)
 		sp.adderror(PE_POP_BADPREP);
 		return PS_ERROR;
 	}
-	dest = new (nothrow) MCChunk(True);
+	dest = new (nothrow) OXTChunk(True);
 	if (dest->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_POP_BADCHUNK);
@@ -1053,14 +1053,14 @@ Parse_stat MCPop::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCPop::exec_ctxt(MCExecContext &ctxt)
+void OXTPop::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (dest == NULL) 
-		MCInterfaceExecPopToLast(ctxt);
+		OXTInterfaceExecPopToLast(ctxt);
 	else
 	{
-		MCAutoStringRef t_element;
-		MCInterfaceExecPop(ctxt, &t_element);
+		OXTAutoStringRef t_element;
+		OXTInterfaceExecPop(ctxt, &t_element);
 
 		if (dest->set(ctxt, prep, *t_element))
             return;
@@ -1069,7 +1069,7 @@ void MCPop::exec_ctxt(MCExecContext &ctxt)
 
 }
 
-MCPush::~MCPush()
+OXTPush::~OXTPush()
 {
 	delete card;
 }
@@ -1078,7 +1078,7 @@ MCPush::~MCPush()
 //   push recent [ card ]
 //   push card
 //   push <chunk>
-Parse_stat MCPush::parse(MCScriptPoint &sp)
+Parse_stat OXTPush::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_CHUNK, CT_RECENT) == PS_NORMAL)
@@ -1102,7 +1102,7 @@ Parse_stat MCPush::parse(MCScriptPoint &sp)
 			sp . backup();
 		}
 
-		card = new (nothrow) MCChunk(False);
+		card = new (nothrow) OXTChunk(False);
 		if (card -> parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_PUSH_BADEXP);
@@ -1112,18 +1112,18 @@ Parse_stat MCPush::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCPush::exec_ctxt(MCExecContext &ctxt)
+void OXTPush::exec_ctxt(OXTExecContext &ctxt)
 {
     if (card == NULL)
 	{
 		if (recent)
-			MCInterfaceExecPushRecentCard(ctxt);
+			OXTInterfaceExecPushRecentCard(ctxt);
 		else
-			MCInterfaceExecPushCurrentCard(ctxt);
+			OXTInterfaceExecPushCurrentCard(ctxt);
 	}
 	else
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
         if (!card->getobj(ctxt, optr, parid, True))
 		{
@@ -1135,21 +1135,21 @@ void MCPush::exec_ctxt(MCExecContext &ctxt)
             ctxt . LegacyThrow(EE_PUSH_NOTACARD);
             return;
 		}
-		MCInterfaceExecPushCard(ctxt, (MCCard *)optr);
+		OXTInterfaceExecPushCard(ctxt, (OXTCard *)optr);
     }
 }
 
-MCSave::~MCSave()
+OXTSave::~OXTSave()
 {
 	delete target;
 	delete filename;
     delete format;
 }
 
-Parse_stat MCSave::parse(MCScriptPoint &sp)
+Parse_stat OXTSave::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	target = new (nothrow) MCChunk(False);
+	target = new (nothrow) OXTChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_SAVE_BADEXP);
@@ -1196,9 +1196,9 @@ Parse_stat MCSave::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSave::exec_ctxt(MCExecContext &ctxt)
+void OXTSave::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCObject *optr;
+    OXTObject *optr;
 	uint4 parid;
 
     if (!target->getobj(ctxt, optr, parid, True))
@@ -1212,17 +1212,17 @@ void MCSave::exec_ctxt(MCExecContext &ctxt)
         return;
 	}
 
-	MCStack *t_stack = static_cast<MCStack *>(optr);
-	MCObjectHandle t_there(optr);
+	OXTStack *t_stack = static_cast<OXTStack *>(optr);
+	OXTObjectHandle t_there(optr);
 
-	MCAutoStringRef t_filename;
+	OXTAutoStringRef t_filename;
 	if (filename != NULL)
 	{
         if (!ctxt . EvalExprAsStringRef(filename, EE_SAVE_BADNOFILEEXP, &t_filename))
             return;
 	}
 
-	MCAutoStringRef t_format;
+	OXTAutoStringRef t_format;
 	if (format != NULL)
 	{
 		if (!ctxt.EvalExprAsStringRef(format, EE_SAVE_BADNOFORMATEXP, &t_format))
@@ -1236,42 +1236,42 @@ void MCSave::exec_ctxt(MCExecContext &ctxt)
 	{
 		if (NULL != format)
 		{
-			MCInterfaceExecSaveStackAsWithVersion(ctxt, t_stack, *t_filename, *t_format);
+			OXTInterfaceExecSaveStackAsWithVersion(ctxt, t_stack, *t_filename, *t_format);
 		}
 		else if (newest_format)
 		{
-			MCInterfaceExecSaveStackAsWithNewestVersion(ctxt, t_stack, *t_filename);
+			OXTInterfaceExecSaveStackAsWithNewestVersion(ctxt, t_stack, *t_filename);
 		}
 		else
 		{
-			MCInterfaceExecSaveStackAs(ctxt, t_stack, *t_filename);
+			OXTInterfaceExecSaveStackAs(ctxt, t_stack, *t_filename);
 		}
 	}
 	else
 	{
 		if (NULL != format)
 		{
-			MCInterfaceExecSaveStackWithVersion(ctxt, t_stack, *t_format);
+			OXTInterfaceExecSaveStackWithVersion(ctxt, t_stack, *t_format);
 		}
 		else if (newest_format)
 		{
-			MCInterfaceExecSaveStackWithNewestVersion(ctxt, t_stack);
+			OXTInterfaceExecSaveStackWithNewestVersion(ctxt, t_stack);
 		}
 		else
 		{
-			MCInterfaceExecSaveStack(ctxt, t_stack);
+			OXTInterfaceExecSaveStack(ctxt, t_stack);
 		}
 	}
 }
 
-MCShow::~MCShow()
+OXTShow::~OXTShow()
 {
 	delete ton;
 	delete location;
 	delete effect;
 }
 
-Parse_stat MCShow::parse(MCScriptPoint &sp)
+Parse_stat OXTShow::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1338,7 +1338,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 		sp.adderror(PE_SHOW_BADTARGET);
 		return PS_ERROR;
 	}
-	ton = new (nothrow) MCChunk(False);
+	ton = new (nothrow) OXTChunk(False);
 	if (ton->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_SHOW_BADTARGET);
@@ -1357,7 +1357,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 	// path here
 	if (ton->noobjectchunks())
 	{
-		MCScriptPoint t_before_in(sp);
+		OXTScriptPoint t_before_in(sp);
 		Symbol_type t_type;
 		if (sp.skip_token(SP_FACTOR, TT_IN, PT_IN) == PS_NORMAL &&
 			sp.next(t_type) == PS_NORMAL && t_type == ST_ID &&
@@ -1383,7 +1383,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED) == PS_NORMAL)
 	{
 		sp.skip_token(SP_COMMAND, TT_STATEMENT, S_VISUAL);
-		effect = new (nothrow) MCVisualEffect;
+		effect = new (nothrow) OXTVisualEffect;
 		if (effect->parse(sp) != PS_NORMAL)
 		{
 			sp.adderror(PE_SHOW_BADEFFECT);
@@ -1393,27 +1393,27 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCShow::exec_ctxt(MCExecContext &ctxt)
+void OXTShow::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (reveal)
 	{
-		MCAutoStringRef t_path;
+		OXTAutoStringRef t_path;
 		if (!ctxt . EvalExprAsStringRef(ton, EE_SHOW_NOOBJ, &t_path))
 			return;
-		MCFilesExecRevealFile(ctxt, *t_path);
+		OXTFilesExecRevealFile(ctxt, *t_path);
 		return;
 	}
 
 	switch (which)
 	{
 	case SO_GROUPS:
-		MCInterfaceExecShowGroups(ctxt);
+		OXTInterfaceExecShowGroups(ctxt);
 		break;
 	case SO_ALL:
-		MCInterfaceExecShowAllCards(ctxt);
+		OXTInterfaceExecShowAllCards(ctxt);
 		break;
 	case SO_MARKED:
-		MCInterfaceExecShowMarkedCards(ctxt);
+		OXTInterfaceExecShowMarkedCards(ctxt);
 		break;
 	case SO_CARD:
 	{
@@ -1427,47 +1427,47 @@ void MCShow::exec_ctxt(MCExecContext &ctxt)
         else if (!ctxt . EvalOptionalExprAsUInt(ton, 0, EE_SHOW_BADNUMBER, t_count))
             return;
 
-		MCInterfaceExecShowCards(ctxt, t_count);
+		OXTInterfaceExecShowCards(ctxt, t_count);
 	}
 		break;
 	case SO_PICTURE:
 		break;
 	case SO_OBJECT:
     {
-		MCObjectPtr t_target;
+		OXTObjectPtr t_target;
         if (!ton->getobj(ctxt, t_target, True))
 		{
             ctxt . LegacyThrow(EE_SHOW_NOOBJ);
             return;
 		}
-		MCPoint t_location;
-        MCPoint *t_location_ptr = &t_location;
-        MCObjectHandle t_there(t_target . object);
+		OXTPoint t_location;
+        OXTPoint *t_location_ptr = &t_location;
+        OXTObjectHandle t_there(t_target . object);
         if (!ctxt . EvalOptionalExprAsPoint(location, nil, EE_SHOW_NOLOCATION, t_location_ptr) ||
             !ctxt . EnsureObjectIsThere(t_there, EE_SHOW_NOOBJ))
             return;
 
 		if (effect != NULL)
-			MCInterfaceExecShowObjectWithEffect(ctxt, t_target, t_location_ptr, effect);
+			OXTInterfaceExecShowObjectWithEffect(ctxt, t_target, t_location_ptr, effect);
 		else
-			MCInterfaceExecShowObject(ctxt, t_target, t_location_ptr);
+			OXTInterfaceExecShowObject(ctxt, t_target, t_location_ptr);
     }
 		break;
 	case SO_MENU:
-		MCInterfaceExecShowMenuBar(ctxt);
+		OXTInterfaceExecShowMenuBar(ctxt);
 		break;
 	case SO_TASKBAR:
-		MCInterfaceExecShowTaskBar(ctxt);
+		OXTInterfaceExecShowTaskBar(ctxt);
 		break;
 	case SO_MESSAGE:
-		MCIdeExecShowMessageBox(ctxt);
+		OXTIdeExecShowMessageBox(ctxt);
 		break;
 	default:
 		break;
     }
 }
 
-MCSubwindow::~MCSubwindow()
+OXTSubwindow::~OXTSubwindow()
 {
 	delete target;
 	delete at;
@@ -1478,7 +1478,7 @@ MCSubwindow::~MCSubwindow()
 	delete properties;
 }
 
-Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
+Parse_stat OXTSubwindow::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	
@@ -1492,7 +1492,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 	}
 	else
 	{
-		target = new (nothrow) MCChunk(False);
+		target = new (nothrow) OXTChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_SUBWINDOW_BADEXP);
@@ -1551,38 +1551,38 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 }
 
 
-void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
+void OXTSubwindow::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (widget != nil)
 	{
-		MCNewAutoNameRef t_kind;
+		OXTNewAutoNameRef t_kind;
 		if (!ctxt.EvalExprAsNameRef(widget, EE_SUBWINDOW_BADEXP, &t_kind))
 			return;
 		
-		MCPoint t_at;
-		MCPoint *t_at_ptr = &t_at;
+		OXTPoint t_at;
+		OXTPoint *t_at_ptr = &t_at;
 		if (!ctxt.EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_at_ptr))
 			return;
 		
-		MCAutoArrayRef t_properties;
-		if (!ctxt.EvalOptionalExprAsArrayRef(properties, kMCEmptyArray, EE_SUBWINDOW_BADEXP, &t_properties))
+		OXTAutoArrayRef t_properties;
+		if (!ctxt.EvalOptionalExprAsArrayRef(properties, kOXTEmptyArray, EE_SUBWINDOW_BADEXP, &t_properties))
 			return;
 		
-		MCInterfaceExecPopupWidget(ctxt, *t_kind, t_at_ptr, *t_properties);
+		OXTInterfaceExecPopupWidget(ctxt, *t_kind, t_at_ptr, *t_properties);
 		return;
 	}
 	
 	
-	MCObject *optr;
-	MCNewAutoNameRef optr_name;
+	OXTObject *optr;
+	OXTNewAutoNameRef optr_name;
 	uint4 parid;
 	ctxt . SetTheResultToEmpty();
 
-    // Need to have a second MCExecContext as getobj may throw a non-fatal error
-    MCExecContext ctxt2(ctxt);
+    // Need to have a second OXTExecContext as getobj may throw a non-fatal error
+    OXTExecContext ctxt2(ctxt);
 	bool t_is_object;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_is_object = target -> getobj(ctxt2, optr, parid, True);
 	}
     if (!t_is_object
@@ -1601,7 +1601,7 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 
 	// OXT-Beyond: (a function that says where, or in which stack, can delete the
 	// button or the stack)
-	MCObjectHandle t_there(optr);
+	OXTObjectHandle t_there(optr);
 
 	if (optr != nil && optr -> gettype() == CT_BUTTON)
 	{
@@ -1611,13 +1611,13 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
             return;
 		}
 
-		MCPoint t_location;
-        MCPoint *t_location_ptr = &t_location;
+		OXTPoint t_location;
+        OXTPoint *t_location_ptr = &t_location;
         if (!ctxt . EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_location_ptr) ||
             !ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
             return;
 
-		MCInterfaceExecPopupButton(ctxt, (MCButton *)optr, t_location_ptr);
+		OXTInterfaceExecPopupButton(ctxt, (OXTButton *)optr, t_location_ptr);
 	}
 	else
 	{
@@ -1628,14 +1628,14 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 		case WM_PALETTE:
 		case WM_MODAL:
 			if (*optr_name != nil)
-				MCInterfaceExecOpenStackByName(ctxt, *optr_name, mode);
+				OXTInterfaceExecOpenStackByName(ctxt, *optr_name, mode);
 			else
-				MCInterfaceExecOpenStack(ctxt, (MCStack *)optr, mode);
+				OXTInterfaceExecOpenStack(ctxt, (OXTStack *)optr, mode);
 		break;
 		case WM_SHEET:
 		case WM_DRAWER:
 			{
-				MCNewAutoNameRef t_parent_name;
+				OXTNewAutoNameRef t_parent_name;
                 if (!ctxt . EvalOptionalExprAsNullableNameRef(parent, EE_SUBWINDOW_BADEXP, &t_parent_name) ||
                     !ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
                     return;
@@ -1643,9 +1643,9 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 				if (mode == WM_SHEET)
 				{
 					if (*optr_name != nil)
-						MCInterfaceExecSheetStackByName(ctxt, *optr_name, *t_parent_name, thisstack == True);
+						OXTInterfaceExecSheetStackByName(ctxt, *optr_name, *t_parent_name, thisstack == True);
 					else
-						MCInterfaceExecSheetStack(ctxt, (MCStack *)optr, *t_parent_name, thisstack == True);
+						OXTInterfaceExecSheetStack(ctxt, (OXTStack *)optr, *t_parent_name, thisstack == True);
 				}
 				else
 				{
@@ -1653,12 +1653,12 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 					Object_pos t_align = OP_CENTER;
 					if (at != NULL)
 					{
-                        MCAutoStringRef t_position_data;
+                        OXTAutoStringRef t_position_data;
                         if (!ctxt . EvalExprAsStringRef(at, EE_SUBWINDOW_BADEXP, &t_position_data))
                             return;
 
-						MCAutoStringRef t_position;
-						MCAutoStringRef t_alignment;
+						OXTAutoStringRef t_position;
+						OXTAutoStringRef t_alignment;
 						uindex_t t_delimiter;
 
                         if (aligned != NULL)
@@ -1666,46 +1666,46 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
                             if (!ctxt . EvalExprAsStringRef(aligned, EE_SUBWINDOW_BADEXP, &t_alignment))
                                 return;
 
-                            MCStringCopy(*t_position_data, &t_position);
+                            OXTStringCopy(*t_position_data, &t_position);
                         }
-						else if (MCStringFirstIndexOfChar(*t_position_data, ',', 0, kMCCompareExact, t_delimiter))
+						else if (OXTStringFirstIndexOfChar(*t_position_data, ',', 0, kOXTCompareExact, t_delimiter))
 						{
-							MCStringCopySubstring(*t_position_data, MCRangeMake(0, t_delimiter), &t_position);
+							OXTStringCopySubstring(*t_position_data, OXTRangeMake(0, t_delimiter), &t_position);
 							t_delimiter++;
-							MCStringCopySubstring(*t_position_data, MCRangeMakeMinMax(t_delimiter, MCStringGetLength(*t_position_data)), &t_alignment);
+							OXTStringCopySubstring(*t_position_data, OXTRangeMakeMinMax(t_delimiter, OXTStringGetLength(*t_position_data)), &t_alignment);
 						}
                         // AL-2014-04-07: [[ Bug 12138 ]] 'drawer ... at <position>' codepath resulted in t_position uninitialised
                         else
                             t_position = *t_position_data;
                         
-						if (MCStringIsEqualToCString(*t_position, "right", kMCCompareCaseless))
+						if (OXTStringIsEqualToCString(*t_position, "right", kOXTCompareCaseless))
 							t_pos = WP_PARENTRIGHT;
-						else if (MCStringIsEqualToCString(*t_position, "left", kMCCompareCaseless))
+						else if (OXTStringIsEqualToCString(*t_position, "left", kOXTCompareCaseless))
 							t_pos = WP_PARENTLEFT;
-						else if (MCStringIsEqualToCString(*t_position, "top", kMCCompareCaseless))
+						else if (OXTStringIsEqualToCString(*t_position, "top", kOXTCompareCaseless))
 							t_pos = WP_PARENTTOP;
-						else if (MCStringIsEqualToCString(*t_position, "bottom", kMCCompareCaseless))
+						else if (OXTStringIsEqualToCString(*t_position, "bottom", kOXTCompareCaseless))
 							t_pos = WP_PARENTBOTTOM;
 						if (*t_alignment != nil)
 						{
-							if (MCStringIsEqualToCString(*t_alignment, "right", kMCCompareCaseless))
+							if (OXTStringIsEqualToCString(*t_alignment, "right", kOXTCompareCaseless))
 								t_align = OP_RIGHT;
-							else if (MCStringIsEqualToCString(*t_alignment, "bottom", kMCCompareCaseless))
+							else if (OXTStringIsEqualToCString(*t_alignment, "bottom", kOXTCompareCaseless))
 								t_align = OP_BOTTOM;
-							else if (MCStringIsEqualToCString(*t_alignment, "top", kMCCompareCaseless))
+							else if (OXTStringIsEqualToCString(*t_alignment, "top", kOXTCompareCaseless))
 								t_align = OP_TOP;
-							else if (MCStringIsEqualToCString(*t_alignment, "left", kMCCompareCaseless))
+							else if (OXTStringIsEqualToCString(*t_alignment, "left", kOXTCompareCaseless))
 								t_align = OP_LEFT;
-							else if (MCStringIsEqualToCString(*t_alignment, "center", kMCCompareCaseless))
+							else if (OXTStringIsEqualToCString(*t_alignment, "center", kOXTCompareCaseless))
 								t_align = OP_CENTER;
 						}
 					}
 					if (!ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
 						return;
 					if (optr == nil)
-						MCInterfaceExecDrawerStackByName(ctxt, *optr_name, *t_parent_name, thisstack == True, t_pos, t_align);
+						OXTInterfaceExecDrawerStackByName(ctxt, *optr_name, *t_parent_name, thisstack == True, t_pos, t_align);
 					else
-						MCInterfaceExecDrawerStack(ctxt, (MCStack *)optr, *t_parent_name, thisstack == True, t_pos, t_align);
+						OXTInterfaceExecDrawerStack(ctxt, (OXTStack *)optr, *t_parent_name, thisstack == True, t_pos, t_align);
 				}
 				break;
 			}
@@ -1713,16 +1713,16 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 		case WM_POPUP:
 		case WM_OPTION:
 		{
-			MCPoint t_location;
-            MCPoint *t_location_ptr = &t_location;
+			OXTPoint t_location;
+            OXTPoint *t_location_ptr = &t_location;
             if (!ctxt . EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_location_ptr) ||
                 !ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
                 return;
 
 			if (optr == nil)
-				MCInterfaceExecPopupStackByName(ctxt, *optr_name, t_location_ptr, mode);
+				OXTInterfaceExecPopupStackByName(ctxt, *optr_name, t_location_ptr, mode);
 			else
-				MCInterfaceExecPopupStack(ctxt, (MCStack *)optr, t_location_ptr, mode);
+				OXTInterfaceExecPopupStack(ctxt, (OXTStack *)optr, t_location_ptr, mode);
 		}
 		break;
 		default:
@@ -1732,13 +1732,13 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCUnlock::~MCUnlock()
+OXTUnlock::~OXTUnlock()
 {
 	delete effect;
 }
 
 
-Parse_stat MCUnlock::parse(MCScriptPoint &sp)
+Parse_stat OXTUnlock::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1761,7 +1761,7 @@ Parse_stat MCUnlock::parse(MCScriptPoint &sp)
 		if (sp.skip_token(SP_REPEAT, TT_UNDEFINED) == PS_NORMAL)
 		{
 			sp.skip_token(SP_COMMAND, TT_STATEMENT, S_VISUAL);
-			effect = new (nothrow) MCVisualEffect;
+			effect = new (nothrow) OXTVisualEffect;
 			if (effect->parse(sp) != PS_NORMAL)
 			{
 				sp.adderror(PE_UNLOCK_BADEFFECT);
@@ -1775,39 +1775,39 @@ Parse_stat MCUnlock::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCUnlock::exec_ctxt(MCExecContext &ctxt)
+void OXTUnlock::exec_ctxt(OXTExecContext &ctxt)
 {
 	switch (which)
 	{
 		case LC_COLORMAP:
-			MCLegacyExecUnlockColormap(ctxt);
+			OXTLegacyExecUnlockColormap(ctxt);
 			break;
 		case LC_CURSOR:
-			MCInterfaceExecUnlockCursor(ctxt);
+			OXTInterfaceExecUnlockCursor(ctxt);
 			break;
 		case LC_ERRORS:
-			MCEngineExecUnlockErrors(ctxt);
+			OXTEngineExecUnlockErrors(ctxt);
 			break;
 		case LC_MENUS:
-			MCInterfaceExecUnlockMenus(ctxt);
+			OXTInterfaceExecUnlockMenus(ctxt);
 			break;
 		case LC_MSGS:
-			MCEngineExecUnlockMessages(ctxt);
+			OXTEngineExecUnlockMessages(ctxt);
 			break;
 		case LC_MOVES:
-			MCInterfaceExecUnlockMoves(ctxt);
+			OXTInterfaceExecUnlockMoves(ctxt);
 			break;
 		case LC_RECENT:
-			MCInterfaceExecUnlockRecent(ctxt);
+			OXTInterfaceExecUnlockRecent(ctxt);
 			break;
 		case LC_SCREEN:
 			if (effect != nil)
-				MCInterfaceExecUnlockScreenWithEffect(ctxt, effect);
+				OXTInterfaceExecUnlockScreenWithEffect(ctxt, effect);
 			else
-				MCInterfaceExecUnlockScreen(ctxt);
+				OXTInterfaceExecUnlockScreen(ctxt);
 			break;
         case LC_CLIPBOARD:
-            MCPasteboardExecUnlockClipboard(ctxt);
+            OXTPasteboardExecUnlockClipboard(ctxt);
             break;
 		default:
 			break;

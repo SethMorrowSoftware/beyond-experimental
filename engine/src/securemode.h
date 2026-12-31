@@ -22,50 +22,50 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define _SECUREMODE_H
 
 // AL-2014-10-29: [[ Bug 13704 ]] Define security permissions bits
-enum MCSecureModeType
+enum OXTSecureModeType
 {
-    kMCSecureModeTypeDiskBit,
-    kMCSecureModeTypeNetworkBit,
-    kMCSecureModeTypeProcessBit,
-    kMCSecureModeTypeRegistryReadBit,
-    kMCSecureModeTypeRegistryWriteBit,
-    kMCSecureModeTypePrintBit,
-    kMCSecureModeTypePrivacyBit,
-    kMCSecureModeTypeApplescriptBit,
-    kMCSecureModeTypeDoalternateBit,
-    kMCSecureModeTypeExternalBit,
-    kMCSecureModeTypeExtensionBit,
+    kOXTSecureModeTypeDiskBit,
+    kOXTSecureModeTypeNetworkBit,
+    kOXTSecureModeTypeProcessBit,
+    kOXTSecureModeTypeRegistryReadBit,
+    kOXTSecureModeTypeRegistryWriteBit,
+    kOXTSecureModeTypePrintBit,
+    kOXTSecureModeTypePrivacyBit,
+    kOXTSecureModeTypeApplescriptBit,
+    kOXTSecureModeTypeDoalternateBit,
+    kOXTSecureModeTypeExternalBit,
+    kOXTSecureModeTypeExtensionBit,
 };
 
-#define MC_SECUREMODE_DISK				(1 << kMCSecureModeTypeDiskBit)
-#define MC_SECUREMODE_NETWORK			(1 << kMCSecureModeTypeNetworkBit)
-#define MC_SECUREMODE_PROCESS			(1 << kMCSecureModeTypeProcessBit)
-#define MC_SECUREMODE_REGISTRY_READ		(1 << kMCSecureModeTypeRegistryReadBit)
-#define MC_SECUREMODE_REGISTRY_WRITE	(1 << kMCSecureModeTypeRegistryWriteBit)
-#define MC_SECUREMODE_PRINT				(1 << kMCSecureModeTypePrintBit)
-#define MC_SECUREMODE_PRIVACY			(1 << kMCSecureModeTypePrivacyBit)
-#define MC_SECUREMODE_APPLESCRIPT		(1 << kMCSecureModeTypeApplescriptBit)
-#define MC_SECUREMODE_DOALTERNATE		(1 << kMCSecureModeTypeDoalternateBit)
-#define MC_SECUREMODE_EXTERNAL			(1 << kMCSecureModeTypeExternalBit)
-#define MC_SECUREMODE_EXTENSION            (1 << kMCSecureModeTypeExtensionBit)
+#define OXT_SECUREMODE_DISK				(1 << kOXTSecureModeTypeDiskBit)
+#define OXT_SECUREMODE_NETWORK			(1 << kOXTSecureModeTypeNetworkBit)
+#define OXT_SECUREMODE_PROCESS			(1 << kOXTSecureModeTypeProcessBit)
+#define OXT_SECUREMODE_REGISTRY_READ		(1 << kOXTSecureModeTypeRegistryReadBit)
+#define OXT_SECUREMODE_REGISTRY_WRITE	(1 << kOXTSecureModeTypeRegistryWriteBit)
+#define OXT_SECUREMODE_PRINT				(1 << kOXTSecureModeTypePrintBit)
+#define OXT_SECUREMODE_PRIVACY			(1 << kOXTSecureModeTypePrivacyBit)
+#define OXT_SECUREMODE_APPLESCRIPT		(1 << kOXTSecureModeTypeApplescriptBit)
+#define OXT_SECUREMODE_DOALTERNATE		(1 << kOXTSecureModeTypeDoalternateBit)
+#define OXT_SECUREMODE_EXTERNAL			(1 << kOXTSecureModeTypeExternalBit)
+#define OXT_SECUREMODE_EXTENSION            (1 << kOXTSecureModeTypeExtensionBit)
 
-#define MC_SECUREMODE_ALL			(MC_SECUREMODE_DISK | MC_SECUREMODE_NETWORK | MC_SECUREMODE_PROCESS \
-										| MC_SECUREMODE_REGISTRY_READ | MC_SECUREMODE_REGISTRY_WRITE \
-										| MC_SECUREMODE_PRINT | MC_SECUREMODE_PRIVACY | MC_SECUREMODE_APPLESCRIPT \
-										| MC_SECUREMODE_DOALTERNATE | MC_SECUREMODE_EXTERNAL | MC_SECUREMODE_EXTENSION)
+#define OXT_SECUREMODE_ALL			(OXT_SECUREMODE_DISK | OXT_SECUREMODE_NETWORK | OXT_SECUREMODE_PROCESS \
+										| OXT_SECUREMODE_REGISTRY_READ | OXT_SECUREMODE_REGISTRY_WRITE \
+										| OXT_SECUREMODE_PRINT | OXT_SECUREMODE_PRIVACY | OXT_SECUREMODE_APPLESCRIPT \
+										| OXT_SECUREMODE_DOALTERNATE | OXT_SECUREMODE_EXTERNAL | OXT_SECUREMODE_EXTENSION)
 
 // What scripts may not do any more: the option -files, the MCNOFILES of the environment,
 // the secureMode and the securityPermissions take it away. Nothing gives it back until the
 // engine ends, not even when one starts again in the same process
-// (MCSecureModeInitialize).
-void MCSecureModeInitialize(void);
+// (OXTSecureModeInitialize).
+void OXTSecureModeInitialize(void);
 // (Of what is not one of the bits above, nothing)
-void MCSecureModeRemove(uint32_t p_what);
-void MCSecureModeRemoveAll(void);
-uint32_t MCSecureModeGetRemoved(void);
+void OXTSecureModeRemove(uint32_t p_what);
+void OXTSecureModeRemoveAll(void);
+uint32_t OXTSecureModeGetRemoved(void);
 
 // Whether all of it went in one go. The environment of an app is "helper application" then
-bool MCSecureModeIsHelper(void);
+bool OXTSecureModeIsHelper(void);
 
 // These methods check the current state of the secureMode property.
 //
@@ -75,26 +75,26 @@ bool MCSecureModeIsHelper(void);
 // The 'CanAccess' methods just return false if a given access is not available,
 // in particular they do not add an error to the error stack.
 
-bool MCSecureModeCheckDisk(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckNetwork(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckProcess(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckPrinter(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckPrivacy(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckAppleScript(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckDoAlternate(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckDisk(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckNetwork(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckProcess(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckPrinter(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckPrivacy(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckAppleScript(uint2 line = 0, uint2 pos = 0);
+bool OXTSecureModeCheckDoAlternate(uint2 line = 0, uint2 pos = 0);
 
-bool MCSecureModeCanAccessDisk(void);
-bool MCSecureModeCanAccessNetwork(void);
-bool MCSecureModeCanAccessPrinter(void);
-bool MCSecureModeCanStartProcesses(void);
-bool MCSecureModeCanReadRegistry(void);
-bool MCSecureModeCanWriteRegistry(void);
-bool MCSecureModeCanAccessDoAlternate(void);
-bool MCSecureModeCanAccessExternal(void);
-bool MCSecureModeCanAccessExtension(void);
+bool OXTSecureModeCanAccessDisk(void);
+bool OXTSecureModeCanAccessNetwork(void);
+bool OXTSecureModeCanAccessPrinter(void);
+bool OXTSecureModeCanStartProcesses(void);
+bool OXTSecureModeCanReadRegistry(void);
+bool OXTSecureModeCanWriteRegistry(void);
+bool OXTSecureModeCanAccessDoAlternate(void);
+bool OXTSecureModeCanAccessExternal(void);
+bool OXTSecureModeCanAccessExtension(void);
 
 // MW-2013-08-07: [[ Bug 10865 ]] New check method for whether AppleScript is
 //   enabled.
-bool MCSecureModeCanAccessAppleScript(void);
+bool OXTSecureModeCanAccessAppleScript(void);
 
 #endif

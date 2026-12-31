@@ -3,15 +3,15 @@
    Seth Morrow (2026), Emily-Elizabeth Howard (2026) and Tom Perry (2026);
    its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_MAC_PLATFORM__
-#define __MC_MAC_PLATFORM__
+#ifndef __OXT_MAC_PLATFORM__
+#define __OXT_MAC_PLATFORM__
 
 #import <AppKit/NSColorPanel.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCMacPlatformWindow;
-class MCMacPlatformSurface;
+class OXTMacPlatformWindow;
+class OXTMacPlatformSurface;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -26,13 +26,13 @@ class MCMacPlatformSurface;
 
 @end
 
-@compatibility_alias MCPendingAppleEvent com_runrev_livecode_MCPendingAppleEvent;
+@compatibility_alias OXTPendingAppleEvent com_runrev_livecode_MCPendingAppleEvent;
 
 @interface com_runrev_livecode_MCApplicationDelegate: NSObject<NSApplicationDelegate>
 {
 	int m_argc;
-	MCStringRef *m_argv;
-	MCStringRef *m_envp;
+	OXTStringRef *m_argv;
+	OXTStringRef *m_envp;
     
     bool m_explicit_quit : 1;
     bool m_running : 1;
@@ -83,17 +83,17 @@ class MCMacPlatformSurface;
 
 @end
 
-@compatibility_alias MCApplicationDelegate com_runrev_livecode_MCApplicationDelegate;
+@compatibility_alias OXTApplicationDelegate com_runrev_livecode_MCApplicationDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The subtypes of the events that the engine sends to itself
 enum
 {
-	kMCMacPlatformBreakEvent = 0,
-	kMCMacPlatformMouseSyncEvent = 1,
-	kMCMacPlatformDrawSyncEvent = 2,
-	kMCMacPlatformMouseResyncEvent = 3,
+	kOXTMacPlatformBreakEvent = 0,
+	kOXTMacPlatformMouseSyncEvent = 1,
+	kOXTMacPlatformDrawSyncEvent = 2,
+	kOXTMacPlatformMouseResyncEvent = 3,
 };
 
 // MW-2014-04-22: [[ Bug 12259 ]] Override sendEvent so that we always get a chance
@@ -129,7 +129,7 @@ enum
 
 @end
 
-void MCMacPlatformWindowWindowMoved(NSWindow *p_self, MCPlatformWindowRef p_window);
+void OXTMacPlatformWindowWindowMoved(NSWindow *p_self, OXTPlatformWindowRef p_window);
 
 @interface com_runrev_livecode_MCPanel: NSPanel  <com_runrev_livecode_MCMovingFrame>
 {
@@ -151,12 +151,12 @@ void MCMacPlatformWindowWindowMoved(NSWindow *p_self, MCPlatformWindowRef p_wind
 
 @end
 
-bool MCMacPlatformApplicationSendEvent(NSEvent *p_event);
-bool MCMacPlatformApplicationWindowIsMoving(MCPlatformWindowRef p_window);
-void MCMacPlatformApplicationWindowStartedMoving(MCPlatformWindowRef p_window);
-void MCMacPlatformApplicationWindowStoppedMoving(MCPlatformWindowRef p_window);
-void MCMacPlatformApplicationBecomePseudoModalFor(NSWindow *p_window);
-NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
+bool OXTMacPlatformApplicationSendEvent(NSEvent *p_event);
+bool OXTMacPlatformApplicationWindowIsMoving(OXTPlatformWindowRef p_window);
+void OXTMacPlatformApplicationWindowStartedMoving(OXTPlatformWindowRef p_window);
+void OXTMacPlatformApplicationWindowStoppedMoving(OXTPlatformWindowRef p_window);
+void OXTMacPlatformApplicationBecomePseudoModalFor(NSWindow *p_window);
+NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -171,8 +171,8 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
     NSView   *mUpdatedView;
     NSColorPanel *mColorPanel;
     
-    MCPlatformDialogResult mResult;
-    MCColor mColorPicked;
+    OXTPlatformDialogResult mResult;
+    OXTColor mColorPicked;
 	id eventMonitor;
 }
 
@@ -191,13 +191,13 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias MCColorPanelDelegate com_runrev_livecode_MCColorPanelDelegate;
+@compatibility_alias OXTColorPanelDelegate com_runrev_livecode_MCColorPanelDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 @interface com_runrev_livecode_MCWindowDelegate: NSObject<NSWindowDelegate>
 {
-	MCMacPlatformWindow *m_window;
+	OXTMacPlatformWindow *m_window;
     
     // MW-2014-04-23: [[ Bug 12270 ]] If true the size / position of the window is
     //   being changed by the user.
@@ -206,10 +206,10 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 //////////
 
-- (id)initWithPlatformWindow: (MCMacPlatformWindow *)window;
+- (id)initWithPlatformWindow: (OXTMacPlatformWindow *)window;
 - (void)dealloc;
 
-- (MCMacPlatformWindow *)platformWindow;
+- (OXTMacPlatformWindow *)platformWindow;
 
 // MW-2014-04-23: [[ Bug 12270 ]] Returns the value of 'm_user_reshape'
 - (bool)inUserReshape;
@@ -242,30 +242,30 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias MCWindowDelegate com_runrev_livecode_MCWindowDelegate;
+@compatibility_alias OXTWindowDelegate com_runrev_livecode_MCWindowDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 @interface com_runrev_livecode_MCWindowContainerView: NSView
 {
-    MCMacPlatformWindow *m_window;
+    OXTMacPlatformWindow *m_window;
 }
 
-- (id)initWithPlatformWindow:(MCMacPlatformWindow *)window;
+- (id)initWithPlatformWindow:(OXTMacPlatformWindow *)window;
 
 // Forget the platform window: its destructor calls this, since the view can
-// outlive it (see MCMacPlatformWindow::~MCMacPlatformWindow).
+// outlive it (see OXTMacPlatformWindow::~OXTMacPlatformWindow).
 - (void)detachPlatformWindow;
 
 - (void)setFrameSize: (NSSize)size;
 
 @end
 
-@compatibility_alias MCWindowContainerView com_runrev_livecode_MCWindowContainerView;
+@compatibility_alias OXTWindowContainerView com_runrev_livecode_MCWindowContainerView;
 
 @interface com_runrev_livecode_MCWindowView: NSView
 {
-    MCMacPlatformWindow *m_window;
+    OXTMacPlatformWindow *m_window;
     
 	NSTrackingArea *m_tracking_area;
     
@@ -279,14 +279,14 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 	NSDragOperation m_drag_operation;
 }
 
-- (id)initWithPlatformWindow:(MCMacPlatformWindow *)window;
+- (id)initWithPlatformWindow:(OXTMacPlatformWindow *)window;
 - (void)dealloc;
 
 // Forget the platform window: its destructor calls this, since the view can
-// outlive it (see MCMacPlatformWindow::~MCMacPlatformWindow). Every method
+// outlive it (see OXTMacPlatformWindow::~OXTMacPlatformWindow). Every method
 // then does nothing, and the view stops being a text input client.
 - (void)detachPlatformWindow;
-- (MCMacPlatformWindow *)platformWindow;
+- (OXTMacPlatformWindow *)platformWindow;
 - (NSTextInputContext *)inputContext;
 
 - (void)updateTrackingAreas;
@@ -340,11 +340,11 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 //////////
 
-- (MCRectangle)mapNSRectToMCRectangle: (NSRect)r;
-- (NSRect)mapMCRectangleToNSRect: (MCRectangle)r;
+- (OXTRectangle)mapNSRectToOXTRectangle: (NSRect)r;
+- (NSRect)mapOXTRectangleToNSRect: (OXTRectangle)r;
 
-- (MCPoint)mapNSPointToMCPoint: (NSPoint)r;
-- (NSPoint)mapMCPointToNSPoint: (MCPoint)r;
+- (OXTPoint)mapNSPointToOXTPoint: (NSPoint)r;
+- (NSPoint)mapOXTPointToNSPoint: (OXTPoint)r;
 
 @end
 
@@ -406,23 +406,23 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias MCWindowView com_runrev_livecode_MCWindowView;
+@compatibility_alias OXTWindowView com_runrev_livecode_MCWindowView;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 @interface com_runrev_livecode_MCMenuDelegate: NSObject<NSMenuDelegate>
 {
-	MCPlatformMenuRef m_menu;
+	OXTPlatformMenuRef m_menu;
 }
 
 //////////
 
-- (id)initWithPlatformMenuRef: (MCPlatformMenuRef)p_menu_ref;
+- (id)initWithPlatformMenuRef: (OXTPlatformMenuRef)p_menu_ref;
 - (void)dealloc;
 
 //////////
 
-- (MCPlatformMenuRef)platformMenuRef;
+- (OXTPlatformMenuRef)platformMenuRef;
 
 //////////
 
@@ -437,7 +437,7 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias MCMenuDelegate com_runrev_livecode_MCMenuDelegate;
+@compatibility_alias OXTMenuDelegate com_runrev_livecode_MCMenuDelegate;
 
 @interface com_runrev_livecode_MCAppMenuDelegate: NSObject<NSMenuDelegate>
 
@@ -462,29 +462,29 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias MCAppMenuDelegate com_runrev_livecode_MCAppMenuDelegate;
+@compatibility_alias OXTAppMenuDelegate com_runrev_livecode_MCAppMenuDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new platform surface API.
-class MCMacPlatformSurface: public MCPlatformSurface
+class OXTMacPlatformSurface: public OXTPlatformSurface
 {
 public:
-	MCMacPlatformSurface(MCMacPlatformWindow *window, CGContextRef cg_context, MCGRegionRef update_rgn);
-	~MCMacPlatformSurface(void);
+	OXTMacPlatformSurface(OXTMacPlatformWindow *window, CGContextRef cg_context, OXTGRegionRef update_rgn);
+	~OXTMacPlatformSurface(void);
 	
-	virtual bool LockGraphics(MCGIntegerRectangle area, MCGContextRef& r_context, MCGRaster &r_raster);
-	virtual void UnlockGraphics(MCGIntegerRectangle area, MCGContextRef context, MCGRaster &raster);
+	virtual bool LockGraphics(OXTGIntegerRectangle area, OXTGContextRef& r_context, OXTGRaster &r_raster);
+	virtual void UnlockGraphics(OXTGIntegerRectangle area, OXTGContextRef context, OXTGRaster &raster);
 	
-	virtual bool LockPixels(MCGIntegerRectangle area, MCGRaster& r_raster, MCGIntegerRectangle &r_locked_area);
-	virtual void UnlockPixels(MCGIntegerRectangle area, MCGRaster& raster);
+	virtual bool LockPixels(OXTGIntegerRectangle area, OXTGRaster& r_raster, OXTGIntegerRectangle &r_locked_area);
+	virtual void UnlockPixels(OXTGIntegerRectangle area, OXTGRaster& raster);
 	
 	virtual bool LockSystemContext(void*& r_context);
 	virtual void UnlockSystemContext(void);
 	
-	virtual bool Composite(MCGRectangle dst_rect, MCGImageRef src_image, MCGRectangle src_rect, MCGFloat opacity, MCGBlendMode blend);
+	virtual bool Composite(OXTGRectangle dst_rect, OXTGImageRef src_image, OXTGRectangle src_rect, OXTGFloat opacity, OXTGBlendMode blend);
 	
-	virtual MCGFloat GetBackingScaleFactor(void);
+	virtual OXTGFloat GetBackingScaleFactor(void);
 	   
 private:
     void Lock(void);
@@ -493,11 +493,11 @@ private:
 	// IM-2014-10-03: [[ Bug 13432 ]] Convenience method to clear context and clip to the window mask
 	void ApplyMaskToCGContext(void);
     
-	MCMacPlatformWindow *m_window;
+	OXTMacPlatformWindow *m_window;
 	CGContextRef m_cg_context;
-	MCGRegionRef m_update_rgn;
+	OXTGRegionRef m_update_rgn;
     
-    MCGRaster m_raster;
+    OXTGRaster m_raster;
 	
 	bool m_cg_context_first_lock;
 	
@@ -506,14 +506,14 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCMacPlatformWindow: public MCPlatformWindow
+class OXTMacPlatformWindow: public OXTPlatformWindow
 {
 public:
-	MCMacPlatformWindow(void);
-	virtual ~MCMacPlatformWindow(void);
+	OXTMacPlatformWindow(void);
+	virtual ~OXTMacPlatformWindow(void);
 
-	MCWindowView *GetView(void);
-    MCWindowContainerView *GetContainerView(void);
+	OXTWindowView *GetView(void);
+    OXTWindowContainerView *GetContainerView(void);
     
 	id GetHandle(void);
 	
@@ -534,16 +534,16 @@ public:
 	
     // SN-2014-07-11: [[ Bug 12747 ]] Shortcuts: the uncomment script shortcut cmd _ does not work
     // Changed parameters order to follow *KeyDown functions consistency
-	void ProcessKeyDown(MCPlatformKeyCode key_code, codepoint_t mapped_char, codepoint_t unmapped_char);
-	void ProcessKeyUp(MCPlatformKeyCode key_code, codepoint_t mapped_char, codepoint_t unmapped_char);
+	void ProcessKeyDown(OXTPlatformKeyCode key_code, codepoint_t mapped_char, codepoint_t unmapped_char);
+	void ProcessKeyUp(OXTPlatformKeyCode key_code, codepoint_t mapped_char, codepoint_t unmapped_char);
 	// OXT-Beyond: a modifier key pressed or let go of alone (modifierRawKeys)
-	void ProcessModifierKey(MCPlatformKeyCode key_code, bool is_down);
+	void ProcessModifierKey(OXTPlatformKeyCode key_code, bool is_down);
     
-	void MapMCPointToNSPoint(MCPoint location, NSPoint& r_ns_location);
-	void MapNSPointToMCPoint(NSPoint location, MCPoint& r_mc_location);
+	void MapOXTPointToNSPoint(OXTPoint location, NSPoint& r_ns_location);
+	void MapNSPointToOXTPoint(NSPoint location, OXTPoint& r_mc_location);
 	
-	void MapMCRectangleToNSRect(MCRectangle rect, NSRect& r_ns_rect);
-	void MapNSRectToMCRectangle(NSRect rect, MCRectangle& r_mc_rect);
+	void MapOXTRectangleToNSRect(OXTRectangle rect, NSRect& r_ns_rect);
+	void MapNSRectToOXTRectangle(NSRect rect, OXTRectangle& r_mc_rect);
 	
 	// IM-2015-01-30: [[ Bug 14140 ]] Locking the frame will prevent the window from being moved or resized
 	void SetFrameLocked(bool p_locked);
@@ -554,11 +554,11 @@ protected:
 	virtual void DoRealize(void);
 	virtual void DoSynchronize(void);
 	
-	virtual bool DoSetProperty(MCPlatformWindowProperty property, MCPlatformPropertyType type, const void *value);
-	virtual bool DoGetProperty(MCPlatformWindowProperty property, MCPlatformPropertyType type, void *r_value);
+	virtual bool DoSetProperty(OXTPlatformWindowProperty property, OXTPlatformPropertyType type, const void *value);
+	virtual bool DoGetProperty(OXTPlatformWindowProperty property, OXTPlatformPropertyType type, void *r_value);
 	
 	virtual void DoShow(void);
-	virtual void DoShowAsSheet(MCPlatformWindowRef parent);
+	virtual void DoShowAsSheet(OXTPlatformWindowRef parent);
 	virtual void DoHide(void);
 	virtual void DoFocus(void);
 	virtual void DoRaise(void);
@@ -573,8 +573,8 @@ public:
 	// Flush any pending asynchronous screen updates (wait for completion)
 	void FlushPendingDraws(void);
 	
-	virtual void DoMapContentRectToFrameRect(MCRectangle content, MCRectangle& r_frame);
-	virtual void DoMapFrameRectToContentRect(MCRectangle frame, MCRectangle& r_content);
+	virtual void DoMapContentRectToFrameRect(OXTRectangle content, OXTRectangle& r_frame);
+	virtual void DoMapFrameRectToContentRect(OXTRectangle frame, OXTRectangle& r_content);
 	
 private:
 	// Compute the Cocoa window style from the window's current properties.
@@ -583,13 +583,13 @@ private:
     void UpdateDocumentFilename(void);
     
 	// The window delegate object.
-	MCWindowDelegate *m_delegate;
+	OXTWindowDelegate *m_delegate;
 	
 	// The window container view.
-	MCWindowContainerView *m_container_view;
+	OXTWindowContainerView *m_container_view;
 	
     // The window's content view.
-    MCWindowView *m_view;
+    OXTWindowView *m_view;
 	
 	struct
 	{
@@ -626,146 +626,146 @@ private:
 	};
 	
 	// The parent pointer for sheets and drawers.
-	MCPlatformWindowRef m_parent;
+	OXTPlatformWindowRef m_parent;
 	
-	friend class MCMacPlatformSurface;
+	friend class OXTMacPlatformSurface;
 	
 	static bool s_hiding;
-	static MCMacPlatformWindow *s_hiding_focused;
-	static MCMacPlatformWindow *s_hiding_unfocused;
+	static OXTMacPlatformWindow *s_hiding_focused;
+	static OXTMacPlatformWindow *s_hiding_unfocused;
 	static bool s_showing_sheet;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMacPlatformScheduleCallback(void (*)(void*), void *);
+void OXTMacPlatformScheduleCallback(void (*)(void*), void *);
 
 // For the engine's wait itself (mac-wait.mm). The first is for the start of the program. The
 // second is for the beginning of a wait: it does what was scheduled, and what breaks a wait
 // from then on breaks this one. After the third it is the next one that breaks.
-void MCMacPlatformInitializeBreakWait(void);
-void MCMacPlatformRunScheduledCallbacks(void);
-void MCMacPlatformWaitHasEnded(void);
+void OXTMacPlatformInitializeBreakWait(void);
+void OXTMacPlatformRunScheduledCallbacks(void);
+void OXTMacPlatformWaitHasEnded(void);
 
-// What is to be done when MCMacPlatformShowMessageDialog has shown its dialog (mac-system.mm)
-void MCMacPlatformAfterMessageDialog(void (*p_callback)(void));
+// What is to be done when OXTMacPlatformShowMessageDialog has shown its dialog (mac-system.mm)
+void OXTMacPlatformAfterMessageDialog(void (*p_callback)(void));
 
-void MCMacPlatformBeginModalSession(MCMacPlatformWindow *window);
-void MCMacPlatformEndModalSession(MCMacPlatformWindow *window);
+void OXTMacPlatformBeginModalSession(OXTMacPlatformWindow *window);
+void OXTMacPlatformEndModalSession(OXTMacPlatformWindow *window);
 
-void MCMacPlatformHandleMouseCursorChange(MCPlatformWindowRef window);
-void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_is_down);
-void MCMacPlatformHandleMouseMove(MCPoint p_screen_location);
-void MCMacPlatformHandleMouseScroll(CGFloat dx, CGFloat dy);
-void MCMacPlatformHandleMouseSync(void);
-void MCMacPlatformHandleDrawSync(NSWindow *window);
-void MCMacPlatformHandleMouseAfterWindowHidden(void);
+void OXTMacPlatformHandleMouseCursorChange(OXTPlatformWindowRef window);
+void OXTMacPlatformHandleMousePress(uint32_t p_button, bool p_is_down);
+void OXTMacPlatformHandleMouseMove(OXTPoint p_screen_location);
+void OXTMacPlatformHandleMouseScroll(CGFloat dx, CGFloat dy);
+void OXTMacPlatformHandleMouseSync(void);
+void OXTMacPlatformHandleDrawSync(NSWindow *window);
+void OXTMacPlatformHandleMouseAfterWindowHidden(void);
 
-void MCMacPlatformHandleMouseForResizeStart(void);
-void MCMacPlatformHandleMouseForResizeEnd(void);
+void OXTMacPlatformHandleMouseForResizeStart(void);
+void OXTMacPlatformHandleMouseForResizeEnd(void);
 
-void MCMacPlatformSyncMouseBeforeDragging(void);
-void MCMacPlatformSyncMouseAfterTracking(void);
+void OXTMacPlatformSyncMouseBeforeDragging(void);
+void OXTMacPlatformSyncMouseAfterTracking(void);
 // [[ Bug 525 ]] Resync mouse window/cursor after a native modal panel closes.
-void MCMacPlatformSyncMouseAfterModal(void);
-void MCMacPlatformHandleMouseResync(void);
+void OXTMacPlatformSyncMouseAfterModal(void);
+void OXTMacPlatformHandleMouseResync(void);
 
-void MCMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber);
-bool MCMacPlatformIsDrawSyncEvent(NSEvent *event);
+void OXTMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber);
+bool OXTMacPlatformIsDrawSyncEvent(NSEvent *event);
 
-void MCMacPlatformHandleModifiersChanged(MCPlatformModifiers modifiers);
-MCPlatformModifiers MCMacPlatformGetLastModifiers(void);
+void OXTMacPlatformHandleModifiersChanged(OXTPlatformModifiers modifiers);
+OXTPlatformModifiers OXTMacPlatformGetLastModifiers(void);
 
-bool MCMacPlatformMapKeyCode(uint32_t mac_key_code, uint32_t modifier_flags, MCPlatformKeyCode& r_key_code);
+bool OXTMacPlatformMapKeyCode(uint32_t mac_key_code, uint32_t modifier_flags, OXTPlatformKeyCode& r_key_code);
 // What a key event is to the engine: the key, what it types, and what it types without
 // Shift and the like
-void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped);
+void OXTMacPlatformMapKeyEvent(NSEvent *event, OXTPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped);
 
-bool MCMacMapNSStringToCodepoint(NSString *string, codepoint_t& r_codepoint);
-bool MCMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string);
-bool MCMacMapSelectorToTextInputAction(SEL p_selector, MCPlatformTextInputAction& r_action);
+bool OXTMacMapNSStringToCodepoint(NSString *string, codepoint_t& r_codepoint);
+bool OXTMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string);
+bool OXTMacMapSelectorToTextInputAction(SEL p_selector, OXTPlatformTextInputAction& r_action);
 
 // The places on the computer's screens (mac-screens.mm). macOS counts from the bottom of the
 // main one up, so it is looked again how high that is when the screens have changed
-void MCMacPlatformHandleScreensChanged(void);
-void MCMacPlatformMapScreenMCPointToNSPoint(MCPoint point, NSPoint& r_point);
-void MCMacPlatformMapScreenNSPointToMCPoint(NSPoint point, MCPoint& r_point);
+void OXTMacPlatformHandleScreensChanged(void);
+void OXTMacPlatformMapScreenOXTPointToNSPoint(OXTPoint point, NSPoint& r_point);
+void OXTMacPlatformMapScreenNSPointToOXTPoint(NSPoint point, OXTPoint& r_point);
 
-void MCMacPlatformMapScreenMCRectangleToNSRect(MCRectangle rect, NSRect& r_rect);
-void MCMacPlatformMapScreenNSRectToMCRectangle(NSRect rect, MCRectangle& r_rect);
+void OXTMacPlatformMapScreenOXTRectangleToNSRect(OXTRectangle rect, NSRect& r_rect);
+void OXTMacPlatformMapScreenNSRectToOXTRectangle(NSRect rect, OXTRectangle& r_rect);
 
-MCPlatformModifiers MCMacPlatformMapNSModifiersToModifiers(NSUInteger p_modifiers);
+OXTPlatformModifiers OXTMacPlatformMapNSModifiersToModifiers(NSUInteger p_modifiers);
 
-void MCMacPlatformSetLastMouseEvent(NSEvent *p_event);
-NSEvent *MCMacPlatformGetLastMouseEvent(void);
-void MCMacPlatformClearLastMouseEvent(void);
+void OXTMacPlatformSetLastMouseEvent(NSEvent *p_event);
+NSEvent *OXTMacPlatformGetLastMouseEvent(void);
+void OXTMacPlatformClearLastMouseEvent(void);
 
-NSMenu *MCMacPlatformGetIconMenu(void);
+NSMenu *OXTMacPlatformGetIconMenu(void);
 
-void MCMacPlatformLockMenuSelect(void);
-void MCMacPlatformUnlockMenuSelect(void);
+void OXTMacPlatformLockMenuSelect(void);
+void OXTMacPlatformUnlockMenuSelect(void);
 // SN-2014-11-06: [[ Bug 13836 ]] Returns whether the last item selected was a shadowed item
-bool MCMacPlatformWasShadowItemSelected(void);
+bool OXTMacPlatformWasShadowItemSelected(void);
 
-bool MCMacPlatformMapMenuItemActionToSelector(MCPlatformMenuItemAction action, SEL& r_selector);
+bool OXTMacPlatformMapMenuItemActionToSelector(OXTPlatformMenuItemAction action, SEL& r_selector);
 
-void MCMacPlatformResetCursor(void);
+void OXTMacPlatformResetCursor(void);
 
-void MCMacPlatformGetGlobalVolume(double& r_volume);
-void MCMacPlatformSetGlobalVolume(double volume);
+void OXTMacPlatformGetGlobalVolume(double& r_volume);
+void OXTMacPlatformSetGlobalVolume(double volume);
 
 // MW-2014-04-23: [[ CocoaBackdrop ]] Ensures the windows are stacked correctly.
-void MCMacPlatformSyncBackdrop(void);
+void OXTMacPlatformSyncBackdrop(void);
 
 // Puts the backdrop back behind our windows when the window server has
 // raised it in front of one of them, as it does after a click on it.
-void MCMacPlatformSyncBackdropIfRaised(void);
-void MCMacPlatformBackdropMouseReleased(MCPlatformWindowRef p_window);
+void OXTMacPlatformSyncBackdropIfRaised(void);
+void OXTMacPlatformBackdropMouseReleased(OXTPlatformWindowRef p_window);
 
 // MW-2014-06-11: [[ Bug 12436 ]] These are used to ensure that the cursor doesn't get clobbered whilst in an user area snapshot.
-void MCMacPlatformLockCursor(void);
-void MCMacPlatformUnlockCursor(void);
+void OXTMacPlatformLockCursor(void);
+void OXTMacPlatformUnlockCursor(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-NSDragOperation MCMacPlatformMapDragOperationToNSDragOperation(MCPlatformDragOperation);
+NSDragOperation OXTMacPlatformMapDragOperationToNSDragOperation(OXTPlatformDragOperation);
 // The same for the program that drags something here, which allows only these
-NSDragOperation MCMacPlatformDragOperationForSource(MCPlatformDragOperation operation, NSDragOperation allowed);
-MCPlatformDragOperation MCMacPlatformMapNSDragOperationToDragOperation(NSDragOperation);
+NSDragOperation OXTMacPlatformDragOperationForSource(OXTPlatformDragOperation operation, NSDragOperation allowed);
+OXTPlatformDragOperation OXTMacPlatformMapNSDragOperationToDragOperation(NSDragOperation);
 
-void MCMacPlatformPasteboardCreate(NSPasteboard *pasteboard, MCPlatformPasteboardRef& r_pasteboard);
+void OXTMacPlatformPasteboardCreate(NSPasteboard *pasteboard, OXTPlatformPasteboardRef& r_pasteboard);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPlatformInitializeMenu(void);
-void MCPlatformFinalizeMenu(void);
+bool OXTPlatformInitializeMenu(void);
+void OXTPlatformFinalizeMenu(void);
 
-bool MCPlatformInitializeAbortKey(void);
-void MCPlatformFinalizeAbortKey(void);
+bool OXTPlatformInitializeAbortKey(void);
+void OXTPlatformFinalizeAbortKey(void);
 
-bool MCPlatformInitializeColorTransform(void);
-void MCPlatformFinalizeColorTransform(void);
+bool OXTPlatformInitializeColorTransform(void);
+void OXTPlatformFinalizeColorTransform(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-09-29: [[ Bug 13451 ]] Return the standard colorspace for images on OSX
-bool MCMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace);
+bool OXTMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-10-03: [[ Bug 13432 ]] Store both alpha data and derived cg image in the mask.
-struct MCMacPlatformWindowMask
+struct OXTMacPlatformWindowMask
 {
-	MCGRaster mask;
+	OXTGRaster mask;
 	CGImageRef cg_mask;
 	
 	uint32_t references;
 };
 
 // IM-2014-09-30: [[ Bug 13501 ]] Allow system event checking to be enabled/disabled
-void MCMacPlatformEnableEventChecking(void);
-void MCMacPlatformDisableEventChecking(void);
-bool MCMacPlatformIsEventCheckingEnabled(void);
+void OXTMacPlatformEnableEventChecking(void);
+void OXTMacPlatformDisableEventChecking(void);
+bool OXTMacPlatformIsEventCheckingEnabled(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

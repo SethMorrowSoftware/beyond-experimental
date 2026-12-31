@@ -37,13 +37,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_delimiter, MCStringRef*& r_array, uindex_t& r_count);
+extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_delimiter, OXTStringRef*& r_array, uindex_t& r_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCObjectPropertySet::clone(MCObjectPropertySet*& r_set) const
+bool OXTObjectPropertySet::clone(OXTObjectPropertySet*& r_set) const
 {
-    MCAutoPointer<MCObjectPropertySet> t_new_set;
+    OXTAutoPointer<OXTObjectPropertySet> t_new_set;
     if (!createwithname(*m_name, &t_new_set))
         return false;
     if (!t_new_set->store(fetch_nocopy()))
@@ -52,10 +52,10 @@ bool MCObjectPropertySet::clone(MCObjectPropertySet*& r_set) const
     return true;
 }
 
-bool MCObjectPropertySet::createwithname_nocopy(MCNameRef p_name, MCObjectPropertySet*& r_set)
+bool OXTObjectPropertySet::createwithname_nocopy(OXTNameRef p_name, OXTObjectPropertySet*& r_set)
 {
-	MCObjectPropertySet *t_new_set;
-	t_new_set = new (nothrow) MCObjectPropertySet;
+	OXTObjectPropertySet *t_new_set;
+	t_new_set = new (nothrow) OXTObjectPropertySet;
 	if (t_new_set == nil)
 		return false;
 
@@ -66,14 +66,14 @@ bool MCObjectPropertySet::createwithname_nocopy(MCNameRef p_name, MCObjectProper
 	return true;
 }
 
-bool MCObjectPropertySet::createwithname(MCNameRef p_name, MCObjectPropertySet*& r_set)
+bool OXTObjectPropertySet::createwithname(OXTNameRef p_name, OXTObjectPropertySet*& r_set)
 {
-	MCNameRef t_new_name = MCValueRetain(p_name);
+	OXTNameRef t_new_name = OXTValueRetain(p_name);
 
-	MCObjectPropertySet *t_new_set;
+	OXTObjectPropertySet *t_new_set;
 	if (!createwithname_nocopy(t_new_name, t_new_set))
 	{
-		MCValueRelease(t_new_name);
+		OXTValueRelease(t_new_name);
 		return false;
 	}
 
@@ -84,80 +84,80 @@ bool MCObjectPropertySet::createwithname(MCNameRef p_name, MCObjectPropertySet*&
 
 //////////
 
-MCArrayRef MCObjectPropertySet::fetch_nocopy() const
+OXTArrayRef OXTObjectPropertySet::fetch_nocopy() const
 {
-    return m_props.IsSet() ? *m_props : kMCEmptyArray;
+    return m_props.IsSet() ? *m_props : kOXTEmptyArray;
 }
 
-MCAutoArrayRef MCObjectPropertySet::fetch_ensure()
+OXTAutoArrayRef OXTObjectPropertySet::fetch_ensure()
 {
     if (!m_props.IsSet())
-        MCArrayCreateMutable(&m_props);
+        OXTArrayCreateMutable(&m_props);
     return m_props;
 }
 
-bool MCObjectPropertySet::list(MCStringRef& r_keys) const
+bool OXTObjectPropertySet::list(OXTStringRef& r_keys) const
 {
-    return MCArrayListKeys(fetch_nocopy(), '\n', r_keys);
+    return OXTArrayListKeys(fetch_nocopy(), '\n', r_keys);
 }
 
-bool MCObjectPropertySet::clear(void)
+bool OXTObjectPropertySet::clear(void)
 {
     m_props.Reset();
     return true;
 }
 
-bool MCObjectPropertySet::fetch(MCArrayRef& r_array) const
+bool OXTObjectPropertySet::fetch(OXTArrayRef& r_array) const
 {
-    return MCArrayCopy(fetch_nocopy(), r_array);
+    return OXTArrayCopy(fetch_nocopy(), r_array);
 }
 
-bool MCObjectPropertySet::store(MCArrayRef p_array)
+bool OXTObjectPropertySet::store(OXTArrayRef p_array)
 {
-    MCAutoArrayRef t_mutable;
-    if (!MCArrayMutableCopy(p_array, &t_mutable))
+    OXTAutoArrayRef t_mutable;
+    if (!OXTArrayMutableCopy(p_array, &t_mutable))
         return false;
     m_props.Give(t_mutable.Take());
     return true;
 }
 
-bool MCObjectPropertySet::fetchelement(MCExecContext& ctxt, MCNameRef p_name, MCValueRef& r_value) const
+bool OXTObjectPropertySet::fetchelement(OXTExecContext& ctxt, OXTNameRef p_name, OXTValueRef& r_value) const
 {
-    return MCArrayFetchValue(fetch_nocopy(), ctxt . GetCaseSensitive(),
+    return OXTArrayFetchValue(fetch_nocopy(), ctxt . GetCaseSensitive(),
                              p_name, r_value);
 }
 
-bool MCObjectPropertySet::storeelement(MCExecContext& ctxt, MCNameRef p_name, MCValueRef p_value)
+bool OXTObjectPropertySet::storeelement(OXTExecContext& ctxt, OXTNameRef p_name, OXTValueRef p_value)
 {
-    MCAutoArrayRef t_props = fetch_ensure();
+    OXTAutoArrayRef t_props = fetch_ensure();
     if (!t_props.IsSet())
         return false;
-    return MCArrayStoreValue(*t_props, ctxt . GetCaseSensitive(), p_name, p_value);
+    return OXTArrayStoreValue(*t_props, ctxt . GetCaseSensitive(), p_name, p_value);
 }
 
-bool MCObjectPropertySet::restrict(MCStringRef p_string)
+bool OXTObjectPropertySet::restrict(OXTStringRef p_string)
 {
     bool t_success;
     t_success = true;
-    MCAutoStringRefArray t_split;
-    if (!MCStringsSplit(p_string, '\n', t_split . PtrRef(), t_split . CountRef()))
+    OXTAutoStringRefArray t_split;
+    if (!OXTStringsSplit(p_string, '\n', t_split . PtrRef(), t_split . CountRef()))
         return false;
 
-    MCAutoArrayRef t_old_props(fetch_nocopy());
-    MCAutoArrayRef t_new_props;
-    MCArrayCreateMutable(&t_new_props);
+    OXTAutoArrayRef t_old_props(fetch_nocopy());
+    OXTAutoArrayRef t_new_props;
+    OXTArrayCreateMutable(&t_new_props);
     uinteger_t t_size;
     t_size = t_split . Count();
     for (uindex_t i = 0; i < t_size && t_success; i++)
     {
-        MCNewAutoNameRef t_key_name;
+        OXTNewAutoNameRef t_key_name;
         if (t_success)
-            t_success = MCNameCreate(t_split[i], &t_key_name);
-        MCValueRef t_value;
-        if (!MCArrayFetchValue(*t_old_props, false, *t_key_name, t_value))
-            t_value = kMCEmptyString;
+            t_success = OXTNameCreate(t_split[i], &t_key_name);
+        OXTValueRef t_value;
+        if (!OXTArrayFetchValue(*t_old_props, false, *t_key_name, t_value))
+            t_value = kOXTEmptyString;
         if (t_success)
-            t_success = MCArrayStoreValue(*t_new_props, false, *t_key_name, t_value);
+            t_success = OXTArrayStoreValue(*t_new_props, false, *t_key_name, t_value);
     }
     m_props.Give(t_new_props.Take());
     return t_success;
@@ -165,16 +165,16 @@ bool MCObjectPropertySet::restrict(MCStringRef p_string)
 
 //////////
 
-MCNameRef MCObject::getdefaultpropsetname(void)
+OXTNameRef OXTObject::getdefaultpropsetname(void)
 {
-	return props != nil ? props -> getname() : kMCEmptyName;
+	return props != nil ? props -> getname() : kOXTEmptyName;
 }
 
-bool MCObject::findpropset(MCNameRef p_name, bool p_empty_is_default, MCObjectPropertySet*& r_set)
+bool OXTObject::findpropset(OXTNameRef p_name, bool p_empty_is_default, OXTObjectPropertySet*& r_set)
 {
-	MCObjectPropertySet *t_set;
+	OXTObjectPropertySet *t_set;
 	t_set = props;
-	if (!p_empty_is_default || !MCNameIsEmpty(p_name))
+	if (!p_empty_is_default || !OXTNameIsEmpty(p_name))
 		while(t_set != nil && !t_set -> hasname(p_name))
 			t_set = t_set -> getnext();
 
@@ -190,38 +190,38 @@ bool MCObject::findpropset(MCNameRef p_name, bool p_empty_is_default, MCObjectPr
 // OXT-Beyond: whether the object's current custom property set holds a
 // property of this name (the name compared as custom property names are,
 // ignoring case). A widget asks, to keep reading the effect properties it
-// stored as custom properties before it drew them (MCWidget), and so does
+// stored as custom properties before it drew them (OXTWidget), and so does
 // "the markdownText of <field>", to keep a custom property of that name
-// (MCChunk::getsetmarkdowntext)
-bool MCObject::hascustomprop(MCNameRef p_name)
+// (OXTChunk::getsetmarkdowntext)
+bool OXTObject::hascustomprop(OXTNameRef p_name)
 {
-	MCObjectPropertySet *t_set;
-	if (!findpropset(kMCEmptyName, true, t_set))
+	OXTObjectPropertySet *t_set;
+	if (!findpropset(kOXTEmptyName, true, t_set))
 		return false;
 
-	MCAutoArrayRef t_props;
+	OXTAutoArrayRef t_props;
 	if (!t_set -> fetch(&t_props))
 		return false;
 
-	MCValueRef t_value;
-	return MCArrayFetchValue(*t_props, false, p_name, t_value);
+	OXTValueRef t_value;
+	return OXTArrayFetchValue(*t_props, false, p_name, t_value);
 }
 
-bool MCObject::ensurepropset(MCNameRef p_name, bool p_empty_is_default, MCObjectPropertySet*& r_set)
+bool OXTObject::ensurepropset(OXTNameRef p_name, bool p_empty_is_default, OXTObjectPropertySet*& r_set)
 {
 	if (props == nil)
-		if (!MCObjectPropertySet::createwithname(kMCEmptyName, props))
+		if (!OXTObjectPropertySet::createwithname(kOXTEmptyName, props))
 			return false;
 
-	MCObjectPropertySet *t_set;
+	OXTObjectPropertySet *t_set;
 	t_set = props;
-	if (!p_empty_is_default || !MCNameIsEmpty(p_name))
+	if (!p_empty_is_default || !OXTNameIsEmpty(p_name))
 		while(t_set != nil && !t_set -> hasname(p_name))
 			t_set = t_set -> getnext();
 
 	if (t_set == nil)
 	{
-		if (!MCObjectPropertySet::createwithname(p_name, t_set))
+		if (!OXTObjectPropertySet::createwithname(p_name, t_set))
 			return false;
 
 		t_set -> setnext(props -> getnext());
@@ -233,15 +233,15 @@ bool MCObject::ensurepropset(MCNameRef p_name, bool p_empty_is_default, MCObject
 	return true;
 }
 
-bool MCObject::clonepropsets(MCObjectPropertySet*& r_new_props) const
+bool OXTObject::clonepropsets(OXTObjectPropertySet*& r_new_props) const
 {
-	MCObjectPropertySet *t_new_props, *t_set, *t_new_props_tail;
+	OXTObjectPropertySet *t_new_props, *t_set, *t_new_props_tail;
 	t_set = props;
 	t_new_props = nil;
 	t_new_props_tail = nil;
 	while(t_set != nil)
 	{
-		MCObjectPropertySet *t_new_set = nullptr;
+		OXTObjectPropertySet *t_new_set = nullptr;
 
 		/* UNCHECKED */ t_set -> clone(t_new_set);
 		if (t_new_props_tail != nil)
@@ -259,11 +259,11 @@ bool MCObject::clonepropsets(MCObjectPropertySet*& r_new_props) const
 	return true;
 }
 
-void MCObject::deletepropsets(void)
+void OXTObject::deletepropsets(void)
 {
 	while(props != NULL)
 	{
-		MCObjectPropertySet *t_next;
+		OXTObjectPropertySet *t_next;
 		t_next = props -> getnext();
 		delete props;
 		props = t_next;

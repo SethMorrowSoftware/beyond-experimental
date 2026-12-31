@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_DEBUGGING__
-#define __MC_EXEC_DEBUGGING__
+#ifndef __OXT_EXEC_DEBUGGING__
+#define __OXT_EXEC_DEBUGGING__
 
 // Breakpoints, and what the debugger is told.
 
@@ -30,40 +30,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // (an engine can start in a process that had one before)
-void MCDebuggingInitialize(void);
-void MCDebuggingFinalize(void);
+void OXTDebuggingInitialize(void);
+void OXTDebuggingFinalize(void);
 
 // The command that "log" stands for: "the logMessage"
-MCNameRef MCDebuggingGetLogMessageName(void);
+OXTNameRef OXTDebuggingGetLogMessageName(void);
 
-void MCDebuggingExecBreakpoint(MCExecContext& ctxt, uinteger_t p_line, uinteger_t p_pos);
-void MCDebuggingExecDebugDo(MCExecContext& ctxt, MCStringRef p_script, uinteger_t p_line, uinteger_t p_pos);
-void MCDebuggingExecAssert(MCExecContext& ctxt, int type, bool p_eval_success, bool p_result);
+void OXTDebuggingExecBreakpoint(OXTExecContext& ctxt, uinteger_t p_line, uinteger_t p_pos);
+void OXTDebuggingExecDebugDo(OXTExecContext& ctxt, OXTStringRef p_script, uinteger_t p_line, uinteger_t p_pos);
+void OXTDebuggingExecAssert(OXTExecContext& ctxt, int type, bool p_eval_success, bool p_result);
 
-void MCDebuggingGetTraceAbort(MCExecContext& ctxtm, bool& r_value);
-void MCDebuggingSetTraceAbort(MCExecContext& ctxtm, bool p_value);
-void MCDebuggingGetTraceDelay(MCExecContext& ctxt, uinteger_t& r_value);
-void MCDebuggingSetTraceDelay(MCExecContext& ctxt, uinteger_t p_value);
-void MCDebuggingGetTraceReturn(MCExecContext& ctxtm, bool& r_value);
-void MCDebuggingSetTraceReturn(MCExecContext& ctxtm, bool p_value);
-void MCDebuggingGetTraceStack(MCExecContext& ctxt, MCStringRef& r_value);
-void MCDebuggingSetTraceStack(MCExecContext& ctxt, MCStringRef p_value);
-void MCDebuggingGetTraceUntil(MCExecContext& ctxt, uinteger_t& r_value);
-void MCDebuggingSetTraceUntil(MCExecContext& ctxt, uinteger_t p_value);
-void MCDebuggingGetMessageMessages(MCExecContext& ctxtm, bool& r_value);
-void MCDebuggingSetMessageMessages(MCExecContext& ctxtm, bool p_value);
+void OXTDebuggingGetTraceAbort(OXTExecContext& ctxtm, bool& r_value);
+void OXTDebuggingSetTraceAbort(OXTExecContext& ctxtm, bool p_value);
+void OXTDebuggingGetTraceDelay(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTDebuggingSetTraceDelay(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTDebuggingGetTraceReturn(OXTExecContext& ctxtm, bool& r_value);
+void OXTDebuggingSetTraceReturn(OXTExecContext& ctxtm, bool p_value);
+void OXTDebuggingGetTraceStack(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTDebuggingSetTraceStack(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTDebuggingGetTraceUntil(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTDebuggingSetTraceUntil(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTDebuggingGetMessageMessages(OXTExecContext& ctxtm, bool& r_value);
+void OXTDebuggingSetMessageMessages(OXTExecContext& ctxtm, bool p_value);
 
-void MCDebuggingGetBreakpoints(MCExecContext& ctxt, MCStringRef& r_value);
-void MCDebuggingSetBreakpoints(MCExecContext& ctxt, MCStringRef p_value);
-void MCDebuggingGetDebugContext(MCExecContext& ctxt, MCStringRef& r_value);
-void MCDebuggingSetDebugContext(MCExecContext& ctxt, MCStringRef p_value);
-void MCDebuggingGetExecutionContexts(MCExecContext& ctxt, MCStringRef& r_value);
-void MCDebuggingGetWatchedVariables(MCExecContext& ctxt, MCStringRef& r_value);
-void MCDebuggingSetWatchedVariables(MCExecContext& ctxt, MCStringRef p_value);
-void MCDebuggingExecPutIntoMessage(MCExecContext& ctxt, MCStringRef value, int where);
-void MCDebuggingGetLogMessage(MCExecContext& ctxt, MCStringRef& r_value);
-void MCDebuggingSetLogMessage(MCExecContext& ctxt, MCStringRef p_value);
+void OXTDebuggingGetBreakpoints(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTDebuggingSetBreakpoints(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTDebuggingGetDebugContext(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTDebuggingSetDebugContext(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTDebuggingGetExecutionContexts(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTDebuggingGetWatchedVariables(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTDebuggingSetWatchedVariables(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTDebuggingExecPutIntoMessage(OXTExecContext& ctxt, OXTStringRef value, int where);
+void OXTDebuggingGetLogMessage(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTDebuggingSetLogMessage(OXTExecContext& ctxt, OXTStringRef p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_DEBUGGING__
+#endif // __OXT_EXEC_DEBUGGING__

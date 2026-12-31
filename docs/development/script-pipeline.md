@@ -33,96 +33,96 @@ on mouseUp
 end mouseUp
 ```
 
-1. The button gets a click, and `MCObject::message` (`objectmessages.cpp`) sends `mouseUp`.
-2. No front script takes it, so it goes to the button: `MCObject::handleself`
+1. The button gets a click, and `OXTObject::message` (`objectmessages.cpp`) sends `mouseUp`.
+2. No front script takes it, so it goes to the button: `OXTObject::handleself`
    (`object.cpp`).
-3. The button's script has not been compiled yet, so `MCHandlerlist::parse`
-   (`hndlrlst.cpp`) does it. `mouseUp` becomes an `MCHandler` (`handler.h`) with one
-   statement, an `MCPut` (`cmds.h`). That has an expression, an `MCChunk`
-   (`chunk.h`), which says "item 2" of another, an `MCLiteral` (`literal.h`), and a
-   place to put it: the variable `tValue`, an `MCVarref` (`variable.h`).
-4. `MCHandler::exec` (`handler.cpp`) makes the handler's variables and runs its
-   statement: `MCPut::exec_ctxt` (`cmds.cpp`).
-5. That works out the expression, `MCChunk::eval_ctxt` (`chunk.cpp`), which has
-   `MCStringsMarkItemsOfTextByRange` (`exec-strings-chunk.cpp`) find the item in the
+3. The button's script has not been compiled yet, so `OXTHandlerlist::parse`
+   (`hndlrlst.cpp`) does it. `mouseUp` becomes an `OXTHandler` (`handler.h`) with one
+   statement, an `OXTPut` (`cmds.h`). That has an expression, an `OXTChunk`
+   (`chunk.h`), which says "item 2" of another, an `OXTLiteral` (`literal.h`), and a
+   place to put it: the variable `tValue`, an `OXTVarref` (`variable.h`).
+4. `OXTHandler::exec` (`handler.cpp`) makes the handler's variables and runs its
+   statement: `OXTPut::exec_ctxt` (`cmds.cpp`).
+5. That works out the expression, `OXTChunk::eval_ctxt` (`chunk.cpp`), which has
+   `OXTStringsMarkItemsOfTextByRange` (`exec-strings-chunk.cpp`) find the item in the
    text, by the item delimiter of this handler, and puts it into the variable.
 6. The handler ends. `the result` is empty, and the click is over.
 
 ## 1. Send
 
-- `MCObject::message` (`objectmessages.cpp`) sends what the engine has to say: clicks, keys,
+- `OXTObject::message` (`objectmessages.cpp`) sends what the engine has to say: clicks, keys,
   timers, `openCard`. It sends nothing when the object is deleted, when messages are
-  locked (`MCMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`MCExitToTop`,
+  locked (`OXTMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`OXTExitToTop`,
   `scriptflow.h`), or to a disabled control under the browse tool. It sets `the
   target` and `the defaultStack` and puts them back afterwards. When the message is over, it
   empties `the result`, and tells of an error that no script caught (station 7).
-- `MCObject::dispatch` (`objectmessages.cpp`) does it for `send` and `dispatch`: the error
+- `OXTObject::dispatch` (`objectmessages.cpp`) does it for `send` and `dispatch`: the error
   and the result go to the script that has sent it.
 - `send ... in` waits in a list with its time, and goes the first way when it is due.
 
 ## 2. Message path
 
-`MCObject::handle` (`object.cpp`) hands a message from an object to its owner until
+`OXTObject::handle` (`object.cpp`) hands a message from an object to its owner until
 one takes it. Each kind of object has its own, for what comes in between:
 
-1. the front scripts, newest first: `MCMessagePathHandleInFront` (`messagepath.h`)
+1. the front scripts, newest first: `OXTMessagePathHandleInFront` (`messagepath.h`)
 2. the target: the `before` handlers of its behavior, its own handler, the behavior's
    handler if there is none or if it passes, and the `after` handlers:
-   `MCObject::handleself` (`object.cpp`)
-3. its groups, its card and the card's background groups: `MCCard::handle`
+   `OXTObject::handleself` (`object.cpp`)
+3. its groups, its card and the card's background groups: `OXTCard::handle`
    (`card.cpp`)
-4. its stack, the stack's externals, and the main stack: `MCStack::handle`
+4. its stack, the stack's externals, and the main stack: `OXTStack::handle`
    (`stack.cpp`)
-5. the library stacks and the back scripts: `MCMessagePathHandleInBack`
+5. the library stacks and the back scripts: `OXTMessagePathHandleInBack`
    (`messagepath.h`)
 6. the application's externals and the libraries written in xTalk Builder:
-   `MCDispatch::handle` (`dispatch.cpp`)
+   `OXTDispatch::handle` (`dispatch.cpp`)
 
 A handler that passes says so with a code (station 4), and the message goes on. In a
 stack whose `hyperTalkCompatible` is true, the way is HyperCard's in a few places.
 
 ## 3. Compile
 
-Each object has an `MCObjectScript` (`objectscript.h`): the text of its script, the
+Each object has an `OXTObjectScript` (`objectscript.h`): the text of its script, the
 handlers that come out of it, and the behavior that goes with it. The script is
-compiled when the first message comes to the object, `MCObjectScript::Compile`
-(`objectscript.cpp`), or when it is set, `MCObjectScript::Recompile`
+compiled when the first message comes to the object, `OXTObjectScript::Compile`
+(`objectscript.cpp`), or when it is set, `OXTObjectScript::Recompile`
 (`objectscript.cpp`). One that does not compile is not tried again until it changes.
 
-- `MCScriptPoint` (`scriptpt.h`) is a place in the text. `MCScriptPoint::next`
+- `OXTScriptPoint` (`scriptpt.h`) is a place in the text. `OXTScriptPoint::next`
   (`scriptpt.cpp`) reads the next word, number, quoted text or sign, and
-  `MCScriptPoint::lookup` (`scriptpt.cpp`) finds what a word means at this place, in
+  `OXTScriptPoint::lookup` (`scriptpt.cpp`) finds what a word means at this place, in
   the tables of `lextable.cpp`: "word" is one thing where a command is expected and
   another in an expression.
-- `MCHandlerlist::parse` (`hndlrlst.cpp`) reads the top level: handlers, script local
+- `OXTHandlerlist::parse` (`hndlrlst.cpp`) reads the top level: handlers, script local
   variables, globals and constants.
-- `MCHandler::parse` (`handler.cpp`) reads a handler line by line.
-  `MCN_new_statement` (`syntaxfactory.cpp`) makes the object for the command that a line
+- `OXTHandler::parse` (`handler.cpp`) reads a handler line by line.
+  `OXTN_new_statement` (`syntaxfactory.cpp`) makes the object for the command that a line
   starts with, by the list in `newobj.cpp`, and that object reads the rest of the line
-  itself. A line that starts with another word is a call: `MCComref` (`keywords.h`).
-- `MCScriptPoint::parseexp` (`scriptpt.cpp`) reads an expression and makes a tree of
+  itself. A line that starts with another word is a call: `OXTComref` (`keywords.h`).
+- `OXTScriptPoint::parseexp` (`scriptpt.cpp`) reads an expression and makes a tree of
   it by the rank of its operators (`Factor_rank`, `parsedef.h`): `^` before `*`,
   that before `+`, that before `&`. `^` goes from right to left, all others go from
   left to right. A name can be a variable, a constant, a function's name when "("
   follows, or a word that means itself.
 - A handler that does not compile is read once more with the words that came later
-  into the language, `MCNewSyntaxRetry` (`scriptpt.h`). So an old script that uses
+  into the language, `OXTNewSyntaxRetry` (`scriptpt.h`). So an old script that uses
   such a word as a name goes on doing what it did.
 - Whoever finds that something is wrong tells the script point,
-  `MCScriptPoint::adderror` (`scriptpt.h`), which knows the line and the column. It
-  writes them into the list of errors, `MCperror` (`mcerror.h`): first the cause, then
+  `OXTScriptPoint::adderror` (`scriptpt.h`), which knows the line and the column. It
+  writes them into the list of errors, `OXTperror` (`mcerror.h`): first the cause, then
   what it was a part of.
 
 `do`, `value()` and a merge template compile a text while a script runs, inside the
-handler that asks: `MCExecContext::doscript` and `MCExecContext::eval` (`exec.cpp`).
+handler that asks: `OXTExecContext::doscript` and `OXTExecContext::eval` (`exec.cpp`).
 
 ## 4. Run
 
-`MCObject::exechandler` (`object.cpp`) runs a handler of an object, and
-`MCObject::execparenthandler` (`object.cpp`) one of its behavior. First they look
-how deep the calls are: `MCHandlersAreTooDeep` (`callstack.h`).
+`OXTObject::exechandler` (`object.cpp`) runs a handler of an object, and
+`OXTObject::execparenthandler` (`object.cpp`) one of its behavior. First they look
+how deep the calls are: `OXTHandlersAreTooDeep` (`callstack.h`).
 
-Each run of a handler has an `MCExecContext` (`exec-context.h`) of its own. It says
+Each run of a handler has an `OXTExecContext` (`exec-context.h`) of its own. It says
 which object and which handler run, and it has what a script sets for itself alone:
 the delimiters, `the caseSensitive`, `the numberFormat` and the like. It also has the
 code that says how the last statement ended (`Exec_stat`, `parsedef.h`):
@@ -136,49 +136,49 @@ code that says how the last statement ended (`Exec_stat`, `parsedef.h`):
 | `ES_PASS` | `pass` | the message path |
 | `ES_NOT_HANDLED` | nobody had such a handler | who has sent it |
 
-`MCHandler::exec` (`handler.cpp`) makes the parameters and the variables, empties
+`OXTHandler::exec` (`handler.cpp`) makes the parameters and the variables, empties
 `the result`, and runs the statements one after the other. The blocks of `if`,
-`repeat`, `switch` and `try` run in the same way: `MCKeywordsExecuteStatements`,
-`MCKeywordsExecTry` (`exec-keywords.cpp`). Between two statements
+`repeat`, `switch` and `try` run in the same way: `OXTKeywordsExecuteStatements`,
+`OXTKeywordsExecTry` (`exec-keywords.cpp`). Between two statements
 
 - the debugger is asked, when there is a breakpoint or the script is stepped
-  through: `MCScriptDebugger::IsFollowing`, `MCB_trace` (`scriptdebugger.h`)
+  through: `OXTScriptDebugger::IsFollowing`, `OXTB_trace` (`scriptdebugger.h`)
 - what could not be done in the middle of a statement is done:
-  `MCActionsRunAfterStatement` (`actions.h`), which deletes objects, for one
+  `OXTActionsRunAfterStatement` (`actions.h`), which deletes objects, for one
 - a statement that failed can run again, when the debugger has stopped at it and the
-  user goes on: `MCB_retrystatement` (`scriptdebugger.h`)
+  user goes on: `OXTB_retrystatement` (`scriptdebugger.h`)
 
 ## 5. Work out
 
-An expression is a tree of `MCExpression` (`express.h`), and each part works out its
-own value from those of the parts below it: `eval_ctxt`. The value is an `MCExecValue`
+An expression is a tree of `OXTExpression` (`express.h`), and each part works out its
+own value from those of the parts below it: `eval_ctxt`. The value is an `OXTExecValue`
 (`exec-value.h`): a number as it is, or a text, an array or data that is shared and
 counted. Numbers become text only when somebody needs text, by `the numberFormat`.
 
 The classes read the parameters, and the functions that do the work have their names
-after what they do: `MCStringsEvalToUpper` (`exec-strings.cpp`), `MCMathEvalMax`
-(`exec-math.cpp`), `MCInterfaceExecGo` (`exec-interface.cpp`). Each library of them
+after what they do: `OXTStringsEvalToUpper` (`exec-strings.cpp`), `OXTMathEvalMax`
+(`exec-math.cpp`), `OXTInterfaceExecGo` (`exec-interface.cpp`). Each library of them
 has a header, such as `exec-math.h`, and `exec.h` includes them all. A function that
-fails says so to the context (`MCExecContext::LegacyThrow`, `exec.cpp`), which writes
-the error and sets the code; everybody above it looks at `MCExecContext::HasError`
+fails says so to the context (`OXTExecContext::LegacyThrow`, `exec.cpp`), which writes
+the error and sets the code; everybody above it looks at `OXTExecContext::HasError`
 (`exec-context.h`) and leaves.
 
 A plain expression of numbers and variables can be worked out in one go, without the
-tree: `MCcompiledexpressions` (`operator.h`). It gives the same.
+tree: `OXTcompiledexpressions` (`operator.h`). It gives the same.
 
 A script can make an expression of any length and depth, and `value` it. `1+2+3+...`
 is a tree in which each `+` has all those before it on its left, so the compiler takes a
-row of more than 250 operators apart: `MCOperatorChain` (`operatorchain.h`) works them
+row of more than 250 operators apart: `OXTOperatorChain` (`operatorchain.h`) works them
 out one after the other. What really is in each other, as `abs(abs(abs(...`, takes a part
 of the stack for each one. Every function that calls itself for each thing in a thing
-asks first if there is room for one more, `MCExecIsTooDeep` (`exec-context.h`) or, while a
-script is read, `MCScriptPoint::istoodeep` (`scriptpt.h`), and it is an error if not.
+asks first if there is room for one more, `OXTExecIsTooDeep` (`exec-context.h`) or, while a
+script is read, `OXTScriptPoint::istoodeep` (`scriptpt.h`), and it is an error if not.
 
 ## 6. Call
 
-`MCComref` and `MCFuncref` (`keywords.h`), for a command and for a function, work out
-the parameters, `MCKeywordsExecSetupCommandOrFunction` (`exec-keywords.cpp`), and
-call: `MCKeywordsExecCommandOrFunction` (`exec-keywords.cpp`), which `scriptcalls.cpp`
+`OXTComref` and `OXTFuncref` (`keywords.h`), for a command and for a function, work out
+the parameters, `OXTKeywordsExecSetupCommandOrFunction` (`exec-keywords.cpp`), and
+call: `OXTKeywordsExecCommandOrFunction` (`exec-keywords.cpp`), which `scriptcalls.cpp`
 answers.
 
 - A private handler of the same script is called at once. Everything else goes the
@@ -186,19 +186,19 @@ answers.
 - A parameter with an `@` is given as the variable itself, or as an element of an
   array. All others are given as values.
 - The user can stop scripts at each call and in each turn of a loop:
-  `MCScriptsAreStoppedByUser` (`scriptflow.h`).
-- `MCScriptContexts` (`scriptcontexts.h`) lists the handlers that wait for one that they
+  `OXTScriptsAreStoppedByUser` (`scriptflow.h`).
+- `OXTScriptContexts` (`scriptcontexts.h`) lists the handlers that wait for one that they
   have called, for `the executionContexts`, `do ... in caller` and the debugger.
-- `MCScriptCaller` (`scriptcontexts.h`) says whose script has called, for what is not told
+- `OXTScriptCaller` (`scriptcontexts.h`) says whose script has called, for what is not told
   so: an external, or a handler of an extension. Nobody has if the engine sends it a
   message, or a script that no longer runs (`send ... in 5 seconds`). The object that the
-  message is for stands in then (`MCMessageCaller`, `scriptcontexts.h`).
+  message is for stands in then (`OXTMessageCaller`, `scriptcontexts.h`).
 
 ## 7. Result and errors
 
 **The result** is one for all scripts, and `scriptresult.cpp` keeps it, together with
-how a handler has returned. `MCScriptResultFinishCommand` and
-`MCScriptResultFinishFunction` (`scriptresult.h`) then give the script that called what
+how a handler has returned. `OXTScriptResultFinishCommand` and
+`OXTScriptResultFinishFunction` (`scriptresult.h`) then give the script that called what
 it gets:
 
 | | A command | A function |
@@ -207,10 +207,10 @@ it gets:
 | `return x for value` | `it` is x, `the result` is empty | its value is x, `the result` is empty |
 | `return x for error` | `the result` is x, `it` is empty | `the result` is x, its value is empty |
 
-The built-in commands set it too, with `MCExecContext::SetTheResultToValue`
+The built-in commands set it too, with `OXTExecContext::SetTheResultToValue`
 (`scriptresult.cpp`) and those beside it.
 
-**Errors** are a list, `MCeerror`, of class `MCError` (`mcerror.h`).
+**Errors** are a list, `OXTeerror`, of class `OXTError` (`mcerror.h`).
 The first line is the cause, and everyone who leaves because of it adds where they
 were, up to 1,025 lines. A line has the number of the error, the line and the column
 in the script, and a name where there is one:
@@ -224,14 +224,14 @@ in the script, and a name where there is one:
 241,2,1,outer                in a statement of the handler "outer"
 ```
 
-`throw` puts its text in the place of the list. `MCKeywordsExecTry`
+`throw` puts its text in the place of the list. `OXTKeywordsExecTry`
 (`exec-keywords.cpp`) takes the list, empties it, and gives it to the `catch`.
 
 An error that gets to the end of its message is told to a script with `errorDialog`,
-which the IDE shows, or is written to the terminal: `MCUncaughtErrorOfMessage`
+which the IDE shows, or is written to the terminal: `OXTUncaughtErrorOfMessage`
 (`uncaughterror.cpp`).
 
-**The end of everything:** `exit to top` asks `MCExitToTop` (`scriptflow.h`), and every
+**The end of everything:** `exit to top` asks `OXTExitToTop` (`scriptflow.h`), and every
 loop, handler and message looks at it and leaves with `ES_NORMAL`. Who has started
 the first handler clears it.
 
@@ -239,21 +239,21 @@ the first handler clears it.
 
 Each of these is there once, and has an owner. A message that comes in the middle of
 another uses the same ones, so whoever starts one saves some of them, and puts them back.
-(`MCeerror` and `MCperror` are still global variables.)
+(`OXTeerror` and `OXTperror` are still global variables.)
 
 | Name | What it is |
 | --- | --- |
-| `MCeerror`, `MCperror` (`mcerror.h`) | what failed while a script ran, and what does not compile |
-| `MCErrorsGetObject` (`mcerror.h`) | the object whose script had the error |
-| `MCErrorsLocked` (`mcerror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
-| `MCErrorDialogsAreLocked`, `MCErrorDialogsGetReceiver` (`mcerror.h`) | `the lockErrorDialogs`, and who set it |
-| `MCOpenTry` (`scriptflow.h`) | the `try` that are open, in all messages together |
-| `MCExitToTop` (`scriptflow.h`) | everything ends now |
-| `MCScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |
-| `MCScriptCaller` (`scriptcontexts.h`) | whose script has called what runs now |
-| `MCScriptDebugger` (`scriptdebugger.h`) | whether a debugger follows the scripts, and what they tell it. The rest of the engine uses `MCDebugger` (`debug.h`), which has the breakpoints and the stack that is stepped through |
-| `MCMessagePathGetTarget` (`messagepath.h`), `MCDefaultStackGet` (`currentstacks.h`) | `the target`, `the defaultStack` |
-| `MCMessagePathGetDynamicCard`, `MCMessagePathIsDynamic` (`messagepath.h`) | a handler that has gone to another card sends its messages there |
+| `OXTeerror`, `OXTperror` (`mcerror.h`) | what failed while a script ran, and what does not compile |
+| `OXTErrorsGetObject` (`mcerror.h`) | the object whose script had the error |
+| `OXTErrorsLocked` (`mcerror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
+| `OXTErrorDialogsAreLocked`, `OXTErrorDialogsGetReceiver` (`mcerror.h`) | `the lockErrorDialogs`, and who set it |
+| `OXTOpenTry` (`scriptflow.h`) | the `try` that are open, in all messages together |
+| `OXTExitToTop` (`scriptflow.h`) | everything ends now |
+| `OXTScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |
+| `OXTScriptCaller` (`scriptcontexts.h`) | whose script has called what runs now |
+| `OXTScriptDebugger` (`scriptdebugger.h`) | whether a debugger follows the scripts, and what they tell it. The rest of the engine uses `OXTDebugger` (`debug.h`), which has the breakpoints and the stack that is stepped through |
+| `OXTMessagePathGetTarget` (`messagepath.h`), `OXTDefaultStackGet` (`currentstacks.h`) | `the target`, `the defaultStack` |
+| `OXTMessagePathGetDynamicCard`, `OXTMessagePathIsDynamic` (`messagepath.h`) | a handler that has gone to another card sends its messages there |
 
 ## Old habits that stay
 
@@ -322,8 +322,8 @@ that is not:
 | what is on the clipboard, for `is among the keys of` | `clipboard-keys.h` | `exec-pasteboard.cpp` |
 
 Who answers is not called by name: the header has an interface, such as
-`MCScriptObjectHost` (`scriptobject.h`), and the engine gives the language its own when it starts
-(`MCEngineConnectLanguage`, `language-host.cpp`). So the files of the language need none
+`OXTScriptObjectHost` (`scriptobject.h`), and the engine gives the language its own when it starts
+(`OXTEngineConnectLanguage`, `language-host.cpp`). So the files of the language need none
 of the engine's others, and a test can answer in the engine's place, as
 `engine/test/test_language_host.cpp` does.
 
@@ -335,7 +335,7 @@ at:
   it takes next to no time when there is nothing to do.
 - What waits on the stack while a handler runs that is called takes a part of it for each
   level, and `the recursionLimit` counts that. So the whole call is on the other side in
-  `scriptcalls.cpp`, and the way there is a jump, which takes nothing (`MCScriptCallHost`,
+  `scriptcalls.cpp`, and the way there is a jump, which takes nothing (`OXTScriptCallHost`,
   `scriptcalls.h`).
 
 A file that only has to remember an object, and to know whether it is still there,

@@ -24,11 +24,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // One has come: p_number is 1 or 2. This is called in the handler of the signal, so
 // it only counts it.
-void MCUserSignalCame(int p_number);
+void OXTUserSignalCame(int p_number);
 
 // Sends the message for each that has come, where a script may run. Whether there
 // was one.
-bool MCUserSignalsAnswer(void);
+bool OXTUserSignalsAnswer(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

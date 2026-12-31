@@ -46,15 +46,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // and push back. The list is bounded by a maximum length, elements are popped
 // if the limit is exceeded until it reduces to the limit.
 template<class T>
-class MCBoundedLinkedList
+class OXTBoundedLinkedList
 {
 public:
-    MCBoundedLinkedList(void)
+    OXTBoundedLinkedList(void)
         : m_head(nil), m_tail(nil), m_count(0), m_limit(0)
     {
     }
     
-    ~MCBoundedLinkedList(void)
+    ~OXTBoundedLinkedList(void)
     {
         while(!IsEmpty())
         {
@@ -146,16 +146,16 @@ private:
 
 static bool s_sensor_message_pending[] = {false, false, false, false, false};
 
-static MCBoundedLinkedList<MCSensorLocationReading> s_location_readings;
+static OXTBoundedLinkedList<OXTSensorLocationReading> s_location_readings;
 
-static MCSensorHeadingReading *s_last_heading_reading = nil;
-static MCSensorAccelerationReading *s_last_acceleration_reading = nil;
-static MCSensorRotationRateReading *s_last_rotation_rate_reading = nil;
+static OXTSensorHeadingReading *s_last_heading_reading = nil;
+static OXTSensorAccelerationReading *s_last_acceleration_reading = nil;
+static OXTSensorRotationRateReading *s_last_rotation_rate_reading = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2012-03-13: Added intialize and finalize calls to sensor module.
-void MCSensorInitialize(void)
+void OXTSensorInitialize(void)
 {
     s_location_readings.SetLimit(1);
     
@@ -163,71 +163,71 @@ void MCSensorInitialize(void)
     s_last_acceleration_reading = nil;
     s_last_rotation_rate_reading = nil;
     
-    s_sensor_message_pending[kMCSensorTypeUnknown] = false;
-    s_sensor_message_pending[kMCSensorTypeLocation] = false;
-    s_sensor_message_pending[kMCSensorTypeHeading] = false;
-    s_sensor_message_pending[kMCSensorTypeAcceleration] = false;
-    s_sensor_message_pending[kMCSensorTypeRotationRate] = false;
+    s_sensor_message_pending[kOXTSensorTypeUnknown] = false;
+    s_sensor_message_pending[kOXTSensorTypeLocation] = false;
+    s_sensor_message_pending[kOXTSensorTypeHeading] = false;
+    s_sensor_message_pending[kOXTSensorTypeAcceleration] = false;
+    s_sensor_message_pending[kOXTSensorTypeRotationRate] = false;
     
-    MCSystemSensorInitialize();
+    OXTSystemSensorInitialize();
 }
 
-void MCSensorFinalize(void)
+void OXTSensorFinalize(void)
 {
-    /* UNCHECKED */ MCMemoryDelete(s_last_heading_reading);
-    /* UNCHECKED */ MCMemoryDelete(s_last_acceleration_reading);
-    /* UNCHECKED */ MCMemoryDelete(s_last_rotation_rate_reading);
-    MCSystemSensorFinalize();
+    /* UNCHECKED */ OXTMemoryDelete(s_last_heading_reading);
+    /* UNCHECKED */ OXTMemoryDelete(s_last_acceleration_reading);
+    /* UNCHECKED */ OXTMemoryDelete(s_last_rotation_rate_reading);
+    OXTSystemSensorFinalize();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSensorType MCSensorTypeFromString(MCStringRef p_string)
+OXTSensorType OXTSensorTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "location", kMCCompareCaseless))
-        return kMCSensorTypeLocation;
-    else if (MCStringIsEqualToCString(p_string, "heading", kMCCompareCaseless))
-        return kMCSensorTypeHeading;
-    else if (MCStringIsEqualToCString(p_string, "acceleration", kMCCompareCaseless))
-        return kMCSensorTypeAcceleration;
-    else if (MCStringIsEqualToCString(p_string, "rotation rate", kMCCompareCaseless))
-        return kMCSensorTypeRotationRate;
+    if (OXTStringIsEqualToCString(p_string, "location", kOXTCompareCaseless))
+        return kOXTSensorTypeLocation;
+    else if (OXTStringIsEqualToCString(p_string, "heading", kOXTCompareCaseless))
+        return kOXTSensorTypeHeading;
+    else if (OXTStringIsEqualToCString(p_string, "acceleration", kOXTCompareCaseless))
+        return kOXTSensorTypeAcceleration;
+    else if (OXTStringIsEqualToCString(p_string, "rotation rate", kOXTCompareCaseless))
+        return kOXTSensorTypeRotationRate;
     
-    return kMCSensorTypeUnknown;
+    return kOXTSensorTypeUnknown;
 }
 
-MCStringRef MCSensorTypeToStringRef(MCSensorType p_sensor)
+OXTStringRef OXTSensorTypeToStringRef(OXTSensorType p_sensor)
 {
     switch (p_sensor)
     {
-        case kMCSensorTypeLocation:
-            return MCSTR("location");
-        case kMCSensorTypeHeading:
-            return MCSTR("heading");
-        case kMCSensorTypeAcceleration:
-            return MCSTR("acceleration");
-        case kMCSensorTypeRotationRate:
-            return MCSTR("rotation rate");
+        case kOXTSensorTypeLocation:
+            return OXTSTR("location");
+        case kOXTSensorTypeHeading:
+            return OXTSTR("heading");
+        case kOXTSensorTypeAcceleration:
+            return OXTSTR("acceleration");
+        case kOXTSensorTypeRotationRate:
+            return OXTSTR("rotation rate");
         default:
-			return MCSTR("unknown");
+			return OXTSTR("unknown");
     }
     return NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCSensorErrorEvent: public MCCustomEvent
+class OXTSensorErrorEvent: public OXTCustomEvent
 {
 public:
-	MCSensorErrorEvent(MCSensorType p_sensor, MCStringRef p_error)
+	OXTSensorErrorEvent(OXTSensorType p_sensor, OXTStringRef p_error)
 	{
         m_sensor = p_sensor;
-        m_error = MCValueRetain(p_error);
+        m_error = OXTValueRetain(p_error);
 	}
 	
-	~MCSensorErrorEvent()
+	~OXTSensorErrorEvent()
 	{
-		MCValueRelease(m_error);
+		OXTValueRelease(m_error);
 	}
 	
 	void Destroy(void)
@@ -237,18 +237,18 @@ public:
 	
 	void Dispatch(void)
 	{
-		MCStringRef t_sensor;
-        t_sensor = MCSensorTypeToStringRef(m_sensor);   
+		OXTStringRef t_sensor;
+        t_sensor = OXTSensorTypeToStringRef(m_sensor);   
         
-        MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_tracking_error, t_sensor, m_error);
+        OXTDefaultStackGet()->getcurcard()->message_with_valueref_args(OXTM_tracking_error, t_sensor, m_error);
 	}
 	
 private:
-    MCSensorType m_sensor;
-    MCStringRef m_error;
+    OXTSensorType m_sensor;
+    OXTStringRef m_error;
 };
 
-static bool location_reading_changed(MCSensorLocationReading p_current_reading, MCSensorLocationReading p_last_reading, double p_range)
+static bool location_reading_changed(OXTSensorLocationReading p_current_reading, OXTSensorLocationReading p_last_reading, double p_range)
 {
     if ((fabs(p_current_reading.latitude - p_last_reading.latitude) > p_range) || (fabs(p_current_reading.longitude - p_last_reading.longitude) > p_range) || (fabs(p_current_reading.altitude - p_last_reading.altitude) > p_range)) 
         return true;
@@ -257,7 +257,7 @@ static bool location_reading_changed(MCSensorLocationReading p_current_reading, 
     
 }
 
-static bool heading_reading_changed(MCSensorHeadingReading p_current_reading, MCSensorHeadingReading p_last_reading, double p_range)
+static bool heading_reading_changed(OXTSensorHeadingReading p_current_reading, OXTSensorHeadingReading p_last_reading, double p_range)
 {
     if (fabs(p_current_reading.heading - p_last_reading.heading) > p_range) 
         return true;
@@ -266,7 +266,7 @@ static bool heading_reading_changed(MCSensorHeadingReading p_current_reading, MC
     
 }
 
-static bool acceleration_reading_changed(MCSensorAccelerationReading p_current_reading, MCSensorAccelerationReading p_last_reading, double p_range)
+static bool acceleration_reading_changed(OXTSensorAccelerationReading p_current_reading, OXTSensorAccelerationReading p_last_reading, double p_range)
 {
     if ((fabs(p_current_reading.x - p_last_reading.x) > p_range) || (fabs(p_current_reading.y - p_last_reading.y) > p_range) || (fabs(p_current_reading.z - p_last_reading.z) > p_range)) 
         return true;
@@ -275,7 +275,7 @@ static bool acceleration_reading_changed(MCSensorAccelerationReading p_current_r
     
 }
 
-static bool rotation_rate_reading_changed(MCSensorRotationRateReading p_current_reading, MCSensorRotationRateReading p_last_reading, double p_range)
+static bool rotation_rate_reading_changed(OXTSensorRotationRateReading p_current_reading, OXTSensorRotationRateReading p_last_reading, double p_range)
 {
     if ((fabs(p_current_reading.x - p_last_reading.x) > p_range) || (fabs(p_current_reading.y - p_last_reading.y) > p_range) || (fabs(p_current_reading.z - p_last_reading.z) > p_range)) 
         return true;
@@ -284,10 +284,10 @@ static bool rotation_rate_reading_changed(MCSensorRotationRateReading p_current_
     
 }
 
-class MCSensorUpdateEvent: public MCCustomEvent
+class OXTSensorUpdateEvent: public OXTCustomEvent
 {
 public:    
-	MCSensorUpdateEvent(MCSensorType p_sensor)
+	OXTSensorUpdateEvent(OXTSensorType p_sensor)
 	{
         m_sensor = p_sensor;
 	}
@@ -301,87 +301,87 @@ public:
 	{
         switch (m_sensor)
         {
-            case kMCSensorTypeLocation:
+            case kOXTSensorTypeLocation:
             {
-                MCSensorLocationReading t_reading;
-                if (MCSystemGetLocationReading(t_reading, false))
+                OXTSensorLocationReading t_reading;
+                if (OXTSystemGetLocationReading(t_reading, false))
 				{
-                    MCParameter p1, p2, p3;
+                    OXTParameter p1, p2, p3;
                     p1.setn_argument(t_reading.latitude);
                     p1.setnext(&p2);
                     p2.setn_argument(t_reading.longitude);
                     p2.setnext(&p3);
                     p3.setn_argument(t_reading.altitude);
                     
-                    MCDefaultStackGet()->getcurcard()->message(MCM_location_changed, &p1);
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_location_changed, &p1);
 				}
                 break;
             }                
-            case kMCSensorTypeHeading:
+            case kOXTSensorTypeHeading:
             {
-                MCSensorHeadingReading t_reading;
-                if (MCSystemGetHeadingReading(t_reading, false))
+                OXTSensorHeadingReading t_reading;
+                if (OXTSystemGetHeadingReading(t_reading, false))
 				{                
                     if (s_last_heading_reading == nil ||
-                        heading_reading_changed(t_reading, *s_last_heading_reading, MCSystemGetSensorDispatchThreshold(m_sensor)))
+                        heading_reading_changed(t_reading, *s_last_heading_reading, OXTSystemGetSensorDispatchThreshold(m_sensor)))
                     {
-                        MCParameter p1;
+                        OXTParameter p1;
                         p1.setn_argument(t_reading.heading);
 					
-                        MCDefaultStackGet()->getcurcard()->message(MCM_heading_changed, &p1);
+                        OXTDefaultStackGet()->getcurcard()->message(OXTM_heading_changed, &p1);
 
                         if (s_last_heading_reading == nil)
-                            /* UNCHECKED */ MCMemoryNew(s_last_heading_reading);
+                            /* UNCHECKED */ OXTMemoryNew(s_last_heading_reading);
                     
                         *s_last_heading_reading = t_reading;
                     }
 				}
                 break;
             }                
-           case kMCSensorTypeAcceleration:
+           case kOXTSensorTypeAcceleration:
             {
-                MCSensorAccelerationReading t_reading;
-                if (MCSystemGetAccelerationReading(t_reading, false))
+                OXTSensorAccelerationReading t_reading;
+                if (OXTSystemGetAccelerationReading(t_reading, false))
 				{                
                     if (s_last_acceleration_reading == nil ||
-                        acceleration_reading_changed(t_reading, *s_last_acceleration_reading, MCSystemGetSensorDispatchThreshold(m_sensor)))
+                        acceleration_reading_changed(t_reading, *s_last_acceleration_reading, OXTSystemGetSensorDispatchThreshold(m_sensor)))
                     {
-                        MCParameter p1, p2, p3;
+                        OXTParameter p1, p2, p3;
                         p1.setn_argument(t_reading.x);
                         p1.setnext(&p2);
                         p2.setn_argument(t_reading.y);
                         p2.setnext(&p3);
                         p3.setn_argument(t_reading.z);
 					
-                        MCDefaultStackGet()->getcurcard()->message(MCM_acceleration_changed, &p1);
+                        OXTDefaultStackGet()->getcurcard()->message(OXTM_acceleration_changed, &p1);
 
                         if (s_last_acceleration_reading == nil)
-                        /* UNCHECKED */ MCMemoryNew(s_last_acceleration_reading);
+                        /* UNCHECKED */ OXTMemoryNew(s_last_acceleration_reading);
                         
                         *s_last_acceleration_reading = t_reading;
                     }
 				}
                 break;
             }                
-            case kMCSensorTypeRotationRate:
+            case kOXTSensorTypeRotationRate:
             {
-                MCSensorRotationRateReading t_reading;
-                if (MCSystemGetRotationRateReading(t_reading, true))
+                OXTSensorRotationRateReading t_reading;
+                if (OXTSystemGetRotationRateReading(t_reading, true))
 				{                
                     if (s_last_rotation_rate_reading == nil || 
-                        rotation_rate_reading_changed(t_reading, *s_last_rotation_rate_reading, MCSystemGetSensorDispatchThreshold(m_sensor)))
+                        rotation_rate_reading_changed(t_reading, *s_last_rotation_rate_reading, OXTSystemGetSensorDispatchThreshold(m_sensor)))
                     {
-                        MCParameter p1, p2, p3;
+                        OXTParameter p1, p2, p3;
                         p1.setn_argument(t_reading.x);
                         p1.setnext(&p2);
                         p2.setn_argument(t_reading.y);
                         p2.setnext(&p3);
                         p3.setn_argument(t_reading.z);
 					
-                        MCDefaultStackGet()->getcurcard()->message(MCM_rotation_rate_changed, &p1);
+                        OXTDefaultStackGet()->getcurcard()->message(OXTM_rotation_rate_changed, &p1);
                         
                         if (s_last_rotation_rate_reading == nil)
-                        /* UNCHECKED */ MCMemoryNew(s_last_rotation_rate_reading);
+                        /* UNCHECKED */ OXTMemoryNew(s_last_rotation_rate_reading);
                         
                         *s_last_rotation_rate_reading = t_reading;
                     }
@@ -393,46 +393,46 @@ public:
 	}
 	
 private:
-    MCSensorType m_sensor;    
+    OXTSensorType m_sensor;    
     
 };
 
-static MCSensorUpdateEvent * FetchSensorEvent(MCSensorType p_sensor)
+static OXTSensorUpdateEvent * FetchSensorEvent(OXTSensorType p_sensor)
 {
-    MCSensorUpdateEvent *t_event = nil;
+    OXTSensorUpdateEvent *t_event = nil;
     if (!s_sensor_message_pending[p_sensor])
     {
         s_sensor_message_pending[p_sensor] = true;
-        t_event = new (nothrow) MCSensorUpdateEvent(p_sensor);
+        t_event = new (nothrow) OXTSensorUpdateEvent(p_sensor);
     }
     return t_event;        
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSensorAddLocationSample(const MCSensorLocationReading& p_reading)
+void OXTSensorAddLocationSample(const OXTSensorLocationReading& p_reading)
 {
     if (!s_location_readings.IsEmpty())
     {
         if (!location_reading_changed(p_reading,
                                       *(s_location_readings.Last()),
-                                      MCSystemGetSensorDispatchThreshold(kMCSensorTypeLocation)))
+                                      OXTSystemGetSensorDispatchThreshold(kOXTSensorTypeLocation)))
         {
             return;
         }
     }
     
-    MCSensorLocationReading *t_reading;
-    t_reading = new (nothrow) MCSensorLocationReading(p_reading);
+    OXTSensorLocationReading *t_reading;
+    t_reading = new (nothrow) OXTSensorLocationReading(p_reading);
     if (t_reading == nil)
         return;
     
     s_location_readings.Push(t_reading);
 }
 
-bool MCSensorPopLocationSample(MCSensorLocationReading& r_reading)
+bool OXTSensorPopLocationSample(OXTSensorLocationReading& r_reading)
 {
-    MCSensorLocationReading *t_sample;
+    OXTSensorLocationReading *t_sample;
     t_sample = s_location_readings.Pop();
     if (t_sample == nil)
         return false;
@@ -441,31 +441,31 @@ bool MCSensorPopLocationSample(MCSensorLocationReading& r_reading)
     return true;
 }
 
-size_t MCSensorGetLocationSampleLimit(void)
+size_t OXTSensorGetLocationSampleLimit(void)
 {
     return s_location_readings.GetLimit();
 }
 
-void MCSensorSetLocationSampleLimit(size_t p_limit)
+void OXTSensorSetLocationSampleLimit(size_t p_limit)
 {
     s_location_readings.SetLimit(p_limit);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSensorPostChangeMessage(MCSensorType p_sensor)
+void OXTSensorPostChangeMessage(OXTSensorType p_sensor)
 {
-    MCCustomEvent *t_event = nil;
+    OXTCustomEvent *t_event = nil;
     t_event = FetchSensorEvent(p_sensor);
     if (t_event != nil)
-        MCEventQueuePostCustom(t_event);
+        OXTEventQueuePostCustom(t_event);
 }
 
-void MCSensorPostErrorMessage(MCSensorType p_sensor, MCStringRef p_error)
+void OXTSensorPostErrorMessage(OXTSensorType p_sensor, OXTStringRef p_error)
 {
-    MCCustomEvent *t_event = nil;
-	t_event = new (nothrow) MCSensorErrorEvent(p_sensor, p_error);
-	MCEventQueuePostCustom(t_event);
+    OXTCustomEvent *t_event = nil;
+	t_event = new (nothrow) OXTSensorErrorEvent(p_sensor, p_error);
+	OXTEventQueuePostCustom(t_event);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

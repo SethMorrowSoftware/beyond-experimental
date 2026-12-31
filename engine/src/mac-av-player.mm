@@ -36,7 +36,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCAVPlayerPanningFilter
+struct OXTAVPlayerPanningFilter
 {
 	float left_balance;
 	float right_balance;
@@ -44,19 +44,19 @@ struct MCAVPlayerPanningFilter
 	float right_pan;
 };
 
-bool MCAVPlayerSetupPanningFilter(AVPlayer *p_player, MCAVPlayerPanningFilter *p_panning_filter);
-void MCAVPlayerRemovePanningFilter(AVPlayer *p_player);
+bool OXTAVPlayerSetupPanningFilter(AVPlayer *p_player, OXTAVPlayerPanningFilter *p_panning_filter);
+void OXTAVPlayerRemovePanningFilter(AVPlayer *p_player);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAVFoundationPlayer;
+class OXTAVFoundationPlayer;
 
 @interface com_runrev_livecode_MCAVFoundationPlayerObserver: NSObject
 {
-    MCAVFoundationPlayer *m_av_player;
+    OXTAVFoundationPlayer *m_av_player;
 }
 
-- (id)initWithPlayer: (MCAVFoundationPlayer *)player;
+- (id)initWithPlayer: (OXTAVFoundationPlayer *)player;
 
 - (void)detachPlayer;
 
@@ -80,11 +80,11 @@ class MCAVFoundationPlayer;
 
 @end
 
-class MCAVFoundationPlayer: public MCPlatformPlayer
+class OXTAVFoundationPlayer: public OXTPlatformPlayer
 {
 public:
-	MCAVFoundationPlayer(void);
-	virtual ~MCAVFoundationPlayer(void);
+	OXTAVFoundationPlayer(void);
+	virtual ~OXTAVFoundationPlayer(void);
     
 	virtual bool GetNativeView(void *&r_view);
 	virtual bool SetNativeParentView(void *p_view);
@@ -94,16 +94,16 @@ public:
 	virtual void Stop(void);
 	virtual void Step(int amount);
     
-	virtual bool LockBitmap(const MCGIntegerSize &p_size, MCImageBitmap*& r_bitmap);
-	virtual void UnlockBitmap(MCImageBitmap *bitmap);
+	virtual bool LockBitmap(const OXTGIntegerSize &p_size, OXTImageBitmap*& r_bitmap);
+	virtual void UnlockBitmap(OXTImageBitmap *bitmap);
     
-	virtual void SetProperty(MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value);
-	virtual void GetProperty(MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value);
+	virtual void SetProperty(OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value);
+	virtual void GetProperty(OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value);
     
 	virtual void CountTracks(uindex_t& r_count);
 	virtual bool FindTrackWithId(uint32_t id, uindex_t& r_index);
-	virtual void SetTrackProperty(uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value);
-	virtual void GetTrackProperty(uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value);
+	virtual void SetTrackProperty(uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value);
+	virtual void GetTrackProperty(uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value);
     
     void MovieFinished(void);
     void TimeJumped(void);
@@ -117,7 +117,7 @@ protected:
 	virtual void Realize(void);
 	virtual void Unrealize(void);
 private:
-	void Load(MCStringRef filename, bool is_url);
+	void Load(OXTStringRef filename, bool is_url);
 	void Unload();
 	void Synchronize(void);
 	void Switch(bool new_offscreen);
@@ -160,7 +160,7 @@ private:
 	double m_right_balance;
 	double m_pan;
 	
-	MCAVPlayerPanningFilter m_panning_filter;
+	OXTAVPlayerPanningFilter m_panning_filter;
 	
     CMTimeScale m_time_scale;
     
@@ -179,11 +179,11 @@ private:
     // MW-2014-10-22: [[ Bug 13267 ]] Use an end-time observer rather than the built in 'action at end' (10.8 bug).
     id m_endtime_observer_token;
     
-	MCPlatformPlayerDuration *m_markers;
+	OXTPlatformPlayerDuration *m_markers;
     uindex_t m_marker_count;
     uint32_t m_last_marker;
     
-	MCRectangle m_rect;
+	OXTRectangle m_rect;
 	bool m_visible : 1;
 	bool m_offscreen : 1;
 	bool m_pending_offscreen : 1;
@@ -200,7 +200,7 @@ private:
 
 @implementation com_runrev_livecode_MCAVFoundationPlayerObserver
 
-- (id)initWithPlayer: (MCAVFoundationPlayer *)player
+- (id)initWithPlayer: (OXTAVFoundationPlayer *)player
 {
     self = [super init];
     if (self == nil)
@@ -244,7 +244,7 @@ private:
     }
     
     if ([keyPath isEqualToString: @"status"])
-        MCPlatformBreakWait();
+        OXTPlatformBreakWait();
     else if([keyPath isEqualToString: @"currentItem.loadedTimeRanges"])
     {
         // PM-2014-10-14: [[ Bug 13650 ]] Do this check to prevent a crash
@@ -314,7 +314,7 @@ private:
 ////////////////////////////////////////////////////////
 
 
-MCAVFoundationPlayer::MCAVFoundationPlayer(void)
+OXTAVFoundationPlayer::OXTAVFoundationPlayer(void)
 {
     // COMMENT: We can follow the same pattern as QTKitPlayer here - however we won't have
     //   an AVPlayer until we load, so that starts off as nil and we create a PlayerView
@@ -341,7 +341,7 @@ MCAVFoundationPlayer::MCAVFoundationPlayer(void)
 	m_pan = 0.0;
 	UpdatePanningFilter(m_left_balance, m_right_balance, m_pan);
 	
-	m_rect = MCRectangleMake(0, 0, 0, 0);
+	m_rect = OXTRectangleMake(0, 0, 0, 0);
 	m_visible = true;
 	m_offscreen = false;
 	m_pending_offscreen = false;
@@ -369,7 +369,7 @@ MCAVFoundationPlayer::MCAVFoundationPlayer(void)
     m_mirrored = false;
 }
 
-MCAVFoundationPlayer::~MCAVFoundationPlayer(void)
+OXTAVFoundationPlayer::~OXTAVFoundationPlayer(void)
 {
     // Detach the player from the observer
     [m_observer detachPlayer];
@@ -406,12 +406,12 @@ MCAVFoundationPlayer::~MCAVFoundationPlayer(void)
 	// Release the video output
 	[m_player_item_video_output release];
 	
-    MCMemoryDeleteArray(m_markers);
+    OXTMemoryDeleteArray(m_markers);
     
     [m_lock release];
 }
 
-bool MCAVFoundationPlayer::GetNativeView(void *& r_view)
+bool OXTAVFoundationPlayer::GetNativeView(void *& r_view)
 {
 	if (m_view == nil)
 		return false;
@@ -420,34 +420,34 @@ bool MCAVFoundationPlayer::GetNativeView(void *& r_view)
 	return true;
 }
 
-bool MCAVFoundationPlayer::SetNativeParentView(void *p_view)
+bool OXTAVFoundationPlayer::SetNativeParentView(void *p_view)
 {
 	// Not used
 	return true;
 }
 
-void MCAVFoundationPlayer::TimeJumped(void)
+void OXTAVFoundationPlayer::TimeJumped(void)
 {
-    //MCLog("Time Jumped!", nil);
+    //OXTLog("Time Jumped!", nil);
 }
 
-void MCAVFoundationPlayer::MovieIsLoading(CMTimeRange p_timerange)
+void OXTAVFoundationPlayer::MovieIsLoading(CMTimeRange p_timerange)
 {
     uint32_t t_buffered_time;
     t_buffered_time = CMTimeToLCTime(p_timerange.duration);
     m_buffered_time = t_buffered_time;
-    MCPlatformCallbackSendPlayerBufferUpdated(this);
+    OXTPlatformCallbackSendPlayerBufferUpdated(this);
     /*
     float t_movie_duration, t_loaded_part;
     t_movie_duration = (float)CMTimeToLCTime(m_player.currentItem.duration);
     t_loaded_part = (float)CMTimeToLCTime(p_timerange.duration);
-    MCLog(" Start is %d", CMTimeToLCTime(p_timerange.start));
-    MCLog(" Duration is %d", CMTimeToLCTime(p_timerange.duration));
-    MCLog("=============Loaded %.2f / 1.00", t_loaded_part/t_movie_duration);
+    OXTLog(" Start is %d", CMTimeToLCTime(p_timerange.start));
+    OXTLog(" Duration is %d", CMTimeToLCTime(p_timerange.duration));
+    OXTLog("=============Loaded %.2f / 1.00", t_loaded_part/t_movie_duration);
     */
 }
 
-void MCAVFoundationPlayer::MovieFinished(void)
+void OXTAVFoundationPlayer::MovieFinished(void)
 {
     m_finished = true;
     
@@ -457,7 +457,7 @@ void MCAVFoundationPlayer::MovieFinished(void)
     if (!m_looping)
     {
         m_playing = false;
-        MCPlatformCallbackSendPlayerFinished(this);
+        OXTPlatformCallbackSendPlayerFinished(this);
     }
     else
     {
@@ -510,7 +510,7 @@ void MCAVFoundationPlayer::MovieFinished(void)
     }
 }
 
-void MCAVFoundationPlayer::HandleCurrentTimeChanged(void)
+void OXTAVFoundationPlayer::HandleCurrentTimeChanged(void)
 {
     int32_t t_current_time;
     t_current_time = CMTimeToLCTime([m_player currentTime]);
@@ -540,7 +540,7 @@ void MCAVFoundationPlayer::HandleCurrentTimeChanged(void)
             if (m_markers[t_index - 1] != m_last_marker)
             {
                 m_last_marker = m_markers[t_index - 1];
-                MCPlatformCallbackSendPlayerMarkerChanged(this, m_last_marker);
+                OXTPlatformCallbackSendPlayerMarkerChanged(this, m_last_marker);
                 m_synchronizing = true;
             }
         }
@@ -548,13 +548,13 @@ void MCAVFoundationPlayer::HandleCurrentTimeChanged(void)
     
     // PM-2014-10-28: [[ Bug 13773 ]] Make sure we don't send a currenttimechanged messsage if the callback is processed
     if (!m_synchronizing && IsPlaying())
-        MCPlatformCallbackSendPlayerCurrentTimeChanged(this);
+        OXTPlatformCallbackSendPlayerCurrentTimeChanged(this);
     
     m_synchronizing = false;
     
 }
 
-void MCAVFoundationPlayer::CacheCurrentFrame(void)
+void OXTAVFoundationPlayer::CacheCurrentFrame(void)
 {
     // PM_2014-12-17: [[ Bug 14233]] Now currentItem can be nil, if setting an empty or invalid filename
     if ([m_player currentItem] == nil)
@@ -571,7 +571,7 @@ void MCAVFoundationPlayer::CacheCurrentFrame(void)
     }
 }
 
-void MCAVFoundationPlayer::Switch(bool p_new_offscreen)
+void OXTAVFoundationPlayer::Switch(bool p_new_offscreen)
 {
 	// If the new setting is the same as the pending setting, do nothing.
 	if (p_new_offscreen == m_pending_offscreen)
@@ -584,12 +584,12 @@ void MCAVFoundationPlayer::Switch(bool p_new_offscreen)
 		return;
     
 	Retain();
-	MCMacPlatformScheduleCallback(DoSwitch, this);
+	OXTMacPlatformScheduleCallback(DoSwitch, this);
     
 	m_switch_scheduled = true;
 }
 
-void MCAVFoundationPlayer::SeekToTimeAndWait(uint32_t p_time)
+void OXTAVFoundationPlayer::SeekToTimeAndWait(uint32_t p_time)
 {
     // PM-2014-08-15: [[ Bug 13193 ]] Do this check to prevent LC hanging if filename is invalid the very first time you open a stack with a player object
     if (m_player == nil || m_player.currentItem == nil)
@@ -598,20 +598,20 @@ void MCAVFoundationPlayer::SeekToTimeAndWait(uint32_t p_time)
     __block bool t_is_finished = false;
     [[m_player currentItem] seekToTime:CMTimeFromLCTime(p_time) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero completionHandler:^(BOOL finished) {
         t_is_finished = true;
-        MCPlatformBreakWait();
+        OXTPlatformBreakWait();
     }];
     while(!t_is_finished)
-        MCPlatformPlayerWaitForEvent();
+        OXTPlatformPlayerWaitForEvent();
 }
 
-CVReturn MCAVFoundationPlayer::MyDisplayLinkCallback (CVDisplayLinkRef displayLink,
+CVReturn OXTAVFoundationPlayer::MyDisplayLinkCallback (CVDisplayLinkRef displayLink,
                                 const CVTimeStamp *inNow,
                                 const CVTimeStamp *inOutputTime,
                                 CVOptionFlags flagsIn,
                                 CVOptionFlags *flagsOut,
                                 void *displayLinkContext)
 {
-    MCAVFoundationPlayer *t_self = (MCAVFoundationPlayer *)displayLinkContext;
+    OXTAVFoundationPlayer *t_self = (OXTAVFoundationPlayer *)displayLinkContext;
     
     // PM-2015-06-12: [[ Bug 15495 ]] If the file has no video component, then just update the currentTime (no need to updateCurrentFrame, since there are no frames)
     bool t_has_video;
@@ -647,18 +647,18 @@ CVReturn MCAVFoundationPlayer::MyDisplayLinkCallback (CVDisplayLinkRef displayLi
     
 }
 
-void MCAVFoundationPlayer::DoUpdateCurrentTime(void *ctxt)
+void OXTAVFoundationPlayer::DoUpdateCurrentTime(void *ctxt)
 {
-    MCAVFoundationPlayer *t_player;
-	t_player = (MCAVFoundationPlayer *)ctxt;
+    OXTAVFoundationPlayer *t_player;
+	t_player = (OXTAVFoundationPlayer *)ctxt;
     
     t_player -> HandleCurrentTimeChanged();
 }
 
-void MCAVFoundationPlayer::DoUpdateCurrentFrame(void *ctxt)
+void OXTAVFoundationPlayer::DoUpdateCurrentFrame(void *ctxt)
 {
-    MCAVFoundationPlayer *t_player;
-	t_player = (MCAVFoundationPlayer *)ctxt;
+    OXTAVFoundationPlayer *t_player;
+	t_player = (OXTAVFoundationPlayer *)ctxt;
     
     if (!t_player -> m_frame_changed_pending)
         return;
@@ -687,17 +687,17 @@ void MCAVFoundationPlayer::DoUpdateCurrentFrame(void *ctxt)
         }
     }
     
-	MCPlatformCallbackSendPlayerFrameChanged(t_player);
+	OXTPlatformCallbackSendPlayerFrameChanged(t_player);
     
     if (t_player -> IsPlaying())
         t_player -> HandleCurrentTimeChanged();
 }
 
 
-void MCAVFoundationPlayer::DoSwitch(void *ctxt)
+void OXTAVFoundationPlayer::DoSwitch(void *ctxt)
 {
-	MCAVFoundationPlayer *t_player;
-	t_player = (MCAVFoundationPlayer *)ctxt;
+	OXTAVFoundationPlayer *t_player;
+	t_player = (OXTAVFoundationPlayer *)ctxt;
 	t_player -> m_switch_scheduled = false;
     
 	if (t_player -> m_pending_offscreen == t_player -> m_offscreen)
@@ -746,16 +746,16 @@ void MCAVFoundationPlayer::DoSwitch(void *ctxt)
     t_player -> Release();
 }
 
-void MCAVFoundationPlayer::Realize(void)
+void OXTAVFoundationPlayer::Realize(void)
 {
 	Synchronize();
 }
 
-void MCAVFoundationPlayer::Unrealize(void)
+void OXTAVFoundationPlayer::Unrealize(void)
 {
 }
 
-void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
+void OXTAVFoundationPlayer::Load(OXTStringRef p_filename_or_url, bool p_is_url)
 {
 	Unload();
 	
@@ -763,7 +763,7 @@ void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
 	{
 		/* SETUP PLAYER */
     	m_player = [[AVPlayer alloc] init];
-    	CVDisplayLinkSetOutputCallback(m_display_link, MCAVFoundationPlayer::MyDisplayLinkCallback, this);
+    	CVDisplayLinkSetOutputCallback(m_display_link, OXTAVFoundationPlayer::MyDisplayLinkCallback, this);
 
 		NSDictionary* t_settings = @{ (id)kCVPixelBufferPixelFormatTypeKey : [NSNumber numberWithInt:kCVPixelFormatType_32ARGB] };
 		// AVPlayerItemVideoOutput is available in OSX version >= 10.8
@@ -773,19 +773,19 @@ void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
 		[m_view setPlayer: m_player];
 	}
     // Ensure that removing the video source from the property inspector results immediately in empty player with the controller thumb in the beginning
-    if (MCStringIsEmpty(p_filename_or_url))
+    if (OXTStringIsEmpty(p_filename_or_url))
     {
-        MCPlatformPlayerDuration t_zero_time = 0;
+        OXTPlatformPlayerDuration t_zero_time = 0;
         // PM-2014-12-17: [[ Bug 14233 ]] Setting the filename to empty should reset the currentItem
-        SetProperty(kMCPlatformPlayerPropertyCurrentTime, kMCPlatformPropertyTypePlayerDuration, &t_zero_time);
+        SetProperty(kOXTPlatformPlayerPropertyCurrentTime, kOXTPlatformPropertyTypePlayerDuration, &t_zero_time);
         return;
     }
 
     id t_url;
     if (!p_is_url)
-        t_url = [NSURL fileURLWithPath: MCStringConvertToAutoreleasedNSString(p_filename_or_url)];
+        t_url = [NSURL fileURLWithPath: OXTStringConvertToAutoreleasedNSString(p_filename_or_url)];
     else
-        t_url = [NSURL URLWithString: MCStringConvertToAutoreleasedNSString(p_filename_or_url)];
+        t_url = [NSURL URLWithString: OXTStringConvertToAutoreleasedNSString(p_filename_or_url)];
 
     [m_player replaceCurrentItemWithPlayerItem:[AVPlayerItem playerItemWithURL:t_url]];
 
@@ -797,7 +797,7 @@ void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
     [m_player addObserver: m_observer forKeyPath: @"status" options: 0 context: nil];
     
     while([m_player status] == AVPlayerStatusUnknown)
-        MCPlatformPlayerWaitForEvent();
+        OXTPlatformPlayerWaitForEvent();
 
     [m_player removeObserver: m_observer forKeyPath: @"status" context: nil];
     
@@ -830,7 +830,7 @@ void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
 		return;
 	}
 
-	/* UNCHECKED */ MCAVPlayerSetupPanningFilter(m_player, &m_panning_filter);
+	/* UNCHECKED */ OXTAVPlayerSetupPanningFilter(m_player, &m_panning_filter);
 
     m_has_invalid_filename = false;
 
@@ -878,15 +878,15 @@ void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
     m_selection_start = 0;
 }
 
-void MCAVFoundationPlayer::Unload()
+void OXTAVFoundationPlayer::Unload()
 {
 	if (m_player == nil)
 		return;
-	MCAVPlayerRemovePanningFilter(m_player);
+	OXTAVPlayerRemovePanningFilter(m_player);
 	[m_player replaceCurrentItemWithPlayerItem:nil];
 }
 
-void MCAVFoundationPlayer::Mirror(void)
+void OXTAVFoundationPlayer::Mirror(void)
 {
     CGAffineTransform t_transform1 = CGAffineTransformMakeScale(-1, 1);
     
@@ -897,12 +897,12 @@ void MCAVFoundationPlayer::Mirror(void)
     m_view.layer.sublayerTransform = CATransform3DMakeAffineTransform(t_flip_horizontally);
 }
 
-void MCAVFoundationPlayer::Unmirror(void)
+void OXTAVFoundationPlayer::Unmirror(void)
 {
     m_view.layer.sublayerTransform = CATransform3DMakeAffineTransform(CGAffineTransformMakeScale(1, 1));
 }
 
-void MCAVFoundationPlayer::UpdatePanningFilter(double p_left_balance, double p_right_balance, double p_pan)
+void OXTAVFoundationPlayer::UpdatePanningFilter(double p_left_balance, double p_right_balance, double p_pan)
 {
 	double t_left_balance, t_right_balance;
 	t_left_balance = sqrt(p_left_balance);
@@ -933,7 +933,7 @@ void MCAVFoundationPlayer::UpdatePanningFilter(double p_left_balance, double p_r
 
 struct _audioprocessingcontext
 {
-	MCAVPlayerPanningFilter *panning_filter;
+	OXTAVPlayerPanningFilter *panning_filter;
 	void *buffer;
 	uinteger_t buffer_length;
 };
@@ -941,8 +941,8 @@ struct _audioprocessingcontext
 void _audioprocessingtap_init(MTAudioProcessingTapRef tap, void *clientInfo, void **tapStorageOut)
 {
 	_audioprocessingcontext *t_context = nil;
-	MCMemoryNew(t_context);
-	t_context->panning_filter = (MCAVPlayerPanningFilter*)clientInfo;
+	OXTMemoryNew(t_context);
+	t_context->panning_filter = (OXTAVPlayerPanningFilter*)clientInfo;
 	t_context->buffer = nil;
 	t_context->buffer_length = 0;
 	*tapStorageOut = t_context;
@@ -952,7 +952,7 @@ void _audioprocessingtap_finalize(MTAudioProcessingTapRef tap)
 {
 	_audioprocessingcontext *t_context;
 	t_context = (_audioprocessingcontext*) MTAudioProcessingTapGetStorage(tap);
-	MCMemoryDelete(t_context);
+	OXTMemoryDelete(t_context);
 }
 
 void _audioprocessingtap_prepare(MTAudioProcessingTapRef tap, CMItemCount maxFrames, const AudioStreamBasicDescription *processingFormat)
@@ -962,7 +962,7 @@ void _audioprocessingtap_prepare(MTAudioProcessingTapRef tap, CMItemCount maxFra
 	if (processingFormat->mChannelsPerFrame == 2)
 	{
 		t_context->buffer_length = maxFrames * processingFormat->mBitsPerChannel / 8;
-		MCMemoryAllocate(4 * t_context->buffer_length, t_context->buffer);
+		OXTMemoryAllocate(4 * t_context->buffer_length, t_context->buffer);
 	}
 }
 
@@ -971,7 +971,7 @@ void _audioprocessingtap_unprepare(MTAudioProcessingTapRef tap)
 	_audioprocessingcontext *t_context;
 	t_context = (_audioprocessingcontext*) MTAudioProcessingTapGetStorage(tap);
 	if (t_context->buffer != nil)
-		MCMemoryDeallocate(t_context->buffer);
+		OXTMemoryDeallocate(t_context->buffer);
 	t_context->buffer = nil;
 }
 
@@ -1002,7 +1002,7 @@ void _audioprocessingtap_process(MTAudioProcessingTapRef tap, CMItemCount number
 	}
 }
 
-bool MCAVPlayerCreateAudioProcessingTap(MCAVPlayerPanningFilter *p_panning_filter, MTAudioProcessingTapRef &r_tap)
+bool OXTAVPlayerCreateAudioProcessingTap(OXTAVPlayerPanningFilter *p_panning_filter, MTAudioProcessingTapRef &r_tap)
 {
 	MTAudioProcessingTapCallbacks t_callbacks;
 	t_callbacks.version = kMTAudioProcessingTapCallbacksVersion_0;
@@ -1025,7 +1025,7 @@ bool MCAVPlayerCreateAudioProcessingTap(MCAVPlayerPanningFilter *p_panning_filte
 	return true;
 }
 
-bool MCAVPlayerSetupPanningFilter(AVPlayer *p_player, MCAVPlayerPanningFilter *p_panning_filter)
+bool OXTAVPlayerSetupPanningFilter(AVPlayer *p_player, OXTAVPlayerPanningFilter *p_panning_filter)
 {
 	AVPlayerItem *t_current_item = [p_player currentItem];
 	if (t_current_item == nil)
@@ -1053,7 +1053,7 @@ bool MCAVPlayerSetupPanningFilter(AVPlayer *p_player, MCAVPlayerPanningFilter *p
 			break;
 		
 		MTAudioProcessingTapRef t_tap = nil;
-		t_success = MCAVPlayerCreateAudioProcessingTap(p_panning_filter, t_tap);
+		t_success = OXTAVPlayerCreateAudioProcessingTap(p_panning_filter, t_tap);
 		if (!t_success)
 			break;
 		
@@ -1078,7 +1078,7 @@ bool MCAVPlayerSetupPanningFilter(AVPlayer *p_player, MCAVPlayerPanningFilter *p
 	return true;
 }
 
-void MCAVPlayerRemovePanningFilter(AVPlayer *p_player)
+void OXTAVPlayerRemovePanningFilter(AVPlayer *p_player)
 {
 	AVPlayerItem *t_current_item = [p_player currentItem];
 	if (t_current_item == nil)
@@ -1097,7 +1097,7 @@ void MCAVPlayerRemovePanningFilter(AVPlayer *p_player)
 	t_current_item.audioMix = nil;
 }
 
-void MCAVFoundationPlayer::Synchronize(void)
+void OXTAVFoundationPlayer::Synchronize(void)
 {
     m_synchronizing = true;
     
@@ -1109,12 +1109,12 @@ void MCAVFoundationPlayer::Synchronize(void)
     m_synchronizing = false;
 }
 
-bool MCAVFoundationPlayer::IsPlaying(void)
+bool OXTAVFoundationPlayer::IsPlaying(void)
 {
 	return [m_player rate] != 0;
 }
 
-void MCAVFoundationPlayer::Start(double rate)
+void OXTAVFoundationPlayer::Start(double rate)
 {
     if (m_offscreen && !CVDisplayLinkIsRunning(m_display_link))
         CVDisplayLinkStart(m_display_link);
@@ -1183,7 +1183,7 @@ void MCAVFoundationPlayer::Start(double rate)
                                                                            [m_player seekToTime: t_original_end_time toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
                                                                            // PM-2014-11-10: [[ Bug 13968 ]] Make sure we loop within start and finish time when playSelection is true
                                                                            MovieFinished();
-                                                                           MCPlatformBreakWait();
+                                                                           OXTPlatformBreakWait();
                                                                 
                                                                        }];
     }
@@ -1226,7 +1226,7 @@ void MCAVFoundationPlayer::Start(double rate)
             [m_player seekToTime: CMTimeFromLCTime(m_selection_start) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
             
             MovieFinished();
-            MCPlatformBreakWait();
+            OXTPlatformBreakWait();
         }
     }];
     
@@ -1235,19 +1235,19 @@ void MCAVFoundationPlayer::Start(double rate)
     [m_player setRate:rate];
 }
 
-void MCAVFoundationPlayer::Stop(void)
+void OXTAVFoundationPlayer::Stop(void)
 {
     // Calling CVDisplayLinkStop here will cause problems, since Stop() is called when switching from run to edit mode and the player IsPlaying()
     
     [m_player pause];
 }
 
-void MCAVFoundationPlayer::Step(int amount)
+void OXTAVFoundationPlayer::Step(int amount)
 {
     [[m_player currentItem] stepByCount:amount];
 }
 
-bool MCMacPlayerSnapshotCVImageBuffer(CVImageBufferRef p_imagebuffer, uint32_t p_width, uint32_t p_height, bool p_mirror, MCImageBitmap *&r_bitmap)
+bool OXTMacPlayerSnapshotCVImageBuffer(CVImageBufferRef p_imagebuffer, uint32_t p_width, uint32_t p_height, bool p_mirror, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success = true;
 	
@@ -1255,27 +1255,27 @@ bool MCMacPlayerSnapshotCVImageBuffer(CVImageBufferRef p_imagebuffer, uint32_t p
 	t_success = p_imagebuffer != nil;
 	
 	// Create the bitmap to draw the composited frame onto.
-	MCImageBitmap *t_bitmap;
+	OXTImageBitmap *t_bitmap;
 	t_bitmap = nil;
 	if (t_success)
-		t_success = MCImageBitmapCreate(p_width, p_height, t_bitmap);
+		t_success = OXTImageBitmapCreate(p_width, p_height, t_bitmap);
 	
 	if (t_success)
-		MCImageBitmapClear(t_bitmap);
+		OXTImageBitmapClear(t_bitmap);
 	
-	extern CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
+	extern CGBitmapInfo OXTGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
 	
 	CGColorSpaceRef t_colorspace;
 	t_colorspace = nil;
 	
 	if (t_success)
-		t_success = MCMacPlatformGetImageColorSpace(t_colorspace);
+		t_success = OXTMacPlatformGetImageColorSpace(t_colorspace);
 	
 	CGContextRef t_cg_context;
 	t_cg_context = nil;
 	if (t_success)
 	{
-		t_cg_context = CGBitmapContextCreate(t_bitmap -> data, t_bitmap -> width, t_bitmap -> height, 8, t_bitmap -> stride, t_colorspace, MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, true));
+		t_cg_context = CGBitmapContextCreate(t_bitmap -> data, t_bitmap -> width, t_bitmap -> height, 8, t_bitmap -> stride, t_colorspace, OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, true));
 		t_success = t_cg_context != nil;;
 	}
 	
@@ -1329,74 +1329,74 @@ bool MCMacPlayerSnapshotCVImageBuffer(CVImageBufferRef p_imagebuffer, uint32_t p
 	if (t_success)
 		r_bitmap = t_bitmap;
 	else
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 	
 	return t_success;
 }
 
-bool MCAVFoundationPlayer::LockBitmap(const MCGIntegerSize &p_size, MCImageBitmap*& r_bitmap)
+bool OXTAVFoundationPlayer::LockBitmap(const OXTGIntegerSize &p_size, OXTImageBitmap*& r_bitmap)
 {
 	// If we don't have a video source or a captured frame then exit
 	if (m_player_item_video_output == nil || m_current_frame == nil)
 		return false;
 	
-	return MCMacPlayerSnapshotCVImageBuffer(m_current_frame, p_size.width, p_size.height, m_mirrored, r_bitmap);
+	return OXTMacPlayerSnapshotCVImageBuffer(m_current_frame, p_size.width, p_size.height, m_mirrored, r_bitmap);
 }
 
-void MCAVFoundationPlayer::UnlockBitmap(MCImageBitmap *bitmap)
+void OXTAVFoundationPlayer::UnlockBitmap(OXTImageBitmap *bitmap)
 {
-	MCImageFreeBitmap(bitmap);
+	OXTImageFreeBitmap(bitmap);
 }
 
-void MCAVFoundationPlayer::SetProperty(MCPlatformPlayerProperty p_property, MCPlatformPropertyType p_type, void *p_value)
+void OXTAVFoundationPlayer::SetProperty(OXTPlatformPlayerProperty p_property, OXTPlatformPropertyType p_type, void *p_value)
 {
     m_synchronizing = true;
     
 	switch(p_property)
 	{
-		case kMCPlatformPlayerPropertyURL:
-			Load(*(MCStringRef*)p_value, true);
+		case kOXTPlatformPlayerPropertyURL:
+			Load(*(OXTStringRef*)p_value, true);
 			Synchronize();
 			break;
-		case kMCPlatformPlayerPropertyFilename:
-			Load(*(MCStringRef*)p_value, false);
+		case kOXTPlatformPlayerPropertyFilename:
+			Load(*(OXTStringRef*)p_value, false);
 			Synchronize();
 			break;
-		case kMCPlatformPlayerPropertyOffscreen:
+		case kOXTPlatformPlayerPropertyOffscreen:
 			Switch(*(bool *)p_value);
 			break;
-		case kMCPlatformPlayerPropertyScalefactor:
+		case kOXTPlatformPlayerPropertyScalefactor:
 			m_scale = *(double *)p_value;
 			Synchronize();
 			break;
-		case kMCPlatformPlayerPropertyRect:
-			m_rect = *(MCRectangle *)p_value;
+		case kOXTPlatformPlayerPropertyRect:
+			m_rect = *(OXTRectangle *)p_value;
 			Synchronize();
 			break;
-		case kMCPlatformPlayerPropertyVisible:
+		case kOXTPlatformPlayerPropertyVisible:
 			m_visible = *(bool *)p_value;
 			Synchronize();
 			break;
-		case kMCPlatformPlayerPropertyCurrentTime:
+		case kOXTPlatformPlayerPropertyCurrentTime:
         {
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
             // MW-2014-07-29: [[ Bug 12989 ]] Make sure we use the duration timescale.
             // MW-2014-08-01: [[ Bug 13046 ]] Use a completion handler to wait until the currentTime is
             //   where we want it to be.
             /*__block bool t_is_finished = false;
-            [[m_player currentItem] seekToTime:CMTimeFromLCTime(*(MCPlatformPlayerDuration*)p_value) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero completionHandler:^(BOOL finished) {
+            [[m_player currentItem] seekToTime:CMTimeFromLCTime(*(OXTPlatformPlayerDuration*)p_value) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero completionHandler:^(BOOL finished) {
                 t_is_finished = true;
-                MCPlatformBreakWait();
+                OXTPlatformBreakWait();
             }];
             while(!t_is_finished)
-                MCPlatformWaitForEvent(60.0, true);*/
+                OXTPlatformWaitForEvent(60.0, true);*/
             SeekToTimeAndWait(*(uint32_t *)p_value);
         }
         break;
-		case kMCPlatformPlayerPropertyStartTime:
+		case kOXTPlatformPlayerPropertyStartTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-            m_selection_start = *(MCPlatformPlayerDuration*)p_value;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+            m_selection_start = *(OXTPlatformPlayerDuration*)p_value;
             
 			if (m_selection_start > m_selection_finish)
             {
@@ -1407,10 +1407,10 @@ void MCAVFoundationPlayer::SetProperty(MCPlatformPlayerProperty p_property, MCPl
             m_selection_duration = m_selection_finish - m_selection_start;
         }
             break;
-		case kMCPlatformPlayerPropertyFinishTime:
+		case kOXTPlatformPlayerPropertyFinishTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-            m_selection_finish = *(MCPlatformPlayerDuration*)p_value;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+            m_selection_finish = *(OXTPlatformPlayerDuration*)p_value;
             
 			if (m_selection_start > m_selection_finish)
             {
@@ -1420,55 +1420,55 @@ void MCAVFoundationPlayer::SetProperty(MCPlatformPlayerProperty p_property, MCPl
             m_selection_duration = m_selection_finish - m_selection_start;
         }
             break;
-		case kMCPlatformPlayerPropertyPlayRate:
+		case kOXTPlatformPlayerPropertyPlayRate:
             if (m_player != nil)
             {
                 [m_player setRate: *(double *)p_value];
                 m_rate = *(double *)p_value;
             }
 			break;
-		case kMCPlatformPlayerPropertyVolume:
+		case kOXTPlatformPlayerPropertyVolume:
             if (m_player != nil)
                 [m_player setVolume: *(uint16_t *)p_value / 100.0f];
 			break;
-		case kMCPlatformPlayerPropertyLeftBalance:
+		case kOXTPlatformPlayerPropertyLeftBalance:
 			m_left_balance = *(double *)p_value / 100.0;
 			UpdatePanningFilter(m_left_balance, m_right_balance, m_pan);
 			break;
-		case kMCPlatformPlayerPropertyRightBalance:
+		case kOXTPlatformPlayerPropertyRightBalance:
 			m_right_balance = *(double *)p_value / 100.0;
 			UpdatePanningFilter(m_left_balance, m_right_balance, m_pan);
 			break;
-		case kMCPlatformPlayerPropertyPan:
+		case kOXTPlatformPlayerPropertyPan:
 			m_pan = *(double *)p_value / 100.0;
 			UpdatePanningFilter(m_left_balance, m_right_balance, m_pan);
 			break;
-        case kMCPlatformPlayerPropertyOnlyPlaySelection:
+        case kOXTPlatformPlayerPropertyOnlyPlaySelection:
 			m_play_selection_only = *(bool *)p_value;
 			break;
-		case kMCPlatformPlayerPropertyLoop:
+		case kOXTPlatformPlayerPropertyLoop:
 			m_looping = *(bool *)p_value;
 			break;
-        case kMCPlatformPlayerPropertyMirrored:
+        case kOXTPlatformPlayerPropertyMirrored:
             m_mirrored = *(bool *)p_value;
             if (m_mirrored)
                 Mirror();
             else
                 Unmirror();
 			break;
-        case kMCPlatformPlayerPropertyMarkers:
+        case kOXTPlatformPlayerPropertyMarkers:
         {
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDurationArray);
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDurationArray);
 			
-            MCPlatformPlayerDurationArray *t_markers;
-            t_markers = (MCPlatformPlayerDurationArray*)p_value;
+            OXTPlatformPlayerDurationArray *t_markers;
+            t_markers = (OXTPlatformPlayerDurationArray*)p_value;
             
             m_last_marker = UINT32_MAX;
-            MCMemoryDeleteArray(m_markers);
+            OXTMemoryDeleteArray(m_markers);
             m_markers = nil;
             
-            /* UNCHECKED */ MCMemoryResizeArray(t_markers -> count, m_markers, m_marker_count);
-            MCMemoryCopy(m_markers, t_markers -> ptr, m_marker_count * sizeof(MCPlatformPlayerDuration));
+            /* UNCHECKED */ OXTMemoryResizeArray(t_markers -> count, m_markers, m_marker_count);
+            OXTMemoryCopy(m_markers, t_markers -> ptr, m_marker_count * sizeof(OXTPlatformPlayerDuration));
         }
         break;
 		
@@ -1479,12 +1479,12 @@ void MCAVFoundationPlayer::SetProperty(MCPlatformPlayerProperty p_property, MCPl
     m_synchronizing = false;
 }
 
-uint32_t MCAVFoundationPlayer::CMTimeToLCTime(CMTime p_cm_time)
+uint32_t OXTAVFoundationPlayer::CMTimeToLCTime(CMTime p_cm_time)
 {
     return CMTimeConvertScale(p_cm_time, m_time_scale, kCMTimeRoundingMethod_QuickTime) . value;
 }
 
-CMTime MCAVFoundationPlayer::CMTimeFromLCTime(uint32_t p_lc_time)
+CMTime OXTAVFoundationPlayer::CMTimeFromLCTime(uint32_t p_lc_time)
 {
     return CMTimeMake(p_lc_time, m_time_scale);
 }
@@ -1495,17 +1495,17 @@ static Boolean AVAssetHasType(AVAsset *p_asset, NSString *p_type)
     return [t_tracks count] != 0;
 }
 
-void MCAVFoundationPlayer::GetProperty(MCPlatformPlayerProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTAVFoundationPlayer::GetProperty(OXTPlatformPlayerProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
 	switch(p_property)
 	{
-		case kMCPlatformPlayerPropertyOffscreen:
+		case kOXTPlatformPlayerPropertyOffscreen:
 			*(bool *)r_value = m_offscreen;
 			break;
-		case kMCPlatformPlayerPropertyRect:
-			*(MCRectangle *)r_value = m_rect;
+		case kOXTPlatformPlayerPropertyRect:
+			*(OXTRectangle *)r_value = m_rect;
 			break;
-        case kMCPlatformPlayerPropertyMovieRect:
+        case kOXTPlatformPlayerPropertyMovieRect:
 		{
             // AVAsset's 'naturalSize' is deprecated: use the size of the first
             // video track, turned as the track says it should be shown (as the
@@ -1535,88 +1535,88 @@ void MCAVFoundationPlayer::GetProperty(MCPlatformPlayerProperty p_property, MCPl
             t_has_audio = ( [[[[m_player currentItem] asset] tracksWithMediaType:AVMediaTypeAudio] count] != 0);
             if (t_size . width == 0 && t_size . height == 0 && !t_has_audio)
                 m_has_invalid_filename = true;
-			*(MCRectangle *)r_value = MCRectangleMake(0, 0, t_size . width, t_size . height);
+			*(OXTRectangle *)r_value = OXTRectangleMake(0, 0, t_size . width, t_size . height);
 		}
         break;
-		case kMCPlatformPlayerPropertyVisible:
+		case kOXTPlatformPlayerPropertyVisible:
 			*(bool *)r_value = m_visible;
 			break;
-        case kMCPlatformPlayerPropertyMediaTypes:
+        case kOXTPlatformPlayerPropertyMediaTypes:
 		{
-			MCPlatformPlayerMediaTypes t_types;
+			OXTPlatformPlayerMediaTypes t_types;
 			t_types = 0;
             AVAsset *t_asset = [[m_player currentItem] asset];
             
 			if (AVAssetHasType(t_asset, AVMediaTypeVideo))
-				t_types |= kMCPlatformPlayerMediaTypeVideo;
+				t_types |= kOXTPlatformPlayerMediaTypeVideo;
 			if (AVAssetHasType(t_asset, AVMediaTypeAudio))
-				t_types |= kMCPlatformPlayerMediaTypeAudio;
+				t_types |= kOXTPlatformPlayerMediaTypeAudio;
 			if (AVAssetHasType(t_asset, AVMediaTypeText))
-				t_types |= kMCPlatformPlayerMediaTypeText;
+				t_types |= kOXTPlatformPlayerMediaTypeText;
             // TODO: Add more types??
-            *(MCPlatformPlayerMediaTypes *)r_value = t_types;
+            *(OXTPlatformPlayerMediaTypes *)r_value = t_types;
 		}
         break;
     
             // PM-2014-08-20: [[ Bug 13121 ]] Added property for displaying download progress
-        case kMCPlatformPlayerPropertyLoadedTime:
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			*(MCPlatformPlayerDuration*)r_value = m_buffered_time;
+        case kOXTPlatformPlayerPropertyLoadedTime:
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			*(OXTPlatformPlayerDuration*)r_value = m_buffered_time;
 			break;
-		case kMCPlatformPlayerPropertyDuration:
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-            *(MCPlatformPlayerDuration*)r_value = CMTimeToLCTime([m_player currentItem] . asset . duration);
+		case kOXTPlatformPlayerPropertyDuration:
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+            *(OXTPlatformPlayerDuration*)r_value = CMTimeToLCTime([m_player currentItem] . asset . duration);
 			break;
-		case kMCPlatformPlayerPropertyTimescale:
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
+		case kOXTPlatformPlayerPropertyTimescale:
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
             // MW-2014-07-29: [[ Bug 12989 ]] Use the duration timescale.
-			*(MCPlatformPlayerDuration*)r_value = [m_player currentItem] . asset . duration . timescale;
+			*(OXTPlatformPlayerDuration*)r_value = [m_player currentItem] . asset . duration . timescale;
 			break;
-		case kMCPlatformPlayerPropertyCurrentTime:
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			*(MCPlatformPlayerDuration*)r_value = CMTimeToLCTime([m_player currentItem] . currentTime);
+		case kOXTPlatformPlayerPropertyCurrentTime:
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			*(OXTPlatformPlayerDuration*)r_value = CMTimeToLCTime([m_player currentItem] . currentTime);
 			break;
-		case kMCPlatformPlayerPropertyStartTime:
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			*(MCPlatformPlayerDuration*)r_value = m_selection_start;
+		case kOXTPlatformPlayerPropertyStartTime:
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			*(OXTPlatformPlayerDuration*)r_value = m_selection_start;
 			break;
-		case kMCPlatformPlayerPropertyFinishTime:
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			*(MCPlatformPlayerDuration*)r_value = m_selection_finish;
+		case kOXTPlatformPlayerPropertyFinishTime:
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			*(OXTPlatformPlayerDuration*)r_value = m_selection_finish;
 			break;
-		case kMCPlatformPlayerPropertyPlayRate:
+		case kOXTPlatformPlayerPropertyPlayRate:
             *(double *)r_value = m_rate;
 			break;
-		case kMCPlatformPlayerPropertyVolume:
+		case kOXTPlatformPlayerPropertyVolume:
 			*(uint16_t *)r_value = [m_player volume] * 100.0f;
 			break;
-		case kMCPlatformPlayerPropertyLeftBalance:
+		case kOXTPlatformPlayerPropertyLeftBalance:
 			*(double *)r_value = m_left_balance * 100.0;
 			break;
-		case kMCPlatformPlayerPropertyRightBalance:
+		case kOXTPlatformPlayerPropertyRightBalance:
 			*(double *)r_value = m_right_balance * 100.0;
 			break;
-		case kMCPlatformPlayerPropertyPan:
+		case kOXTPlatformPlayerPropertyPan:
 			*(double *)r_value = m_pan * 100.0;
 			break;
-		case kMCPlatformPlayerPropertyOnlyPlaySelection:
+		case kOXTPlatformPlayerPropertyOnlyPlaySelection:
 			*(bool *)r_value = m_play_selection_only;
 			break;
             //TODO
-		case kMCPlatformPlayerPropertyLoop:
+		case kOXTPlatformPlayerPropertyLoop:
 			*(bool *)r_value = m_looping;
 			break;
 
         // PM-2014-12-17: [[ Bug 14232 ]] Read-only property that indicates if a filename is invalid or if the file is corrupted
-        case kMCPlatformPlayerPropertyInvalidFilename:
+        case kOXTPlatformPlayerPropertyInvalidFilename:
 			*(bool *)r_value = m_has_invalid_filename;
 			break;
 
-        case kMCPlatformPlayerPropertyMirrored:
+        case kOXTPlatformPlayerPropertyMirrored:
             *(bool *)r_value = m_mirrored;
 			break;
 			
-		case kMCPlatformPlayerPropertyScalefactor:
+		case kOXTPlatformPlayerPropertyScalefactor:
             *(double *)r_value = m_scale;
 			break;
 		default:
@@ -1624,14 +1624,14 @@ void MCAVFoundationPlayer::GetProperty(MCPlatformPlayerProperty p_property, MCPl
 	}
 }
 
-void MCAVFoundationPlayer::CountTracks(uindex_t& r_count)
+void OXTAVFoundationPlayer::CountTracks(uindex_t& r_count)
 {
     NSArray *t_tracks;
     t_tracks = [[[m_player currentItem] asset] tracks];
     r_count = [t_tracks count];
 }
 
-bool MCAVFoundationPlayer::FindTrackWithId(uint32_t p_id, uindex_t& r_index)
+bool OXTAVFoundationPlayer::FindTrackWithId(uint32_t p_id, uindex_t& r_index)
 {
     NSArray *t_tracks;
     t_tracks = [[[m_player currentItem] asset] tracks];
@@ -1645,9 +1645,9 @@ bool MCAVFoundationPlayer::FindTrackWithId(uint32_t p_id, uindex_t& r_index)
     
 }
 
-void MCAVFoundationPlayer::SetTrackProperty(uindex_t p_index, MCPlatformPlayerTrackProperty p_property, MCPlatformPropertyType p_type, void *p_value)
+void OXTAVFoundationPlayer::SetTrackProperty(uindex_t p_index, OXTPlatformPlayerTrackProperty p_property, OXTPlatformPropertyType p_type, void *p_value)
 {
-	if (p_property != kMCPlatformPlayerTrackPropertyEnabled)
+	if (p_property != kOXTPlatformPlayerTrackPropertyEnabled)
 		return;
     
     NSArray *t_tracks;
@@ -1659,7 +1659,7 @@ void MCAVFoundationPlayer::SetTrackProperty(uindex_t p_index, MCPlatformPlayerTr
     [t_playerItemTrack setEnabled:*(bool *)p_value];
 }
 
-void MCAVFoundationPlayer::GetTrackProperty(uindex_t p_index, MCPlatformPlayerTrackProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTAVFoundationPlayer::GetTrackProperty(uindex_t p_index, OXTPlatformPlayerTrackProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
     // PM-2015-03-23: [[ Bug 15052 ]] Get the value of the enabledTracks property from the AVPlayerItemTrack
     NSArray *t_player_item_tracks;
@@ -1670,29 +1670,29 @@ void MCAVFoundationPlayer::GetTrackProperty(uindex_t p_index, MCPlatformPlayerTr
     
 	switch(p_property)
 	{
-		case kMCPlatformPlayerTrackPropertyId:
+		case kOXTPlatformPlayerTrackPropertyId:
 			*(uint32_t *)r_value = [t_asset_track trackID];
 			break;
-		case kMCPlatformPlayerTrackPropertyMediaTypeName:
+		case kOXTPlatformPlayerTrackPropertyMediaTypeName:
 		{
             NSString *t_mediaType;
             t_mediaType = [t_asset_track mediaType];
-            MCStringCreateWithCFStringRef((CFStringRef)t_mediaType, *(MCStringRef*)r_value);
+            OXTStringCreateWithCFStringRef((CFStringRef)t_mediaType, *(OXTStringRef*)r_value);
 		}
             break;
-		case kMCPlatformPlayerTrackPropertyOffset:
+		case kOXTPlatformPlayerTrackPropertyOffset:
         {
 			CMTimeRange t_timeRange = [t_asset_track timeRange];
             *(uint32_t *)r_value = CMTimeToLCTime(t_timeRange . start);
         }
 			break;
-		case kMCPlatformPlayerTrackPropertyDuration:
+		case kOXTPlatformPlayerTrackPropertyDuration:
         {
             CMTimeRange t_timeRange = [t_asset_track timeRange];
             *(uint32_t *)r_value = CMTimeToLCTime(t_timeRange . duration);
         }
 			break;
-		case kMCPlatformPlayerTrackPropertyEnabled:
+		case kOXTPlatformPlayerTrackPropertyEnabled:
         // PM-2015-03-23: [[ Bug 15052 ]] Get the value of the enabledTracks property from the AVPlayerItemTrack
 			*(bool *)r_value = [t_player_item_track isEnabled];
 			break;
@@ -1701,9 +1701,9 @@ void MCAVFoundationPlayer::GetTrackProperty(uindex_t p_index, MCPlatformPlayerTr
 
 ////////////////////////////////////////////////////////
 
-MCAVFoundationPlayer *MCAVFoundationPlayerCreate(void)
+OXTAVFoundationPlayer *OXTAVFoundationPlayerCreate(void)
 {
-    return new MCAVFoundationPlayer;
+    return new OXTAVFoundationPlayer;
 }
 
 ////////////////////////////////////////////////////////

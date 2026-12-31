@@ -24,11 +24,11 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageGetMetafileGeometry(IO_handle p_stream, uindex_t &r_width, uindex_t &r_height);
+bool OXTImageGetMetafileGeometry(IO_handle p_stream, uindex_t &r_width, uindex_t &r_height);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCImageLoader::MCImageLoader(IO_handle p_stream)
+OXTImageLoader::OXTImageLoader(IO_handle p_stream)
 {
 	m_stream = p_stream;
 	m_valid = true;
@@ -37,19 +37,19 @@ MCImageLoader::MCImageLoader(IO_handle p_stream)
 	
 	m_frames = nil;
     
-    MCMemoryClear(&m_metadata, sizeof(m_metadata));
+    OXTMemoryClear(&m_metadata, sizeof(m_metadata));
 
     // AL-2014-09-29: [[ Bug 13353 ]] Initialize m_name to the empty string
-    m_name = MCValueRetain(kMCEmptyString);
+    m_name = OXTValueRetain(kOXTEmptyString);
 }
 
-MCImageLoader::~MCImageLoader()
+OXTImageLoader::~OXTImageLoader()
 {
-	MCImageFreeFrames(m_frames, m_frame_count);
-    MCValueRelease(m_name);
+	OXTImageFreeFrames(m_frames, m_frame_count);
+    OXTValueRelease(m_name);
 }
 
-bool MCImageLoader::GetGeometry(uint32_t &r_width, uint32_t &r_height)
+bool OXTImageLoader::GetGeometry(uint32_t &r_width, uint32_t &r_height)
 {
 	if (!EnsureHeader())
 		return false;
@@ -60,7 +60,7 @@ bool MCImageLoader::GetGeometry(uint32_t &r_width, uint32_t &r_height)
 	return true;
 }
 
-bool MCImageLoader::GetHotSpot(uint32_t &r_x, uint32_t &r_y)
+bool OXTImageLoader::GetHotSpot(uint32_t &r_x, uint32_t &r_y)
 {
 	if (!EnsureHeader())
 		return false;
@@ -71,18 +71,18 @@ bool MCImageLoader::GetHotSpot(uint32_t &r_x, uint32_t &r_y)
 	return true;
 }
 
-bool MCImageLoader::GetName(MCStringRef &r_name)
+bool OXTImageLoader::GetName(OXTStringRef &r_name)
 {
 	if (!EnsureHeader())
 		return false;
 	
     // AL-2014-09-18: [[ Bug 13473 ]] Retain name, as it is released by the caller
-	r_name = MCValueRetain(m_name);
+	r_name = OXTValueRetain(m_name);
 	
 	return true;
 }
 
-bool MCImageLoader::GetFrameCount(uint32_t &r_frame_count)
+bool OXTImageLoader::GetFrameCount(uint32_t &r_frame_count)
 {
 	if (!EnsureHeader())
 		return false;
@@ -94,7 +94,7 @@ bool MCImageLoader::GetFrameCount(uint32_t &r_frame_count)
 
 
 // MERG 2014-09-12 [[ ImageMetadata ]] get metadata from loader
-bool MCImageLoader::GetMetadata(MCImageMetadata &r_metadata)
+bool OXTImageLoader::GetMetadata(OXTImageMetadata &r_metadata)
 {
 	if (!EnsureHeader())
 		return false;
@@ -105,7 +105,7 @@ bool MCImageLoader::GetMetadata(MCImageMetadata &r_metadata)
     
 }
 
-bool MCImageLoader::GetFrames(MCBitmapFrame *&r_frames, uint32_t &r_frame_count)
+bool OXTImageLoader::GetFrames(OXTBitmapFrame *&r_frames, uint32_t &r_frame_count)
 {
 	if (!EnsureFrames())
 		return false;
@@ -116,7 +116,7 @@ bool MCImageLoader::GetFrames(MCBitmapFrame *&r_frames, uint32_t &r_frame_count)
 	return true;
 }
 
-bool MCImageLoader::TakeFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTImageLoader::TakeFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	if (!EnsureFrames())
 		return false;
@@ -132,14 +132,14 @@ bool MCImageLoader::TakeFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_handle MCImageLoader::GetStream()
+IO_handle OXTImageLoader::GetStream()
 {
 	return m_stream;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageLoader::EnsureHeader()
+bool OXTImageLoader::EnsureHeader()
 {
 	if (m_header_loaded)
 		return true;
@@ -147,17 +147,17 @@ bool MCImageLoader::EnsureHeader()
 	if (!m_valid)
 		return false;
 	
-    // AL-2014-09-29: [[ Bug 13353 ]] We initialize m_name to the empty string, so use MCValueAssign here.
-    MCAutoStringRef t_name;
+    // AL-2014-09-29: [[ Bug 13353 ]] We initialize m_name to the empty string, so use OXTValueAssign here.
+    OXTAutoStringRef t_name;
 	m_valid = m_header_loaded = LoadHeader(m_width, m_height, m_xhot, m_yhot, &t_name, m_frame_count, m_metadata);
     
     if (m_valid)
-        MCValueAssign(m_name, *t_name);
+        OXTValueAssign(m_name, *t_name);
 	
 	return m_valid;
 }
 
-bool MCImageLoader::EnsureFrames()
+bool OXTImageLoader::EnsureFrames()
 {
 	if (m_frames_loaded)
 		return true;
@@ -172,7 +172,7 @@ bool MCImageLoader::EnsureFrames()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageLoader::IdentifyFormat(IO_handle p_stream, MCImageLoaderFormat &r_format)
+bool OXTImageLoader::IdentifyFormat(IO_handle p_stream, OXTImageLoaderFormat &r_format)
 {
 	bool t_success = true;
 	
@@ -181,34 +181,34 @@ bool MCImageLoader::IdentifyFormat(IO_handle p_stream, MCImageLoaderFormat &r_fo
 	uint8_t t_head[8];
 	uindex_t t_size = 8;
 	
-	MCImageLoaderFormat t_format;
+	OXTImageLoaderFormat t_format;
 	
 	if (t_success)
-		t_success = MCS_readfixed(t_head, t_size, p_stream) == IO_NORMAL &&
-		t_size == 8 && MCS_seek_cur(p_stream, -8) == IO_NORMAL;
+		t_success = OXTS_readfixed(t_head, t_size, p_stream) == IO_NORMAL &&
+		t_size == 8 && OXTS_seek_cur(p_stream, -8) == IO_NORMAL;
 	
 	if (t_success)
 	{
 		if (memcmp(t_head, "GIF87a", 6) == 0)
-			t_format = kMCImageFormatGIF;
+			t_format = kOXTImageFormatGIF;
 		else if (memcmp(t_head, "GIF89a", 6) == 0)
-			t_format = kMCImageFormatGIF;
+			t_format = kOXTImageFormatGIF;
 		else if (memcmp(t_head, "\211PNG", 4) == 0)
-			t_format = kMCImageFormatPNG;
+			t_format = kOXTImageFormatPNG;
 		else if (memcmp(t_head, "\xff\xd8", 2) == 0)
-			t_format = kMCImageFormatJPEG;
-		else if (MCImageGetMetafileGeometry(p_stream, t_width, t_height))
-			t_format = kMCImageFormatMetafile;
+			t_format = kOXTImageFormatJPEG;
+		else if (OXTImageGetMetafileGeometry(p_stream, t_width, t_height))
+			t_format = kOXTImageFormatMetafile;
 		else if (memcmp(t_head, "BM", 2) == 0)
-			t_format = kMCImageFormatBMP;
+			t_format = kOXTImageFormatBMP;
 		else if (memcmp(t_head, "#define", 7) == 0)
-			t_format = kMCImageFormatXBM;
+			t_format = kOXTImageFormatXBM;
 		else if (memcmp(t_head, "/* XPM", 6) == 0)
-			t_format = kMCImageFormatXPM;
+			t_format = kOXTImageFormatXPM;
 		else if (t_head[0] == 'P' && (t_head[1] >= '1' && t_head[1] <= '6'))
-			t_format = kMCImageFormatNetPBM;
+			t_format = kOXTImageFormatNetPBM;
 		else
-			t_format = kMCImageFormatUnknown;
+			t_format = kOXTImageFormatUnknown;
 	}
 	
 	if (t_success)
@@ -219,55 +219,55 @@ bool MCImageLoader::IdentifyFormat(IO_handle p_stream, MCImageLoaderFormat &r_fo
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCImageLoaderCreateForBMPStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForGIFStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForJPEGStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForNetPBMStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForPNGStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForXBMStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForXPMStream(IO_handle p_stream, MCImageLoader *&r_loader);
-extern bool MCImageLoaderCreateForXWDStream(IO_handle p_stream, MCImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForBMPStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForGIFStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForJPEGStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForNetPBMStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForPNGStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForXBMStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForXPMStream(IO_handle p_stream, OXTImageLoader *&r_loader);
+extern bool OXTImageLoaderCreateForXWDStream(IO_handle p_stream, OXTImageLoader *&r_loader);
 
-bool MCImageLoader::LoaderForStreamWithFormat(IO_handle p_stream, MCImageLoaderFormat p_format, MCImageLoader *&r_loader)
+bool OXTImageLoader::LoaderForStreamWithFormat(IO_handle p_stream, OXTImageLoaderFormat p_format, OXTImageLoader *&r_loader)
 {
 	switch (p_format)
 	{
-		case kMCImageFormatBMP:
-			return MCImageLoaderCreateForBMPStream(p_stream, r_loader);
+		case kOXTImageFormatBMP:
+			return OXTImageLoaderCreateForBMPStream(p_stream, r_loader);
 			
-		case kMCImageFormatGIF:
-			return MCImageLoaderCreateForGIFStream(p_stream, r_loader);
+		case kOXTImageFormatGIF:
+			return OXTImageLoaderCreateForGIFStream(p_stream, r_loader);
 			
-		case kMCImageFormatJPEG:
-			return MCImageLoaderCreateForJPEGStream(p_stream, r_loader);
+		case kOXTImageFormatJPEG:
+			return OXTImageLoaderCreateForJPEGStream(p_stream, r_loader);
 			
-		case kMCImageFormatNetPBM:
-			return MCImageLoaderCreateForNetPBMStream(p_stream, r_loader);
+		case kOXTImageFormatNetPBM:
+			return OXTImageLoaderCreateForNetPBMStream(p_stream, r_loader);
 			
-		case kMCImageFormatPNG:
-			return MCImageLoaderCreateForPNGStream(p_stream, r_loader);
+		case kOXTImageFormatPNG:
+			return OXTImageLoaderCreateForPNGStream(p_stream, r_loader);
 			
-		case kMCImageFormatXBM:
-			return MCImageLoaderCreateForXBMStream(p_stream, r_loader);
+		case kOXTImageFormatXBM:
+			return OXTImageLoaderCreateForXBMStream(p_stream, r_loader);
 			
-		case kMCImageFormatXPM:
-			return MCImageLoaderCreateForXPMStream(p_stream, r_loader);
+		case kOXTImageFormatXPM:
+			return OXTImageLoaderCreateForXPMStream(p_stream, r_loader);
 			
 			// If we don't recognise the format then we assume it's an XWD
-		case kMCImageFormatUnknown:
-		case kMCImageFormatXWD:
-			return MCImageLoaderCreateForXWDStream(p_stream, r_loader);
+		case kOXTImageFormatUnknown:
+		case kOXTImageFormatXWD:
+			return OXTImageLoaderCreateForXWDStream(p_stream, r_loader);
 			
 		default:
 			return false;
 	}
 }
 
-bool MCImageLoader::LoaderForStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoader::LoaderForStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCImageLoaderFormat t_format;
-	return MCImageLoader::IdentifyFormat(p_stream, t_format) &&
-		MCImageLoader::LoaderForStreamWithFormat(p_stream, t_format, r_loader);
+	OXTImageLoaderFormat t_format;
+	return OXTImageLoader::IdentifyFormat(p_stream, t_format) &&
+		OXTImageLoader::LoaderForStreamWithFormat(p_stream, t_format, r_loader);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

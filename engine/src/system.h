@@ -19,8 +19,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
    CHANGELOG.md say what changed. */
 
-#ifndef __MC_SYSTEM__
-#define __MC_SYSTEM__
+#ifndef __OXT_SYSTEM__
+#define __OXT_SYSTEM__
 
 #include "mcio.h"
 #include "osspec.h"
@@ -45,17 +45,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 enum
 {
-    kMCSystemFileSeekSet = 1,
-    kMCSystemFileSeekCurrent = 0,
-    kMCSystemFileSeekEnd = -1,
+    kOXTSystemFileSeekSet = 1,
+    kOXTSystemFileSeekCurrent = 0,
+    kOXTSystemFileSeekEnd = -1,
 };
 
-struct MCDateTime;
-struct MCDateTimeLocale;
+struct OXTDateTime;
+struct OXTDateTimeLocale;
 
-struct MCSystemFolderEntry
+struct OXTSystemFolderEntry
 {
-	MCStringRef name;
+	OXTStringRef name;
 	int64_t data_size;
 	int64_t resource_size;
 	uint64_t creation_time;
@@ -70,10 +70,10 @@ struct MCSystemFolderEntry
 	bool is_folder;
 };
 
-typedef bool (*MCSystemListFolderEntriesCallback)(void *p_context, const MCSystemFolderEntry *p_entry);
-typedef bool (*MCSystemHostResolveCallback)(void *p_context, MCStringRef p_host);
+typedef bool (*OXTSystemListFolderEntriesCallback)(void *p_context, const OXTSystemFolderEntry *p_entry);
+typedef bool (*OXTSystemHostResolveCallback)(void *p_context, OXTStringRef p_host);
 
-struct MCSystemFileHandle
+struct OXTSystemFileHandle
 {
     virtual void Close(void) = 0;
 
@@ -105,7 +105,7 @@ struct MCSystemFileHandle
     virtual bool TakeBuffer(void*& r_buffer, size_t& r_length) = 0;
 
     // Polymorphic - needs virtual destructor
-    virtual ~MCSystemFileHandle()
+    virtual ~OXTSystemFileHandle()
     {
         ;
     }
@@ -113,10 +113,10 @@ struct MCSystemFileHandle
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCMemoryFileHandle: public MCSystemFileHandle
+class OXTMemoryFileHandle: public OXTSystemFileHandle
 {
 public:
-	MCMemoryFileHandle(void)
+	OXTMemoryFileHandle(void)
 	{
 		m_buffer = NULL;
 		m_pointer = 0;
@@ -126,7 +126,7 @@ public:
         m_is_eof = false;
 	}
 	
-	MCMemoryFileHandle(const void *p_data, size_t p_length)
+	OXTMemoryFileHandle(const void *p_data, size_t p_length)
 	{
 		m_buffer = (char *)p_data;
 		m_pointer = 0;
@@ -209,7 +209,7 @@ public:
 
 		memcpy(m_buffer + m_pointer, p_buffer, p_length);
 		m_pointer += p_length;
-		m_length = MCMax(m_pointer, m_length);
+		m_length = OXTMax(m_pointer, m_length);
         // SN-2015-02-11: [[ Bug 14531 ]] We are no longer at
         //  the EOF position once we have written.
         m_is_eof = false;
@@ -308,11 +308,11 @@ protected:
 //   ended with a bus error when it read from a file that had become shorter: a
 //   script had put less into it, or another program had begun to write it anew.
 //   Now such a read has the bytes that are there, and then comes the end.
-class MCReadOnlyFileHandle: public MCMemoryFileHandle
+class OXTReadOnlyFileHandle: public OXTMemoryFileHandle
 {
 public:
-    MCReadOnlyFileHandle(int p_fd, size_t p_length)
-    : MCMemoryFileHandle(nullptr, p_length)
+    OXTReadOnlyFileHandle(int p_fd, size_t p_length)
+    : OXTMemoryFileHandle(nullptr, p_length)
     {
         m_fd = p_fd;
         m_ahead_start = 0;
@@ -322,13 +322,13 @@ public:
     void Close(void)
     {
         close(m_fd);
-        MCMemoryFileHandle::Close();
+        OXTMemoryFileHandle::Close();
     }
     
     bool Read(void *p_buffer, uint32_t p_length, uint32_t& r_read)
     {
         size_t t_wanted;
-        t_wanted = MCMin((size_t)p_length, m_length - m_pointer);
+        t_wanted = OXTMin((size_t)p_length, m_length - m_pointer);
         
         size_t t_read;
         bool t_success;
@@ -353,7 +353,7 @@ public:
                 }
                 
                 m_ahead_length = 0;
-                t_success = ReadAt(m_ahead, MCMin(sizeof(m_ahead), m_length - m_pointer), t_count);
+                t_success = ReadAt(m_ahead, OXTMin(sizeof(m_ahead), m_length - m_pointer), t_count);
                 if (!t_success || t_count == 0)
                     break;
                 
@@ -363,7 +363,7 @@ public:
             
             size_t t_offset, t_part;
             t_offset = m_pointer - m_ahead_start;
-            t_part = MCMin(t_wanted - t_read, m_ahead_length - t_offset);
+            t_part = OXTMin(t_wanted - t_read, m_ahead_length - t_offset);
             memcpy((char *)p_buffer + t_read, m_ahead + t_offset, t_part);
             m_pointer += t_part;
             t_read += t_part;
@@ -382,7 +382,7 @@ public:
     bool Seek(int64_t p_offset, int p_dir)
     {
         m_ahead_length = 0;
-        return MCMemoryFileHandle::Seek(p_offset, p_dir);
+        return OXTMemoryFileHandle::Seek(p_offset, p_dir);
     }
     
     bool Sync(void)
@@ -403,7 +403,7 @@ private:
         // (macOS reads no more than 2 GB at a time)
         ssize_t t_count;
         do
-            t_count = pread64(m_fd, p_buffer, MCMin(p_length, (size_t)1 << 30), m_pointer);
+            t_count = pread64(m_fd, p_buffer, OXTMin(p_length, (size_t)1 << 30), m_pointer);
         while (t_count < 0 && errno == EINTR);
         
         r_count = t_count < 0 ? 0 : (size_t)t_count;
@@ -419,10 +419,10 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCCustomFileHandle: public MCSystemFileHandle
+class OXTCustomFileHandle: public OXTSystemFileHandle
 {
 public:
-	MCCustomFileHandle(MCFakeOpenCallbacks *p_callbacks, void *p_state)
+	OXTCustomFileHandle(OXTFakeOpenCallbacks *p_callbacks, void *p_state)
 	{
 		m_state = p_state;
 		m_callbacks = p_callbacks;
@@ -518,80 +518,80 @@ public:
 	
 private:
 	void *m_state;
-	MCFakeOpenCallbacks *m_callbacks;
+	OXTFakeOpenCallbacks *m_callbacks;
     bool m_is_eof;
 };
 
-enum MCServiceType
+enum OXTServiceType
 {
-    kMCServiceTypeMacSystem,
-    kMCServiceTypeWindowsSystem,
-    kMCServiceTypeLinuxSystem,
+    kOXTServiceTypeMacSystem,
+    kOXTServiceTypeWindowsSystem,
+    kOXTServiceTypeLinuxSystem,
 };
 
-struct MCServiceInterface
+struct OXTServiceInterface
 {
 };
 
-struct MCMacSystemServiceInterface: public MCServiceInterface
+struct OXTMacSystemServiceInterface: public OXTServiceInterface
 {
-    virtual bool SetResource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name, MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_error) = 0;    
-    virtual bool GetResource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value, MCStringRef& r_error) = 0;    
-    virtual bool GetResources(MCStringRef p_source, MCStringRef p_type, MCListRef& r_list, MCStringRef& r_error) = 0;    
-    virtual bool CopyResource(MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_error) = 0;
-    virtual bool DeleteResource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_error) = 0;
-    virtual void CopyResourceFork(MCStringRef p_source, MCStringRef p_destination) = 0;
-    virtual void LoadResFile(MCStringRef p_filename, MCStringRef& r_data) = 0;
-    virtual void SaveResFile(MCStringRef p_path, MCDataRef p_data) = 0;
+    virtual bool SetResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name, OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_error) = 0;    
+    virtual bool GetResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value, OXTStringRef& r_error) = 0;    
+    virtual bool GetResources(OXTStringRef p_source, OXTStringRef p_type, OXTListRef& r_list, OXTStringRef& r_error) = 0;    
+    virtual bool CopyResource(OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef p_newid, OXTStringRef& r_error) = 0;
+    virtual bool DeleteResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_error) = 0;
+    virtual void CopyResourceFork(OXTStringRef p_source, OXTStringRef p_destination) = 0;
+    virtual void LoadResFile(OXTStringRef p_filename, OXTStringRef& r_data) = 0;
+    virtual void SaveResFile(OXTStringRef p_path, OXTDataRef p_data) = 0;
     
     virtual bool ProcessTypeIsForeground(void) = 0;
     virtual bool ChangeProcessType(bool p_to_foreground) = 0;
     
-    virtual void Send(MCStringRef p_message, MCStringRef p_program, MCStringRef p_eventtype, Boolean p_reply) = 0;
-    virtual void Reply(MCStringRef p_message, MCStringRef p_keyword, Boolean p_error) = 0;
-    virtual void RequestAE(MCStringRef p_message, uint2 p_ae, MCStringRef& r_value) = 0;
-    virtual bool RequestProgram(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_result) = 0;
+    virtual void Send(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef p_eventtype, Boolean p_reply) = 0;
+    virtual void Reply(OXTStringRef p_message, OXTStringRef p_keyword, Boolean p_error) = 0;
+    virtual void RequestAE(OXTStringRef p_message, uint2 p_ae, OXTStringRef& r_value) = 0;
+    virtual bool RequestProgram(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef& r_result) = 0;
 };
 
-struct MCWindowsSystemServiceInterface: public MCServiceInterface
+struct OXTWindowsSystemServiceInterface: public OXTServiceInterface
 {
-    virtual bool MCISendString(MCStringRef p_command, MCStringRef& r_result, bool& r_error) = 0;
+    virtual bool OXTISendString(OXTStringRef p_command, OXTStringRef& r_result, bool& r_error) = 0;
     
-    virtual bool QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MCStringRef& r_type, MCStringRef& r_error) = 0;
-    virtual bool SetRegistry(MCStringRef p_key, MCValueRef p_value, MCSRegistryValueType p_type, MCStringRef& r_error) = 0;
-    virtual bool DeleteRegistry(MCStringRef p_key, MCStringRef& r_error) = 0;
-    virtual bool ListRegistry(MCStringRef p_path, MCListRef& r_list, MCStringRef& r_error) = 0;
+    virtual bool QueryRegistry(OXTStringRef p_key, OXTValueRef& r_value, OXTStringRef& r_type, OXTStringRef& r_error) = 0;
+    virtual bool SetRegistry(OXTStringRef p_key, OXTValueRef p_value, OXTSRegistryValueType p_type, OXTStringRef& r_error) = 0;
+    virtual bool DeleteRegistry(OXTStringRef p_key, OXTStringRef& r_error) = 0;
+    virtual bool ListRegistry(OXTStringRef p_path, OXTListRef& r_list, OXTStringRef& r_error) = 0;
     
     virtual void ResetTime() = 0;
 };
 
-struct MCSystemInterface
+struct OXTSystemInterface
 {
-    virtual MCServiceInterface *QueryService(MCServiceType type) = 0;
+    virtual OXTServiceInterface *QueryService(OXTServiceType type) = 0;
     
 	virtual bool Initialize(void) = 0;
 	virtual void Finalize(void) = 0;
 	
-	virtual void Debug(MCStringRef p_string) = 0;
+	virtual void Debug(OXTStringRef p_string) = 0;
 
 	virtual real64_t GetCurrentTime(void) = 0;
 
-	virtual bool GetVersion(MCStringRef& r_string) = 0;
-	virtual bool GetMachine(MCStringRef& r_string) = 0;
-	virtual bool GetAddress(MCStringRef& r_address) = 0;
+	virtual bool GetVersion(OXTStringRef& r_string) = 0;
+	virtual bool GetMachine(OXTStringRef& r_string) = 0;
+	virtual bool GetAddress(OXTStringRef& r_address) = 0;
 
 	virtual uint32_t GetProcessId(void) = 0;
 	
 	virtual void Alarm(real64_t p_when) = 0;
 	virtual void Sleep(real64_t p_when) = 0;
 	
-	virtual void SetEnv(MCStringRef p_name, MCStringRef p_value) = 0;
-	virtual bool GetEnv(MCStringRef p_name, MCStringRef& r_value) = 0;
+	virtual void SetEnv(OXTStringRef p_name, OXTStringRef p_value) = 0;
+	virtual bool GetEnv(OXTStringRef p_name, OXTStringRef& r_value) = 0;
 	
-	virtual Boolean CreateFolder(MCStringRef p_path) = 0;
-	virtual Boolean DeleteFolder(MCStringRef p_path) = 0;
+	virtual Boolean CreateFolder(OXTStringRef p_path) = 0;
+	virtual Boolean DeleteFolder(OXTStringRef p_path) = 0;
 	
-	virtual Boolean DeleteFile(MCStringRef p_path) = 0;
+	virtual Boolean DeleteFile(OXTStringRef p_path) = 0;
 
 	// OXT-Beyond: moves the file or folder at a native path to the user's
 	// trash (the Recycle Bin on Windows), as the desktop's file manager
@@ -600,65 +600,65 @@ struct MCSystemInterface
 	// system has neither, as on the server and on phones, they do nothing
 	// and answer false. From HyperXTalk (Emily-Elizabeth Howard, #538 and
 	// #539), with OXT-Beyond's own implementations on Linux
-	virtual bool MoveToTrash(MCStringRef p_native_path)
+	virtual bool MoveToTrash(OXTStringRef p_native_path)
 	{
 		return false;
 	}
-	virtual bool RevealInFileManager(MCStringRef p_native_path)
+	virtual bool RevealInFileManager(OXTStringRef p_native_path)
 	{
 		return false;
 	}
 	
-	virtual Boolean RenameFileOrFolder(MCStringRef p_old_name, MCStringRef p_new_name) = 0;
+	virtual Boolean RenameFileOrFolder(OXTStringRef p_old_name, OXTStringRef p_new_name) = 0;
 	
-	virtual Boolean BackupFile(MCStringRef p_old_name, MCStringRef p_new_name) = 0;
-	virtual Boolean UnbackupFile(MCStringRef p_old_name, MCStringRef p_new_name) = 0;
+	virtual Boolean BackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name) = 0;
+	virtual Boolean UnbackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name) = 0;
 	
-	virtual Boolean CreateAlias(MCStringRef p_target, MCStringRef p_alias) = 0;
+	virtual Boolean CreateAlias(OXTStringRef p_target, OXTStringRef p_alias) = 0;
 	// NOTE: 'ResolveAlias' returns a standard (not native) path.
-	virtual Boolean ResolveAlias(MCStringRef p_target, MCStringRef& r_dest) = 0;
+	virtual Boolean ResolveAlias(OXTStringRef p_target, OXTStringRef& r_dest) = 0;
 	
-	virtual bool GetCurrentFolder(MCStringRef& r_path) = 0;
+	virtual bool GetCurrentFolder(OXTStringRef& r_path) = 0;
 	///* LEGACY */ char *GetCurrentFolder(void);
-	virtual Boolean SetCurrentFolder(MCStringRef p_path) = 0;
+	virtual Boolean SetCurrentFolder(OXTStringRef p_path) = 0;
 	
 	// NOTE: 'GetStandardFolder' returns a standard (not native) path.
-	virtual Boolean GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder) = 0;
+	virtual Boolean GetStandardFolder(OXTNameRef p_type, OXTStringRef& r_folder) = 0;
 	
     virtual real8 GetFreeDiskSpace() = 0;    
-    virtual Boolean GetDevices(MCStringRef& r_devices) = 0;
-    virtual Boolean GetDrives(MCStringRef& r_drives) = 0;
+    virtual Boolean GetDevices(OXTStringRef& r_devices) = 0;
+    virtual Boolean GetDrives(OXTStringRef& r_drives) = 0;
 
-	virtual Boolean FileExists(MCStringRef p_path) = 0;
-	virtual Boolean FolderExists(MCStringRef p_path) = 0;
-	virtual Boolean FileNotAccessible(MCStringRef p_path) = 0;
+	virtual Boolean FileExists(OXTStringRef p_path) = 0;
+	virtual Boolean FolderExists(OXTStringRef p_path) = 0;
+	virtual Boolean FileNotAccessible(OXTStringRef p_path) = 0;
 	
-	virtual Boolean ChangePermissions(MCStringRef p_path, uint2 p_mask) = 0;
+	virtual Boolean ChangePermissions(OXTStringRef p_path, uint2 p_mask) = 0;
 	virtual uint2 UMask(uint2 p_mask) = 0;
 	
-    virtual IO_handle DeployOpen(MCStringRef p_path, intenum_t p_mode)
+    virtual IO_handle DeployOpen(OXTStringRef p_path, intenum_t p_mode)
     {
         return OpenFile(p_path, p_mode, False);
     }
     
-	virtual IO_handle OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p_map) = 0;
+	virtual IO_handle OpenFile(OXTStringRef p_path, intenum_t p_mode, Boolean p_map) = 0;
 	virtual IO_handle OpenFd(uint32_t fd, intenum_t p_mode) = 0;
-    virtual IO_handle OpenDevice(MCStringRef p_path, intenum_t p_mode) = 0;
+    virtual IO_handle OpenDevice(OXTStringRef p_path, intenum_t p_mode) = 0;
 	
 	// NOTE: 'GetTemporaryFileName' returns a standard (not native) path.
-	virtual bool GetTemporaryFileName(MCStringRef& r_tmp_name) = 0;
+	virtual bool GetTemporaryFileName(OXTStringRef& r_tmp_name) = 0;
 	
-	virtual bool ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context) = 0;
+	virtual bool ListFolderEntries(OXTStringRef p_folder, OXTSystemListFolderEntriesCallback p_callback, void *x_context) = 0;
     
     // ST-2014-12-18: [[ Bug 14259 ]] Returns the executable from the system tools, not from argv[0]
-	virtual bool PathToNative(MCStringRef p_path, MCStringRef& r_native) = 0;
-	virtual bool PathFromNative(MCStringRef p_native, MCStringRef& r_path) = 0;
-	virtual bool ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path) = 0;
+	virtual bool PathToNative(OXTStringRef p_path, OXTStringRef& r_native) = 0;
+	virtual bool PathFromNative(OXTStringRef p_native, OXTStringRef& r_path) = 0;
+	virtual bool ResolvePath(OXTStringRef p_path, OXTStringRef& r_resolved_path) = 0;
 	
-	virtual bool LongFilePath(MCStringRef p_path, MCStringRef& r_long_path) = 0;
-	virtual bool ShortFilePath(MCStringRef p_path, MCStringRef& r_short_path) = 0;
+	virtual bool LongFilePath(OXTStringRef p_path, OXTStringRef& r_long_path) = 0;
+	virtual bool ShortFilePath(OXTStringRef p_path, OXTStringRef& r_short_path) = 0;
 
-	virtual bool Shell(MCStringRef filename, MCDataRef& r_data, int& r_retcode) = 0;
+	virtual bool Shell(OXTStringRef filename, OXTDataRef& r_data, int& r_retcode) = 0;
 
 	virtual uint32_t TextConvert(const void *p_string, uint32_t p_string_length, void *r_buffer, uint32_t p_buffer_length, uint32_t p_from_charset, uint32_t p_to_charset) = 0;
 	virtual bool TextConvertToUnicode(uint32_t p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4& p_output_length, uint4& r_used) = 0;
@@ -667,7 +667,7 @@ struct MCSystemInterface
     
     virtual uint32_t GetSystemError(void) = 0;
     
-    virtual bool StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated) = 0;
+    virtual bool StartProcess(OXTNameRef p_name, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated) = 0;
     virtual void CloseProcess(uint2 p_index) = 0;
     virtual void Kill(int4 p_pid, int4 p_sig) = 0;
     virtual void KillAll(void) = 0;
@@ -678,46 +678,46 @@ struct MCSystemInterface
     virtual int GetErrno(void) = 0;
     virtual void SetErrno(int p_errno) = 0;
     
-    virtual void LaunchDocument(MCStringRef p_document) = 0;
-    virtual void LaunchUrl(MCStringRef p_document) = 0;
+    virtual void LaunchDocument(OXTStringRef p_document) = 0;
+    virtual void LaunchUrl(OXTStringRef p_document) = 0;
     
-    virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language) = 0;
-    virtual bool AlternateLanguages(MCListRef& r_list) = 0;
+    virtual void DoAlternateLanguage(OXTStringRef p_script, OXTStringRef p_language) = 0;
+    virtual bool AlternateLanguages(OXTListRef& r_list) = 0;
     
-    virtual bool GetDNSservers(MCListRef& r_list) = 0;
+    virtual bool GetDNSservers(OXTListRef& r_list) = 0;
     
-    virtual void ShowMessageDialog(MCStringRef p_title, MCStringRef p_message) = 0;
+    virtual void ShowMessageDialog(OXTStringRef p_title, OXTStringRef p_message) = 0;
 };
 
-extern MCSystemInterface *MCsystem;
+extern OXTSystemInterface *OXTsystem;
 
 //////////
 
-enum MCSystemUrlStatus
+enum OXTSystemUrlStatus
 {
-	kMCSystemUrlStatusNone,
-	kMCSystemUrlStatusError,
-	kMCSystemUrlStatusStarted,
-	kMCSystemUrlStatusNegotiated,
-	kMCSystemUrlStatusUploading,
-	kMCSystemUrlStatusUploaded,
-	kMCSystemUrlStatusLoading,
-	kMCSystemUrlStatusFinished,
-	kMCSystemUrlStatusLoadingProgress,
+	kOXTSystemUrlStatusNone,
+	kOXTSystemUrlStatusError,
+	kOXTSystemUrlStatusStarted,
+	kOXTSystemUrlStatusNegotiated,
+	kOXTSystemUrlStatusUploading,
+	kOXTSystemUrlStatusUploaded,
+	kOXTSystemUrlStatusLoading,
+	kOXTSystemUrlStatusFinished,
+	kOXTSystemUrlStatusLoadingProgress,
 };
 
-typedef bool (*MCSystemUrlCallback)(void *context, MCSystemUrlStatus status, const void *param);
+typedef bool (*OXTSystemUrlCallback)(void *context, OXTSystemUrlStatus status, const void *param);
 
-enum MCSystemUrlOperation
+enum OXTSystemUrlOperation
 {
-	kMCSystemUrlOperationStrip = (1 << 0), // remove whitespace from the beginning / end of url string
+	kOXTSystemUrlOperationStrip = (1 << 0), // remove whitespace from the beginning / end of url string
 };
 
-bool MCSystemProcessUrl(MCStringRef p_url, MCSystemUrlOperation p_operations, MCStringRef &r_processed_url);
-bool MCSystemLoadUrl(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_context);
-bool MCSystemPostUrl(MCStringRef p_url, MCDataRef p_data, uint32_t p_length, MCSystemUrlCallback p_callback, void *p_context);
-bool MCSystemPutUrl(MCStringRef p_url, MCDataRef p_data, uint32_t p_length, MCSystemUrlCallback p_callback, void *p_context);
-void MCSystemSetUrlSSLVerification(bool enabled);
+bool OXTSystemProcessUrl(OXTStringRef p_url, OXTSystemUrlOperation p_operations, OXTStringRef &r_processed_url);
+bool OXTSystemLoadUrl(OXTStringRef p_url, OXTSystemUrlCallback p_callback, void *p_context);
+bool OXTSystemPostUrl(OXTStringRef p_url, OXTDataRef p_data, uint32_t p_length, OXTSystemUrlCallback p_callback, void *p_context);
+bool OXTSystemPutUrl(OXTStringRef p_url, OXTDataRef p_data, uint32_t p_length, OXTSystemUrlCallback p_callback, void *p_context);
+void OXTSystemSetUrlSSLVerification(bool enabled);
 
 //////////
 

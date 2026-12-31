@@ -15,8 +15,8 @@
  along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 
-#ifndef __MC_LIBBROWSER_CEF_DESKTOP_LNX_H__
-#define __MC_LIBBROWSER_CEF_DESKTOP_LNX_H__
+#ifndef __OXT_LIBBROWSER_CEF_DESKTOP_LNX_H__
+#define __OXT_LIBBROWSER_CEF_DESKTOP_LNX_H__
 
 // OXT-Beyond: [[ CEF 156 ]] The desktop's name is kept from Chromium while
 // it starts in the engine's process (CefInitialize), for the browser widget
@@ -53,10 +53,10 @@
 
 #include <string>
 
-class MCCefLinuxDesktopNameHider
+class OXTCefLinuxDesktopNameHider
 {
 public:
-	MCCefLinuxDesktopNameHider(void)
+	OXTCefLinuxDesktopNameHider(void)
 	{
 		for (int i = 0; i < kCount; i++)
 		{
@@ -70,7 +70,7 @@ public:
 		}
 	}
 	
-	~MCCefLinuxDesktopNameHider(void)
+	~OXTCefLinuxDesktopNameHider(void)
 	{
 		for (int i = 0; i < kCount; i++)
 			if (m_was_set[i])
@@ -92,8 +92,8 @@ public:
 	}
 	
 private:
-	MCCefLinuxDesktopNameHider(const MCCefLinuxDesktopNameHider &) = delete;
-	MCCefLinuxDesktopNameHider &operator=(const MCCefLinuxDesktopNameHider &) = delete;
+	OXTCefLinuxDesktopNameHider(const OXTCefLinuxDesktopNameHider &) = delete;
+	OXTCefLinuxDesktopNameHider &operator=(const OXTCefLinuxDesktopNameHider &) = delete;
 	
 	bool m_was_set[kCount];
 	std::string m_value[kCount];

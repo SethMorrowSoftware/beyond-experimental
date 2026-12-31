@@ -72,43 +72,43 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <unistd.h>
 #endif
 
-static MCScreenHost *s_screen_host = nil;
+static OXTScreenHost *s_screen_host = nil;
 
-void MCScreenSetHost(MCScreenHost *p_host)
+void OXTScreenSetHost(OXTScreenHost *p_host)
 {
 	s_screen_host = p_host;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-KeySym MCKeySymToLower(KeySym p_key)
+KeySym OXTKeySymToLower(KeySym p_key)
 {
 	if ((p_key & XK_Class_mask) == XK_Class_codepoint)
-		return MCS_tolower(p_key & XK_Codepoint_mask) | XK_Class_codepoint;
+		return OXTS_tolower(p_key & XK_Codepoint_mask) | XK_Class_codepoint;
 	else if (p_key < 0x80)
-		return MCS_tolower(p_key);
+		return OXTS_tolower(p_key);
 	else
 		return p_key;
 }
 
-MCMovingList::~MCMovingList()
+OXTMovingList::~OXTMovingList()
 {
-	// OXT-Beyond: pts is the array MCInterfaceExecMoveObject made with new[]
+	// OXT-Beyond: pts is the array OXTInterfaceExecMoveObject made with new[]
 	delete[] pts;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUIDC::s_application_is_active = false;
+bool OXTUIDC::s_application_is_active = false;
 
-MCUIDC::MCUIDC()
+OXTUIDC::OXTUIDC()
 {
 #if defined(FEATURE_NOTIFY)
-	MCNotifyInitialize();
+	OXTNotifyInitialize();
 #endif
     
 	m_clock = &m_system_clock;
-	m_wait_depth = MCSemaphore("wait-depth");
+	m_wait_depth = OXTSemaphore("wait-depth");
 	messageid = 0;
 	moving = NULL;
 	lockmoves = False;
@@ -129,10 +129,10 @@ MCUIDC::MCUIDC()
 	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MCSystemColorSettings t_colors;
+	OXTSystemColorSettings t_colors;
 	t_colors . accent_color = t_colors . hilite_color;
 	t_colors . selection_handle_color = black_pixel;
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTInterfaceChangeSystemColors(t_colors);
 	
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xC0C0;
 
@@ -144,23 +144,23 @@ MCUIDC::MCUIDC()
     m_modal_loops = NULL;
 }
 
-MCUIDC::~MCUIDC()
+OXTUIDC::~OXTUIDC()
 {
 #if defined(FEATURE_NOTIFY)
-	MCNotifyFinalize();
+	OXTNotifyFinalize();
 #endif
 }
 
 
-bool MCUIDC::setbeepsound(MCStringRef p_beep_sound) 
+bool OXTUIDC::setbeepsound(OXTStringRef p_beep_sound) 
 {
-	if (MCStringIsEqualToCString(p_beep_sound, "internal", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_beep_sound, "internal", kOXTCompareCaseless))
 	{
 		m_sound_internal = "internal";
 		return true ;
 	}
 	
-	if (MCStringIsEqualToCString(p_beep_sound, "system", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_beep_sound, "system", kOXTCompareCaseless))
 	{
 		m_sound_internal = "system" ;
 		return true ;
@@ -168,44 +168,44 @@ bool MCUIDC::setbeepsound(MCStringRef p_beep_sound)
 	return false ;
 }
 
-bool MCUIDC::getbeepsound(MCStringRef& r_beep_sound)
+bool OXTUIDC::getbeepsound(OXTStringRef& r_beep_sound)
 {
 	if ( m_sound_internal == NULL )
 		m_sound_internal = "system" ;
-	return MCStringCreateWithCString(m_sound_internal, r_beep_sound);
+	return OXTStringCreateWithCString(m_sound_internal, r_beep_sound);
 }
 
 
-bool MCUIDC::hasfeature(MCPlatformFeature p_feature)
+bool OXTUIDC::hasfeature(OXTPlatformFeature p_feature)
 {
 	return false;
 }
 
-Boolean MCUIDC::open()
+Boolean OXTUIDC::open()
 {
 	return True;
 }
-Boolean MCUIDC::close(Boolean force)
+Boolean OXTUIDC::close(Boolean force)
 {
 	return True;
 }
-MCNameRef MCUIDC::getdisplayname()
+OXTNameRef OXTUIDC::getdisplayname()
 {
-	return kMCEmptyName;
+	return kOXTEmptyName;
 }
-void MCUIDC::resetcursors()
+void OXTUIDC::resetcursors()
 { }
-void MCUIDC::setcursor(Window w, MCCursorRef c)
+void OXTUIDC::setcursor(Window w, OXTCursorRef c)
 { }
-void MCUIDC::grabpointer(Window w)
+void OXTUIDC::grabpointer(Window w)
 { }
-void MCUIDC::ungrabpointer()
+void OXTUIDC::ungrabpointer()
 { }
-uint2 MCUIDC::getwidthmm()
+uint2 OXTUIDC::getwidthmm()
 {
 	return 1;
 }
-uint2 MCUIDC::getheightmm()
+uint2 OXTUIDC::getheightmm()
 {
 	return 1;
 }
@@ -213,11 +213,11 @@ uint2 MCUIDC::getheightmm()
 // as the others do, and 1 left no room for a polygon's corners: the polySides
 // was always 3, and the tools wrote each corner after the first past the end of
 // their list
-uint2 MCUIDC::getmaxpoints()
+uint2 OXTUIDC::getmaxpoints()
 {
 	return 32767;
 }
-uint2 MCUIDC::getvclass()
+uint2 OXTUIDC::getvclass()
 {
 	return 1;
 }
@@ -225,68 +225,68 @@ uint2 MCUIDC::getvclass()
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-07-09: [[ Bug 12602 ]] Standard DC does not scale
-MCPoint MCUIDC::logicaltoscreenpoint(const MCPoint &p_point)
+OXTPoint OXTUIDC::logicaltoscreenpoint(const OXTPoint &p_point)
 {
 	return p_point;
 }
 
 // IM-2014-07-09: [[ Bug 12602 ]] Standard DC does not scale
-MCPoint MCUIDC::screentologicalpoint(const MCPoint &p_point)
+OXTPoint OXTUIDC::screentologicalpoint(const OXTPoint &p_point)
 {
 	return p_point;
 }
 
 // IM-2014-07-09: [[ Bug 12602 ]] Standard DC does not scale
-MCRectangle MCUIDC::logicaltoscreenrect(const MCRectangle &p_rect)
+OXTRectangle OXTUIDC::logicaltoscreenrect(const OXTRectangle &p_rect)
 {
 	return p_rect;
 }
 
 // IM-2014-07-09: [[ Bug 12602 ]] Standard DC does not scale
-MCRectangle MCUIDC::screentologicalrect(const MCRectangle &p_rect)
+OXTRectangle OXTUIDC::screentologicalrect(const OXTRectangle &p_rect)
 {
 	return p_rect;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUIDC::setmouseloc(MCStack *p_target, MCPoint p_loc)
+void OXTUIDC::setmouseloc(OXTStack *p_target, OXTPoint p_loc)
 {
-	MCPoint t_mouseloc;
+	OXTPoint t_mouseloc;
 	t_mouseloc = p_loc;
 
 	if (p_target != nil)
 		t_mouseloc = p_target->windowtostackloc(t_mouseloc);
 
-	MCInputSetMouseStack(p_target);
-	MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
+	OXTInputSetMouseStack(p_target);
+	OXTInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 }
 
-void MCUIDC::getmouseloc(MCStack *&r_target, MCPoint &r_loc)
+void OXTUIDC::getmouseloc(OXTStack *&r_target, OXTPoint &r_loc)
 {
-    r_loc = MCPointMake(MCInputGetMouseX(), MCInputGetMouseY());
-    r_target = MCInputGetMouseStack();
+    r_loc = OXTPointMake(OXTInputGetMouseX(), OXTInputGetMouseY());
+    r_target = OXTInputGetMouseStack();
     
     if (r_target != nil)
         r_loc = r_target->stacktowindowloc(r_loc);
 }
 
-void MCUIDC::setclickloc(MCStack *p_target, MCPoint p_loc)
+void OXTUIDC::setclickloc(OXTStack *p_target, OXTPoint p_loc)
 {
-	MCPoint t_clickloc;
+	OXTPoint t_clickloc;
 	t_clickloc = p_loc;
 
 	if (p_target != nil)
 		t_clickloc = p_target->windowtostackloc(t_clickloc);
 
-	MCInputSetClickStack(p_target);
-	MCInputSetClickLoc(t_clickloc.x, t_clickloc.y);
+	OXTInputSetClickStack(p_target);
+	OXTInputSetClickLoc(t_clickloc.x, t_clickloc.y);
 }
 
-void MCUIDC::getclickloc(MCStack *&r_target, MCPoint &r_loc)
+void OXTUIDC::getclickloc(OXTStack *&r_target, OXTPoint &r_loc)
 {
-    r_loc = MCPointMake(MCInputGetClickX(), MCInputGetClickY());
-    r_target = MCInputGetClickStack();
+    r_loc = OXTPointMake(OXTInputGetClickX(), OXTInputGetClickY());
+    r_target = OXTInputGetClickStack();
     
     if (r_target != nil)
         r_loc = r_target->stacktowindowloc(r_loc);
@@ -294,44 +294,44 @@ void MCUIDC::getclickloc(MCStack *&r_target, MCPoint &r_loc)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUIDC::fullscreenwindows(void)
+bool OXTUIDC::fullscreenwindows(void)
 {
 	return false;
 }
 
-MCRectangle MCUIDC::fullscreenrect(const MCDisplay& p_display)
+OXTRectangle OXTUIDC::fullscreenrect(const OXTDisplay& p_display)
 {
 	return p_display . viewport;
 }
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-uint2 MCUIDC::getwidth()
+uint2 OXTUIDC::getwidth()
 {
 	return platform_getwidth();
 }
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-uint2 MCUIDC::getheight()
+uint2 OXTUIDC::getheight()
 {
 	return platform_getheight();
 }
 
 //////////
 
-uint16_t MCUIDC::platform_getwidth()
+uint16_t OXTUIDC::platform_getwidth()
 {
 	return 1;
 }
 
-uint16_t MCUIDC::platform_getheight()
+uint16_t OXTUIDC::platform_getheight()
 {
 	return 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2014-01-24: [[ HiDPI ]] Refactor to implement caching of display info in MCUIDC instead of subclasses
-const MCDisplayList& MCUIDC::getdisplays(bool p_effective)
+// IM-2014-01-24: [[ HiDPI ]] Refactor to implement caching of display info in OXTUIDC instead of subclasses
+const OXTDisplayList& OXTUIDC::getdisplays(bool p_effective)
 {
 	if (p_effective != m_displays_effective || !platform_displayinfocacheable())
 		cleardisplayinfocache();
@@ -345,33 +345,33 @@ const MCDisplayList& MCUIDC::getdisplays(bool p_effective)
 	return m_displays;
 }
 
-void MCUIDC::updatedisplayinfo(bool &r_changed)
+void OXTUIDC::updatedisplayinfo(bool &r_changed)
 {
-	MCDisplayList t_displays;
+	OXTDisplayList t_displays;
 	/* UNCHECKED */ platform_getdisplays(m_displays_effective, t_displays);
 
 	r_changed = t_displays != m_displays;
 	m_displays = std::move(t_displays);
 }
 
-void MCUIDC::cleardisplayinfocache(void)
+void OXTUIDC::cleardisplayinfocache(void)
 {
 	m_displays . clear();
 }
 
-bool MCUIDC::platform_displayinfocacheable(void)
+bool OXTUIDC::platform_displayinfocacheable(void)
 {
 	return false;
 }
 
-bool MCUIDC::getnearestdisplay(const MCRectangle& p_rect, MCDisplay& r_display)
+bool OXTUIDC::getnearestdisplay(const OXTRectangle& p_rect, OXTDisplay& r_display)
 {
 	return getdisplays() . get_nearest(p_rect, r_display);
 }
 
 //////////
 
-bool MCUIDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+bool OXTUIDC::platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 {
 	return false;
 }
@@ -379,7 +379,7 @@ bool MCUIDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-Boolean MCUIDC::getwindowgeometry(Window p_window, MCRectangle &r_rect)
+Boolean OXTUIDC::getwindowgeometry(Window p_window, OXTRectangle &r_rect)
 {
 	if (!platform_getwindowgeometry(p_window, r_rect))
 		return False;
@@ -389,36 +389,36 @@ Boolean MCUIDC::getwindowgeometry(Window p_window, MCRectangle &r_rect)
 
 //////////
 
-bool MCUIDC::platform_getwindowgeometry(Window p_window, MCRectangle &r_rect)
+bool OXTUIDC::platform_getwindowgeometry(Window p_window, OXTRectangle &r_rect)
 {
-	r_rect = MCU_make_rect(0, 0, 32, 32);
+	r_rect = OXTU_make_rect(0, 0, 32, 32);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-void MCUIDC::boundrect(MCRectangle &x_rect, Boolean p_title, Window_mode p_mode, Boolean p_resizable)
+void OXTUIDC::boundrect(OXTRectangle &x_rect, Boolean p_title, Window_mode p_mode, Boolean p_resizable)
 {
 	platform_boundrect(x_rect, p_title, p_mode, p_resizable);
 }
 
 //////////
 
-void MCUIDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
+void OXTUIDC::platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
 { }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-void MCUIDC::querymouse(int2 &x, int2 &y)
+void OXTUIDC::querymouse(int2 &x, int2 &y)
 {
 	platform_querymouse(x, y);
 }
 
 //////////
 
-void MCUIDC::platform_querymouse(int2 &x, int2 &y)
+void OXTUIDC::platform_querymouse(int2 &x, int2 &y)
 {
     x = y = 0;
 }
@@ -426,209 +426,209 @@ void MCUIDC::platform_querymouse(int2 &x, int2 &y)
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-void MCUIDC::setmouse(int2 x, int2 y)
+void OXTUIDC::setmouse(int2 x, int2 y)
 {
 	platform_setmouse(x, y);
 }
 
 //////////
 
-void MCUIDC::platform_setmouse(int2 x, int2 y)
+void OXTUIDC::platform_setmouse(int2 x, int2 y)
 { }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-MCStack *MCUIDC::getstackatpoint(int32_t x, int32_t y)
+OXTStack *OXTUIDC::getstackatpoint(int32_t x, int32_t y)
 {
 	return platform_getstackatpoint(x, y);
 }
 
 //////////
 
-MCStack *MCUIDC::platform_getstackatpoint(int32_t x, int32_t y)
+OXTStack *OXTUIDC::platform_getstackatpoint(int32_t x, int32_t y)
 {
 	return nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUIDC::openwindow(Window w, Boolean override)
+void OXTUIDC::openwindow(Window w, Boolean override)
 { }
-void MCUIDC::closewindow(Window window)
+void OXTUIDC::closewindow(Window window)
 { }
-void MCUIDC::destroywindow(Window &window)
+void OXTUIDC::destroywindow(Window &window)
 { }
-void MCUIDC::raisewindow(Window window)
+void OXTUIDC::raisewindow(Window window)
 { }
-void MCUIDC::iconifywindow(Window window)
+void OXTUIDC::iconifywindow(Window window)
 { }
-void MCUIDC::uniconifywindow(Window window)
+void OXTUIDC::uniconifywindow(Window window)
 { }
-void MCUIDC::setname(Window window, MCStringRef newname)
+void OXTUIDC::setname(Window window, OXTStringRef newname)
 { }
-void MCUIDC::sync(Window w)
-{ }
-
-void MCUIDC::flush(Window w)
+void OXTUIDC::sync(Window w)
 { }
 
-void MCUIDC::beep()
-{ }
-void MCUIDC::setinputfocus(Window window)
+void OXTUIDC::flush(Window w)
 { }
 
-uint2 MCUIDC::getdepth(void)
+void OXTUIDC::beep()
+{ }
+void OXTUIDC::setinputfocus(Window window)
+{ }
+
+uint2 OXTUIDC::getdepth(void)
 {
 	return 0;
 }
 
-MCColorTransformRef MCUIDC::createcolortransform(const MCColorSpaceInfo& info)
+OXTColorTransformRef OXTUIDC::createcolortransform(const OXTColorSpaceInfo& info)
 {
 	return nil;
 }
 
-void MCUIDC::destroycolortransform(MCColorTransformRef transform)
+void OXTUIDC::destroycolortransform(OXTColorTransformRef transform)
 {
 }
 
-bool MCUIDC::transformimagecolors(MCColorTransformRef transform, MCImageBitmap *image)
+bool OXTUIDC::transformimagecolors(OXTColorTransformRef transform, OXTImageBitmap *image)
 {
 	return false;
 }
 
-MCCursorRef MCUIDC::createcursor(MCImageBitmap *p_image, int2 p_xhot, int2 p_yhot)
+OXTCursorRef OXTUIDC::createcursor(OXTImageBitmap *p_image, int2 p_xhot, int2 p_yhot)
 {
 	return nil;
 }
 
-void MCUIDC::freecursor(MCCursorRef c)
+void OXTUIDC::freecursor(OXTCursorRef c)
 { }
 
-uintptr_t MCUIDC::dtouint(Drawable d)
+uintptr_t OXTUIDC::dtouint(Drawable d)
 {
 	return 1;
 }
 
 
-Boolean MCUIDC::uinttowindow(uintptr_t, Window &w)
+Boolean OXTUIDC::uinttowindow(uintptr_t, Window &w)
 {
 	w = (Window)1;
 	return True;
 }
 
-void *MCUIDC::GetNativeWindowHandle(Window p_window)
+void *OXTUIDC::GetNativeWindowHandle(Window p_window)
 {
 	return nil;
 }
 
 
-void MCUIDC::getbeep(uint4 property, int4& r_value)
+void OXTUIDC::getbeep(uint4 property, int4& r_value)
 {
 	r_value = 0;
 }
 
-void MCUIDC::setbeep(uint4 property, int4 beep)
+void OXTUIDC::setbeep(uint4 property, int4 beep)
 { }
 
-MCNameRef MCUIDC::getvendorname(void)
+OXTNameRef OXTUIDC::getvendorname(void)
 {
-	return kMCEmptyName;
+	return kOXTEmptyName;
 }
 
-uint2 MCUIDC::getpad()
+uint2 OXTUIDC::getpad()
 {
 	return 32;
 }
 
-Window MCUIDC::getroot()
+Window OXTUIDC::getroot()
 {
 	return (Window)1;
 }
 
-MCImageBitmap *MCUIDC::snapshot(MCRectangle &r, uint4 window,
-                           MCStringRef displayname, MCPoint *size)
+OXTImageBitmap *OXTUIDC::snapshot(OXTRectangle &r, uint4 window,
+                           OXTStringRef displayname, OXTPoint *size)
 {
 	return NULL;
 }
 
-MCImageBitmap *MCUIDC::snapshotforscript(MCRectangle &r, uint4 window,
-                           MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome)
+OXTImageBitmap *OXTUIDC::snapshotforscript(OXTRectangle &r, uint4 window,
+                           OXTStringRef displayname, OXTPoint *size, OXTSnapshotOutcome& r_outcome)
 {
-	r_outcome = kMCSnapshotOutcomeComplete;
+	r_outcome = kOXTSnapshotOutcomeComplete;
 	return snapshot(r, window, displayname, size);
 }
 
-void MCUIDC::enablebackdrop(void)
+void OXTUIDC::enablebackdrop(void)
 {
 }
 
-void MCUIDC::disablebackdrop(void)
+void OXTUIDC::disablebackdrop(void)
 {
 }
 
-void MCUIDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
+void OXTUIDC::configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern)
 {
 }
 
-void MCUIDC::assignbackdrop(Window_mode p_mode, Window p_window)
+void OXTUIDC::assignbackdrop(Window_mode p_mode, Window p_window)
 {
 }
 
-void MCUIDC::hidebackdrop(bool p_hide)
+void OXTUIDC::hidebackdrop(bool p_hide)
 {
 }
 
-void MCUIDC::placebackdrop(void)
+void OXTUIDC::placebackdrop(void)
 {
 }
 
-void MCUIDC::bringprogramtofront(void)
+void OXTUIDC::bringprogramtofront(void)
 {
 }
 
-void MCUIDC::hidemenu()
+void OXTUIDC::hidemenu()
 { }
-void MCUIDC::showmenu()
+void OXTUIDC::showmenu()
 { }
-void MCUIDC::hidetaskbar()
+void OXTUIDC::hidetaskbar()
 { }
-void MCUIDC::showtaskbar()
+void OXTUIDC::showtaskbar()
 { }
 
-MCColor *MCUIDC::getaccentcolors()
+OXTColor *OXTUIDC::getaccentcolors()
 {
 	return NULL;
 }
 
-void MCUIDC::expose()
+void OXTUIDC::expose()
 { }
-Boolean MCUIDC::abortkey()
+Boolean OXTUIDC::abortkey()
 {
 	return False;
 }
 
-void MCUIDC::waitfocus()
+void OXTUIDC::waitfocus()
 { }
-uint2 MCUIDC::querymods()
+uint2 OXTUIDC::querymods()
 {
 	return 0;
 }
-Boolean MCUIDC::getmouse(uint2 button, Boolean& r_abort)
+Boolean OXTUIDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	r_abort = False;
 	return False;
 }
-Boolean MCUIDC::getmouseclick(uint2 button, Boolean& r_abort)
+Boolean OXTUIDC::getmouseclick(uint2 button, Boolean& r_abort)
 {
 	r_abort = False;
 	return False;
 }
 
-Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
+Boolean OXTUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
 	m_wait_depth++;
-    MCDeletedObjectsEnterWait(dispatch);
+    OXTDeletedObjectsEnterWait(dispatch);
     
 	real8 curtime = clocktime();
 	if (duration < 0.0)
@@ -669,13 +669,13 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// only looks what has come, and the next pass sends the message.
 		bool t_dispatched = false;
 #if defined(FEATURE_NOTIFY)
-		t_dispatched = MCNotifyDispatch(dispatch == True);
+		t_dispatched = OXTNotifyDispatch(dispatch == True);
 		if ((t_dispatched || donepending) && anyevent)
 			break;
 #endif
 		if (abort)
 			break;
-		if (MCEngineIsQuitting())
+		if (OXTEngineIsQuitting())
             break;
         
 		if (curtime < eventtime)
@@ -700,70 +700,70 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			// OXT-Beyond: and look at the sockets. Nothing else does so on
 			// Windows without windows: a script that only ever waited for no
 			// time at all got no message of a socket there.
-			if (dispatch && MCsockets.GetCount() != 0)
+			if (dispatch && OXTsockets.GetCount() != 0)
 				done = m_clock->Wait(0, -1);
 #endif
 		}
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));
     
-    if (MCEngineIsQuitting())
+    if (OXTEngineIsQuitting())
         abort = True;
     
-    MCDeletedObjectsLeaveWait(dispatch);
+    OXTDeletedObjectsLeaveWait(dispatch);
     m_wait_depth--;
     
 	return abort;
 }
 
-void MCUIDC::pingwait(void)
+void OXTUIDC::pingwait(void)
 {
 #if defined(_DESKTOP) && defined(FEATURE_NOTIFY)
 	// MW-2013-06-14: [[ DesktopPingWait ]] Use the notify mechanism to wake up
 	//   any running wait.
-	MCWakeUp();
+	OXTWakeUp();
 #endif
 }
 
-void MCUIDC::flushevents(uint2 e)
+void OXTUIDC::flushevents(uint2 e)
 { }
 ;
 
-Boolean MCUIDC::istripleclick()
+Boolean OXTUIDC::istripleclick()
 {
-	return MCInputIsTripleClick();
+	return OXTInputIsTripleClick();
 }
 
-bool MCUIDC::getkeysdown(MCListRef& r_list)
+bool OXTUIDC::getkeysdown(OXTListRef& r_list)
 {
-	r_list = MCValueRetain(kMCEmptyList);
+	r_list = OXTValueRetain(kOXTEmptyList);
 	return true;
 }
 
-uint1 MCUIDC::fontnametocharset(MCStringRef p_fontname)
+uint1 OXTUIDC::fontnametocharset(OXTStringRef p_fontname)
 {
 	return 0;
 }
 
-void MCUIDC::activateIME(Boolean activate)
+void OXTUIDC::activateIME(Boolean activate)
 {}
-void MCUIDC::clearIME(Window w)
+void OXTUIDC::clearIME(Window w)
 {}
-void MCUIDC::closeIME()
+void OXTUIDC::closeIME()
 {}
-void MCUIDC::configureIME(int32_t x, int32_t y)
+void OXTUIDC::configureIME(int32_t x, int32_t y)
 {}
 
-void MCUIDC::updatemenubar(Boolean force)
+void OXTUIDC::updatemenubar(Boolean force)
 {
-	MCGroup *newMenuGroup;
-	newMenuGroup = MCMenusTakeMenubarToShow();
+	OXTGroup *newMenuGroup;
+	newMenuGroup = OXTMenusTakeMenubarToShow();
 	if (newMenuGroup != NULL)
 	{
-		MCButton *bptr;
+		OXTButton *bptr;
 		uint2 i = 0;
 		uint2 which = 0;
-		while ((bptr = (MCButton *)newMenuGroup->findnum(CT_MENU, i)) != NULL)
+		while ((bptr = (OXTButton *)newMenuGroup->findnum(CT_MENU, i)) != NULL)
 		{
 			bptr->findmenu();
 			which++;
@@ -774,7 +774,7 @@ void MCUIDC::updatemenubar(Boolean force)
 
 // MW-2014-04-16: [[ Bug 11690 ]] Rework pending message handling to take advantage
 //   of messages[] now being a sorted list.
-Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch)
+Boolean OXTUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch)
 {
     Boolean t_handled;
     t_handled = False;
@@ -783,19 +783,19 @@ Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch
     // the last pass joins the pending messages here, due now, so that this
     // pass handles them as it would ones sent "in 0 seconds". One read of a
     // flag when no job has ended.
-    MCAsyncPostPending(curtime);
+    OXTAsyncPostPending(curtime);
 
     for(uindex_t i = 0; i < m_messages.GetCount(); i++)
     {
-        MCPendingMessage t_msg = m_messages[i];
+        OXTPendingMessage t_msg = m_messages[i];
         
         // If the next message is later than curtime, we've not processed a message.
         if (t_msg.m_time > curtime)
             break;
         
-        if (!dispatch && t_msg.m_id == 0 && MCNameIsEqualToCaseless(*t_msg.m_message, MCM_idle))
+        if (!dispatch && t_msg.m_id == 0 && OXTNameIsEqualToCaseless(*t_msg.m_message, OXTM_idle))
         {
-            doshiftmessage(i, curtime + MCInterfaceRateSettings() . idle_rate / 1000.0);
+            doshiftmessage(i, curtime + OXTInterfaceRateSettings() . idle_rate / 1000.0);
             continue;
         }
         
@@ -807,11 +807,11 @@ Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch
             // If the object is still live, dispatch the message to it
             if (t_msg.m_object.IsValid())
             {
-                MCSaveprops sp;
-                MCU_saveprops(sp);
-                MCU_resetprops(False);
+                OXTSaveprops sp;
+                OXTU_saveprops(sp);
+                OXTU_resetprops(False);
                 t_msg.m_object->timer(*t_msg.m_message, t_msg.m_params);
-                MCU_restoreprops(sp);
+                OXTU_restoreprops(sp);
                 t_msg.DeleteParameters();
             }
             
@@ -843,12 +843,12 @@ Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch
 }
 
 
-Boolean MCUIDC::getlockmoves() const
+Boolean OXTUIDC::getlockmoves() const
 {
 	return lockmoves;
 }
 
-void MCUIDC::setlockmoves(Boolean b)
+void OXTUIDC::setlockmoves(Boolean b)
 {
 	if (lockmoves == b)
 		return;
@@ -863,7 +863,7 @@ void MCUIDC::setlockmoves(Boolean b)
 		// adjust the start time of each movement.
 		real8 offset = clocktime() - locktime;
 		if (moving != NULL)	{
-			MCMovingList *mptr = moving;
+			OXTMovingList *mptr = moving;
 			do {
 				mptr->starttime += offset;
 				mptr = mptr->next();
@@ -872,11 +872,11 @@ void MCUIDC::setlockmoves(Boolean b)
 	}
 }
 
-void MCUIDC::addmove(MCObject *optr, MCPoint *pts, uint2 npts,
+void OXTUIDC::addmove(OXTObject *optr, OXTPoint *pts, uint2 npts,
                      real8 &duration, Boolean waiting)
 {
 	stopmove(optr, False);
-	MCMovingList *mptr = new (nothrow) MCMovingList;
+	OXTMovingList *mptr = new (nothrow) OXTMovingList;
 	mptr->appendto(moving);
 	mptr->object = optr;
 	mptr->pts = pts;
@@ -899,22 +899,22 @@ void MCUIDC::addmove(MCObject *optr, MCPoint *pts, uint2 npts,
 	if (duration == 0.0)
 	{
 		// MW-2009-10-31: [[ Bug 8176 ]] Make sure we use a minimum of 1 in the divide!
-		mptr->speed = MCU_max(MCInterfaceRateSettings() . move_speed, 1);
+		mptr->speed = OXTU_max(OXTInterfaceRateSettings() . move_speed, 1);
 		duration = distance / mptr->speed;
 	}
 	else
 		mptr->speed = distance / duration;
 	mptr->duration = sqrt((double)(mptr->dx * mptr->dx
 	                               + mptr->dy * mptr->dy)) / mptr->speed;
-	MCRectangle rect = optr->getrect();
-	MCRectangle newrect = rect;
+	OXTRectangle rect = optr->getrect();
+	OXTRectangle newrect = rect;
 	newrect.x = pts[0].x - (rect.width >> 1);
 	newrect.y = pts[0].y - (rect.height >> 1);
 	if (rect.x != newrect.x || rect.y != newrect.y)
 	{
 		// MW-2011-08-18: [[ Layers ]] Notify of position change.
 		if (optr -> gettype() >= CT_GROUP)
-			static_cast<MCControl *>(optr)->layer_setrect(newrect, false);
+			static_cast<OXTControl *>(optr)->layer_setrect(newrect, false);
 		else
 			optr -> setrect(newrect);
 	}
@@ -926,37 +926,37 @@ void MCUIDC::addmove(MCObject *optr, MCPoint *pts, uint2 npts,
 	}
 }
 
-bool MCUIDC::listmoves(MCExecContext& ctxt, MCListRef& r_list)
+bool OXTUIDC::listmoves(OXTExecContext& ctxt, OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	if (moving != NULL)
 	{
-		MCMovingList *mptr = moving;
+		OXTMovingList *mptr = moving;
 		do
 		{
             if (mptr->object)
             {
-                MCAutoValueRef t_string;
+                OXTAutoValueRef t_string;
                 if (!mptr->object->names(P_LONG_ID, &t_string))
                     return false;
-                if (!MCListAppend(*t_list, *t_string))
+                if (!OXTListAppend(*t_list, *t_string))
                     return false;
             }
 			mptr = mptr->next();
 		}
 		while (mptr != moving);
 	}
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-void MCUIDC::stopmove(MCObject *optr, Boolean finish)
+void OXTUIDC::stopmove(OXTObject *optr, Boolean finish)
 {
 	if (moving != NULL)
 	{
-		MCMovingList *mptr = moving;
+		OXTMovingList *mptr = moving;
 		do
 		{
 			if (mptr->object.IsBoundTo(optr))
@@ -964,18 +964,18 @@ void MCUIDC::stopmove(MCObject *optr, Boolean finish)
 				mptr->remove(moving);
 				if (finish)
 				{
-					MCRectangle rect = mptr->object->getrect();
+					OXTRectangle rect = mptr->object->getrect();
 					int2 donex = mptr->pts[mptr->lastpt].x - (rect.width >> 1);
 					int2 doney = mptr->pts[mptr->lastpt].y - (rect.height >> 1);
 					if (rect.x != donex || rect.y != doney)
 					{
-						MCRectangle newrect = rect;
+						OXTRectangle newrect = rect;
 						newrect.x = donex;
 						newrect.y = doney;
 
 						// MW-2011-08-18: [[ Layers ]] Notify of position change.
 						if (mptr->object -> gettype() >= CT_GROUP)
-							mptr->object.GetAs<MCControl>()->layer_setrect(newrect, false);
+							mptr->object.GetAs<OXTControl>()->layer_setrect(newrect, false);
 						else
 							mptr->object->setrect(newrect);
 					}
@@ -989,12 +989,12 @@ void MCUIDC::stopmove(MCObject *optr, Boolean finish)
 	}
 }
 
-void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
+void OXTUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 {
 	if (lockmoves) 
 		return;
-	eventtime = curtime + (real8)MCInterfaceRateSettings() . sync_rate / 1000.0;
-	MCMovingList *mptr = moving;
+	eventtime = curtime + (real8)OXTInterfaceRateSettings() . sync_rate / 1000.0;
+	OXTMovingList *mptr = moving;
 	Boolean moved = False;
 	Boolean done = False;
 	do
@@ -1011,8 +1011,8 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
             continue;
         }
         
-        MCRectangle rect = mptr->object->getrect();
-        MCRectangle newrect = rect;
+        OXTRectangle rect = mptr->object->getrect();
+        OXTRectangle newrect = rect;
         real8 dt = 0.0;
         if (curtime >= mptr->starttime + mptr->duration
             || (rect.x == mptr->donex && rect.y == mptr->doney))
@@ -1035,7 +1035,7 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
         
             // MW-2011-08-18: [[ Layers ]] Notify of position change.
             if (mptr->object -> gettype() >= CT_GROUP)
-                mptr->object.GetAs<MCControl>()->layer_setrect(newrect, false);
+                mptr->object.GetAs<OXTControl>()->layer_setrect(newrect, false);
             else
                 mptr->object->setrect(newrect);
         }
@@ -1065,10 +1065,10 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 				mptr->remove(moving);
 				if (!mptr->waiting)
                 {
-					if (MCMessagesAreLocked())
-						delaymessage(mptr->object, MCM_move_stopped);
+					if (OXTMessagesAreLocked())
+						delaymessage(mptr->object, OXTM_move_stopped);
 					else
-						mptr->object->message(MCM_move_stopped);
+						mptr->object->message(OXTM_move_stopped);
                 }
 				delete mptr;
 				if (moving == NULL)
@@ -1088,105 +1088,105 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 	if (moved)
 	{
 		// MW-2011-09-08: [[ Redraw ]] Make sure the screen is updated.
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 	}
 }
 
-bool MCUIDC::siguser()
+bool OXTUIDC::siguser()
 {
-	bool t_sent = MCUserSignalsAnswer();
+	bool t_sent = OXTUserSignalsAnswer();
 #if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
-	if (MCS_answerendsignal())
+	if (OXTS_answerendsignal())
 		t_sent = true;
 #endif
 	return t_sent;
 }
 
-void MCUIDC::seticon(uint4 p_icon)
+void OXTUIDC::seticon(uint4 p_icon)
 {
 }
 
-void MCUIDC::seticonmenu(MCStringRef p_menu)
+void OXTUIDC::seticonmenu(OXTStringRef p_menu)
 {
 }
 
-void MCUIDC::configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStringRef tooltip)
+void OXTUIDC::configurestatusicon(uint32_t icon_id, OXTStringRef menu, OXTStringRef tooltip)
 {
 }
 
-MCPrinter *MCUIDC::createprinter(void)
+OXTPrinter *OXTUIDC::createprinter(void)
 {
 	return s_screen_host != nil ? s_screen_host -> CreateNullPrinter() : nil;
 }
 
-bool MCUIDC::listprinters(MCStringRef& r_printers)
+bool OXTUIDC::listprinters(OXTStringRef& r_printers)
 {
-	r_printers = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_printers = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 //
 
 // TD-2013-07-01: [[ DynamicFonts ]]
-bool MCUIDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
+bool OXTUIDC::loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
 {
 	return false;
 }
 
-bool MCUIDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle)
+bool OXTUIDC::unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle)
 {
 	return false;
 }
 
 //
 
-MCDragAction MCUIDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint *p_image_offset)
+OXTDragAction OXTUIDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint *p_image_offset)
 {
 	return DRAG_ACTION_NONE;
 }
 
 //
 
-MCScriptEnvironment *MCUIDC::createscriptenvironment(MCStringRef p_language)
+OXTScriptEnvironment *OXTUIDC::createscriptenvironment(OXTStringRef p_language)
 {
 	return NULL;
 }
 
-void MCUIDC::enactraisewindows(void)
+void OXTUIDC::enactraisewindows(void)
 {
 
 }
 //
 
-int32_t MCUIDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, MCStringRef p_title, MCStringRef p_message, bool p_blocking)
+int32_t OXTUIDC::popupanswerdialog(OXTStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, bool p_blocking)
 {
 	return 0;
 }
 
-bool MCUIDC::popupaskdialog(uint32_t p_type, MCStringRef p_title, MCStringRef p_message, MCStringRef p_initial, bool p_hint, MCStringRef& r_result)
+bool OXTUIDC::popupaskdialog(uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_initial, bool p_hint, OXTStringRef& r_result)
 {
 	return false;
 }
 
 //
 
-void MCUIDC::controlgainedfocus(MCStack *s, uint32_t id)
+void OXTUIDC::controlgainedfocus(OXTStack *s, uint32_t id)
 {
 }
 
-void MCUIDC::controllostfocus(MCStack *s, uint32_t id)
+void OXTUIDC::controllostfocus(OXTStack *s, uint32_t id)
 {
 }
 
 //
 
-void MCUIDC::hidecursoruntilmousemoves(void)
+void OXTUIDC::hidecursoruntilmousemoves(void)
 {
     // Default action is to do nothing - Mac overrides and performs the
     // appropriate function.
 }
 
-int32_t MCUIDC::getcursorextentbelowhotspot(void)
+int32_t OXTUIDC::getcursorextentbelowhotspot(void)
 {
 	// Unknown: the tooltip keeps the old distance (tooltip-placement.h).
 	return 0;
@@ -1194,14 +1194,14 @@ int32_t MCUIDC::getcursorextentbelowhotspot(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUIDC::platform_get_display_handle(void *&r_display)
+bool OXTUIDC::platform_get_display_handle(void *&r_display)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUIDC::breakModalLoops()
+void OXTUIDC::breakModalLoops()
 {
     modal_loop* loop = m_modal_loops;
     while (loop != NULL)
@@ -1212,26 +1212,26 @@ void MCUIDC::breakModalLoops()
     }
 }
 
-void MCUIDC::modalLoopStart(modal_loop& info)
+void OXTUIDC::modalLoopStart(modal_loop& info)
 {
     info.chain = m_modal_loops;
     info.broken = false;
     m_modal_loops = &info;
 }
 
-void MCUIDC::modalLoopEnd()
+void OXTUIDC::modalLoopEnd()
 {
     m_modal_loops = m_modal_loops->chain;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUIDC::getsystemappearance(MCSystemAppearance &r_appearance)
+void OXTUIDC::getsystemappearance(OXTSystemAppearance &r_appearance)
 {
-	r_appearance = kMCSystemAppearanceLight;
+	r_appearance = kOXTSystemAppearanceLight;
 }
 
-bool MCUIDC::forcelightappearance(bool p_force)
+bool OXTUIDC::forcelightappearance(bool p_force)
 {
 	return false;
 }

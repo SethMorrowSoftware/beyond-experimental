@@ -28,10 +28,10 @@
 #undef DEBUG_EXECUTION
 
 /*
-struct MCScriptBytecodeOp_Noop
+struct OXTScriptBytecodeOp_Noop
 {
 	// The code used to specify the operation
-	static const MCScriptBytecodeOpcode kCode = kMCScriptBytecodeOpcodeNoop;
+	static const OXTScriptBytecodeOpcode kCode = kOXTScriptBytecodeOpcodeNoop;
  
 	// The name of the operation, as used in bytecode blocks
 	static const char *kName = "noop";
@@ -52,59 +52,59 @@ struct MCScriptBytecodeOp_Noop
 	
 	// Validate is performed when a module is loaded to ensure that the
 	// operation is well-formed in terms of its argument.
-	static bool Validate(MCScriptValidateContext& ctxt)
+	static bool Validate(OXTScriptValidateContext& ctxt)
 	{
 		return true;
 	}
 	
 	// Execute is performed during execution to actually run the given
 	// operation.
-	static bool Execute(MCScriptExecuteContext& ctxt)
+	static bool Execute(OXTScriptExecuteContext& ctxt)
 	{
 		return true;
 	}
 };
 */
 
-struct MCScriptBytecodeOpInfo
+struct OXTScriptBytecodeOpInfo
 {
-	MCScriptBytecodeOp code;
+	OXTScriptBytecodeOp code;
 	const char *name;
 	const char *format;
 };
 
-#define MC_SCRIPT_DEFINE_BYTECODE(NameM, LabelM, FormatM) \
-	static const MCScriptBytecodeOpInfo& Describe(void) \
+#define OXT_SCRIPT_DEFINE_BYTECODE(NameM, LabelM, FormatM) \
+	static const OXTScriptBytecodeOpInfo& Describe(void) \
 	{ \
-		static MCScriptBytecodeOpInfo s_info = \
+		static OXTScriptBytecodeOpInfo s_info = \
 		{ \
-			kMCScriptBytecodeOp##NameM, \
+			kOXTScriptBytecodeOp##NameM, \
 			LabelM, \
 			FormatM \
 		}; \
 		return s_info; \
 	}
 
-struct MCScriptBytecodeOp_Jump
+struct OXTScriptBytecodeOp_Jump
 {
 	// jump <offset>
 	//
 	// Jump <offset> bytes in the bytecode relative to the jump opcode's
 	// address.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Jump, "jump", "l")
+	OXT_SCRIPT_DEFINE_BYTECODE(Jump, "jump", "l")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckArity(1);
 		ctxt.CheckAddress(ctxt.GetAddress() +
 						  ctxt.GetSignedArgument(0));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 #ifdef DEBUG_EXECUTION
-		MCLog("Jump to %u", ctxt.GetAddress() + ctxt.GetSignedArgument(0));
+		OXTLog("Jump to %u", ctxt.GetAddress() + ctxt.GetSignedArgument(0));
 #endif
 		
 		ctxt.Jump(ctxt.GetSignedArgument(0));
@@ -112,7 +112,7 @@ struct MCScriptBytecodeOp_Jump
 };
 
 template<bool IfTrue>
-struct MCScriptBytecodeOp_JumpIf
+struct OXTScriptBytecodeOp_JumpIf
 {
 	// jump_if* <cond-reg>, <offset>
 	//
@@ -120,7 +120,7 @@ struct MCScriptBytecodeOp_JumpIf
 	// relative to the jump_if*'s opcode's address if the value in <cond-reg>
 	// is IfTrue.
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckArity(2);
 		ctxt.CheckRegister(ctxt.GetArgument(0));
@@ -128,49 +128,49 @@ struct MCScriptBytecodeOp_JumpIf
 						  ctxt.GetSignedArgument(1));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		if (IfTrue != ctxt.CheckedFetchRegisterAsBool(ctxt.GetArgument(0)))
 			return;
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Jump to %u", ctxt.GetAddress() + ctxt.GetSignedArgument(2));
+		OXTLog("Jump to %u", ctxt.GetAddress() + ctxt.GetSignedArgument(2));
 #endif
 		
 		ctxt.Jump(ctxt.GetSignedArgument(1));
 	}
 };
 
-struct MCScriptBytecodeOp_JumpIfFalse: public MCScriptBytecodeOp_JumpIf<false>
+struct OXTScriptBytecodeOp_JumpIfFalse: public OXTScriptBytecodeOp_JumpIf<false>
 {
-	MC_SCRIPT_DEFINE_BYTECODE(JumpIfFalse, "jump_if_false", "rl")
+	OXT_SCRIPT_DEFINE_BYTECODE(JumpIfFalse, "jump_if_false", "rl")
 };
 
-struct MCScriptBytecodeOp_JumpIfTrue: public MCScriptBytecodeOp_JumpIf<true>
+struct OXTScriptBytecodeOp_JumpIfTrue: public OXTScriptBytecodeOp_JumpIf<true>
 {
-	MC_SCRIPT_DEFINE_BYTECODE(JumpIfTrue, "jump_if_true", "rl")
+	OXT_SCRIPT_DEFINE_BYTECODE(JumpIfTrue, "jump_if_true", "rl")
 };
 
-struct MCScriptBytecodeOp_AssignConstant
+struct OXTScriptBytecodeOp_AssignConstant
 {
 	// assign_constant <dst-reg>, <constant-idx>
 	//
 	// Fetch the constant pool value at <constant-idx> and store into
 	// <dst-reg>. The constant must conform to the type of register.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(AssignConstant, "assign_constant", "rc")
+	OXT_SCRIPT_DEFINE_BYTECODE(AssignConstant, "assign_constant", "rc")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckArity(2);
 		ctxt.CheckRegister(ctxt.GetArgument(0));
 		ctxt.CheckValue(ctxt.GetArgument(1));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 #ifdef DEBUG_EXECUTION
-		MCLog("Assign constant %p to register %u",
+		OXTLog("Assign constant %p to register %u",
 				ctxt.FetchValue(ctxt.GetArgument(1)),
 				ctxt.GetArgument(0));
 #endif
@@ -180,26 +180,26 @@ struct MCScriptBytecodeOp_AssignConstant
 	}
 };
 
-struct MCScriptBytecodeOp_Assign
+struct OXTScriptBytecodeOp_Assign
 {
 	// assign <dst-reg>, <src-reg>
 	//
 	// Fetch the value from <src-reg> and store it into <dst-reg>. The value
 	// being stored must conform to the type of the register.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Assign, "assign", "rr")
+	OXT_SCRIPT_DEFINE_BYTECODE(Assign, "assign", "rr")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckArity(2);
 		ctxt.CheckRegister(ctxt.GetArgument(0));
 		ctxt.CheckRegister(ctxt.GetArgument(1));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 #ifdef DEBUG_EXECUTION
-		MCLog("Assign value %p from register %u to register %u",
+		OXTLog("Assign value %p from register %u to register %u",
 			  ctxt.CheckedFetchRegister(ctxt.GetArgument(1)),
 			  ctxt.GetArgument(1),
 			  ctxt.GetArgument(0));
@@ -210,7 +210,7 @@ struct MCScriptBytecodeOp_Assign
 	}
 };
 
-struct MCScriptBytecodeOp_Return
+struct OXTScriptBytecodeOp_Return
 {
 	// return [ <result-reg> ]
 	//
@@ -218,9 +218,9 @@ struct MCScriptBytecodeOp_Return
 	// contents of <result-reg> if specified, and nothing if not. The return
 	// value must conform to the type of the handler's return value.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Return, "return", "r?")
+	OXT_SCRIPT_DEFINE_BYTECODE(Return, "return", "r?")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckMaximumArity(1);
 	
@@ -230,7 +230,7 @@ struct MCScriptBytecodeOp_Return
 		}
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		// Fetch the return value, this ensures that is it an assigned slot.
 		uindex_t t_return_value_reg = UINDEX_MAX;
@@ -238,7 +238,7 @@ struct MCScriptBytecodeOp_Return
 			t_return_value_reg = ctxt.GetArgument(0);
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Return with value in register %u",
+		OXTLog("Return with value in register %u",
 			  t_return_value_reg);
 #endif
 		
@@ -246,7 +246,7 @@ struct MCScriptBytecodeOp_Return
 	}
 };
 
-struct MCScriptBytecodeOp_Invoke
+struct OXTScriptBytecodeOp_Invoke
 {
 	// invoke <handler-idx>, <result-reg>, <arg_1-reg>, ..., <arg_n-reg>
 	//
@@ -254,9 +254,9 @@ struct MCScriptBytecodeOp_Invoke
 	// or a handler group), returning the value into result-reg and using the
 	// arg_i-reg's as the in, out and inout parameters.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Invoke, "invoke", "hrr*")
+	OXT_SCRIPT_DEFINE_BYTECODE(Invoke, "invoke", "hrr*")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckMinimumArity(2);
 		
@@ -266,11 +266,11 @@ struct MCScriptBytecodeOp_Invoke
 			ctxt.CheckRegister(ctxt.GetArgument(i));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		// Resolve the import definition chain for the specified definition.
-		MCScriptInstanceRef t_instance = nil;
-		MCScriptDefinition *t_definition = nil;
+		OXTScriptInstanceRef t_instance = nil;
+		OXTScriptDefinition *t_definition = nil;
 		ctxt.ResolveDefinition(ctxt.GetArgument(0),
 							   t_instance,
 							   t_definition);
@@ -280,23 +280,23 @@ struct MCScriptBytecodeOp_Invoke
 		t_result_reg = ctxt.GetArgument(1);
 		
 		// The argument list starts at the third argument.
-		MCSpan<const uindex_t> t_arguments(ctxt.GetArguments().subspan(2));
+		OXTSpan<const uindex_t> t_arguments(ctxt.GetArguments().subspan(2));
 
 #ifdef DEBUG_EXECUTION
-		MCLog("Select handler into register %u", t_result_reg);
-		for (MCSpan<const uindex_t> t_rest = t_arguments; !t_rest.empty(); ++t_rest)
-			MCLog("  argument register %u", *t_rest);
+		OXTLog("Select handler into register %u", t_result_reg);
+		for (OXTSpan<const uindex_t> t_rest = t_arguments; !t_rest.empty(); ++t_rest)
+			OXTLog("  argument register %u", *t_rest);
 #endif
 		
 		// If the definition kind is a group, then we must select which handler
 		// in the group is appropriate based on the in-mode argument types.
-		MCScriptInstanceRef t_resolved_instance = nil;
-		MCScriptDefinition *t_resolved_definition = nil;
-		if (t_definition -> kind == kMCScriptDefinitionKindDefinitionGroup)
+		OXTScriptInstanceRef t_resolved_instance = nil;
+		OXTScriptDefinition *t_resolved_definition = nil;
+		if (t_definition -> kind == kOXTScriptDefinitionKindDefinitionGroup)
 		{
 			SelectDefinitionFromGroup(ctxt,
 									  t_instance,
-									  static_cast<MCScriptDefinitionGroupDefinition *>(t_definition),
+									  static_cast<OXTScriptDefinitionGroupDefinition *>(t_definition),
 			                          t_arguments,
 									  t_resolved_instance,
 									  t_resolved_definition);
@@ -312,26 +312,26 @@ struct MCScriptBytecodeOp_Invoke
 			return;
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("  handler is %@", MCScriptGetNameOfDefinitionInModule(t_resolved_instance->module, t_resolved_definition));
+		OXTLog("  handler is %@", OXTScriptGetNameOfDefinitionInModule(t_resolved_instance->module, t_resolved_definition));
 #endif
 		
 		switch(t_resolved_definition->kind)
 		{
-			case kMCScriptDefinitionKindHandler:
+			case kOXTScriptDefinitionKindHandler:
 			{
-                MCScriptModuleRef t_previous = MCScriptSetCurrentModule(t_resolved_instance->module);
+                OXTScriptModuleRef t_previous = OXTScriptSetCurrentModule(t_resolved_instance->module);
 				ctxt.PushFrame(t_resolved_instance,
-							   static_cast<MCScriptHandlerDefinition *>(t_resolved_definition),
+							   static_cast<OXTScriptHandlerDefinition *>(t_resolved_definition),
 							   t_result_reg,
 				               t_arguments);
-                MCScriptSetCurrentModule(t_previous);
+                OXTScriptSetCurrentModule(t_previous);
 			}
 			break;
 				
-			case kMCScriptDefinitionKindForeignHandler:
+			case kOXTScriptDefinitionKindForeignHandler:
 			{
 				ctxt.InvokeForeign(t_resolved_instance,
-								   static_cast<MCScriptForeignHandlerDefinition *>(t_resolved_definition),
+								   static_cast<OXTScriptForeignHandlerDefinition *>(t_resolved_definition),
 								   t_result_reg,
 				                   t_arguments);
 			}
@@ -339,19 +339,19 @@ struct MCScriptBytecodeOp_Invoke
 				
 			default:
 			{
-				__MCScriptUnreachable__("invalid definition kind in invoke");
+				__OXTScriptUnreachable__("invalid definition kind in invoke");
 			}
 			break;
 		}
 	}
 	
 private:
-	static void SelectDefinitionFromGroup(MCScriptExecuteContext& ctxt,
-										  MCScriptInstanceRef p_instance,
-										  MCScriptDefinitionGroupDefinition *p_group,
-	                                      MCSpan<const uindex_t> p_arguments,
-										  MCScriptInstanceRef& r_selected_instance,
-										  MCScriptDefinition*& r_selected_definition)
+	static void SelectDefinitionFromGroup(OXTScriptExecuteContext& ctxt,
+										  OXTScriptInstanceRef p_instance,
+										  OXTScriptDefinitionGroupDefinition *p_group,
+	                                      OXTSpan<const uindex_t> p_arguments,
+										  OXTScriptInstanceRef& r_selected_instance,
+										  OXTScriptDefinition*& r_selected_definition)
 	{
 		// We use a simple scoring mechanism to determine which method to use. If
 		// input type for an argument is equal to expected type, then this is a
@@ -360,26 +360,26 @@ private:
         // unless multiple variants have the same score, which is an error.
 		
 		uindex_t t_min_score = UINDEX_MAX;
-		MCScriptDefinition *t_min_score_definition = nil;
-		MCScriptInstanceRef t_min_score_instance = nil;
+		OXTScriptDefinition *t_min_score_definition = nil;
+		OXTScriptInstanceRef t_min_score_instance = nil;
         bool t_min_score_ambiguous = false;
         
 		for(uindex_t t_handler_idx = 0; t_handler_idx < p_group -> handler_count; t_handler_idx++)
 		{
-			MCScriptInstanceRef t_current_instance;
-			MCScriptDefinition *t_current_definition;
+			OXTScriptInstanceRef t_current_instance;
+			OXTScriptDefinition *t_current_definition;
 			ctxt.ResolveDefinition(p_group -> handlers[t_handler_idx],
 								   t_current_instance,
 								   t_current_definition);
 			
-			MCScriptCommonHandlerDefinition *t_current_handler;
-			t_current_handler = static_cast<MCScriptCommonHandlerDefinition *>(t_current_definition);
+			OXTScriptCommonHandlerDefinition *t_current_handler;
+			t_current_handler = static_cast<OXTScriptCommonHandlerDefinition *>(t_current_definition);
 			
 			// The signature of handler definitions is always a handler typeinfo.
-			MCTypeInfoRef t_current_signature;
+			OXTTypeInfoRef t_current_signature;
 			t_current_signature = t_current_instance -> module -> types[t_current_handler -> type] -> typeinfo;
 			
-			if (MCHandlerTypeInfoGetParameterCount(t_current_signature) != p_arguments.size())
+			if (OXTHandlerTypeInfoGetParameterCount(t_current_signature) != p_arguments.size())
 				continue;
 			
 			uindex_t t_current_score = 0;
@@ -387,21 +387,21 @@ private:
 			{
 				// We can't compare types of out arguments as they have no value
 				// (yet).
-				if (MCHandlerTypeInfoGetParameterMode(t_current_signature,
-													  t_arg_idx) == kMCHandlerTypeFieldModeOut)
+				if (OXTHandlerTypeInfoGetParameterMode(t_current_signature,
+													  t_arg_idx) == kOXTHandlerTypeFieldModeOut)
 					continue;
 				
 				// Fetch the value in the register.
-				MCValueRef t_arg_value;
+				OXTValueRef t_arg_value;
 				t_arg_value = ctxt.CheckedFetchRegister(p_arguments[t_arg_idx]);
 				
 				// If the fetch failed, there was an error.
 				if (t_arg_value == nil)
 					return;
 				
-				MCTypeInfoRef t_arg_type, t_param_type;
-				t_arg_type = MCValueGetTypeInfo(t_arg_value);
-				t_param_type = MCHandlerTypeInfoGetParameterType(t_current_signature,
+				OXTTypeInfoRef t_arg_type, t_param_type;
+				t_arg_type = OXTValueGetTypeInfo(t_arg_value);
+				t_param_type = OXTHandlerTypeInfoGetParameterType(t_current_signature,
 																 t_arg_idx);
 				
 				// If the typeinfo's are the same, short-circuit to a score of 0
@@ -409,7 +409,7 @@ private:
 					continue;
 				
 				// If the types don't conform, then this method is no good.
-				if (!MCTypeInfoConforms(t_arg_type,
+				if (!OXTTypeInfoConforms(t_arg_type,
 										t_param_type))
 				{
 					t_current_score = UINDEX_MAX;
@@ -446,16 +446,16 @@ private:
 	}
 };
 
-struct MCScriptBytecodeOp_InvokeIndirect
+struct OXTScriptBytecodeOp_InvokeIndirect
 {
 	// invoke_indirect <handler-reg>, <result-reg>, <arg_1-reg>, ..., <arg_n-reg>
 	//
 	// Invoke the handler value in handler-reg, returning the value into
 	// result-reg and using the arg_i-reg's as the in, out and inout parameters.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(InvokeIndirect, "invoke_indirect", "rrr*")
+	OXT_SCRIPT_DEFINE_BYTECODE(InvokeIndirect, "invoke_indirect", "rrr*")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckMinimumArity(2);
 			
@@ -465,93 +465,93 @@ struct MCScriptBytecodeOp_InvokeIndirect
 			ctxt.CheckRegister(ctxt.GetArgument(i));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		// The result register is the second argument.
 		uindex_t t_result_reg;
 		t_result_reg = ctxt.GetArgument(1);
 		
 		// The argument list starts at the third argument.
-		MCSpan<const uindex_t> t_argument_regs(ctxt.GetArguments().subspan(2));
+		OXTSpan<const uindex_t> t_argument_regs(ctxt.GetArguments().subspan(2));
 		
-		MCValueRef t_handler;
+		OXTValueRef t_handler;
 		t_handler = ctxt.CheckedFetchRegister(ctxt.GetArgument(0));
 		if (t_handler == nil)
 			return;
 		
-		if (MCValueGetTypeCode(t_handler) != kMCValueTypeCodeHandler)
+		if (OXTValueGetTypeCode(t_handler) != kOXTValueTypeCodeHandler)
 		{
 			ctxt.ThrowNotAHandlerValue(t_handler);
 			return;
 		}
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Invoke handler value %p from register %u into %u", t_handler, t_result_reg);
-		for(MCSpan<const uindex_t> t_rest = t_argument_regs; !t_rest.empty(); ++t_rest)
-			MCLog("  argument register %u", *t_rest);
+		OXTLog("Invoke handler value %p from register %u into %u", t_handler, t_result_reg);
+		for(OXTSpan<const uindex_t> t_rest = t_argument_regs; !t_rest.empty(); ++t_rest)
+			OXTLog("  argument register %u", *t_rest);
 #endif
 
 		// If the handler-ref is of 'internal' kind (i.e. a instance/definition
 		// pair) then we can invoke directly; otherwise the handler-ref must
 		// be wrapping some other sort of invokable handler and thus we must
-		// use the MCHandlerRef API.
-		if (MCScriptHandlerIsInternal((MCHandlerRef)t_handler))
+		// use the OXTHandlerRef API.
+		if (OXTScriptHandlerIsInternal((OXTHandlerRef)t_handler))
 		{
 			InternalInvoke(ctxt,
-						   (MCHandlerRef)t_handler,
+						   (OXTHandlerRef)t_handler,
 						   t_result_reg,
 			               t_argument_regs);
 		}
 		else
 		{
 			ExternalInvoke(ctxt,
-						   (MCHandlerRef)t_handler,
+						   (OXTHandlerRef)t_handler,
 						   t_result_reg,
 			               t_argument_regs);
 		}
 	}
 	
 private:
-	static void InternalInvoke(MCScriptExecuteContext& ctxt,
-							   MCHandlerRef p_handler,
+	static void InternalInvoke(OXTScriptExecuteContext& ctxt,
+							   OXTHandlerRef p_handler,
 							   uindex_t p_result_reg,
-	                           MCSpan<const uindex_t> p_argument_regs)
+	                           OXTSpan<const uindex_t> p_argument_regs)
 	{
 		// An 'internal' handler-ref is nothing more than an instance/definition
 		// pair, so we can execute directly inside this execution context. This
-		// avoids packing/unpacking the argument list as MCValueRefs and we can
+		// avoids packing/unpacking the argument list as OXTValueRefs and we can
 		// use the register file directly.
 		
-		MCScriptInstanceRef t_handler_instance;
-		MCScriptCommonHandlerDefinition *t_handler_def;
-		MCScriptInternalHandlerQuery(p_handler,
+		OXTScriptInstanceRef t_handler_instance;
+		OXTScriptCommonHandlerDefinition *t_handler_def;
+		OXTScriptInternalHandlerQuery(p_handler,
 									 t_handler_instance,
 									 t_handler_def);
 		
 		// (The handler of a widget, or of an extension, that is gone)
 		if (t_handler_instance == nil)
 		{
-			ctxt.Rethrow(MCScriptThrowHandlerIsGoneError());
+			ctxt.Rethrow(OXTScriptThrowHandlerIsGoneError());
 			return;
 		}
 		
 		switch(t_handler_def->kind)
 		{
-			case kMCScriptDefinitionKindHandler:
+			case kOXTScriptDefinitionKindHandler:
 			{
-                MCScriptModuleRef t_previous = MCScriptSetCurrentModule(t_handler_instance->module);
+                OXTScriptModuleRef t_previous = OXTScriptSetCurrentModule(t_handler_instance->module);
 				ctxt.PushFrame(t_handler_instance,
-							   static_cast<MCScriptHandlerDefinition *>(t_handler_def),
+							   static_cast<OXTScriptHandlerDefinition *>(t_handler_def),
 							   p_result_reg,
 				               p_argument_regs);
-                MCScriptSetCurrentModule(t_previous);
+                OXTScriptSetCurrentModule(t_previous);
 			}
 			break;
 				
-			case kMCScriptDefinitionKindForeignHandler:
+			case kOXTScriptDefinitionKindForeignHandler:
 			{
 				ctxt.InvokeForeign(t_handler_instance,
-								   static_cast<MCScriptForeignHandlerDefinition *>(t_handler_def),
+								   static_cast<OXTScriptForeignHandlerDefinition *>(t_handler_def),
 								   p_result_reg,
 				                   p_argument_regs);
 			}
@@ -559,51 +559,51 @@ private:
 				
 			default:
 			{
-				__MCScriptUnreachable__("invalid definition kind in internal handler-ref");
+				__OXTScriptUnreachable__("invalid definition kind in internal handler-ref");
 			}
 			break;
 		}
 	}
 	
-	static void ExternalInvoke(MCScriptExecuteContext& ctxt,
-							   MCHandlerRef p_handler,
+	static void ExternalInvoke(OXTScriptExecuteContext& ctxt,
+							   OXTHandlerRef p_handler,
 							   uindex_t p_result_reg,
-	                           MCSpan<const uindex_t> p_argument_regs)
+	                           OXTSpan<const uindex_t> p_argument_regs)
 	{
 		// An 'external' handler-ref could be from anywhere and so we must use
 		// the handler-ref API. Unfortunately, this does mean we have to pack
 		// up the values into a list of valuerefs, then unpack them again after-
 		// wards.
 		
-		MCAutoValueRefArray t_linear_args_array;
+		OXTAutoValueRefArray t_linear_args_array;
 		if (!t_linear_args_array.Resize(p_argument_regs.size()))
 		{
 			ctxt.Rethrow();
 			return;
 		}
-		MCSpan<MCValueRef> t_linear_args(t_linear_args_array.Span());
+		OXTSpan<OXTValueRef> t_linear_args(t_linear_args_array.Span());
 		
-		MCTypeInfoRef t_signature;
-		t_signature = MCValueGetTypeInfo(p_handler);
+		OXTTypeInfoRef t_signature;
+		t_signature = OXTValueGetTypeInfo(p_handler);
 		
 		for(uindex_t t_arg_index = 0; t_arg_index < p_argument_regs.size(); t_arg_index++)
 		{
 			// (An out parameter has no value yet)
-			if (t_arg_index < MCHandlerTypeInfoGetParameterCount(t_signature) &&
-				MCHandlerTypeInfoGetParameterMode(t_signature,
-												  t_arg_index) == kMCHandlerTypeFieldModeOut)
+			if (t_arg_index < OXTHandlerTypeInfoGetParameterCount(t_signature) &&
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
+												  t_arg_index) == kOXTHandlerTypeFieldModeOut)
 				continue;
 			
-			MCValueRef t_value = ctxt.CheckedFetchRegister(p_argument_regs[t_arg_index]);
+			OXTValueRef t_value = ctxt.CheckedFetchRegister(p_argument_regs[t_arg_index]);
 			if (t_value == nil)
 				return;
 			
 			// (The array releases what is in it)
-			t_linear_args[t_arg_index] = MCValueRetain(t_value);
+			t_linear_args[t_arg_index] = OXTValueRetain(t_value);
 		}
 		
-		MCAutoValueRef t_result;
-		if (!MCHandlerInvoke(p_handler,
+		OXTAutoValueRef t_result;
+		if (!OXTHandlerInvoke(p_handler,
 		                     t_linear_args.data(),
 		                     t_linear_args.size(),
 							 &t_result))
@@ -614,8 +614,8 @@ private:
 		
 		for(uindex_t t_arg_index = 0; t_arg_index < p_argument_regs.size(); t_arg_index++)
 		{
-			if (MCHandlerTypeInfoGetParameterMode(t_signature,
-												 t_arg_index) == kMCHandlerTypeFieldModeIn)
+			if (OXTHandlerTypeInfoGetParameterMode(t_signature,
+												 t_arg_index) == kOXTHandlerTypeFieldModeIn)
 				continue;
 			
 			ctxt.CheckedStoreRegister(p_argument_regs[t_arg_index],
@@ -627,68 +627,68 @@ private:
 	}
 };
 
-struct MCScriptBytecodeOp_Fetch
+struct OXTScriptBytecodeOp_Fetch
 {
 	// fetch <dst-reg>, <index>
 	//
 	// Fetch the value from definition index <index> and place it into <dst-reg>.
 	// The definition can be a variable, constant, handler or foreign handler.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Fetch, "fetch", "rd")
+	OXT_SCRIPT_DEFINE_BYTECODE(Fetch, "fetch", "rd")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckArity(2);
 		ctxt.CheckRegister(ctxt.GetArgument(0));
 		ctxt.CheckFetchable(ctxt.GetArgument(1));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		// Resolve the import definition chain for the specified definition.
-		MCScriptInstanceRef t_instance = nil;
-		MCScriptDefinition *t_definition = nil;
+		OXTScriptInstanceRef t_instance = nil;
+		OXTScriptDefinition *t_definition = nil;
 		ctxt.ResolveDefinition(ctxt.GetArgument(1),
 							   t_instance,
 							   t_definition);
 		
-		MCValueRef t_value = nil;
+		OXTValueRef t_value = nil;
 		switch(t_definition->kind)
 		{
-			case kMCScriptDefinitionKindVariable:
+			case kOXTScriptDefinitionKindVariable:
 			{
-				MCScriptVariableDefinition *t_variable_def;
-				t_variable_def = static_cast<MCScriptVariableDefinition *>(t_definition);
+				OXTScriptVariableDefinition *t_variable_def;
+				t_variable_def = static_cast<OXTScriptVariableDefinition *>(t_definition);
 				
 				t_value = ctxt.CheckedFetchVariable(t_instance,
 													t_variable_def);
 			}
 			break;
 				
-			case kMCScriptDefinitionKindConstant:
+			case kOXTScriptDefinitionKindConstant:
 			{
-				MCScriptConstantDefinition *t_constant_def;
-				t_constant_def = static_cast<MCScriptConstantDefinition *>(t_definition);
+				OXTScriptConstantDefinition *t_constant_def;
+				t_constant_def = static_cast<OXTScriptConstantDefinition *>(t_definition);
 				
 				t_value = ctxt.FetchConstant(t_instance,
 											 t_constant_def);
 			}
 			break;
 			
-			case kMCScriptDefinitionKindHandler:
+			case kOXTScriptDefinitionKindHandler:
 			{
-				MCScriptHandlerDefinition *t_handler_def;
-				t_handler_def = static_cast<MCScriptHandlerDefinition *>(t_definition);
+				OXTScriptHandlerDefinition *t_handler_def;
+				t_handler_def = static_cast<OXTScriptHandlerDefinition *>(t_definition);
 				
 				t_value = ctxt.FetchHandler(t_instance,
 											t_handler_def);
 			}
 			break;
 				
-			case kMCScriptDefinitionKindForeignHandler:
+			case kOXTScriptDefinitionKindForeignHandler:
 			{
-				MCScriptForeignHandlerDefinition *t_foreign_handler_def;
-				t_foreign_handler_def = static_cast<MCScriptForeignHandlerDefinition *>(t_definition);
+				OXTScriptForeignHandlerDefinition *t_foreign_handler_def;
+				t_foreign_handler_def = static_cast<OXTScriptForeignHandlerDefinition *>(t_definition);
 				
 				t_value = ctxt.FetchForeignHandler(t_instance,
 												   t_foreign_handler_def);
@@ -696,12 +696,12 @@ struct MCScriptBytecodeOp_Fetch
 			break;
 				
 			default:
-				__MCScriptUnreachable__("unexpected definition kind for fetch");
+				__OXTScriptUnreachable__("unexpected definition kind for fetch");
 				break;
 		}
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Fetch value %p from definition %@ into register %u", t_value, MCScriptGetNameOfDefinitionInModule(t_instance->module, t_definition), ctxt.GetArgument(0));
+		OXTLog("Fetch value %p from definition %@ into register %u", t_value, OXTScriptGetNameOfDefinitionInModule(t_instance->module, t_definition), ctxt.GetArgument(0));
 #endif
 		
 		ctxt.CheckedStoreRegister(ctxt.GetArgument(0),
@@ -709,53 +709,53 @@ struct MCScriptBytecodeOp_Fetch
 	}
 };
 
-struct MCScriptBytecodeOp_Store
+struct OXTScriptBytecodeOp_Store
 {
 	// store <src-reg>, <index>
 	//
 	// Store the value from <src-reg> into the variable definition <index>.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Store, "store", "rv")
+	OXT_SCRIPT_DEFINE_BYTECODE(Store, "store", "rv")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		ctxt.CheckArity(2);
 		ctxt.CheckRegister(ctxt.GetArgument(0));
 		ctxt.CheckVariable(ctxt.GetArgument(1));
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		// Resolve the import definition chain for the specified definition.
-		MCScriptInstanceRef t_instance = nil;
-		MCScriptDefinition *t_definition = nil;
+		OXTScriptInstanceRef t_instance = nil;
+		OXTScriptDefinition *t_definition = nil;
 		ctxt.ResolveDefinition(ctxt.GetArgument(1),
 							   t_instance,
 							   t_definition);
 		
-		MCValueRef t_value =
+		OXTValueRef t_value =
 				ctxt.CheckedFetchRegister(ctxt.GetArgument(0));
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Store value %p from register %u into definition %@", t_value, ctxt.GetArgument(0), MCScriptGetNameOfDefinitionInModule(t_instance->module, t_definition));
+		OXTLog("Store value %p from register %u into definition %@", t_value, ctxt.GetArgument(0), OXTScriptGetNameOfDefinitionInModule(t_instance->module, t_definition));
 #endif
 		
 		ctxt.CheckedStoreVariable(t_instance,
-								  static_cast<MCScriptVariableDefinition *>(t_definition),
+								  static_cast<OXTScriptVariableDefinition *>(t_definition),
 								  t_value);
 	}
 };
 
-struct MCScriptBytecodeOp_AssignList
+struct OXTScriptBytecodeOp_AssignList
 {
 	// assign-list <dst-reg>, <element_1-reg>, ..., <element_n-reg>
 	//
 	// Construct a (proper) list value from <element_i-reg>'s and assign to
 	// <dst-reg>.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(AssignList, "assign_list", "rr*")
+	OXT_SCRIPT_DEFINE_BYTECODE(AssignList, "assign_list", "rr*")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		if (ctxt.GetArity() < 1)
 		{
@@ -771,9 +771,9 @@ struct MCScriptBytecodeOp_AssignList
 		}
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
-		MCAutoValueRefArray t_elements;
+		OXTAutoValueRefArray t_elements;
 		if (!t_elements.Resize(ctxt.GetArgumentCount() - 1))
 		{
 			ctxt.Rethrow();
@@ -782,7 +782,7 @@ struct MCScriptBytecodeOp_AssignList
 		
 		for(uindex_t t_element_idx = 0; t_element_idx < t_elements.Size(); t_element_idx++)
 		{
-            MCValueRef t_raw_value = ctxt.CheckedFetchRegister(ctxt.GetArgument(t_element_idx + 1));
+            OXTValueRef t_raw_value = ctxt.CheckedFetchRegister(ctxt.GetArgument(t_element_idx + 1));
             if (t_raw_value == nullptr)
             {
                 return;
@@ -799,7 +799,7 @@ struct MCScriptBytecodeOp_AssignList
             }
 		}
 		
-		MCAutoProperListRef t_list;
+		OXTAutoProperListRef t_list;
         if (!t_elements.TakeAsProperList(&t_list))
         {
 			ctxt.Rethrow();
@@ -807,7 +807,7 @@ struct MCScriptBytecodeOp_AssignList
 		}
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Assign list %p to register %u", *t_list, ctxt.GetArgument(0));
+		OXTLog("Assign list %p to register %u", *t_list, ctxt.GetArgument(0));
 #endif
 		
 		ctxt.CheckedStoreRegister(ctxt.GetArgument(0),
@@ -815,16 +815,16 @@ struct MCScriptBytecodeOp_AssignList
 	}
 };
 
-struct MCScriptBytecodeOp_AssignArray
+struct OXTScriptBytecodeOp_AssignArray
 {
 	// assign-array <dst-reg>, <key_1-reg>, <value_1-reg>, ..., <key_n-reg>, <value_n-reg>
 	//
 	// Construct an array value from the <key_i-reg>, <value_i-reg> pairs and
 	// assign to <dst-reg>.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(AssignArray, "assign_array", "rr%")
+	OXT_SCRIPT_DEFINE_BYTECODE(AssignArray, "assign_array", "rr%")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		if (ctxt.GetArity() < 1 ||
 			((ctxt.GetArity() - 1) % 2) != 0)
@@ -841,10 +841,10 @@ struct MCScriptBytecodeOp_AssignArray
 		}
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
-		MCAutoArrayRef t_array;
-		if (!MCArrayCreateMutable(&t_array))
+		OXTAutoArrayRef t_array;
+		if (!OXTArrayCreateMutable(&t_array))
 		{
 			ctxt.Rethrow();
 			return;
@@ -852,28 +852,28 @@ struct MCScriptBytecodeOp_AssignArray
 		
 		for(uindex_t t_arg_idx = 1; t_arg_idx < ctxt.GetArgumentCount(); t_arg_idx += 2)
 		{
-			MCValueRef t_raw_key;
+			OXTValueRef t_raw_key;
 			t_raw_key = ctxt.CheckedFetchRegister(ctxt.GetArgument(t_arg_idx));
 			if (t_raw_key == nil)
 			{
 				return;
 			}
 
-			if (MCValueGetTypeCode(t_raw_key) != kMCValueTypeCodeString)
+			if (OXTValueGetTypeCode(t_raw_key) != kOXTValueTypeCodeString)
 			{
 				ctxt.ThrowNotAStringValue(t_raw_key);
 				return;
 			}
 			
-			MCNewAutoNameRef t_key;
-			if (!MCNameCreate(reinterpret_cast<MCStringRef>(t_raw_key),
+			OXTNewAutoNameRef t_key;
+			if (!OXTNameCreate(reinterpret_cast<OXTStringRef>(t_raw_key),
 							  &t_key))
 			{
 				ctxt.Rethrow();
 				return;
 			}
 			
-			MCValueRef t_raw_value;
+			OXTValueRef t_raw_value;
 			t_raw_value = ctxt.CheckedFetchRegister(ctxt.GetArgument(t_arg_idx + 1));
 			if (t_raw_value == nil)
 			{
@@ -884,14 +884,14 @@ struct MCScriptBytecodeOp_AssignArray
              * foreign values when being placed into an explicitly typed non-
              * foreign slot. The case of assigning to an array element is the
              * same, so we must explicitly bridge. */
-            MCAutoValueRef t_value;
+            OXTAutoValueRef t_value;
             if (!ctxt.Bridge(t_raw_value,
                              &t_value))
             {
                 return;
             }
 			
-			if (!MCArrayStoreValue(*t_array,
+			if (!OXTArrayStoreValue(*t_array,
 								   false,
 								   *t_key,
 								   *t_value))
@@ -908,7 +908,7 @@ struct MCScriptBytecodeOp_AssignArray
 		}
 		
 #ifdef DEBUG_EXECUTION
-		MCLog("Assign array %p to register %u", *t_array, ctxt.GetArgument(0));
+		OXTLog("Assign array %p to register %u", *t_array, ctxt.GetArgument(0));
 #endif
 		
 		ctxt.CheckedStoreRegister(ctxt.GetArgument(0),
@@ -916,16 +916,16 @@ struct MCScriptBytecodeOp_AssignArray
 	}
 };
 
-struct MCScriptBytecodeOp_Reset
+struct OXTScriptBytecodeOp_Reset
 {
 	// reset <reg-1>, ..., <reg-n>
 	//
 	// Reset registers to their default (typed) value. If the type does not have
 	// a default value, the register becomes unassigned.
 	
-	MC_SCRIPT_DEFINE_BYTECODE(Reset, "reset", "r*")
+	OXT_SCRIPT_DEFINE_BYTECODE(Reset, "reset", "r*")
 	
-	static void Validate(MCScriptValidateContext& ctxt)
+	static void Validate(OXTScriptValidateContext& ctxt)
 	{
 		for(uindex_t t_reg_idx = 0; t_reg_idx < ctxt.GetArity(); t_reg_idx++)
 		{
@@ -933,21 +933,21 @@ struct MCScriptBytecodeOp_Reset
 		}
 	}
 	
-	static void Execute(MCScriptExecuteContext& ctxt)
+	static void Execute(OXTScriptExecuteContext& ctxt)
 	{
 		for(uindex_t t_arg = 0; t_arg < ctxt.GetArgumentCount(); t_arg++)
 		{
-			MCTypeInfoRef t_type =
+			OXTTypeInfoRef t_type =
 				ctxt.GetTypeOfRegister(ctxt.GetArgument(t_arg));
 			
-			MCValueRef t_default_value = nil;
+			OXTValueRef t_default_value = nil;
 			if (t_type != nil)
 			{
-				t_default_value = MCTypeInfoGetDefault(t_type);
+				t_default_value = OXTTypeInfoGetDefault(t_type);
 			}
 			
 #ifdef DEBUG_EXECUTION
-			MCLog("Reset register %u to value %p", ctxt.GetArgument(t_arg), t_default_value);
+			OXTLog("Reset register %u to value %p", ctxt.GetArgument(t_arg), t_default_value);
 #endif
 			
 			ctxt.StoreRegister(ctxt.GetArgument(t_arg),
@@ -958,15 +958,15 @@ struct MCScriptBytecodeOp_Reset
 
 //////////
 
-#define MC_SCRIPT_DISPATCH_BYTECODE_OP(Name) \
-	case kMCScriptBytecodeOp##Name: \
-		if (!p_visitor.template Visit<MCScriptBytecodeOp_##Name>(p_arg)) \
+#define OXT_SCRIPT_DISPATCH_BYTECODE_OP(Name) \
+	case kOXTScriptBytecodeOp##Name: \
+		if (!p_visitor.template Visit<OXTScriptBytecodeOp_##Name>(p_arg)) \
 			return false; \
 		break;
 
 template<class Visitor,
 		 typename Arg>
-inline bool MCScriptBytecodeDispatchR(MCScriptBytecodeOp p_op,
+inline bool OXTScriptBytecodeDispatchR(OXTScriptBytecodeOp p_op,
 									  const Visitor& p_visitor,
 									  Arg& p_arg)
 {
@@ -976,19 +976,19 @@ inline bool MCScriptBytecodeDispatchR(MCScriptBytecodeOp p_op,
 #endif
 	switch(p_op)
 	{
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Jump)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(JumpIfFalse)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(JumpIfTrue)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(AssignConstant)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Assign)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Return)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Invoke)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(InvokeIndirect)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Fetch)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Store)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(AssignList)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(AssignArray)
-		MC_SCRIPT_DISPATCH_BYTECODE_OP(Reset)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Jump)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(JumpIfFalse)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(JumpIfTrue)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(AssignConstant)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Assign)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Return)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Invoke)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(InvokeIndirect)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Fetch)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Store)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(AssignList)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(AssignArray)
+		OXT_SCRIPT_DISPATCH_BYTECODE_OP(Reset)
 	}
 #ifdef __GNUC__
 	_Pragma("GCC diagnostic pop")
@@ -997,28 +997,28 @@ inline bool MCScriptBytecodeDispatchR(MCScriptBytecodeOp p_op,
 	return true;
 }
 
-#undef MC_SCRIPT_DISPATCH_BYTECODE
+#undef OXT_SCRIPT_DISPATCH_BYTECODE
 
 template<class Visitor,
 		 typename Arg>
 
-inline bool MCScriptBytecodeDispatch(MCScriptBytecodeOp p_op,
+inline bool OXTScriptBytecodeDispatch(OXTScriptBytecodeOp p_op,
 									 const Visitor& p_visitor,
 									 Arg& p_arg)
 {
-	return MCScriptBytecodeDispatchR(p_op,
+	return OXTScriptBytecodeDispatchR(p_op,
 									 p_visitor,
 									 p_arg);
 }
 
 template<class Visitor,
 		 typename Arg>
-inline bool MCScriptBytecodeForEach(const Visitor& p_visitor,
+inline bool OXTScriptBytecodeForEach(const Visitor& p_visitor,
 									Arg& p_arg)
 {
-	for(MCScriptBytecodeOp t_op = kMCScriptBytecodeOp__First; t_op <= kMCScriptBytecodeOp__Last; t_op = (MCScriptBytecodeOp)((int)t_op + 1))
+	for(OXTScriptBytecodeOp t_op = kOXTScriptBytecodeOp__First; t_op <= kOXTScriptBytecodeOp__Last; t_op = (OXTScriptBytecodeOp)((int)t_op + 1))
 	{
-		if (!MCScriptBytecodeDispatch(t_op,
+		if (!OXTScriptBytecodeDispatch(t_op,
 									  p_visitor,
 									  p_arg))
 			return false;
@@ -1027,40 +1027,40 @@ inline bool MCScriptBytecodeForEach(const Visitor& p_visitor,
 	return true;
 }
 
-class MCScriptBytecodeValidate_Impl
+class OXTScriptBytecodeValidate_Impl
 {
 public:
 	template<typename OpStruct>
-	bool Visit(MCScriptValidateContext& context) const
+	bool Visit(OXTScriptValidateContext& context) const
 	{
 		OpStruct::Validate(context);
 		return true;
 	}
 };
 
-inline void MCScriptBytecodeValidate(MCScriptValidateState& p_state)
+inline void OXTScriptBytecodeValidate(OXTScriptValidateState& p_state)
 {
-	MCScriptValidateContext ctxt(p_state);
-	MCScriptBytecodeDispatch(p_state.operation,
-							 MCScriptBytecodeValidate_Impl(),
+	OXTScriptValidateContext ctxt(p_state);
+	OXTScriptBytecodeDispatch(p_state.operation,
+							 OXTScriptBytecodeValidate_Impl(),
 							 ctxt);
 }
 
-class MCScriptBytecodeExecute_Impl
+class OXTScriptBytecodeExecute_Impl
 {
 public:
 	template<typename OpStruct>
-	bool Visit(MCScriptExecuteContext& context) const
+	bool Visit(OXTScriptExecuteContext& context) const
 	{
 		OpStruct::Execute(context);
 		return true;
 	}
 };
 
-inline void MCScriptBytecodeExecute(MCScriptExecuteContext& p_context)
+inline void OXTScriptBytecodeExecute(OXTScriptExecuteContext& p_context)
 {
-	MCScriptBytecodeDispatch(p_context.GetOperation(),
-							 MCScriptBytecodeExecute_Impl(),
+	OXTScriptBytecodeDispatch(p_context.GetOperation(),
+							 OXTScriptBytecodeExecute_Impl(),
 							 p_context);
 }
 

@@ -35,18 +35,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "revbrowser.rc.h"
 
-extern HINSTANCE MCWin32BrowserGetHINSTANCE();
+extern HINSTANCE OXTWin32BrowserGetHINSTANCE();
 
-bool MCCefStringFromWSTR(const WCHAR *p_string, CefString &r_string)
+bool OXTCefStringFromWSTR(const WCHAR *p_string, CefString &r_string)
 {
 	return cef_string_from_wide(p_string, wcslen(p_string), r_string.GetWritableStruct());
 }
 
-class MCCefWin32Browser : public MCCefBrowserBase
+class OXTCefWin32Browser : public OXTCefBrowserBase
 {
 public:
-	MCCefWin32Browser(HWND p_parent_window);
-	virtual ~MCCefWin32Browser(void);
+	OXTCefWin32Browser(HWND p_parent_window);
+	virtual ~OXTCefWin32Browser(void);
 
 	bool GetHWND(HWND &r_hwnd);
 
@@ -59,14 +59,14 @@ public:
 	virtual bool PlatformSetRect(int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom);
 	virtual bool PlatformGetWindowID(uintptr_t &r_id);
 
-	virtual bool PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password);
+	virtual bool PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, OXTCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password);
 
 private:
 	HWND m_parent_window;
 };
 
 // IM-2014-03-25: [[ revBrowserCEF ]] Return path containing the revbrowser dll
-const char *MCCefWin32GetExternalPath(void)
+const char *OXTCefWin32GetExternalPath(void)
 {
 	static char *s_external_path = nil;
 
@@ -78,7 +78,7 @@ const char *MCCefWin32GetExternalPath(void)
 		HMODULE t_hm;
 		t_hm = nil;
 
-		t_success = 0 != GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR) &MCCefWin32GetExternalPath, &t_hm);
+		t_success = 0 != GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR) &OXTCefWin32GetExternalPath, &t_hm);
 
 		int32_t t_buffer_size, t_name_size;
 		t_buffer_size = 32;
@@ -89,7 +89,7 @@ const char *MCCefWin32GetExternalPath(void)
 		do
 		{
 			t_buffer_size *= 2;
-			t_success = MCMemoryReallocate(t_buffer, t_buffer_size, t_buffer);
+			t_success = OXTMemoryReallocate(t_buffer, t_buffer_size, t_buffer);
 
 			if (t_success)
 				t_success = 0 != (t_name_size = GetModuleFileNameA(t_hm, t_buffer, t_buffer_size));
@@ -99,23 +99,23 @@ const char *MCCefWin32GetExternalPath(void)
 		{
 			// remove dll component from path
 			uint32_t t_index;
-			if (MCCStringLastIndexOf(t_buffer, '\\', t_index))
+			if (OXTCStringLastIndexOf(t_buffer, '\\', t_index))
 				t_buffer[t_index] = '\0';
 		}
 
 		if (t_success)
 			s_external_path = t_buffer;
 		else if (t_buffer != nil)
-			MCMemoryDeallocate(t_buffer);
+			OXTMemoryDeallocate(t_buffer);
 	}
 
 	return s_external_path;
 }
 
-bool MCCefPlatformCreateBrowser(int p_window_id, MCCefBrowserBase *&r_browser)
+bool OXTCefPlatformCreateBrowser(int p_window_id, OXTCefBrowserBase *&r_browser)
 {
-	MCCefWin32Browser *t_browser;
-	t_browser = new (nothrow) MCCefWin32Browser((HWND)p_window_id);
+	OXTCefWin32Browser *t_browser;
+	t_browser = new (nothrow) OXTCefWin32Browser((HWND)p_window_id);
 
 	if (t_browser == nil)
 		return false;
@@ -125,7 +125,7 @@ bool MCCefPlatformCreateBrowser(int p_window_id, MCCefBrowserBase *&r_browser)
 	return true;
 }
 
-void MCCefWin32Browser::PlatformConfigureWindow(CefWindowInfo &r_info)
+void OXTCefWin32Browser::PlatformConfigureWindow(CefWindowInfo &r_info)
 {
 	RECT t_rect;
 	//int t_left, t_top, t_right, t_bottom;
@@ -138,7 +138,7 @@ void MCCefWin32Browser::PlatformConfigureWindow(CefWindowInfo &r_info)
 	r_info.SetAsChild(m_parent_window, CefRect(t_rect.left, t_rect.top, t_rect.right - t_rect.left, t_rect.bottom - t_rect.top));
 }
 
-void MCCefPlatformCloseBrowserWindow(CefRefPtr<CefBrowser> p_browser)
+void OXTCefPlatformCloseBrowserWindow(CefRefPtr<CefBrowser> p_browser)
 {
 	HWND t_win;
 	t_win = p_browser->GetHost()->GetWindowHandle();
@@ -148,11 +148,11 @@ void MCCefPlatformCloseBrowserWindow(CefRefPtr<CefBrowser> p_browser)
 	DestroyWindow(t_win);
 }
 
-void MCCefPlatformRemoveFolder(const char *p_folder)
+void OXTCefPlatformRemoveFolder(const char *p_folder)
 {
 }
 
-void MCCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_prefix)
+void OXTCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_prefix)
 {
 	std::wstring t_parent = p_parent.ToWString();
 	if (!t_parent.empty() && t_parent.back() != L'\\')
@@ -190,16 +190,16 @@ void MCCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_pref
 	FindClose(t_search);
 }
 
-MCCefWin32Browser::MCCefWin32Browser(HWND p_parent_window) : MCCefBrowserBase()
+OXTCefWin32Browser::OXTCefWin32Browser(HWND p_parent_window) : OXTCefBrowserBase()
 {
 	m_parent_window = p_parent_window;
 }
 
-MCCefWin32Browser::~MCCefWin32Browser(void)
+OXTCefWin32Browser::~OXTCefWin32Browser(void)
 {
 }
 
-bool MCCefWin32Browser::GetHWND(HWND &r_hwnd)
+bool OXTCefWin32Browser::GetHWND(HWND &r_hwnd)
 {
 	CefRefPtr<CefBrowser> t_browser;
 	t_browser = GetCefBrowser();
@@ -218,7 +218,7 @@ bool MCCefWin32Browser::GetHWND(HWND &r_hwnd)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformGetRect(int32_t &r_left, int32_t &r_top, int32_t &r_right, int32_t &r_bottom)
+bool OXTCefWin32Browser::PlatformGetRect(int32_t &r_left, int32_t &r_top, int32_t &r_right, int32_t &r_bottom)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -245,7 +245,7 @@ bool MCCefWin32Browser::PlatformGetRect(int32_t &r_left, int32_t &r_top, int32_t
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformSetRect(int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom)
+bool OXTCefWin32Browser::PlatformSetRect(int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -254,7 +254,7 @@ bool MCCefWin32Browser::PlatformSetRect(int32_t p_left, int32_t p_top, int32_t p
 	return TRUE == MoveWindow(t_handle, p_left, p_top, p_right - p_left, p_bottom - p_top, FALSE);
 }
 
-bool MCCefWin32Browser::PlatformGetVisible(bool &r_visible)
+bool OXTCefWin32Browser::PlatformGetVisible(bool &r_visible)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -265,7 +265,7 @@ bool MCCefWin32Browser::PlatformGetVisible(bool &r_visible)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformSetVisible(bool p_visible)
+bool OXTCefWin32Browser::PlatformSetVisible(bool p_visible)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -276,7 +276,7 @@ bool MCCefWin32Browser::PlatformSetVisible(bool p_visible)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformGetWindowID(uintptr_t &r_id)
+bool OXTCefWin32Browser::PlatformGetWindowID(uintptr_t &r_id)
 {
 	// Truncated to 32 bits as before; window handles fit in them
 	r_id = (int32_t)(intptr_t) m_parent_window;
@@ -286,7 +286,7 @@ bool MCCefWin32Browser::PlatformGetWindowID(uintptr_t &r_id)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCBrowserAuthDialogStrings
+struct OXTBrowserAuthDialogStrings
 {
 	char *title;
 	char *reason;
@@ -300,48 +300,48 @@ struct MCBrowserAuthDialogStrings
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCBrowserAuthDialogMakeStrings(const char *p_host, uint32_t p_port, const char *p_realm, bool p_obfuscated, MCBrowserAuthDialogStrings& r_strings)
+bool OXTBrowserAuthDialogMakeStrings(const char *p_host, uint32_t p_port, const char *p_realm, bool p_obfuscated, OXTBrowserAuthDialogStrings& r_strings)
 {
 	bool t_success;
 	t_success = true;
 
 	if (t_success)
-		t_success = MCCStringClone("Authentication Required", r_strings . title);
+		t_success = OXTCStringClone("Authentication Required", r_strings . title);
 	if (t_success)
 	{
 		if (p_port != 0)
-			t_success = MCCStringFormat(r_strings . reason, "To view this page, you must log into this area on %s:%u", p_host, p_port);
+			t_success = OXTCStringFormat(r_strings . reason, "To view this page, you must log into this area on %s:%u", p_host, p_port);
 		else
-			t_success = MCCStringFormat(r_strings . reason, "To view this page, you must log into this area on %s", p_host, p_port);
+			t_success = OXTCStringFormat(r_strings . reason, "To view this page, you must log into this area on %s", p_host, p_port);
 	}
 	if (t_success)
-		t_success = MCCStringClone(p_realm == nil || *p_realm == '\0' ? "(unknown)" : p_realm, r_strings . realm);
+		t_success = OXTCStringClone(p_realm == nil || *p_realm == '\0' ? "(unknown)" : p_realm, r_strings . realm);
 	if (t_success)
-		t_success = MCCStringClone(p_obfuscated ? "Your password will be sent securely." : "Your password will be sent unencrypted.", r_strings . secure);
+		t_success = OXTCStringClone(p_obfuscated ? "Your password will be sent securely." : "Your password will be sent unencrypted.", r_strings . secure);
 	if (t_success)
-		t_success = MCCStringClone("Username:", r_strings . username_label);
+		t_success = OXTCStringClone("Username:", r_strings . username_label);
 	if (t_success)
-		t_success = MCCStringClone("Password:", r_strings . password_label);
+		t_success = OXTCStringClone("Password:", r_strings . password_label);
 	if (t_success)
-		t_success = MCCStringClone("Cancel", r_strings . cancel_label);
+		t_success = OXTCStringClone("Cancel", r_strings . cancel_label);
 	if (t_success)
-		t_success = MCCStringClone("Log In", r_strings . login_label);
+		t_success = OXTCStringClone("Log In", r_strings . login_label);
 
 	return t_success;
 }
 
-bool MCCefAuthIsObfuscated(const CefString &p_scheme, MCCefAuthScheme p_auth_scheme)
+bool OXTCefAuthIsObfuscated(const CefString &p_scheme, OXTCefAuthScheme p_auth_scheme)
 {
 	if (p_scheme == "https")
 		return true;
 
-	if (p_auth_scheme == kMCCefAuthDigest || p_auth_scheme == kMCCefAuthNegotiate || p_auth_scheme == kMCCefAuthNTLM)
+	if (p_auth_scheme == kOXTCefAuthDigest || p_auth_scheme == kOXTCefAuthNegotiate || p_auth_scheme == kOXTCefAuthNTLM)
 		return true;
 
 	return false;
 }
 
-bool MCBrowserAuthDialogMakeStrings(const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, MCBrowserAuthDialogStrings& r_strings)
+bool OXTBrowserAuthDialogMakeStrings(const CefString &p_url, const CefString &p_realm, OXTCefAuthScheme p_auth_scheme, OXTBrowserAuthDialogStrings& r_strings)
 {
 	bool t_success;
 	t_success = true;
@@ -359,43 +359,43 @@ bool MCBrowserAuthDialogMakeStrings(const CefString &p_url, const CefString &p_r
 	t_port = 0;
 
 	if (t_success)
-		t_success = MCCefStringToUtf8String(CefString(&t_url_parts.host), t_host);
+		t_success = OXTCefStringToUtf8String(CefString(&t_url_parts.host), t_host);
 	if (t_success)
-		t_success = MCCefStringToUtf8String(p_realm, t_realm);
+		t_success = OXTCefStringToUtf8String(p_realm, t_realm);
 	if (t_success)
 	{
 		CefString t_port_string(&t_url_parts.port);
 		if (!t_port_string.empty())
-			t_success = MCCefStringToUInt(t_port_string, t_port);
+			t_success = OXTCefStringToUInt(t_port_string, t_port);
 	}
 
 	if (t_success)
 	{
 		bool t_obfuscated;
-		t_obfuscated = MCCefAuthIsObfuscated(CefString(&t_url_parts.scheme), p_auth_scheme);
+		t_obfuscated = OXTCefAuthIsObfuscated(CefString(&t_url_parts.scheme), p_auth_scheme);
 
-		t_success = MCBrowserAuthDialogMakeStrings(t_host, t_port, t_realm, t_obfuscated, r_strings);
+		t_success = OXTBrowserAuthDialogMakeStrings(t_host, t_port, t_realm, t_obfuscated, r_strings);
 	}
 
 	if (t_host != nil)
-		MCCStringFree(t_host);
+		OXTCStringFree(t_host);
 	if (t_realm != nil)
-		MCCStringFree(t_realm);
+		OXTCStringFree(t_realm);
 
 	return t_success;
 }
 
 
-void MCBrowserAuthDialogFreeStrings(MCBrowserAuthDialogStrings& p_strings)
+void OXTBrowserAuthDialogFreeStrings(OXTBrowserAuthDialogStrings& p_strings)
 {
-	MCCStringFree(p_strings . title);
-	MCCStringFree(p_strings . reason);
-	MCCStringFree(p_strings . realm);
-	MCCStringFree(p_strings . secure);
-	MCCStringFree(p_strings . username_label);
-	MCCStringFree(p_strings . password_label);
-	MCCStringFree(p_strings . cancel_label);
-	MCCStringFree(p_strings . login_label);
+	OXTCStringFree(p_strings . title);
+	OXTCStringFree(p_strings . reason);
+	OXTCStringFree(p_strings . realm);
+	OXTCStringFree(p_strings . secure);
+	OXTCStringFree(p_strings . username_label);
+	OXTCStringFree(p_strings . password_label);
+	OXTCStringFree(p_strings . cancel_label);
+	OXTCStringFree(p_strings . login_label);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -406,7 +406,7 @@ struct AuthDialogState
 	HWND owner;
 
 	// The strings
-	MCBrowserAuthDialogStrings strings;
+	OXTBrowserAuthDialogStrings strings;
 
 	// Return parameters
 	CefString username;
@@ -417,12 +417,12 @@ struct AuthDialogState
 static void SetDlgItemTextWithCString(HWND p_dialog, int p_item, const char *p_string)
 {
 	wchar_t *t_w_string;
-	if (!MCCStringToUnicode(p_string, t_w_string))
+	if (!OXTCStringToUnicode(p_string, t_w_string))
 		return;
 
 	SetDlgItemTextW(p_dialog, p_item, t_w_string);
 
-	MCMemoryDeleteArray(t_w_string);
+	OXTMemoryDeleteArray(t_w_string);
 }
 
 static bool GetDlgItemTextAsCefString(HWND p_dialog, int p_item, CefString &r_string)
@@ -431,7 +431,7 @@ static bool GetDlgItemTextAsCefString(HWND p_dialog, int p_item, CefString &r_st
 	if (GetDlgItemTextW(p_dialog, p_item, t_w_string, 256) == 0)
 		t_w_string[0] = '\0';
 
-	return MCCefStringFromWSTR(t_w_string, r_string);
+	return OXTCefStringFromWSTR(t_w_string, r_string);
 }
 
 static INT_PTR CALLBACK AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
@@ -493,26 +493,26 @@ static INT_PTR CALLBACK AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_w
 	return FALSE;
 }
 
-bool MCCefWin32Browser::PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password)
+bool OXTCefWin32Browser::PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, OXTCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password)
 {
 	bool t_success;
 	t_success = true;
 
 	AuthDialogState t_state;
-	MCMemoryClear(&t_state.strings, sizeof(t_state.strings));
+	OXTMemoryClear(&t_state.strings, sizeof(t_state.strings));
 
 	if (t_success)
-		t_success = MCBrowserAuthDialogMakeStrings(p_url, p_realm, p_auth_scheme, t_state.strings);
+		t_success = OXTBrowserAuthDialogMakeStrings(p_url, p_realm, p_auth_scheme, t_state.strings);
 
 	if (t_success)
 	{
 		t_state.owner = m_parent_window;
 		t_state.login = false;
 
-		DialogBoxParamW(MCWin32BrowserGetHINSTANCE(), MAKEINTRESOURCEW(IDD_AUTH_DIALOG), (HWND)m_parent_window, AuthDialogProc, (LPARAM)&t_state);
+		DialogBoxParamW(OXTWin32BrowserGetHINSTANCE(), MAKEINTRESOURCEW(IDD_AUTH_DIALOG), (HWND)m_parent_window, AuthDialogProc, (LPARAM)&t_state);
 	}
 
-	MCBrowserAuthDialogFreeStrings(t_state.strings);
+	OXTBrowserAuthDialogFreeStrings(t_state.strings);
 
 	return t_success;
 }

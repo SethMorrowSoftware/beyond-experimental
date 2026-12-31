@@ -14,26 +14,26 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SERVER_MULTIPART__
-#define __MC_SERVER_MULTIPART__
+#ifndef __OXT_SERVER_MULTIPART__
+#define __OXT_SERVER_MULTIPART__
 
 #include "filedefs.h"
 
 typedef enum
 {
-	kMCMultiPartFormData,
-	kMCMultiPartFile,
-} MCMultiPartType;
+	kOXTMultiPartFormData,
+	kOXTMultiPartFile,
+} OXTMultiPartType;
 
 
 typedef enum
 {
-	kMCFileStatusOK,
-	kMCFileStatusStopped,
-	kMCFileStatusFailed,
-	kMCFileStatusNoUploadFolder,
-	kMCFileStatusIOError,
-} MCMultiPartFileStatus;
+	kOXTFileStatusOK,
+	kOXTFileStatusStopped,
+	kOXTFileStatusFailed,
+	kOXTFileStatusNoUploadFolder,
+	kOXTFileStatusIOError,
+} OXTMultiPartFileStatus;
 
 typedef struct
 {
@@ -42,22 +42,22 @@ typedef struct
 	uint32_t param_count;
 	char **param_name;
 	char **param_value;
-} MCMultiPartHeader;
+} OXTMultiPartHeader;
 
 
-typedef bool (*MCMultiPartHeaderCallback)(void *p_context, MCMultiPartHeader *p_header);
-typedef bool (*MCMultiPartBodyCallback)(void *p_context, const char *p_data, uint32_t p_data_length, bool p_finished, bool p_truncated);
+typedef bool (*OXTMultiPartHeaderCallback)(void *p_context, OXTMultiPartHeader *p_header);
+typedef bool (*OXTMultiPartBodyCallback)(void *p_context, const char *p_data, uint32_t p_data_length, bool p_finished, bool p_truncated);
 
 //read multipart message from stream, pass headers & data through callbacks
 
-bool MCMultiPartReadMessageFromStream(IO_handle p_stream, MCStringRef p_boundary, uint32_t &r_bytes_read,
-									  MCMultiPartHeaderCallback p_header_callback, MCMultiPartBodyCallback p_body_callback, void *p_context);
+bool OXTMultiPartReadMessageFromStream(IO_handle p_stream, OXTStringRef p_boundary, uint32_t &r_bytes_read,
+									  OXTMultiPartHeaderCallback p_header_callback, OXTMultiPartBodyCallback p_body_callback, void *p_context);
 
-bool MCMultiPartCreateTempFile(MCStringRef p_temp_folder, IO_handle &r_file_handle, MCStringRef &r_temp_name);
-void MCMultiPartRemoveTempFiles();
-
-
-bool MCMultiPartGetErrorMessage(MCMultiPartFileStatus p_status, MCStringRef &r_message);
+bool OXTMultiPartCreateTempFile(OXTStringRef p_temp_folder, IO_handle &r_file_handle, OXTStringRef &r_temp_name);
+void OXTMultiPartRemoveTempFiles();
 
 
-#endif // __MC_SERVER_MULTIPART__
+bool OXTMultiPartGetErrorMessage(OXTMultiPartFileStatus p_status, OXTStringRef &r_message);
+
+
+#endif // __OXT_SERVER_MULTIPART__

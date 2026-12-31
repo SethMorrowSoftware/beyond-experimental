@@ -55,35 +55,35 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <shlwapi.h>
 
 
-extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
+extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
 
-static void getfilter(MCStringRef p_filter, MCStringRef &r_filter)
+static void getfilter(OXTStringRef p_filter, OXTStringRef &r_filter)
 {
-	if (p_filter != nil && !MCStringIsEmpty(p_filter))
+	if (p_filter != nil && !OXTStringIsEmpty(p_filter))
 	{
 		// SN-2014-10-29: [[ Bug 13850 ]] Remove the static variable - t_filterstring::m_value was not set to NULL
-		//  and triggered MCAssert(false).
-		MCAutoStringRef t_filterstring;
+		//  and triggered OXTAssert(false).
+		OXTAutoStringRef t_filterstring;
 
-		/* UNCHECKED */ MCStringMutableCopy(p_filter, &t_filterstring);
+		/* UNCHECKED */ OXTStringMutableCopy(p_filter, &t_filterstring);
 		
 		uindex_t t_offset;
 
-		if (!MCStringFirstIndexOfChar(*t_filterstring, '\n', 0, kMCStringOptionCompareExact, t_offset) &&
-				!MCStringFirstIndexOfChar(*t_filterstring, ',', 0, kMCStringOptionCompareExact, t_offset))
+		if (!OXTStringFirstIndexOfChar(*t_filterstring, '\n', 0, kOXTStringOptionCompareExact, t_offset) &&
+				!OXTStringFirstIndexOfChar(*t_filterstring, ',', 0, kOXTStringOptionCompareExact, t_offset))
 		{
-			MCStringAppendChar(*t_filterstring, '\0');
-			MCStringAppend(*t_filterstring, p_filter);
+			OXTStringAppendChar(*t_filterstring, '\0');
+			OXTStringAppend(*t_filterstring, p_filter);
 		}
 
-		/* UNCHECKED */ MCStringAppendChar(*t_filterstring, '\0');
-		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_filterstring, '\n', '\0', kMCStringOptionCompareExact);
-		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_filterstring, ',', '\0', kMCStringOptionCompareExact);
+		/* UNCHECKED */ OXTStringAppendChar(*t_filterstring, '\0');
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_filterstring, '\n', '\0', kOXTStringOptionCompareExact);
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_filterstring, ',', '\0', kOXTStringOptionCompareExact);
 
-		MCStringCopy(*t_filterstring, r_filter);
+		OXTStringCopy(*t_filterstring, r_filter);
 	}
 	else
-		/* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)"All Files (*.*)\0*.*\0", 20, r_filter);
+		/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)"All Files (*.*)\0*.*\0", 20, r_filter);
 }
 
 static void waitonbutton()
@@ -99,11 +99,11 @@ static void waitonbutton()
 			;
 	}
 	// SMR 1880 clear shift/control state
-	MCInputSetModifiers(MCscreen->querymods());
+	OXTInputSetModifiers(OXTscreen->querymods());
 }
 
-static MCAutoArray<unichar_t> s_chosen_folder;
-static MCAutoArray<unichar_t> s_chosen_files;
+static OXTAutoArray<unichar_t> s_chosen_folder;
+static OXTAutoArray<unichar_t> s_chosen_files;
 
 static UINT_PTR CALLBACK open_dialog_hook(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
 {	
@@ -144,18 +144,18 @@ static UINT_PTR CALLBACK open_dialog_hook(HWND p_dialog, UINT p_message, WPARAM 
 //   the selected folder.
 // MW-2008-03-18: [[ Bug 6116 ]] Make sure that we don't add an extra slash if there's already
 //   one at the end of the folder path.
-static void build_path(MCStringRef p_folder, MCStringRef p_file, MCStringRef x_path)
+static void build_path(OXTStringRef p_folder, OXTStringRef p_file, OXTStringRef x_path)
 {
-	MCAutoStringRef t_path, t_engine_path;
-	MCStringCreateMutable(0, &t_path);
+	OXTAutoStringRef t_path, t_engine_path;
+	OXTStringCreateMutable(0, &t_path);
 
-	MCS_pathfromnative(p_file, &t_engine_path);
+	OXTS_pathfromnative(p_file, &t_engine_path);
 
 	// Check for absolute paths
 	bool t_use_folder;
-	if (MCStringIsEmpty(p_folder)
-		|| (MCStringGetLength(*t_engine_path) > 1 && MCStringGetCharAtIndex(*t_engine_path, 1) == ':')
-		|| (MCStringGetLength(*t_engine_path) > 2 && MCStringGetCharAtIndex(*t_engine_path, 0) == '/' && MCStringGetCharAtIndex(*t_engine_path, 1) == '/'))
+	if (OXTStringIsEmpty(p_folder)
+		|| (OXTStringGetLength(*t_engine_path) > 1 && OXTStringGetCharAtIndex(*t_engine_path, 1) == ':')
+		|| (OXTStringGetLength(*t_engine_path) > 2 && OXTStringGetCharAtIndex(*t_engine_path, 0) == '/' && OXTStringGetCharAtIndex(*t_engine_path, 1) == '/'))
 	{
 		t_use_folder = false;
 	}
@@ -167,55 +167,55 @@ static void build_path(MCStringRef p_folder, MCStringRef p_file, MCStringRef x_p
 	if (t_use_folder)
 	{
 		// Add the folder and a separator, if required
-		MCStringAppend(*t_path, p_folder);
-		if (MCStringGetCharAtIndex(p_folder, MCStringGetLength(p_folder) - 1) != '/')
-			MCStringAppendChar(*t_path, '/');
+		OXTStringAppend(*t_path, p_folder);
+		if (OXTStringGetCharAtIndex(p_folder, OXTStringGetLength(p_folder) - 1) != '/')
+			OXTStringAppendChar(*t_path, '/');
 	}
 
-	MCStringAppend(*t_path, *t_engine_path);
+	OXTStringAppend(*t_path, *t_engine_path);
 
 	if (*t_path != nil)
-		MCStringAppend(x_path, *t_path);
+		OXTStringAppend(x_path, *t_path);
 }
 
-static void build_paths(MCStringRef &r_path)
+static void build_paths(OXTStringRef &r_path)
 {
-	MCAutoStringRef t_path;
-	/* UNCHECKED */ MCStringCreateMutable(0, &t_path);
-	MCAutoStringRef t_std_path;
-	MCAutoStringRef t_native_path;
-	/* UNCHECKED */ MCStringCreateWithChars(s_chosen_folder.Ptr(), s_chosen_folder.Size()-1, &t_native_path);
-	/* UNCHECKED */ MCS_pathfromnative(*t_native_path, &t_std_path);
+	OXTAutoStringRef t_path;
+	/* UNCHECKED */ OXTStringCreateMutable(0, &t_path);
+	OXTAutoStringRef t_std_path;
+	OXTAutoStringRef t_native_path;
+	/* UNCHECKED */ OXTStringCreateWithChars(s_chosen_folder.Ptr(), s_chosen_folder.Size()-1, &t_native_path);
+	/* UNCHECKED */ OXTS_pathfromnative(*t_native_path, &t_std_path);
 
-	if (MCStringGetCharAtIndex(*t_std_path, 0) == '"')
+	if (OXTStringGetCharAtIndex(*t_std_path, 0) == '"')
 	{
 		// Does this ever actually receive a quoted path?
 		/*Meta::itemised_string t_items(sg_chosen_files, ' ', true);
 		for(unsigned int t_index = 0; t_index < t_items . count(); ++t_index)
 		{
 			if (t_index != 0)
-				/* UNCHECKED * / MCStringAppendChar(*t_path, '\n');
+				/* UNCHECKED * / OXTStringAppendChar(*t_path, '\n');
 
 			build_path(*t_std_path, t_items[t_index], *t_path);
 		}*/
-		MCAutoStringRef t_item;
-		/* UNCHECKED */ MCStringCreateWithChars(s_chosen_files.Ptr(), s_chosen_files.Size()-1, &t_item);
+		OXTAutoStringRef t_item;
+		/* UNCHECKED */ OXTStringCreateWithChars(s_chosen_files.Ptr(), s_chosen_files.Size()-1, &t_item);
 		build_path(*t_std_path, *t_item, *t_path);
 	}
 	else
 	{
-		MCAutoStringRef t_files;
-		/* UNCHECKED */ MCStringCreateWithChars(s_chosen_files.Ptr(), s_chosen_files.Size()-1, &t_files);
+		OXTAutoStringRef t_files;
+		/* UNCHECKED */ OXTStringCreateWithChars(s_chosen_files.Ptr(), s_chosen_files.Size()-1, &t_files);
 		build_path(*t_std_path, *t_files, *t_path);
 	}
 
 	s_chosen_files.Delete();
 	s_chosen_folder.Delete();
 
-	MCStringCopy(*t_path, r_path);
+	OXTStringCopy(*t_path, r_path);
 }
 
-static HRESULT append_shellitem_path_and_release(IShellItem *p_item, bool p_first, MCStringRef &x_string)
+static HRESULT append_shellitem_path_and_release(IShellItem *p_item, bool p_first, OXTStringRef &x_string)
 {
 	HRESULT t_hresult;
 	t_hresult = S_OK;
@@ -234,20 +234,20 @@ static HRESULT append_shellitem_path_and_release(IShellItem *p_item, bool p_firs
 	if (t_succeeded)
 	{
 		if (x_string == nil)
-			MCStringCreateMutable(0, x_string);
-		else if (!MCStringIsMutable(x_string))
+			OXTStringCreateMutable(0, x_string);
+		else if (!OXTStringIsMutable(x_string))
 		{
-			MCStringRef t_clone;
-			MCStringMutableCopy(x_string, t_clone);
-			MCValueAssign(x_string, t_clone);
+			OXTStringRef t_clone;
+			OXTStringMutableCopy(x_string, t_clone);
+			OXTValueAssign(x_string, t_clone);
 		}
 
-		MCAutoStringRef t_rev_filename;
-		MCAutoStringRef t_native_filename;
+		OXTAutoStringRef t_rev_filename;
+		OXTAutoStringRef t_native_filename;
 		
-		/* UNCHECKED */ MCStringCreateWithChars(t_filename, lstrlenW(t_filename), &t_native_filename);
-		/* UNCHECKED */ MCS_pathfromnative(*t_native_filename, &t_rev_filename);
-		/* UNCHECKED */ MCStringAppendFormat(x_string, p_first ? "%@" : "\n%@", *t_rev_filename);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_filename, lstrlenW(t_filename), &t_native_filename);
+		/* UNCHECKED */ OXTS_pathfromnative(*t_native_filename, &t_rev_filename);
+		/* UNCHECKED */ OXTStringAppendFormat(x_string, p_first ? "%@" : "\n%@", *t_rev_filename);
 	}
 
 	if (t_filename != NULL)
@@ -259,7 +259,7 @@ static HRESULT append_shellitem_path_and_release(IShellItem *p_item, bool p_firs
 	return t_hresult;
 }
 
-static void measure_filter(MCStringRef p_filter, uint4& r_length, uint4& r_count)
+static void measure_filter(OXTStringRef p_filter, uint4& r_length, uint4& r_count)
 {
 	uint4 t_count;
 	t_count = 0;
@@ -273,13 +273,13 @@ static void measure_filter(MCStringRef p_filter, uint4& r_length, uint4& r_count
 	{
 		t_count += 1;
 
-		while(MCStringGetCharAtIndex(p_filter, t_offset) != '\0')
+		while(OXTStringGetCharAtIndex(p_filter, t_offset) != '\0')
 			t_offset++, t_length++;
 
 		t_offset++;
 		t_length++;
 	}
-	while(MCStringGetCharAtIndex(p_filter, t_offset) != '\0');
+	while(OXTStringGetCharAtIndex(p_filter, t_offset) != '\0');
 
 	r_length = t_length + 1;
 	r_count = (t_count + 1) / 2;
@@ -323,58 +323,58 @@ typedef HRESULT (WINAPI *SHCreateItemFromParsingNamePtr)(PCWSTR pszPath, IBindCt
 //
 
 // SN-2015-03-13: [[ Bug 14611 ]] Update funtion to StringRefs
-bool MCU_w32path2std(MCStringRef p_path, MCStringRef &r_std_path)
+bool OXTU_w32path2std(OXTStringRef p_path, OXTStringRef &r_std_path)
 {
-	MCAutoStringRef t_std_path;
+	OXTAutoStringRef t_std_path;
 
-	if (!MCStringMutableCopy(p_path, &t_std_path))
+	if (!OXTStringMutableCopy(p_path, &t_std_path))
 		return false;
 
-	if (!MCStringFindAndReplaceChar(*t_std_path, '\\', '/', kMCStringOptionCompareExact))
+	if (!OXTStringFindAndReplaceChar(*t_std_path, '\\', '/', kOXTStringOptionCompareExact))
 		return false;
 
-	return MCStringCopy(*t_std_path, r_std_path);
+	return OXTStringCopy(*t_std_path, r_std_path);
 }
 
-static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+static int OXTA_do_file_dialog(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	int t_result = 0;
 
-	MCAutoStringRef t_initial_file;
-	MCAutoStringRef t_initial_folder;
-    MCAutoStringRef t_initial_native_folder;
+	OXTAutoStringRef t_initial_file;
+	OXTAutoStringRef t_initial_folder;
+    OXTAutoStringRef t_initial_native_folder;
 
-	if (p_initial != nil && !MCStringIsEmpty(p_initial))
+	if (p_initial != nil && !OXTStringIsEmpty(p_initial))
 	{
-		MCAutoStringRef t_fixed_path;
-		MCAutoStringRef t_std_path;
+		OXTAutoStringRef t_fixed_path;
+		OXTAutoStringRef t_std_path;
 
 		// SN-2015-03-13: [[ Bug 14611 ]] Reinstate former behaviour, that is to 
 		//  fix backslash-delimited paths
-		if (!MCU_w32path2std(p_initial, &t_std_path))
+		if (!OXTU_w32path2std(p_initial, &t_std_path))
 			return ERROR_OUTOFMEMORY;
 
-		/* UNCHECKED */ MCU_fix_path(*t_std_path, &t_fixed_path);
+		/* UNCHECKED */ OXTU_fix_path(*t_std_path, &t_fixed_path);
 
-		if (MCS_exists(*t_fixed_path, False))
+		if (OXTS_exists(*t_fixed_path, False))
 			t_initial_folder = *t_fixed_path;
-		else if ((p_options & MCA_OPTION_SAVE_DIALOG) != 0)
+		else if ((p_options & OXTA_OPTION_SAVE_DIALOG) != 0)
 		{
 			uindex_t t_last_slash;
-			if (!MCStringLastIndexOfChar(*t_fixed_path, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+			if (!OXTStringLastIndexOfChar(*t_fixed_path, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_slash))
 			{
-				if (MCStringGetLength(*t_fixed_path) != 0)
+				if (OXTStringGetLength(*t_fixed_path) != 0)
 					t_initial_file = *t_fixed_path;
 			}
 			else
 			{
-				if (t_last_slash < MCStringGetLength(*t_fixed_path) - 1)
-					/* UNCHECKED */ MCStringCopySubstring(*t_fixed_path, MCRangeMakeMinMax(t_last_slash + 1, MCStringGetLength(*t_fixed_path)), &t_initial_file);
+				if (t_last_slash < OXTStringGetLength(*t_fixed_path) - 1)
+					/* UNCHECKED */ OXTStringCopySubstring(*t_fixed_path, OXTRangeMakeMinMax(t_last_slash + 1, OXTStringGetLength(*t_fixed_path)), &t_initial_file);
 
-				MCAutoStringRef t_folder_split;
+				OXTAutoStringRef t_folder_split;
 				// SN-2014-10-29: [[ Bug 13850 ]] The length is t_last_slash, not t_last_slash - 1
-				/* UNCHECKED */ MCStringCopySubstring(*t_fixed_path, MCRangeMake(0, t_last_slash), &t_folder_split);
-				if (MCS_exists(*t_folder_split, False))
+				/* UNCHECKED */ OXTStringCopySubstring(*t_fixed_path, OXTRangeMake(0, t_last_slash), &t_folder_split);
+				if (OXTS_exists(*t_folder_split, False))
 					t_initial_folder = *t_folder_split;
 			}
 		}
@@ -382,30 +382,30 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 		{
 			uindex_t t_last_slash;
 
-			if (MCStringLastIndexOfChar(*t_fixed_path, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+			if (OXTStringLastIndexOfChar(*t_fixed_path, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_slash))
 			{
-				MCAutoStringRef t_folder_split;
+				OXTAutoStringRef t_folder_split;
 				// SN-2014-10-29: [[ Bug 13850 ]] The length is t_last_slash, not t_last_slash - 1
-				/* UNCHECKED */ MCStringCopySubstring(*t_fixed_path, MCRangeMake(0, t_last_slash), &t_folder_split);
+				/* UNCHECKED */ OXTStringCopySubstring(*t_fixed_path, OXTRangeMake(0, t_last_slash), &t_folder_split);
 				
-				if (MCS_exists(*t_folder_split, False))
+				if (OXTS_exists(*t_folder_split, False))
 					t_initial_folder = *t_folder_split;
 			}
 		}
         
-        MCAutoStringRef t_resolved_folder;
-        /* UNCHECKED */ MCS_resolvepath(*t_initial_folder != nil ? *t_initial_folder : kMCEmptyString, &t_resolved_folder);
-        /* UNCHECKED */ MCS_pathtonative(*t_resolved_folder, &t_initial_native_folder);
+        OXTAutoStringRef t_resolved_folder;
+        /* UNCHECKED */ OXTS_resolvepath(*t_initial_folder != nil ? *t_initial_folder : kOXTEmptyString, &t_resolved_folder);
+        /* UNCHECKED */ OXTS_pathtonative(*t_resolved_folder, &t_initial_native_folder);
 	}
     
 	Window t_window;
-	t_window = MCModeGetParentWindow();
+	t_window = OXTModeGetParentWindow();
 
-	MCAutoStringRef t_value;
+	OXTAutoStringRef t_value;
 	bool t_succeeded;
 	int t_filter_index;
 
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
+	if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0))
 	{
 		static SHCreateItemFromParsingNamePtr  s_shcreateitemfromparsingname = NULL;
 		if (s_shcreateitemfromparsingname == NULL)
@@ -423,7 +423,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 
 		HRESULT t_hresult;
 
-		if ((p_options & MCA_OPTION_SAVE_DIALOG) == 0)
+		if ((p_options & OXTA_OPTION_SAVE_DIALOG) == 0)
 		{
 			t_hresult = CoCreateInstance(CLSID_FileOpenDialog, NULL, CLSCTX_INPROC_SERVER, __uuidof(IFileOpenDialog), (LPVOID *)&t_file_open_dialog);
 			t_succeeded = SUCCEEDED(t_hresult);
@@ -443,11 +443,11 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 			DWORD t_options;
 
 			t_options = FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR | FOS_PATHMUSTEXIST;
-			if (p_options & MCA_OPTION_PLURAL)
+			if (p_options & OXTA_OPTION_PLURAL)
 				t_options |= FOS_ALLOWMULTISELECT;
-			if (p_options & MCA_OPTION_SAVE_DIALOG)
+			if (p_options & OXTA_OPTION_SAVE_DIALOG)
 				t_options |= FOS_OVERWRITEPROMPT;
-			if (p_options & MCA_OPTION_FOLDER_DIALOG)
+			if (p_options & OXTA_OPTION_FOLDER_DIALOG)
 				t_options |= FOS_PICKFOLDERS;
 			else
 				t_options |= FOS_FILEMUSTEXIST;
@@ -461,7 +461,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 			IShellItem *t_initial_folder_shellitem;
 			t_initial_folder_shellitem = NULL;
 
-			MCAutoStringRefAsWString t_initial_folder_wstr;
+			OXTAutoStringRefAsWString t_initial_folder_wstr;
 			/* UNCHECKED */ t_initial_folder_wstr.Lock(*t_initial_native_folder);
 
 			t_hresult = s_shcreateitemfromparsingname(*t_initial_folder_wstr, NULL, __uuidof(IShellItem), (LPVOID *)&t_initial_folder_shellitem);
@@ -477,19 +477,19 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 
 		if (t_succeeded && *t_initial_file != NULL)
 		{
-			MCAutoStringRefAsWString t_initial_file_wstr;
+			OXTAutoStringRefAsWString t_initial_file_wstr;
 			/* UNCHECKED */ t_initial_file_wstr.Lock(*t_initial_file);
 			
 			t_hresult = t_file_dialog -> SetFileName(*t_initial_file_wstr);
 			t_succeeded = SUCCEEDED(t_hresult);
 		}
 
-		if (t_succeeded && p_filter != NULL && (p_options & MCA_OPTION_FOLDER_DIALOG) == 0)
+		if (t_succeeded && p_filter != NULL && (p_options & OXTA_OPTION_FOLDER_DIALOG) == 0)
 		{
 			uint4 t_filter_length, t_filter_count;
 			measure_filter(p_filter, t_filter_length, t_filter_count);
 
-			MCAutoStringRefAsWString t_filter_wstr;
+			OXTAutoStringRefAsWString t_filter_wstr;
 			/* UNCHECKED */ t_filter_wstr.Lock(p_filter);
 
 			COMDLG_FILTERSPEC *t_filter_spec;
@@ -502,7 +502,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 			delete t_filter_spec;
 		}
 
-		if (t_succeeded && p_filter != NULL && (p_options & MCA_OPTION_FOLDER_DIALOG) == 0)
+		if (t_succeeded && p_filter != NULL && (p_options & OXTA_OPTION_FOLDER_DIALOG) == 0)
 		{
 			t_hresult = t_file_dialog -> SetFileTypeIndex(1);
 			t_succeeded = SUCCEEDED(t_hresult);
@@ -510,7 +510,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 
 		if (t_succeeded)
 		{
-			MCAutoStringRefAsWString t_prompt_wstr;
+			OXTAutoStringRefAsWString t_prompt_wstr;
 			/* UNCHECKED */ t_prompt_wstr.Lock(p_prompt);
 			t_hresult = t_file_dialog -> SetTitle(*t_prompt_wstr);
 		}
@@ -521,7 +521,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 			t_succeeded = SUCCEEDED(t_hresult);
 		}
 
-		if ((p_options & MCA_OPTION_SAVE_DIALOG) == 0)
+		if ((p_options & OXTA_OPTION_SAVE_DIALOG) == 0)
 		{
 			IShellItemArray *t_file_items;
 			t_file_items = NULL;
@@ -579,7 +579,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 		}
 
 		t_filter_index = 0;
-		if (t_succeeded && (p_options & MCA_OPTION_FOLDER_DIALOG) == 0)
+		if (t_succeeded && (p_options & OXTA_OPTION_FOLDER_DIALOG) == 0)
 		{
 			UINT t_index;
 			t_hresult = t_file_dialog -> GetFileTypeIndex(&t_index);
@@ -602,18 +602,18 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 		memset(&t_open_dialog, 0, sizeof(OPENFILENAMEW));
 		t_open_dialog . lStructSize = sizeof(OPENFILENAMEW);
 
-		MCAutoStringRefAsWString t_initial_folder_wstr;
-		MCAutoStringRefAsWString t_prompt_wstr;
-		MCAutoStringRefAsWString t_filter_wstr;
+		OXTAutoStringRefAsWString t_initial_folder_wstr;
+		OXTAutoStringRefAsWString t_prompt_wstr;
+		OXTAutoStringRefAsWString t_filter_wstr;
 		/* UNCHECKED */ t_filter_wstr.Lock(p_filter);
 		/* UNCHECKED */ t_initial_folder_wstr.Lock(*t_initial_native_folder);
 		/* UNCHECKED */ t_prompt_wstr.Lock(p_prompt);
 
-		MCAutoArray<unichar_t> t_buffer;
+		OXTAutoArray<unichar_t> t_buffer;
 		/* UNCHECKED */ t_buffer.New(MAX_PATH);
 
-		if (!MCStringIsEmpty(*t_initial_file))
-			/* UNCHECKED */ MCStringGetChars(*t_initial_file, MCRangeMake(0, t_buffer.Size()), t_buffer.Ptr());
+		if (!OXTStringIsEmpty(*t_initial_file))
+			/* UNCHECKED */ OXTStringGetChars(*t_initial_file, OXTRangeMake(0, t_buffer.Size()), t_buffer.Ptr());
 		else
 			t_buffer[0] = '\0';
 
@@ -627,17 +627,17 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 														OFN_LONGNAMES | OFN_PATHMUSTEXIST | OFN_EXPLORER |
 														OFN_ENABLEHOOK | OFN_ENABLESIZING;
 
-		if (p_options & MCA_OPTION_PLURAL)
+		if (p_options & OXTA_OPTION_PLURAL)
 			t_open_dialog . Flags |= OFN_ALLOWMULTISELECT;
 
-		if (p_options & MCA_OPTION_SAVE_DIALOG)
+		if (p_options & OXTA_OPTION_SAVE_DIALOG)
 			t_open_dialog . Flags |= OFN_OVERWRITEPROMPT;
 
 		t_open_dialog . lpstrFilter = *t_filter_wstr;
 		t_open_dialog . lpfnHook = open_dialog_hook;
 		t_open_dialog . hwndOwner = t_window != NULL ? (HWND)t_window -> handle . window : NULL;
 
-		if (p_options & MCA_OPTION_SAVE_DIALOG)
+		if (p_options & OXTA_OPTION_SAVE_DIALOG)
 			t_succeeded = GetSaveFileNameW(&t_open_dialog) == TRUE;
 		else
 		{
@@ -652,7 +652,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 		if (t_result == FNERR_INVALIDFILENAME)
 		{
 			*t_open_dialog . lpstrFile = '\0';
-			if (p_options & MCA_OPTION_SAVE_DIALOG)
+			if (p_options & OXTA_OPTION_SAVE_DIALOG)
 				t_succeeded = GetSaveFileNameW(&t_open_dialog) == TRUE;
 			else
 				t_succeeded = GetOpenFileNameW(&t_open_dialog) == TRUE;
@@ -673,7 +673,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 
 	if (t_succeeded)
 	{
-		if (p_options & MCA_OPTION_RETURN_FILTER)
+		if (p_options & OXTA_OPTION_RETURN_FILTER)
 		{
 			// The filter string has the following format:
 			// "<description0>\0<extensions0>\0<description1>\0...\0<extensionsN>\0"
@@ -682,97 +682,97 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 			uindex_t t_offset = 0;
 			while (t_index--)
 			{
-				/* UNCHECKED */ MCStringFirstIndexOfChar(p_filter, '\0', t_offset, kMCStringOptionCompareExact, t_offset);
+				/* UNCHECKED */ OXTStringFirstIndexOfChar(p_filter, '\0', t_offset, kOXTStringOptionCompareExact, t_offset);
 				t_offset++;
 			}
 			
 			uindex_t t_end;
 			t_end = UINDEX_MAX;
-			/* UNCHECKED */ MCStringFirstIndexOfChar(p_filter, '\0', t_offset, kMCStringOptionCompareExact, t_end);
+			/* UNCHECKED */ OXTStringFirstIndexOfChar(p_filter, '\0', t_offset, kOXTStringOptionCompareExact, t_end);
             
-			/* UNCHECKED */ MCStringCopySubstring(p_filter, MCRangeMakeMinMax(t_offset, t_end), r_result);
+			/* UNCHECKED */ OXTStringCopySubstring(p_filter, OXTRangeMakeMinMax(t_offset, t_end), r_result);
 		}
 
 		t_result = 0;
-		r_value = MCValueRetain(*t_value);
+		r_value = OXTValueRetain(*t_value);
 	}
 	else
-		r_result = MCValueRetain(MCNameGetString(MCN_cancel));
+		r_result = OXTValueRetain(OXTNameGetString(OXTN_cancel));
 
 	waitonbutton();
 
 	return t_result;
 }
 
-static void get_new_filter(MCStringRef *p_types, uint4 p_type_count, MCStringRef &r_filters)
+static void get_new_filter(OXTStringRef *p_types, uint4 p_type_count, OXTStringRef &r_filters)
 {
-	MCAutoStringRef t_filters;
-	/* UNCHECKED */ MCStringCreateMutable(0, &t_filters);
+	OXTAutoStringRef t_filters;
+	/* UNCHECKED */ OXTStringCreateMutable(0, &t_filters);
 
 	for(uint4 t_type_index = 0; t_type_index < p_type_count; ++t_type_index)
 	{
-		MCAutoStringRefArray t_split;
-		/* UNCHECKED */ MCStringsSplit(p_types[t_type_index], '|', t_split.PtrRef(), t_split.CountRef());
+		OXTAutoStringRefArray t_split;
+		/* UNCHECKED */ OXTStringsSplit(p_types[t_type_index], '|', t_split.PtrRef(), t_split.CountRef());
 
 		if (t_split.Count() < 1 || 
-			(t_split.Count() == 1 && MCStringIsEmpty(t_split[0])))
+			(t_split.Count() == 1 && OXTStringIsEmpty(t_split[0])))
 			continue;
 
 		if (t_type_index != 0)
-			/* UNCHECKED */ MCStringAppendChar(*t_filters, '\0');
+			/* UNCHECKED */ OXTStringAppendChar(*t_filters, '\0');
 
-		/* UNCHECKED */ MCStringAppend(*t_filters, t_split[0]);
+		/* UNCHECKED */ OXTStringAppend(*t_filters, t_split[0]);
 
 		if (t_split.Count() < 2)
-			/* UNCHECKED */ MCStringAppendChars(*t_filters, L"\0*.*", 4);
+			/* UNCHECKED */ OXTStringAppendChars(*t_filters, L"\0*.*", 4);
 		else
 		{
-			MCAutoStringRefArray t_extensions;
-			/* UNCHECKED */ MCStringsSplit(t_split[1], ',', t_extensions.PtrRef(), t_extensions.CountRef());
+			OXTAutoStringRefArray t_extensions;
+			/* UNCHECKED */ OXTStringsSplit(t_split[1], ',', t_extensions.PtrRef(), t_extensions.CountRef());
 			// SN-2014-07-28: [[ Bug 12972 ]] Filters "Tag|" should be understood as "Tag"
 			//  and allow all the file types
 			if (t_extensions.Count() == 0 || 
-					(t_extensions.Count() == 1 && MCStringIsEmpty(t_extensions[0])))
-				/* UNCHECKED */ MCStringAppendChars(*t_filters, L"\0*.*", 4);
+					(t_extensions.Count() == 1 && OXTStringIsEmpty(t_extensions[0])))
+				/* UNCHECKED */ OXTStringAppendChars(*t_filters, L"\0*.*", 4);
 			else
 			{
 				for (unsigned int i = 0; i < t_extensions.Count(); ++i)
 				{
 					if (i != 0)
-						/* UNCHECKED*/ MCStringAppendChar(*t_filters, ';');
+						/* UNCHECKED*/ OXTStringAppendChar(*t_filters, ';');
 					else
-						/* UNCHECKED*/ MCStringAppendChar(*t_filters, '\0');
+						/* UNCHECKED*/ OXTStringAppendChar(*t_filters, '\0');
 
-					/* UNCHECKED */ MCStringAppendFormat(*t_filters, "*.%@", t_extensions[i]);
+					/* UNCHECKED */ OXTStringAppendFormat(*t_filters, "*.%@", t_extensions[i]);
 				}
 			}
 		}
 	}
 
-	if (MCStringIsEmpty(*t_filters))
-		/* UNCHECKED */ MCStringCreateWithNativeChars((char_t*)"All Files\0*.*\0\0", 15, r_filters);
+	if (OXTStringIsEmpty(*t_filters))
+		/* UNCHECKED */ OXTStringCreateWithNativeChars((char_t*)"All Files\0*.*\0\0", 15, r_filters);
 	else
 	{
-		/* UNCHECKED */ MCStringAppendChar(*t_filters, '\0');
-		MCStringCopy(*t_filters, r_filters);
+		/* UNCHECKED */ OXTStringAppendChar(*t_filters, '\0');
+		OXTStringCopy(*t_filters, r_filters);
 	}
 }
 
 // MW-2005-05-15: New answer file with types call
-int MCA_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-	MCAutoStringRef t_filters;
+	OXTAutoStringRef t_filters;
 	get_new_filter(p_types, p_type_count, &t_filters);
 
-	return MCA_do_file_dialog(p_title == NULL ? kMCEmptyString : p_title, p_prompt == NULL ? kMCEmptyString : p_prompt, *t_filters, p_initial, p_options | MCA_OPTION_RETURN_FILTER, r_value, r_result);
+	return OXTA_do_file_dialog(p_title == NULL ? kOXTEmptyString : p_title, p_prompt == NULL ? kOXTEmptyString : p_prompt, *t_filters, p_initial, p_options | OXTA_OPTION_RETURN_FILTER, r_value, r_result);
 }
 
 // MW-2005-05-15: Updated for new answer command restructuring
-int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-	MCAutoStringRef t_filter;
+	OXTAutoStringRef t_filter;
 	getfilter(p_filter, &t_filter);
-	return MCA_do_file_dialog(p_title == NULL ? kMCEmptyString : p_title, p_prompt == NULL ? kMCEmptyString : p_prompt, *t_filter, p_initial, p_options, r_value, r_result);
+	return OXTA_do_file_dialog(p_title == NULL ? kOXTEmptyString : p_title, p_prompt == NULL ? kOXTEmptyString : p_prompt, *t_filter, p_initial, p_options, r_value, r_result);
 }
 
 
@@ -821,44 +821,44 @@ static unsigned int get_dll_version(const wchar_t *p_dll)
 }
 
 // MW-2005-05-15: Updated for new answer command restructuring
-int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_folder(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
-		return MCA_file(p_title, p_prompt, nil, p_initial, p_options | MCA_OPTION_FOLDER_DIALOG, r_value, r_result);
+	if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0))
+		return OXTA_file(p_title, p_prompt, nil, p_initial, p_options | OXTA_OPTION_FOLDER_DIALOG, r_value, r_result);
 
 // MW-2005-05-27: We'll use a static (I know bad me) to store the version
 //   of the shell dll.
 	static int s_shell_version = -1;
-	static MCStringRef s_last_folder = MCValueRetain(kMCEmptyString);
+	static OXTStringRef s_last_folder = OXTValueRetain(kOXTEmptyString);
 
-	MCAutoStringRef t_native_filename;
+	OXTAutoStringRef t_native_filename;
 
 	if (p_initial != NULL)
 	{
-		MCAutoStringRef t_std_path;
+		OXTAutoStringRef t_std_path;
 
-		/* UNCHECKED */ MCS_pathfromnative(p_initial, &t_std_path);
+		/* UNCHECKED */ OXTS_pathfromnative(p_initial, &t_std_path);
 		t_native_filename = *t_std_path;
 	}
 	else
-		t_native_filename = MCValueRetain(s_last_folder);
+		t_native_filename = OXTValueRetain(s_last_folder);
 
 	if (s_shell_version == -1)
 		s_shell_version = get_dll_version(L"shell32.dll");
 
-	bool sheet = (p_options & MCA_OPTION_SHEET) != 0;
+	bool sheet = (p_options & OXTA_OPTION_SHEET) != 0;
 
 	BROWSEINFOW bi;
 	memset(&bi, 0, sizeof(BROWSEINFOW));
 
 	Window pw;
-	pw = MCModeGetParentWindow();
+	pw = OXTModeGetParentWindow();
 
 	if (pw != DNULL)
 		bi.hwndOwner = (HWND)pw->handle.window;
 
-	MCAutoStringRefAsWString t_prompt_wstr;
-	MCAutoStringRefAsWString t_native_filename_wstr;
+	OXTAutoStringRefAsWString t_prompt_wstr;
+	OXTAutoStringRefAsWString t_native_filename_wstr;
 	/* UNCHECKED */ t_prompt_wstr.Lock(p_prompt);
 
 	bi.pidlRoot = NULL;
@@ -866,7 +866,7 @@ int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial,
 	bi.ulFlags = BIF_RETURNONLYFSDIRS;
 	if (s_shell_version >= 500)
 		bi.ulFlags |= BIF_NEWDIALOGSTYLE;
-	if (*t_native_filename != nil && !MCStringIsEmpty(*t_native_filename))
+	if (*t_native_filename != nil && !OXTStringIsEmpty(*t_native_filename))
 	{
 		t_native_filename_wstr.Lock(*t_native_filename);
 		
@@ -889,25 +889,25 @@ int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial,
 		t_error = GetLastError();
 	}
 	
-	MCAutoArray<unichar_t> t_buffer;
+	OXTAutoArray<unichar_t> t_buffer;
 	/* UNCHECKED */ t_buffer.New(MAX_PATH);
 
 	if (lpiil != NULL && SHGetPathFromIDListW(lpiil, t_buffer.Ptr()))
 	{
 		if (s_last_folder != NULL)
-			MCValueRelease(s_last_folder);
+			OXTValueRelease(s_last_folder);
 
 		size_t t_length;
 		/* UNCHECKED */ StringCchLengthW(t_buffer.Ptr(), t_buffer.Size(), &t_length);
-		/* UNCHECKED */ MCStringCreateWithChars(t_buffer.Ptr(), t_length, s_last_folder);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), t_length, s_last_folder);
 
-		MCAutoStringRef t_std_path;
-		/* UNCHECKED */ MCS_pathfromnative(s_last_folder, &t_std_path);
+		OXTAutoStringRef t_std_path;
+		/* UNCHECKED */ OXTS_pathfromnative(s_last_folder, &t_std_path);
 
-		r_value = MCValueRetain(*t_std_path);
+		r_value = OXTValueRetain(*t_std_path);
 	}
 	else
-		r_result = MCSTR(MCcancelstring);
+		r_result = OXTSTR(OXTcancelstring);
 
 	//  SMR 1880 clear shift and button state
 	waitonbutton();
@@ -922,30 +922,30 @@ int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial,
 static COLORREF s_colordialogcolors[16];
 
 /* WRAPPER */
-/*bool MCA_folder(bool p_plural, MCStringRef p_prompt, MCStringRef p_initial,
- MCStringRef p_title, bool p_sheet, MCStringRef &r_value, MCStringRef &r_result)
+/*bool OXTA_folder(bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial,
+ OXTStringRef p_title, bool p_sheet, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-	const char *t_title = p_title == nil ? "" : MCStringGetCString(p_title);
-	const char *t_prompt = p_prompt == nil ? "" : MCStringGetCString(p_prompt);
-	const char *t_initial = p_initial == nil ? "" : MCStringGetCString(p_initial);
+	const char *t_title = p_title == nil ? "" : OXTStringGetCString(p_title);
+	const char *t_prompt = p_prompt == nil ? "" : OXTStringGetCString(p_prompt);
+	const char *t_initial = p_initial == nil ? "" : OXTStringGetCString(p_initial);
 
 	uint32_t t_options = 0;
 	if (p_plural)
-		t_options |= MCA_OPTION_PLURAL;
+		t_options |= OXTA_OPTION_PLURAL;
 	if (p_sheet)
-		t_options |= MCA_OPTION_SHEET;
+		t_options |= OXTA_OPTION_SHEET;
 
-	MCExecPoint ep(nil, nil, nil);
+	OXTExecPoint ep(nil, nil, nil);
 	int t_error;
-	t_error = MCA_folder(ep, t_title, t_prompt, t_initial, t_options);
+	t_error = OXTA_folder(ep, t_title, t_prompt, t_initial, t_options);
 	if (ep.isempty())
-		return MCStringCreateWithCString(MCcancelstring, r_result);
+		return OXTStringCreateWithCString(OXTcancelstring, r_result);
 	else
 		return ep.copyasstringref(r_value);
 }*/
 
 // MW-2005-05-15: Updated for new answer command restructuring
-bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bool& r_chosen, MCColor& r_chosen_color)
+bool OXTA_color(OXTStringRef p_title, OXTColor p_initial_color, bool p_as_sheet, bool& r_chosen, OXTColor& r_chosen_color)
 {
 	CHOOSECOLORW chooseclr ;
 
@@ -954,7 +954,7 @@ bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bo
 	chooseclr.lpCustColors = (LPDWORD)s_colordialogcolors;
 
 	Window t_parent_window;
-	t_parent_window = MCModeGetParentWindow();
+	t_parent_window = OXTModeGetParentWindow();
 	chooseclr.hwndOwner = t_parent_window != NULL ? (HWND)t_parent_window -> handle . window : NULL;
 
 	// OXT-Beyond: open the dialog in its full form, with the spectrum and the
@@ -989,19 +989,19 @@ bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bo
 	return t_success;
 }
 
-void MCA_setcolordialogcolors(MCColor* p_colors, uindex_t p_count)
+void OXTA_setcolordialogcolors(OXTColor* p_colors, uindex_t p_count)
 {
     for(int i = 0; i < 16; i++)
 		s_colordialogcolors[i] = RGB(p_colors[i] . red >> 8, p_colors[i] . green >> 8, p_colors[i] . blue >> 8);
 }
 
-void MCA_getcolordialogcolors(MCColor*& r_colors, uindex_t& r_count)
+void OXTA_getcolordialogcolors(OXTColor*& r_colors, uindex_t& r_count)
 {
-    MCAutoArray<MCColor> t_list;
+    OXTAutoArray<OXTColor> t_list;
     
 	for(int i = 0; i < 16; i++)
 	{
-		MCColor t_color;
+		OXTColor t_color;
 		t_color . red = GetRValue(s_colordialogcolors[i]);
 		t_color . green = GetGValue(s_colordialogcolors[i]);
 		t_color . blue = GetBValue(s_colordialogcolors[i]);
@@ -1011,19 +1011,19 @@ void MCA_getcolordialogcolors(MCColor*& r_colors, uindex_t& r_count)
     t_list . Take(r_colors, r_count);
 }
 
-int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-	MCAutoStringRef t_filters;
+	OXTAutoStringRef t_filters;
 	get_new_filter(p_types, p_type_count, &t_filters);
 
-	return MCA_do_file_dialog(p_title == NULL ? kMCEmptyString : p_title, p_prompt == NULL ? kMCEmptyString : p_prompt, *t_filters, p_initial, p_options | MCA_OPTION_RETURN_FILTER | MCA_OPTION_SAVE_DIALOG, r_value, r_result);
+	return OXTA_do_file_dialog(p_title == NULL ? kOXTEmptyString : p_title, p_prompt == NULL ? kOXTEmptyString : p_prompt, *t_filters, p_initial, p_options | OXTA_OPTION_RETURN_FILTER | OXTA_OPTION_SAVE_DIALOG, r_value, r_result);
 }
 
 // Mw-2005-06-02: Updated to use new answer file prototype
-int MCA_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-	MCAutoStringRef t_filters;
+	OXTAutoStringRef t_filters;
 	getfilter(p_filter, &t_filters);
 
-	return MCA_do_file_dialog(p_title == NULL ? kMCEmptyString: p_title, p_prompt == NULL ? kMCEmptyString : p_prompt, *t_filters, p_initial, p_options | MCA_OPTION_SAVE_DIALOG, r_value, r_result);
+	return OXTA_do_file_dialog(p_title == NULL ? kOXTEmptyString: p_title, p_prompt == NULL ? kOXTEmptyString : p_prompt, *t_filters, p_initial, p_options | OXTA_OPTION_SAVE_DIALOG, r_value, r_result);
 }

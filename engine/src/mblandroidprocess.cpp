@@ -36,85 +36,85 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCAndroidSystem::GetProcessId(void)
+uint32_t OXTAndroidSystem::GetProcessId(void)
 {
 	return 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCAndroidSystem::GetVersion(MCStringRef& r_string)
+bool OXTAndroidSystem::GetVersion(OXTStringRef& r_string)
 {
-	MCAndroidEngineCall("getSystemVersion", "x", &r_string);
+	OXTAndroidEngineCall("getSystemVersion", "x", &r_string);
 	return true;
 }
 
-bool MCAndroidSystem::GetMachine(MCStringRef& r_string)
+bool OXTAndroidSystem::GetMachine(OXTStringRef& r_string)
 {
-	MCAndroidEngineCall("getMachine", "x", &r_string);
+	OXTAndroidEngineCall("getMachine", "x", &r_string);
 	return true;
 }
 
-bool MCAndroidSystem::GetAddress(MCStringRef& r_address)
+bool OXTAndroidSystem::GetAddress(OXTStringRef& r_address)
 {
-    MCAutoStringRef t_address;
+    OXTAutoStringRef t_address;
     bool t_success;
-    t_success = MCStringFormat(&t_address, "android:%@", MCStartupGetEnginePath());
+    t_success = OXTStringFormat(&t_address, "android:%@", OXTStartupGetEnginePath());
     if (t_success)
-        r_address = MCValueRetain(*t_address);
+        r_address = OXTValueRetain(*t_address);
     
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidSystem::SetEnv(MCStringRef p_name, MCStringRef p_value)
+void OXTAndroidSystem::SetEnv(OXTStringRef p_name, OXTStringRef p_value)
 {
 }
 
-bool MCAndroidSystem::GetEnv(MCStringRef p_name, MCStringRef& r_value)
+bool OXTAndroidSystem::GetEnv(OXTStringRef p_name, OXTStringRef& r_value)
 {
-    r_value = MCValueRetain(kMCEmptyString);
+    r_value = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-real64_t MCAndroidSystem::GetCurrentTime(void)
+real64_t OXTAndroidSystem::GetCurrentTime(void)
 {
 	struct timeval tv;
 	gettimeofday(&tv, NULL);
     return tv . tv_sec + tv . tv_usec / 1000000.0;
 }
 
-void MCAndroidSystem::Alarm(real64_t p_when)
+void OXTAndroidSystem::Alarm(real64_t p_when)
 {
 }
 
-void MCAndroidSystem::Sleep(real64_t p_when)
+void OXTAndroidSystem::Sleep(real64_t p_when)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCAndroidSystem::Shell(MCStringRef filename, MCDataRef& r_data, int& r_retcode)
+bool OXTAndroidSystem::Shell(OXTStringRef filename, OXTDataRef& r_data, int& r_retcode)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int MCAndroidSystem::GetErrno(void)
+int OXTAndroidSystem::GetErrno(void)
 {
     return errno;
 }
 
-void MCAndroidSystem::SetErrno(int p_errno)
+void OXTAndroidSystem::SetErrno(int p_errno)
 {
     errno = p_errno;
 }
 
-uint32_t MCAndroidSystem::GetSystemError(void)
+uint32_t OXTAndroidSystem::GetSystemError(void)
 {
     return errno;
 }

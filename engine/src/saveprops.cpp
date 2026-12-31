@@ -47,83 +47,83 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCU_resetprops(Boolean update)
+void OXTU_resetprops(Boolean update)
 {
 	if (update)
 	{
-		if (MCCursorsEndScript())
+		if (OXTCursorsEndScript())
 		{
-			if (MCInputGetMouseStack() != nil)
-				MCInputGetMouseStack()->resetcursor(True);
+			if (OXTInputGetMouseStack() != nil)
+				OXTInputGetMouseStack()->resetcursor(True);
 			else
-				MCDefaultStackGet()->resetcursor(True);
+				OXTDefaultStackGet()->resetcursor(True);
 		}
 		
 		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-		MCRedrawForceUnlockScreen();
+		OXTRedrawForceUnlockScreen();
 
-		if (MCMenusAreLocked())
+		if (OXTMenusAreLocked())
 		{
-			MCscreen->updatemenubar(True);
-			MCMenusSetLocked(false);
+			OXTscreen->updatemenubar(True);
+			OXTMenusSetLocked(false);
 		}
-		if (MCInputIsDragging())
+		if (OXTInputIsDragging())
 		{
-			MCInputSetDragging(false);
-			MCSelectedObjectsRedraw();
+			OXTInputSetDragging(false);
+			OXTSelectedObjectsRedraw();
 		}
 	}
-	MCErrorsLocked::SetCount(0);
-	MCErrorDialogsSetLocked(false);
-	MCMessagesSetLocked(false);
-	MCRecentCardsSetLocked(false);
-	MCscreen->setlockmoves(False);
-	MCErrorDialogsSetReceiver(nil);
-	MCEngineSetIsInterrupted(false);
-	MCInterfaceChangeDragSpeed(0);
-	MCMessagePathSetDynamicCard(nil);
-	MCMessagePathEndDynamic();
-	MCExitToTop::SetAsked(false);
+	OXTErrorsLocked::SetCount(0);
+	OXTErrorDialogsSetLocked(false);
+	OXTMessagesSetLocked(false);
+	OXTRecentCardsSetLocked(false);
+	OXTscreen->setlockmoves(False);
+	OXTErrorDialogsSetReceiver(nil);
+	OXTEngineSetIsInterrupted(false);
+	OXTInterfaceChangeDragSpeed(0);
+	OXTMessagePathSetDynamicCard(nil);
+	OXTMessagePathEndDynamic();
+	OXTExitToTop::SetAsked(false);
     
     // The clipboard lock is counted and needs to be balanced
-    MCPasteboardUnlockClipboardFully();
+    OXTPasteboardUnlockClipboardFully();
 }
 
-void MCU_saveprops(MCSaveprops &sp)
+void OXTU_saveprops(OXTSaveprops &sp)
 {
-	sp.watchcursor = MCCursorsIsWatch();
-	MCCursorsSetWatch(false);
+	sp.watchcursor = OXTCursorsIsWatch();
+	OXTCursorsSetWatch(false);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	MCRedrawSaveLockScreen(sp.lockscreen);
-	sp.errorlock = MCErrorsLocked::Count();
-	sp.errorlockptr = MCErrorDialogsGetReceiver();
-	sp.lockerrors = MCErrorDialogsAreLocked();
-	sp.lockmessages = MCMessagesAreLocked();
-	sp.lockmoves = MCscreen->getlockmoves();
-	sp.lockrecent = MCRecentCardsIsLocked();
-	sp.interrupt = MCEngineIsInterrupted();
-	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
-	sp.dynamiccard = MCMessagePathGetDynamicCard();
-	sp.errorptr = MCErrorsGetObject();
-	sp.exitall = MCExitToTop::IsAsked();
+	OXTRedrawSaveLockScreen(sp.lockscreen);
+	sp.errorlock = OXTErrorsLocked::Count();
+	sp.errorlockptr = OXTErrorDialogsGetReceiver();
+	sp.lockerrors = OXTErrorDialogsAreLocked();
+	sp.lockmessages = OXTMessagesAreLocked();
+	sp.lockmoves = OXTscreen->getlockmoves();
+	sp.lockrecent = OXTRecentCardsIsLocked();
+	sp.interrupt = OXTEngineIsInterrupted();
+	sp.dragspeed = OXTInterfaceRateSettings() . drag_speed;
+	sp.dynamiccard = OXTMessagePathGetDynamicCard();
+	sp.errorptr = OXTErrorsGetObject();
+	sp.exitall = OXTExitToTop::IsAsked();
 }
 
-void MCU_restoreprops(MCSaveprops &sp)
+void OXTU_restoreprops(OXTSaveprops &sp)
 {
-	MCCursorsSetWatch(sp.watchcursor);
+	OXTCursorsSetWatch(sp.watchcursor);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	MCRedrawRestoreLockScreen(sp.lockscreen);
-	MCErrorsLocked::SetCount(sp.errorlock);
-	MCErrorDialogsSetReceiver(sp.errorlockptr);
-	MCErrorDialogsSetLocked(sp.lockerrors);
-	MCMessagesSetLocked(sp.lockmessages);
-	MCscreen->setlockmoves(sp.lockmoves);
-	MCRecentCardsSetLocked(sp.lockrecent);
-	MCEngineSetIsInterrupted(sp.interrupt);
-	MCInterfaceChangeDragSpeed(sp.dragspeed);
-	MCMessagePathSetDynamicCard(sp.dynamiccard.IsValid() ? sp.dynamiccard.Get() : nil);
-	MCErrorsSetObject(sp.errorptr);
-	MCExitToTop::SetAsked(sp.exitall);
+	OXTRedrawRestoreLockScreen(sp.lockscreen);
+	OXTErrorsLocked::SetCount(sp.errorlock);
+	OXTErrorDialogsSetReceiver(sp.errorlockptr);
+	OXTErrorDialogsSetLocked(sp.lockerrors);
+	OXTMessagesSetLocked(sp.lockmessages);
+	OXTscreen->setlockmoves(sp.lockmoves);
+	OXTRecentCardsSetLocked(sp.lockrecent);
+	OXTEngineSetIsInterrupted(sp.interrupt);
+	OXTInterfaceChangeDragSpeed(sp.dragspeed);
+	OXTMessagePathSetDynamicCard(sp.dynamiccard.IsValid() ? sp.dynamiccard.Get() : nil);
+	OXTErrorsSetObject(sp.errorptr);
+	OXTExitToTop::SetAsked(sp.exitall);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

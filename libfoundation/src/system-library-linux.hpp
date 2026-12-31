@@ -23,7 +23,7 @@
  * Linux Handle Class
  * ================================================================ */
 
-/* The __MCSLibraryHandleLinux class is a specialization of the POSIX handle
+/* The __OXTSLibraryHandleLinux class is a specialization of the POSIX handle
  * implementation. It overrides CreateWithAddress to handle the case where an
  * address in the executable is given, in this case, dladdr does not return
  * a dlopen'able dli_fname, but the link_map does. Additionally, it implements
@@ -39,7 +39,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-class __MCSLibraryHandleLinux: public __MCSLibraryHandlePosix
+class __OXTSLibraryHandleLinux: public __OXTSLibraryHandlePosix
 {
 public:
     /* This function will not work 100% correctly (for all addresses) until
@@ -76,7 +76,7 @@ public:
         if (t_dl_handle == nullptr)
         {
             /* TODO: Use dlerror */
-            return __MCSLibraryThrowCreateWithAddressFailed(p_address);
+            return __OXTSLibraryThrowCreateWithAddressFailed(p_address);
         }
         
         m_handle = t_dl_handle;
@@ -85,14 +85,14 @@ public:
     }
     
     bool
-    CopyNativePath(MCStringRef& r_native_path) const
+    CopyNativePath(OXTStringRef& r_native_path) const
     {
         struct link_map *t_link_map = nullptr;
         if (dlinfo(m_handle,
                    RTLD_DI_LINKMAP,
                    &t_link_map) != 0)
         {
-            return __MCSLibraryThrowResolvePathFailed();
+            return __OXTSLibraryThrowResolvePathFailed();
         }
 
         /* If the link_map is NULL, or the l_name field is NULL or the l_name
@@ -107,15 +107,15 @@ public:
                              nullptr);
             if (t_path == nullptr)
             {
-                return __MCSLibraryThrowResolvePathFailed();
+                return __OXTSLibraryThrowResolvePathFailed();
             }
-            return MCStringCreateWithSysString(t_path,
+            return OXTStringCreateWithSysString(t_path,
                                                r_native_path);
         }
             
-        return MCStringCreateWithSysString(t_link_map->l_name, r_native_path);
+        return OXTStringCreateWithSysString(t_link_map->l_name, r_native_path);
     }
 };
 
-typedef class __MCSLibraryHandleLinux __MCSLibraryHandle;
+typedef class __OXTSLibraryHandleLinux __OXTSLibraryHandle;
 

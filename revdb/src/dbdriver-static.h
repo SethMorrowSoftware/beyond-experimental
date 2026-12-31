@@ -40,11 +40,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* revDB's own support functions (unxsupport.cpp), which the engine
  * declares too (osspec.h) */
-#define MCU_path2std EXTERNAL_STATIC_NAME(MCU_path2std)
-#define MCU_path2native EXTERNAL_STATIC_NAME(MCU_path2native)
-#define MCU_fix_path EXTERNAL_STATIC_NAME(MCU_fix_path)
-#define MCS_getcurdir EXTERNAL_STATIC_NAME(MCS_getcurdir)
-#define MCS_resolvepath EXTERNAL_STATIC_NAME(MCS_resolvepath)
+#define OXTU_path2std EXTERNAL_STATIC_NAME(OXTU_path2std)
+#define OXTU_path2native EXTERNAL_STATIC_NAME(OXTU_path2native)
+#define OXTU_fix_path EXTERNAL_STATIC_NAME(OXTU_fix_path)
+#define OXTS_getcurdir EXTERNAL_STATIC_NAME(OXTS_getcurdir)
+#define OXTS_resolvepath EXTERNAL_STATIC_NAME(OXTS_resolvepath)
 
 /* The classes and functions of dbdriver.h and dbdrivercommon.h */
 #define DBObject EXTERNAL_STATIC_NAME(DBObject)

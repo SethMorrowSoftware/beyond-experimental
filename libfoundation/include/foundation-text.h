@@ -18,8 +18,8 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_TEXT_
-#define __MC_FOUNDATION_TEXT_
+#ifndef __OXT_FOUNDATION_TEXT_
+#define __OXT_FOUNDATION_TEXT_
 
 
 #include "foundation.h"
@@ -36,13 +36,13 @@
 // Characters join within a run only: a character, and those after it that it may
 // join with, as accents. Most runs are one character that stays what it is, and
 // these are read from the text as they are.
-class MCTextReader
+class OXTTextReader
 {
 public:
     
     // (The text has to stay where it is for as long as it is read.)
-    MCTextReader(const void *p_chars, uindex_t p_length, bool p_native, MCUnicodeCompareOption p_option, bool p_from_end = false);
-    ~MCTextReader();
+    OXTTextReader(const void *p_chars, uindex_t p_length, bool p_native, OXTUnicodeCompareOption p_option, bool p_from_end = false);
+    ~OXTTextReader();
     
     // Whether there is a codepoint at the cursor.
     bool HasData() const
@@ -92,7 +92,7 @@ public:
     
     // Moves the cursors of two texts over what is the same in both, as far as that
     // is quickly seen. Both have to be at the start, and to be read alike.
-    static void SkipSame(MCTextReader& x_first, MCTextReader& x_second);
+    static void SkipSame(OXTTextReader& x_first, OXTTextReader& x_second);
     
 private:
     
@@ -134,8 +134,8 @@ private:
     // Finds the characters of the text that a part of the run comes from.
     bool FindInText(uindex_t p_run_start, uindex_t p_run_finish, uindex_t& r_start, uindex_t& r_finish) const;
     
-    MCTextReader(const MCTextReader&);
-    MCTextReader& operator = (const MCTextReader&);
+    OXTTextReader(const OXTTextReader&);
+    OXTTextReader& operator = (const OXTTextReader&);
 };
 
 #endif

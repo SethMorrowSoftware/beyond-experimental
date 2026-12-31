@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// HyperMCCard import functions
+// HyperOXTCard import functions
 //
 
 #define HC_HEADER_SIZE 2048
@@ -120,12 +120,12 @@ enum HC_File_type {
 #define HC_NICONS            192
 #define HC_DEFAULT_ICON      330
 
-class MCHcstak;
-class MCCdata;
-class MCCard;
-class MCGroup;
-class MCObjptr;
-class MCControl;
+class OXTHcstak;
+class OXTCdata;
+class OXTCard;
+class OXTGroup;
+class OXTObjptr;
+class OXTControl;
 
 struct Hcfont
 {
@@ -141,10 +141,10 @@ struct Hcatts
 	uint2 style;
 };
 
-class MCHcsnd : public MCDLlist
+class OXTHcsnd : public OXTDLlist
 {
 public:
-	MCNameRef m_name;
+	OXTNameRef m_name;
 	int1 *data;
 	uint4 size;
 	uint2 rate;
@@ -155,28 +155,28 @@ public:
 	uint2 width;
 	// why import() refused the sound, for the import log, or NULL
 	const char *refusal;
-	MCHcsnd();
-	~MCHcsnd();
-	Boolean import(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length);
+	OXTHcsnd();
+	~OXTHcsnd();
+	Boolean import(uint4 inid, OXTNameRef inname, char *sptr, uint4 p_length);
 	Boolean importextended(const char *sptr, uint4 p_length, uint4 hsize, uint1 p_encode);
-	MCAudioClip *build();
-	MCHcsnd *next()
+	OXTAudioClip *build();
+	OXTHcsnd *next()
 	{
-		return (MCHcsnd *)MCDLlist::next();
+		return (OXTHcsnd *)OXTDLlist::next();
 	}
-	void appendto(MCHcsnd *&list)
+	void appendto(OXTHcsnd *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcsnd *remove
-	(MCHcsnd *&list)
+	OXTHcsnd *remove
+	(OXTHcsnd *&list)
 	{
-		return (MCHcsnd *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcsnd *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHctext : public MCDLlist
+class OXTHctext : public OXTDLlist
 {
 public:
 	// the style runs: nruns (offset, style id) pairs, then the text length
@@ -186,34 +186,34 @@ public:
 	Boolean card;
 	uint2 id;
 	uint4 cid;
-	MCHctext();
-	~MCHctext();
+	OXTHctext();
+	~OXTHctext();
 	IO_stat parse(char *sptr, uint4 p_avail, uint4 &r_length);
-	MCCdata *buildf(MCHcstak *hcsptr, MCField *parent);
-	MCCdata *buildb();
+	OXTCdata *buildf(OXTHcstak *hcsptr, OXTField *parent);
+	OXTCdata *buildb();
 	char *buildm();
-	MCHctext *next()
+	OXTHctext *next()
 	{
-		return (MCHctext *)MCDLlist::next();
+		return (OXTHctext *)OXTDLlist::next();
 	}
-	void appendto(MCHctext *&list)
+	void appendto(OXTHctext *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHctext *remove
-	(MCHctext *&list)
+	OXTHctext *remove
+	(OXTHctext *&list)
 	{
-		return (MCHctext *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHctext *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHcfield : public MCDLlist
+class OXTHcfield : public OXTDLlist
 {
 public:
     char *name;
     char *script;
-	MCRectangle rect;
+	OXTRectangle rect;
 	uint2 id;
 	uint2 atts;
 	uint2 style;
@@ -223,33 +223,33 @@ public:
 	uint2 talign;
 	uint2 theight;
 	uint2 hctstyle;
-	MCHctext *text;
-	MCHcfield();
-	~MCHcfield();
+	OXTHctext *text;
+	OXTHcfield();
+	~OXTHcfield();
 	IO_stat parse(char *sptr, uint4 p_size);
-	MCControl *build(MCHcstak *hcsptr, MCStack *sptr);
-	MCHcfield *next()
+	OXTControl *build(OXTHcstak *hcsptr, OXTStack *sptr);
+	OXTHcfield *next()
 	{
-		return (MCHcfield *)MCDLlist::next();
+		return (OXTHcfield *)OXTDLlist::next();
 	}
-	void appendto(MCHcfield *&list)
+	void appendto(OXTHcfield *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcfield *remove
-	(MCHcfield *&list)
+	OXTHcfield *remove
+	(OXTHcfield *&list)
 	{
-		return (MCHcfield *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcfield *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHcbutton : public MCDLlist
+class OXTHcbutton : public OXTDLlist
 {
 public:
     char *name;
     char *script;
-	MCRectangle rect;
+	OXTRectangle rect;
 	uint2 titlewidth;
 	uint2 icon;
 	uint2 id;
@@ -260,228 +260,228 @@ public:
 	uint2 tstyle;
 	uint2 talign;
 	uint2 hctstyle;
-	MCHctext *text;
-	MCHcbutton();
-	~MCHcbutton();
+	OXTHctext *text;
+	OXTHcbutton();
+	~OXTHcbutton();
 	IO_stat parse(char *sptr, uint4 p_size);
-	MCControl *build(MCHcstak *hcsptr, MCStack *sptr);
-	MCHcbutton *next()
+	OXTControl *build(OXTHcstak *hcsptr, OXTStack *sptr);
+	OXTHcbutton *next()
 	{
-		return (MCHcbutton *)MCDLlist::next();
+		return (OXTHcbutton *)OXTDLlist::next();
 	}
-	void appendto(MCHcbutton *&list)
+	void appendto(OXTHcbutton *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcbutton *remove
-	(MCHcbutton *&list)
+	OXTHcbutton *remove
+	(OXTHcbutton *&list)
 	{
-		return (MCHcbutton *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcbutton *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHcbmap : public MCDLlist
+class OXTHcbmap : public OXTDLlist
 {
 public:
 	uint4 id;
-	MCRectangle rect;
-	MCRectangle mrect;
+	OXTRectangle rect;
+	OXTRectangle mrect;
 	Boolean visible;
 	// IM-2014-04-08: [[ Bug 12101 ]] Buffers to hold 1-bit bitmaps - dimensions stored in rect (data), mrect (mask)
 	uint8_t *mask;
 	uint8_t *data;
-    MCNameRef m_name;
+    OXTNameRef m_name;
 	uint2 xhot;
 	uint2 yhot;
-	MCHcbmap();
-	~MCHcbmap();
+	OXTHcbmap();
+	~OXTHcbmap();
 	void setvisible(Boolean newvis);
-	void icon(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length);
-	void cursor(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length);
+	void icon(uint4 inid, OXTNameRef inname, char *sptr, uint4 p_length);
+	void cursor(uint4 inid, OXTNameRef inname, char *sptr, uint4 p_length);
 	IO_stat parse(char *sptr, uint4 p_size);
-	MCControl *build();
-	MCHcbmap *next()
+	OXTControl *build();
+	OXTHcbmap *next()
 	{
-		return (MCHcbmap *)MCDLlist::next();
+		return (OXTHcbmap *)OXTDLlist::next();
 	}
-	void appendto(MCHcbmap *&list)
+	void appendto(OXTHcbmap *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcbmap *remove
-	(MCHcbmap *&list)
+	OXTHcbmap *remove
+	(OXTHcbmap *&list)
 	{
-		return (MCHcbmap *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcbmap *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHccard : public MCDLlist
+class OXTHccard : public OXTDLlist
 {
 public:
 	char *name;
 	char *script;
 	uint2 nobjects;
 	uint2 *objects;
-	MCHcbutton *hcbuttons;
-	MCHcfield *hcfields;
-	MCHctext *hctexts;
+	OXTHcbutton *hcbuttons;
+	OXTHcfield *hcfields;
+	OXTHctext *hctexts;
 	uint4 bkgdid;
 	uint4 bmapid;
 	uint1 atts;
 	uint4 id;
-	MCHccard();
-	~MCHccard();
+	OXTHccard();
+	~OXTHccard();
 	IO_stat parse(char *sptr, uint4 p_size);
-	MCCard *build(MCHcstak* hcsptr, MCStack *sptr);
-	MCHccard *next()
+	OXTCard *build(OXTHcstak* hcsptr, OXTStack *sptr);
+	OXTHccard *next()
 	{
-		return (MCHccard *)MCDLlist::next();
+		return (OXTHccard *)OXTDLlist::next();
 	}
-	void appendto(MCHccard *&list)
+	void appendto(OXTHccard *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHccard *remove
-	(MCHccard *&list)
+	OXTHccard *remove
+	(OXTHccard *&list)
 	{
-		return (MCHccard *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHccard *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
 // A PICT resource, decoded (hcpict.cpp)
-class MCHcpict : public MCDLlist
+class OXTHcpict : public OXTDLlist
 {
 public:
-	MCNameRef m_name;
+	OXTNameRef m_name;
 	uint4 id;
 	uint32_t *pixels;
 	uint32_t width;
 	uint32_t height;
-	MCHcpict();
-	~MCHcpict();
+	OXTHcpict();
+	~OXTHcpict();
 	// p_ink: the image's ink, when not the template image's
-	MCControl *build(uint4 p_id, bool p_keep = false, int p_ink = -1);
-	MCHcpict *next()
+	OXTControl *build(uint4 p_id, bool p_keep = false, int p_ink = -1);
+	OXTHcpict *next()
 	{
-		return (MCHcpict *)MCDLlist::next();
+		return (OXTHcpict *)OXTDLlist::next();
 	}
-	void appendto(MCHcpict *&list)
+	void appendto(OXTHcpict *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcpict *remove
-	(MCHcpict *&list)
+	OXTHcpict *remove
+	(OXTHcpict *&list)
 	{
-		return (MCHcpict *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcpict *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
 // A PLTE resource: a HyperCard 2 palette, a PICT with buttons on it that
 // send messages, opened with "palette"
-class MCHcplte : public MCDLlist
+class OXTHcplte : public OXTDLlist
 {
 public:
-	MCNameRef m_name;
+	OXTNameRef m_name;
 	uint4 id;
 	uint1 *data;
 	uint4 size;
-	MCHcplte();
-	~MCHcplte();
-	MCStack *build(MCHcstak *hcsptr, MCStack *p_main);
-	MCHcplte *next()
+	OXTHcplte();
+	~OXTHcplte();
+	OXTStack *build(OXTHcstak *hcsptr, OXTStack *p_main);
+	OXTHcplte *next()
 	{
-		return (MCHcplte *)MCDLlist::next();
+		return (OXTHcplte *)OXTDLlist::next();
 	}
-	void appendto(MCHcplte *&list)
+	void appendto(OXTHcplte *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcplte *remove
-	(MCHcplte *&list)
+	OXTHcplte *remove
+	(OXTHcplte *&list)
 	{
-		return (MCHcplte *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcplte *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
 // An HCcd or HCbg resource: AddColor's colours for the card or background
 // with the resource's id, and, once drawn, the image that carries them and
 // where it goes
-class MCHcaddcolor : public MCDLlist
+class OXTHcaddcolor : public OXTDLlist
 {
 public:
 	uint4 id;
 	bool card;
 	uint1 *data;
 	uint4 size;
-	MCHcpict *layer;
-	MCCard *cptr;
-	MCObjptr *cafter;
-	MCGroup *gptr;
-	MCControl *gafter;
-	MCHcaddcolor();
-	~MCHcaddcolor();
-	bool draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fields);
-	MCHcaddcolor *next()
+	OXTHcpict *layer;
+	OXTCard *cptr;
+	OXTObjptr *cafter;
+	OXTGroup *gptr;
+	OXTControl *gafter;
+	OXTHcaddcolor();
+	~OXTHcaddcolor();
+	bool draw(OXTHcstak *hcsptr, OXTHcbutton *p_buttons, OXTHcfield *p_fields);
+	OXTHcaddcolor *next()
 	{
-		return (MCHcaddcolor *)MCDLlist::next();
+		return (OXTHcaddcolor *)OXTDLlist::next();
 	}
-	void appendto(MCHcaddcolor *&list)
+	void appendto(OXTHcaddcolor *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcaddcolor *remove
-	(MCHcaddcolor *&list)
+	OXTHcaddcolor *remove
+	(OXTHcaddcolor *&list)
 	{
-		return (MCHcaddcolor *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcaddcolor *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHcbkgd : public MCDLlist
+class OXTHcbkgd : public OXTDLlist
 {
 public:
 	char *name;
 	char *script;
 	uint2 nobjects;
 	uint2 *objects;
-	MCHcbutton *hcbuttons;
-	MCHcfield *hcfields;
-	MCHctext *hctexts;
+	OXTHcbutton *hcbuttons;
+	OXTHcfield *hcfields;
+	OXTHctext *hctexts;
 	uint4 id;
 	uint4 bkgdid;
 	// the next background in the stack's chain of backgrounds
 	uint4 nextid;
 	uint4 bmapid;
 	uint1 atts;
-	MCHcbkgd();
-	~MCHcbkgd();
+	OXTHcbkgd();
+	~OXTHcbkgd();
 	IO_stat parse(char *sptr, uint4 p_size);
-	MCGroup *build(MCHcstak* hcsptr, MCStack *sptr);
-	MCHcbkgd *next()
+	OXTGroup *build(OXTHcstak* hcsptr, OXTStack *sptr);
+	OXTHcbkgd *next()
 	{
-		return (MCHcbkgd *)MCDLlist::next();
+		return (OXTHcbkgd *)OXTDLlist::next();
 	}
-	void appendto(MCHcbkgd *&list)
+	void appendto(OXTHcbkgd *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCHcbkgd *remove
-	(MCHcbkgd *&list)
+	OXTHcbkgd *remove
+	(OXTHcbkgd *&list)
 	{
-		return (MCHcbkgd *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTHcbkgd *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
-class MCHcstak
+class OXTHcstak
 {
 public:
-	MCRectangle rect;
+	OXTRectangle rect;
 	char *name;
 	char *script;
 	char *fullbuffer;
@@ -507,53 +507,53 @@ public:
 	// the FTBL blocks, which hold the font names
 	uint4 nfontbuffers;
 	char **fontbuffers;
-	MCHcbkgd *hcbkgds;
-	MCHccard *hccards;
-	MCHcbmap *hcbmaps;
-	MCHcbmap *icons;
-	MCHcbmap *cursors;
-	MCHcsnd *snds;
-	MCHcpict *pictures;
-	MCHcplte *palettes;
-	MCHcaddcolor *addcolors;
+	OXTHcbkgd *hcbkgds;
+	OXTHccard *hccards;
+	OXTHcbmap *hcbmaps;
+	OXTHcbmap *icons;
+	OXTHcbmap *cursors;
+	OXTHcsnd *snds;
+	OXTHcpict *pictures;
+	OXTHcplte *palettes;
+	OXTHcaddcolor *addcolors;
 	// the path of the file being imported, or nil
-	MCStringRef path;
+	OXTStringRef path;
 	// the resource fork's inventory and where it came from, for the stack's
 	// custom property set "uHyperCard"
-	MCListRef resourcelist;
-	MCListRef externallist;
-	MCStringRef forksource;
-	MCHcstak(char *inname);
-	~MCHcstak();
+	OXTListRef resourcelist;
+	OXTListRef externallist;
+	OXTStringRef forksource;
+	OXTHcstak(char *inname);
+	~OXTHcstak();
 	uint4 geticon(uint2 iid);
-	MCHcbmap *getbmap(uint4 bid);
-	MCHcbmap *removebmap(uint4 bid);
-	MCHcbkgd *getbkgd(uint4 bid);
-	MCHcaddcolor *getaddcolor(bool p_card, uint4 p_id);
+	OXTHcbmap *getbmap(uint4 bid);
+	OXTHcbmap *removebmap(uint4 bid);
+	OXTHcbkgd *getbkgd(uint4 bid);
+	OXTHcaddcolor *getaddcolor(bool p_card, uint4 p_id);
 	const char *getfont(uint2 fid);
 	void getatts(uint2 aid, const char *&font, uint2 &size, uint2 &style);
 	IO_stat read(IO_handle stream);
 	IO_stat readblocks(const uint1 *p_data, uint4 p_size);
 	void readresources(const uint1 *p_fork, uint4 p_size);
-	bool readresourcefile(MCStringRef p_path, bool p_log);
-	void noteresource(const char *p_type, uint2 p_id, MCNameRef p_name, uint4 p_size);
+	bool readresourcefile(OXTStringRef p_path, bool p_log);
+	void noteresource(const char *p_type, uint2 p_id, OXTNameRef p_name, uint4 p_size);
 	void setforksource(const char *p_source);
-	void storeinventory(MCStack *p_stack);
+	void storeinventory(OXTStack *p_stack);
 	bool readsidecarresources();
-	MCStack *build();
+	OXTStack *build();
 	
 #ifdef _MAC_DESKTOP
 	IO_stat macreadresources(void);
 #endif
 };
 
-extern IO_stat hc_import(MCStringRef p_name, IO_handle p_stream, MCStack *&p_sptr);
+extern IO_stat hc_import(OXTStringRef p_name, IO_handle p_stream, OXTStack *&p_sptr);
 
 // OXT-Beyond: the hcImportStat, which hc_import begins anew. The thread that
 // runs scripts is the only one that uses it.
-extern void MCHyperCardInitialize(void);
-extern void MCHyperCardFinalize(void);
+extern void OXTHyperCardInitialize(void);
+extern void OXTHyperCardFinalize(void);
 // (never nil)
-extern MCStringRef MCHyperCardGetImportStatus(void);
-extern void MCHyperCardSetImportStatus(MCStringRef p_status);
+extern OXTStringRef OXTHyperCardGetImportStatus(void);
+extern void OXTHyperCardSetImportStatus(OXTStringRef p_status);
 

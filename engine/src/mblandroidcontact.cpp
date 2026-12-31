@@ -49,130 +49,130 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef enum
 {
-    kMCAndroidContactWaiting,
-    kMCAndroidContactDone,
-    kMCAndroidContactCanceled,
-} MCAndroidContactStatus;
+    kOXTAndroidContactWaiting,
+    kOXTAndroidContactDone,
+    kOXTAndroidContactCanceled,
+} OXTAndroidContactStatus;
 
-static MCAndroidContactStatus s_contact_status = kMCAndroidContactWaiting; 
+static OXTAndroidContactStatus s_contact_status = kOXTAndroidContactWaiting; 
 static int32_t s_contact_selected = 0;
-static MCString s_contacts_selected = "";
+static OXTString s_contacts_selected = "";
 
-extern bool MCAndroidCheckRuntimePermission(MCStringRef p_permission);
-bool MCSystemPickContact(int32_t& r_result)
+extern bool OXTAndroidCheckRuntimePermission(OXTStringRef p_permission);
+bool OXTSystemPickContact(int32_t& r_result)
 {
-    MCLog("MCSystemPickContact");
+    OXTLog("OXTSystemPickContact");
     
-    MCAndroidEngineRemoteCall("pickContact", "i", &r_result);
-    s_contact_status = kMCAndroidContactWaiting;
-    while (s_contact_status == kMCAndroidContactWaiting)
-        MCscreen->wait(60.0, False, True);
+    OXTAndroidEngineRemoteCall("pickContact", "i", &r_result);
+    s_contact_status = kOXTAndroidContactWaiting;
+    while (s_contact_status == kOXTAndroidContactWaiting)
+        OXTscreen->wait(60.0, False, True);
     r_result = s_contact_selected;
     return true;
 }
 
-void MCAndroidPickContactDone(int32_t p_contact_id)
+void OXTAndroidPickContactDone(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidPickContactDone() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactDone;
+    OXTLog("OXTAndroidPickContactDone() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactDone;
 }
 
-void MCAndroidPickContactCanceled(int32_t p_contact_id)
+void OXTAndroidPickContactCanceled(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidPickContactCanceled() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactCanceled;
+    OXTLog("OXTAndroidPickContactCanceled() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactCanceled;
 }
 
-bool MCSystemShowContact(int32_t p_contact_id, int32_t& r_result)
+bool OXTSystemShowContact(int32_t p_contact_id, int32_t& r_result)
 {
-    MCLog("MCSystemShowContact: %d", p_contact_id);
-    MCAndroidEngineRemoteCall("showContact", "ii", &r_result, p_contact_id);
-    s_contact_status = kMCAndroidContactWaiting;
-    while (s_contact_status == kMCAndroidContactWaiting)
-       MCscreen->wait(60.0, False, True);
+    OXTLog("OXTSystemShowContact: %d", p_contact_id);
+    OXTAndroidEngineRemoteCall("showContact", "ii", &r_result, p_contact_id);
+    s_contact_status = kOXTAndroidContactWaiting;
+    while (s_contact_status == kOXTAndroidContactWaiting)
+       OXTscreen->wait(60.0, False, True);
     r_result = s_contact_selected;
     return true;
 }
 
-void MCAndroidShowContactDone(int32_t p_contact_id)
+void OXTAndroidShowContactDone(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidShowContactDone() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactDone;
+    OXTLog("OXTAndroidShowContactDone() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactDone;
 }
 
-void MCAndroidShowContactCanceled(int32_t p_contact_id)
+void OXTAndroidShowContactCanceled(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidShowContactCanceled() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactCanceled;
+    OXTLog("OXTAndroidShowContactCanceled() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactCanceled;
 }
 
-bool MCSystemCreateContact(int32_t& r_result)
+bool OXTSystemCreateContact(int32_t& r_result)
 {
-    MCLog("MCSystemCreateContact");
-    MCAndroidEngineRemoteCall("createContact", "i", &r_result);
-    s_contact_status = kMCAndroidContactWaiting;
-    while (s_contact_status == kMCAndroidContactWaiting)
-        MCscreen->wait(60.0, False, True);
+    OXTLog("OXTSystemCreateContact");
+    OXTAndroidEngineRemoteCall("createContact", "i", &r_result);
+    s_contact_status = kOXTAndroidContactWaiting;
+    while (s_contact_status == kOXTAndroidContactWaiting)
+        OXTscreen->wait(60.0, False, True);
     r_result = s_contact_selected;
     return true;
 }
 
-void MCAndroidCreateContactDone(int32_t p_contact_id)
+void OXTAndroidCreateContactDone(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidCreateContactDone() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactDone;
+    OXTLog("OXTAndroidCreateContactDone() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactDone;
 }
 
-void MCAndroidCreateContactCanceled(int32_t p_contact_id)
+void OXTAndroidCreateContactCanceled(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidCreateContactCanceled() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactCanceled;
+    OXTLog("OXTAndroidCreateContactCanceled() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactCanceled;
 }
 
 // 
 
-bool MCAndroidContactToJavaMap(MCArrayRef p_contact, jobject &r_map)
+bool OXTAndroidContactToJavaMap(OXTArrayRef p_contact, jobject &r_map)
 {
 	bool t_success = true;
 	
-	JNIEnv *t_env = MCJavaGetThreadEnv();
+	JNIEnv *t_env = OXTJavaGetThreadEnv();
 	
-	t_success = MCJavaMapFromArrayRef(t_env, p_contact, r_map);
+	t_success = OXTJavaMapFromArrayRef(t_env, p_contact, r_map);
 	
 	return t_success;
 }
 
-bool MCAndroidContactFromJavaMap(jobject p_map, MCArrayRef &r_contact)
+bool OXTAndroidContactFromJavaMap(jobject p_map, OXTArrayRef &r_contact)
 {
-	JNIEnv *t_env = MCJavaGetThreadEnv();	
-	return MCJavaMapToArrayRef(t_env, p_map, r_contact);
+	JNIEnv *t_env = OXTJavaGetThreadEnv();	
+	return OXTJavaMapToArrayRef(t_env, p_map, r_contact);
 }
 
-bool MCSystemUpdateContact(MCArrayRef p_contact,
-						   MCStringRef p_title, MCStringRef p_message, MCStringRef p_alternate_name,
+bool OXTSystemUpdateContact(OXTArrayRef p_contact,
+						   OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_alternate_name,
 						   int32_t &r_result)
 {
-    if (!(MCAndroidCheckRuntimePermission(MCSTR("android.permission.WRITE_CONTACTS"))))
+    if (!(OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.WRITE_CONTACTS"))))
         return false;
     
-    MCLog("MCSystemUpdateContact");
+    OXTLog("OXTSystemUpdateContact");
 	bool t_success = true;
 	
 	jobject t_map = nil;
 	// convert contact to java map
-	t_success = MCAndroidContactToJavaMap(p_contact, t_map);
+	t_success = OXTAndroidContactToJavaMap(p_contact, t_map);
 	if (t_success)
 	{
-		s_contact_status = kMCAndroidContactWaiting;
-		MCAndroidEngineRemoteCall("updateContact", "vmxxx", nil, t_map, p_title, p_message, p_alternate_name);
-		while (s_contact_status == kMCAndroidContactWaiting)
-			MCscreen->wait(60.0, False, True);
+		s_contact_status = kOXTAndroidContactWaiting;
+		OXTAndroidEngineRemoteCall("updateContact", "vmxxx", nil, t_map, p_title, p_message, p_alternate_name);
+		while (s_contact_status == kOXTAndroidContactWaiting)
+			OXTscreen->wait(60.0, False, True);
 		r_result = s_contact_selected;
 		return true;
 	}
@@ -180,79 +180,79 @@ bool MCSystemUpdateContact(MCArrayRef p_contact,
 	return false;
 }
 
-void MCAndroidUpdateContactDone(int32_t p_contact_id)
+void OXTAndroidUpdateContactDone(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidUpdateContactDone() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactDone;
+    OXTLog("OXTAndroidUpdateContactDone() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactDone;
 }
 
-void MCAndroidUpdateContactCanceled(int32_t p_contact_id)
+void OXTAndroidUpdateContactCanceled(int32_t p_contact_id)
 {
     s_contact_selected = p_contact_id;
-    MCLog("MCAndroidUpdateContactCanceled() called %d", p_contact_id);
-	s_contact_status = kMCAndroidContactCanceled;
+    OXTLog("OXTAndroidUpdateContactCanceled() called %d", p_contact_id);
+	s_contact_status = kOXTAndroidContactCanceled;
 }
 
-bool MCSystemGetContactData(int32_t p_contact_id, MCArrayRef &r_contact_data)
+bool OXTSystemGetContactData(int32_t p_contact_id, OXTArrayRef &r_contact_data)
 {
-    MCLog("MCSystemGetContactData: %d", p_contact_id);
+    OXTLog("OXTSystemGetContactData: %d", p_contact_id);
     
-    if (!(MCAndroidCheckRuntimePermission(MCSTR("android.permission.READ_CONTACTS"))))
+    if (!(OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.READ_CONTACTS"))))
         return false;
     
 	jobject t_jmap = nil;
-    MCAndroidEngineRemoteCall("getContactData", "mi", &t_jmap, p_contact_id);
-	MCLog("contact map: %p", t_jmap);
+    OXTAndroidEngineRemoteCall("getContactData", "mi", &t_jmap, p_contact_id);
+	OXTLog("contact map: %p", t_jmap);
 	
 	if (t_jmap == nil)
 		return false;
 	
-	bool t_success = MCAndroidContactFromJavaMap(t_jmap, r_contact_data);
+	bool t_success = OXTAndroidContactFromJavaMap(t_jmap, r_contact_data);
 	if (t_jmap != nil)
-		MCJavaGetThreadEnv()->DeleteGlobalRef(t_jmap);
+		OXTJavaGetThreadEnv()->DeleteGlobalRef(t_jmap);
 	
 	return t_success;
 }
 
-bool MCSystemRemoveContact(int32_t p_contact_id)
+bool OXTSystemRemoveContact(int32_t p_contact_id)
 {
-    MCLog("MCSystemRemoveContact: %d", p_contact_id);
+    OXTLog("OXTSystemRemoveContact: %d", p_contact_id);
     
-    if (!(MCAndroidCheckRuntimePermission(MCSTR("android.permission.WRITE_CONTACTS"))))
+    if (!(OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.WRITE_CONTACTS"))))
         return false;
     
-    MCAndroidEngineRemoteCall("removeContact", "vi", nil, p_contact_id);
+    OXTAndroidEngineRemoteCall("removeContact", "vi", nil, p_contact_id);
     return true;
 }
 
-bool MCSystemAddContact(MCArrayRef p_contact, int32_t &r_result)
+bool OXTSystemAddContact(OXTArrayRef p_contact, int32_t &r_result)
 {
-    MCLog("MCSystemAddContact");
+    OXTLog("OXTSystemAddContact");
     
-    if (!(MCAndroidCheckRuntimePermission(MCSTR("android.permission.WRITE_CONTACTS"))))
+    if (!(OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.WRITE_CONTACTS"))))
         return false;
 	
 	bool t_success = true;
 	jobject t_map = nil;
 	// convert contact to java map
-	t_success = MCAndroidContactToJavaMap(p_contact, t_map);
+	t_success = OXTAndroidContactToJavaMap(p_contact, t_map);
 	if (t_success)
 	{
-		MCAndroidEngineRemoteCall("addContact", "im", &r_result, t_map);
+		OXTAndroidEngineRemoteCall("addContact", "im", &r_result, t_map);
 		return true;
 	}
 	return false;
 }
 
 
-bool MCSystemFindContact(MCStringRef p_contact_name, MCStringRef& r_result)
+bool OXTSystemFindContact(OXTStringRef p_contact_name, OXTStringRef& r_result)
 {
-    if (!(MCAndroidCheckRuntimePermission(MCSTR("android.permission.READ_CONTACTS"))))
+    if (!(OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.READ_CONTACTS"))))
         return false;
     
-    MCAndroidEngineRemoteCall("findContact", "vx", nil, p_contact_name);
-    return MCStringCreateWithCString(s_contacts_selected . getstring(), r_result);
+    OXTAndroidEngineRemoteCall("findContact", "vx", nil, p_contact_name);
+    return OXTStringCreateWithCString(s_contacts_selected . getstring(), r_result);
 }
 
 // Get data from Java and assign the values to class values that are then returned to the 
@@ -271,47 +271,47 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRemoveContact
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPickContactDone(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidPickContactDone (p_contact_id);
+    OXTAndroidPickContactDone (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPickContactCanceled(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidPickContactCanceled (p_contact_id);
+    OXTAndroidPickContactCanceled (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUpdateContactDone(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidUpdateContactDone (p_contact_id);
+    OXTAndroidUpdateContactDone (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUpdateContactCanceled(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidUpdateContactCanceled (p_contact_id);
+    OXTAndroidUpdateContactCanceled (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreateContactDone(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidCreateContactDone (p_contact_id);
+    OXTAndroidCreateContactDone (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreateContactCanceled(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidCreateContactCanceled (p_contact_id);
+    OXTAndroidCreateContactCanceled (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doShowContactDone(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidShowContactDone (p_contact_id);
+    OXTAndroidShowContactDone (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doShowContactCanceled(JNIEnv *env, jobject object, jint p_contact_id)
 {
-    MCAndroidShowContactCanceled (p_contact_id);
+    OXTAndroidShowContactCanceled (p_contact_id);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doFindContact(JNIEnv *env, jobject object, jstring p_contacts_found)
 {
     char *t_temp_string;
-    MCJavaStringToNative(MCJavaGetThreadEnv(), p_contacts_found, t_temp_string);
+    OXTJavaStringToNative(OXTJavaGetThreadEnv(), p_contacts_found, t_temp_string);
     s_contacts_selected = t_temp_string;
 }

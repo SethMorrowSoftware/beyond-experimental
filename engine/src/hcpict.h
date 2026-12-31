@@ -38,7 +38,7 @@ enum
 // on a white ground, freed with delete[]. False if the data is not a
 // picture this decoder can read; what it read but could not draw is in
 // r_skipped.
-bool MCHcPictDecode(const uint8_t *p_data, uint32_t p_size,
+bool OXTHcPictDecode(const uint8_t *p_data, uint32_t p_size,
                     uint32_t *&r_pixels, uint32_t &r_width, uint32_t &r_height,
                     uint32_t &r_skipped);
 

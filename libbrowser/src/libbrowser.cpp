@@ -29,17 +29,17 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Browser base implementation
 
-MCBrowserRefCounted::MCBrowserRefCounted()
+OXTBrowserRefCounted::OXTBrowserRefCounted()
 {
 	m_ref_count = 1;
 }
 
-void MCBrowserRefCounted::Retain()
+void OXTBrowserRefCounted::Retain()
 {
 	m_ref_count++;
 }
 
-void MCBrowserRefCounted::Release()
+void OXTBrowserRefCounted::Release()
 {
 	if (m_ref_count-- > 1)
 		return;
@@ -47,14 +47,14 @@ void MCBrowserRefCounted::Release()
 	Destroy();
 }
 
-void MCBrowserRefCounted::Destroy()
+void OXTBrowserRefCounted::Destroy()
 {
 	delete this;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCBrowserBase::MCBrowserBase(void)
+OXTBrowserBase::OXTBrowserBase(void)
     : m_navigation_request_handler(nil),
 	  m_event_handler(nil),
       m_javascript_handler(nil),
@@ -62,7 +62,7 @@ MCBrowserBase::MCBrowserBase(void)
 {
 }
 
-MCBrowserBase::~MCBrowserBase(void)
+OXTBrowserBase::~OXTBrowserBase(void)
 {
 	if (m_navigation_request_handler)
 		m_navigation_request_handler->Release();
@@ -77,7 +77,7 @@ MCBrowserBase::~MCBrowserBase(void)
 		m_progress_handler->Release();
 }
 
-void MCBrowserBase::SetNavigationRequestHandler(MCBrowserNavigationRequestHandler *p_handler)
+void OXTBrowserBase::SetNavigationRequestHandler(OXTBrowserNavigationRequestHandler *p_handler)
 {
 	if (p_handler)
 		p_handler->Retain();
@@ -88,12 +88,12 @@ void MCBrowserBase::SetNavigationRequestHandler(MCBrowserNavigationRequestHandle
 	m_navigation_request_handler = p_handler;
 }
 
-MCBrowserNavigationRequestHandler *MCBrowserBase::GetNavigationRequestHandler()
+OXTBrowserNavigationRequestHandler *OXTBrowserBase::GetNavigationRequestHandler()
 {
 	return m_navigation_request_handler;
 }
 
-bool MCBrowserBase::OnNavigationRequest(MCBrowserNavigationRequest *p_request)
+bool OXTBrowserBase::OnNavigationRequest(OXTBrowserNavigationRequest *p_request)
 {
 	if (m_navigation_request_handler)
 		return m_navigation_request_handler->OnNavigationRequest(this, p_request);
@@ -101,7 +101,7 @@ bool MCBrowserBase::OnNavigationRequest(MCBrowserNavigationRequest *p_request)
 	return false;
 }
 
-void MCBrowserBase::SetEventHandler(MCBrowserEventHandler *p_handler)
+void OXTBrowserBase::SetEventHandler(OXTBrowserEventHandler *p_handler)
 {
 	if (p_handler)
 		p_handler->Retain();
@@ -112,54 +112,54 @@ void MCBrowserBase::SetEventHandler(MCBrowserEventHandler *p_handler)
 	m_event_handler = p_handler;
 }
 
-MCBrowserEventHandler *MCBrowserBase::GetEventHandler(void)
+OXTBrowserEventHandler *OXTBrowserBase::GetEventHandler(void)
 {
 	return m_event_handler;
 }
 
-void MCBrowserBase::OnNavigationBegin(bool p_in_frame, const char *p_url)
+void OXTBrowserBase::OnNavigationBegin(bool p_in_frame, const char *p_url)
 {
 	if (m_event_handler)
 		m_event_handler->OnNavigationBegin(this, p_in_frame, p_url);
 }
 
-void MCBrowserBase::OnNavigationComplete(bool p_in_frame, const char *p_url)
+void OXTBrowserBase::OnNavigationComplete(bool p_in_frame, const char *p_url)
 {
 	if (m_event_handler)
 		m_event_handler->OnNavigationComplete(this, p_in_frame, p_url);
 }
 
-void MCBrowserBase::OnNavigationFailed(bool p_in_frame, const char *p_url, const char *p_error)
+void OXTBrowserBase::OnNavigationFailed(bool p_in_frame, const char *p_url, const char *p_error)
 {
 	if (m_event_handler)
 		m_event_handler->OnNavigationFailed(this, p_in_frame, p_url, p_error);
 }
 
-void MCBrowserBase::OnDocumentLoadBegin(bool p_in_frame, const char *p_url)
+void OXTBrowserBase::OnDocumentLoadBegin(bool p_in_frame, const char *p_url)
 {
 	if (m_event_handler)
 		m_event_handler->OnDocumentLoadBegin(this, p_in_frame, p_url);
 }
 
-void MCBrowserBase::OnDocumentLoadComplete(bool p_in_frame, const char *p_url)
+void OXTBrowserBase::OnDocumentLoadComplete(bool p_in_frame, const char *p_url)
 {
 	if (m_event_handler)
 		m_event_handler->OnDocumentLoadComplete(this, p_in_frame, p_url);
 }
 
-void MCBrowserBase::OnDocumentLoadFailed(bool p_in_frame, const char *p_url, const char *p_error)
+void OXTBrowserBase::OnDocumentLoadFailed(bool p_in_frame, const char *p_url, const char *p_error)
 {
 	if (m_event_handler)
 		m_event_handler->OnDocumentLoadFailed(this, p_in_frame, p_url, p_error);
 }
 
-void MCBrowserBase::OnNavigationRequestUnhandled(bool p_in_frame, const char *p_url)
+void OXTBrowserBase::OnNavigationRequestUnhandled(bool p_in_frame, const char *p_url)
 {
 	if (m_event_handler)
 		m_event_handler->OnNavigationRequestUnhandled(this, p_in_frame, p_url);
 }
 
-void MCBrowserBase::SetJavaScriptHandler(MCBrowserJavaScriptHandler *p_handler)
+void OXTBrowserBase::SetJavaScriptHandler(OXTBrowserJavaScriptHandler *p_handler)
 {
 	if (p_handler)
 		p_handler->Retain();
@@ -170,12 +170,12 @@ void MCBrowserBase::SetJavaScriptHandler(MCBrowserJavaScriptHandler *p_handler)
 	m_javascript_handler = p_handler;
 }
 
-MCBrowserJavaScriptHandler *MCBrowserBase::GetJavaScriptHandler(void)
+OXTBrowserJavaScriptHandler *OXTBrowserBase::GetJavaScriptHandler(void)
 {
 	return m_javascript_handler;
 }
 
-void MCBrowserBase::OnJavaScriptCall(const char *p_handler, MCBrowserListRef p_params)
+void OXTBrowserBase::OnJavaScriptCall(const char *p_handler, OXTBrowserListRef p_params)
 {
 	if (m_javascript_handler)
 		m_javascript_handler->OnJavaScriptCall(this, p_handler, p_params);
@@ -183,7 +183,7 @@ void MCBrowserBase::OnJavaScriptCall(const char *p_handler, MCBrowserListRef p_p
 
 //////////
 
-void MCBrowserBase::SetProgressHandler(MCBrowserProgressHandler *p_handler)
+void OXTBrowserBase::SetProgressHandler(OXTBrowserProgressHandler *p_handler)
 {
 	if (p_handler != nil)
 		p_handler->Retain();
@@ -194,12 +194,12 @@ void MCBrowserBase::SetProgressHandler(MCBrowserProgressHandler *p_handler)
 	m_progress_handler = p_handler;
 }
 
-MCBrowserProgressHandler *MCBrowserBase::GetProgressHandler(void)
+OXTBrowserProgressHandler *OXTBrowserBase::GetProgressHandler(void)
 {
 	return m_progress_handler;
 }
 
-void MCBrowserBase::OnProgressChanged(const char *p_url, uint32_t p_progress)
+void OXTBrowserBase::OnProgressChanged(const char *p_url, uint32_t p_progress)
 {
 	if (m_progress_handler != nil)
 		m_progress_handler->OnProgressChanged(this, p_url, p_progress);
@@ -207,12 +207,12 @@ void MCBrowserBase::OnProgressChanged(const char *p_url, uint32_t p_progress)
 
 //////////
 
-MCBrowserBase::MCBrowserListEntry *MCBrowserBase::s_browser_list = nil;
+OXTBrowserBase::OXTBrowserListEntry *OXTBrowserBase::s_browser_list = nil;
 
-bool MCBrowserBase::BrowserListAdd(MCBrowser *p_browser)
+bool OXTBrowserBase::BrowserListAdd(OXTBrowser *p_browser)
 {
-	MCBrowserListEntry *t_entry;
-	if (!MCBrowserMemoryNew(t_entry))
+	OXTBrowserListEntry *t_entry;
+	if (!OXTBrowserMemoryNew(t_entry))
 		return false;
 	
 	t_entry->browser = p_browser;
@@ -223,10 +223,10 @@ bool MCBrowserBase::BrowserListAdd(MCBrowser *p_browser)
 	return true;
 }
 
-void MCBrowserBase::BrowserListRemove(MCBrowser *p_browser)
+void OXTBrowserBase::BrowserListRemove(OXTBrowser *p_browser)
 {
-	MCBrowserListEntry *t_entry;
-	MCBrowserListEntry *t_previous = nil;
+	OXTBrowserListEntry *t_entry;
+	OXTBrowserListEntry *t_previous = nil;
 
 	for (t_entry = s_browser_list; t_entry != nil; t_entry = t_entry->next)
 	{
@@ -243,12 +243,12 @@ void MCBrowserBase::BrowserListRemove(MCBrowser *p_browser)
 	else
 		t_previous->next = t_entry->next;
 	
-	MCBrowserMemoryDelete(t_entry);
+	OXTBrowserMemoryDelete(t_entry);
 }
 
-bool MCBrowserBase::BrowserListIterate(MCBrowserIterateCallback p_callback, void *p_context)
+bool OXTBrowserBase::BrowserListIterate(OXTBrowserIterateCallback p_callback, void *p_context)
 {
-	for (MCBrowserListEntry *t_entry = s_browser_list; t_entry != nil; t_entry = t_entry->next)
+	for (OXTBrowserListEntry *t_entry = s_browser_list; t_entry != nil; t_entry = t_entry->next)
 	{
 		if (!p_callback(t_entry->browser, p_context))
 			return false;
@@ -261,30 +261,30 @@ bool MCBrowserBase::BrowserListIterate(MCBrowserIterateCallback p_callback, void
 
 // Browser navigation request base
 
-MCBrowserNavigationRequestBase::MCBrowserNavigationRequestBase(const char *p_url, bool p_frame, MCBrowserNavigationType p_type)
+OXTBrowserNavigationRequestBase::OXTBrowserNavigationRequestBase(const char *p_url, bool p_frame, OXTBrowserNavigationType p_type)
 {
-	/* UNCHECKED */ MCCStringClone(p_url, m_url);
+	/* UNCHECKED */ OXTCStringClone(p_url, m_url);
 	m_frame = p_frame;
 	m_navigation_type = p_type;
 }
 
-MCBrowserNavigationRequestBase::~MCBrowserNavigationRequestBase()
+OXTBrowserNavigationRequestBase::~OXTBrowserNavigationRequestBase()
 {
 	if (m_url != nil)
-		MCCStringFree(m_url);
+		OXTCStringFree(m_url);
 }
 
-const char *MCBrowserNavigationRequestBase::GetURL()
+const char *OXTBrowserNavigationRequestBase::GetURL()
 {
 	return m_url;
 }
 
-bool MCBrowserNavigationRequestBase::IsFrame()
+bool OXTBrowserNavigationRequestBase::IsFrame()
 {
 	return m_frame;
 }
 
-MCBrowserNavigationType MCBrowserNavigationRequestBase::GetNavigationType()
+OXTBrowserNavigationType OXTBrowserNavigationRequestBase::GetNavigationType()
 {
 	return m_navigation_type;
 }
@@ -292,20 +292,20 @@ MCBrowserNavigationType MCBrowserNavigationRequestBase::GetNavigationType()
 // libbrowser-cef.dll (Windows) has the classes above, which its browsers
 // derive from, and none of the library's functions below: it calls the
 // engine's (libbrowser_cef_dll.h)
-#if !defined(MCBROWSER_CEF_DLL)
+#if !defined(OXTBROWSER_CEF_DLL)
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Init functions
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserLibraryInitialize()
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserLibraryInitialize()
 {
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserLibraryFinalize()
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserLibraryFinalize()
 {
 	// IM-2016-03-10: [[ Bug 17029 ]] Delete any instantiated browser factories.
 	if (s_factory_list != nil)
@@ -324,7 +324,7 @@ void MCBrowserLibraryFinalize()
 //////////
 
 // Factory
-bool MCBrowserFactoryEnsureAvailable(MCBrowserFactoryMap &p_map, MCBrowserFactoryRef &r_instance)
+bool OXTBrowserFactoryEnsureAvailable(OXTBrowserFactoryMap &p_map, OXTBrowserFactoryRef &r_instance)
 {
 	if (p_map.instance != nil)
 	{
@@ -342,13 +342,13 @@ bool MCBrowserFactoryEnsureAvailable(MCBrowserFactoryMap &p_map, MCBrowserFactor
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserFactoryGet(const char *p_factory, MCBrowserFactoryRef &r_factory)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserFactoryGet(const char *p_factory, OXTBrowserFactoryRef &r_factory)
 {
     if (s_factory_list == nil)
         return false; // no browser factories available;
 	
-	if (p_factory == nil || MCCStringIsEmpty(p_factory) || MCCStringEqualCaseless(p_factory, "default"))
+	if (p_factory == nil || OXTCStringIsEmpty(p_factory) || OXTCStringEqualCaseless(p_factory, "default"))
 	{
 		// OXT-Beyond: OXT_BROWSER_BACKEND names the one browser to use
 		// (on Linux "CEF" or "WebKitGTK", in any case), for testing each and
@@ -357,17 +357,17 @@ bool MCBrowserFactoryGet(const char *p_factory, MCBrowserFactoryRef &r_factory)
 		// platform changes nothing, so the default stays the first browser
 		// that loads, as it always was.
 		const char *t_backend = getenv("OXT_BROWSER_BACKEND");
-		if (t_backend != nil && !MCCStringIsEmpty(t_backend))
+		if (t_backend != nil && !OXTCStringIsEmpty(t_backend))
 		{
 			for (uint32_t i = 0; s_factory_list[i].factory_id != nil; i++)
-				if (MCCStringEqualCaseless(t_backend, s_factory_list[i].factory_id))
-					return MCBrowserFactoryEnsureAvailable(s_factory_list[i], r_factory);
+				if (OXTCStringEqualCaseless(t_backend, s_factory_list[i].factory_id))
+					return OXTBrowserFactoryEnsureAvailable(s_factory_list[i], r_factory);
 		}
 
 		// use first available browser factory
 		for (uint32_t i = 0; s_factory_list[i].factory_id != nil; i++)
 		{
-			if (MCBrowserFactoryEnsureAvailable(s_factory_list[i], r_factory))
+			if (OXTBrowserFactoryEnsureAvailable(s_factory_list[i], r_factory))
 				return true;
 		}
         
@@ -376,19 +376,19 @@ bool MCBrowserFactoryGet(const char *p_factory, MCBrowserFactoryRef &r_factory)
 	}
 	
 	for (uint32_t i = 0; s_factory_list[i].factory_id != nil; i++)
-		if (MCCStringEqualCaseless(p_factory, s_factory_list[i].factory_id))
-			return MCBrowserFactoryEnsureAvailable(s_factory_list[i], r_factory);
+		if (OXTCStringEqualCaseless(p_factory, s_factory_list[i].factory_id))
+			return OXTBrowserFactoryEnsureAvailable(s_factory_list[i], r_factory);
 
 	return false;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserFactoryCreateBrowser(MCBrowserFactoryRef p_factory, void *p_display, void *p_parent_window, MCBrowserRef &r_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserFactoryCreateBrowser(OXTBrowserFactoryRef p_factory, void *p_display, void *p_parent_window, OXTBrowserRef &r_browser)
 {
 	if (p_factory == nil)
 		return false;
 	
-	MCBrowser *t_browser;
+	OXTBrowser *t_browser;
 	if (!p_factory->CreateBrowser(p_display, p_parent_window, t_browser))
 		return false;
 	
@@ -398,8 +398,8 @@ bool MCBrowserFactoryCreateBrowser(MCBrowserFactoryRef p_factory, void *p_displa
 
 //////////
 
-MC_BROWSER_DLLEXPORT_DEF
-MCBrowserNavigationRequestRef MCBrowserNavigationRequestRetain(MCBrowserNavigationRequestRef p_request)
+OXT_BROWSER_DLLEXPORT_DEF
+OXTBrowserNavigationRequestRef OXTBrowserNavigationRequestRetain(OXTBrowserNavigationRequestRef p_request)
 {
 	if (p_request == nil)
 		return nil;
@@ -408,8 +408,8 @@ MCBrowserNavigationRequestRef MCBrowserNavigationRequestRetain(MCBrowserNavigati
 	return p_request;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserNavigationRequestRelease(MCBrowserNavigationRequestRef p_request)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserNavigationRequestRelease(OXTBrowserNavigationRequestRef p_request)
 {
 	if (p_request == nil)
 		return;
@@ -417,17 +417,17 @@ void MCBrowserNavigationRequestRelease(MCBrowserNavigationRequestRef p_request)
 	p_request->Release();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserNavigationRequestGetURL(MCBrowserNavigationRequestRef p_request, char *&r_url)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserNavigationRequestGetURL(OXTBrowserNavigationRequestRef p_request, char *&r_url)
 {
 	if (p_request == nil)
 		return false;
 	
-	return MCCStringClone(p_request->GetURL(), r_url);
+	return OXTCStringClone(p_request->GetURL(), r_url);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserNavigationRequestGetNavigationType(MCBrowserNavigationRequestRef p_request, MCBrowserNavigationType &r_type)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserNavigationRequestGetNavigationType(OXTBrowserNavigationRequestRef p_request, OXTBrowserNavigationType &r_type)
 {
 	if (p_request == nil)
 		return false;
@@ -436,8 +436,8 @@ bool MCBrowserNavigationRequestGetNavigationType(MCBrowserNavigationRequestRef p
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserNavigationRequestIsFrame(MCBrowserNavigationRequestRef p_request, bool &r_frame)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserNavigationRequestIsFrame(OXTBrowserNavigationRequestRef p_request, bool &r_frame)
 {
 	if (p_request == nil)
 		return false;
@@ -446,8 +446,8 @@ bool MCBrowserNavigationRequestIsFrame(MCBrowserNavigationRequestRef p_request, 
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserNavigationRequestContinue(MCBrowserNavigationRequestRef p_request)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserNavigationRequestContinue(OXTBrowserNavigationRequestRef p_request)
 {
 	if (p_request == nil)
 		return false;
@@ -456,8 +456,8 @@ bool MCBrowserNavigationRequestContinue(MCBrowserNavigationRequestRef p_request)
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserNavigationRequestCancel(MCBrowserNavigationRequestRef p_request)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserNavigationRequestCancel(OXTBrowserNavigationRequestRef p_request)
 {
 	if (p_request == nil)
 		return false;
@@ -468,8 +468,8 @@ bool MCBrowserNavigationRequestCancel(MCBrowserNavigationRequestRef p_request)
 
 //////////
 
-MC_BROWSER_DLLEXPORT_DEF
-MCBrowserRef MCBrowserRetain(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+OXTBrowserRef OXTBrowserRetain(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return nil;
@@ -478,8 +478,8 @@ MCBrowserRef MCBrowserRetain(MCBrowserRef p_browser)
 	return p_browser;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserRelease(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserRelease(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return;
@@ -489,8 +489,8 @@ void MCBrowserRelease(MCBrowserRef p_browser)
 
 //////////
 
-MC_BROWSER_DLLEXPORT_DEF
-void *MCBrowserGetNativeLayer(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+void *OXTBrowserGetNativeLayer(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return nil;
@@ -498,8 +498,8 @@ void *MCBrowserGetNativeLayer(MCBrowserRef p_browser)
 	return p_browser->GetNativeLayer();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGetRect(MCBrowserRef p_browser, MCBrowserRect &r_rect)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGetRect(OXTBrowserRef p_browser, OXTBrowserRect &r_rect)
 {
 	if (p_browser == nil)
 		return false;
@@ -507,8 +507,8 @@ bool MCBrowserGetRect(MCBrowserRef p_browser, MCBrowserRect &r_rect)
 	return p_browser->GetRect(r_rect);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetRect(MCBrowserRef p_browser, const MCBrowserRect &p_rect)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetRect(OXTBrowserRef p_browser, const OXTBrowserRect &p_rect)
 {
 	if (p_browser == nil)
 		return false;
@@ -516,8 +516,8 @@ bool MCBrowserSetRect(MCBrowserRef p_browser, const MCBrowserRect &p_rect)
 	return p_browser->SetRect(p_rect);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGetBoolProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, bool &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGetBoolProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, bool &r_value)
 {
 	if (p_browser == nil)
 		return false;
@@ -525,8 +525,8 @@ bool MCBrowserGetBoolProperty(MCBrowserRef p_browser, MCBrowserProperty p_proper
 	return p_browser->GetBoolProperty(p_property, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetBoolProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, bool p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetBoolProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, bool p_value)
 {
 	if (p_browser == nil)
 		return false;
@@ -534,8 +534,8 @@ bool MCBrowserSetBoolProperty(MCBrowserRef p_browser, MCBrowserProperty p_proper
 	return p_browser->SetBoolProperty(p_property, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGetStringProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, char *&r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGetStringProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, char *&r_value)
 {
 	if (p_browser == nil)
 		return false;
@@ -543,8 +543,8 @@ bool MCBrowserGetStringProperty(MCBrowserRef p_browser, MCBrowserProperty p_prop
 	return p_browser->GetStringProperty(p_property, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetStringProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, const char *p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetStringProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, const char *p_value)
 {
 	if (p_browser == nil)
 		return false;
@@ -552,8 +552,8 @@ bool MCBrowserSetStringProperty(MCBrowserRef p_browser, MCBrowserProperty p_prop
 	return p_browser->SetStringProperty(p_property, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGetIntegerProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, int32_t &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGetIntegerProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, int32_t &r_value)
 {
 	if (p_browser == nil)
 		return false;
@@ -561,8 +561,8 @@ bool MCBrowserGetIntegerProperty(MCBrowserRef p_browser, MCBrowserProperty p_pro
 	return p_browser->GetIntegerProperty(p_property, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetIntegerProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, int32_t p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetIntegerProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, int32_t p_value)
 {
 	if (p_browser == nil)
 		return false;
@@ -570,8 +570,8 @@ bool MCBrowserSetIntegerProperty(MCBrowserRef p_browser, MCBrowserProperty p_pro
 	return p_browser->SetIntegerProperty(p_property, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGoBack(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGoBack(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return false;
@@ -579,8 +579,8 @@ bool MCBrowserGoBack(MCBrowserRef p_browser)
 	return p_browser->GoBack();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGoForward(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGoForward(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return false;
@@ -588,8 +588,8 @@ bool MCBrowserGoForward(MCBrowserRef p_browser)
 	return p_browser->GoForward();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserGoToURL(MCBrowserRef p_browser, const char *p_url)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserGoToURL(OXTBrowserRef p_browser, const char *p_url)
 {
 	if (p_browser == nil)
 		return false;
@@ -597,8 +597,8 @@ bool MCBrowserGoToURL(MCBrowserRef p_browser, const char *p_url)
 	return p_browser->GoToURL(p_url);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserLoadHTMLText(MCBrowserRef p_browser, const char *p_htmltext, const char *p_baseurl)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserLoadHTMLText(OXTBrowserRef p_browser, const char *p_htmltext, const char *p_baseurl)
 {
 	if (p_browser == nil)
 		return false;
@@ -606,8 +606,8 @@ bool MCBrowserLoadHTMLText(MCBrowserRef p_browser, const char *p_htmltext, const
 	return p_browser->LoadHTMLText(p_htmltext, p_baseurl);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserStopLoading(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserStopLoading(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return false;
@@ -615,8 +615,8 @@ bool MCBrowserStopLoading(MCBrowserRef p_browser)
 	return p_browser->StopLoading();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserReload(MCBrowserRef p_browser)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserReload(OXTBrowserRef p_browser)
 {
 	if (p_browser == nil)
 		return false;
@@ -624,8 +624,8 @@ bool MCBrowserReload(MCBrowserRef p_browser)
 	return p_browser->Reload();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserEvaluateJavaScript(MCBrowserRef p_browser, const char *p_script, char *&r_result)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserEvaluateJavaScript(OXTBrowserRef p_browser, const char *p_script, char *&r_result)
 {
 	if (p_browser == nil)
 		return false;
@@ -636,16 +636,16 @@ bool MCBrowserEvaluateJavaScript(MCBrowserRef p_browser, const char *p_script, c
 //////////
 
 // Navigation request handler c++ wrapper
-class MCBrowserNavigationRequestHandlerWrapper : public MCBrowserNavigationRequestHandler
+class OXTBrowserNavigationRequestHandlerWrapper : public OXTBrowserNavigationRequestHandler
 {
 public:
-	MCBrowserNavigationRequestHandlerWrapper(MCBrowserNavigationRequestCallback p_callback, void *p_context)
+	OXTBrowserNavigationRequestHandlerWrapper(OXTBrowserNavigationRequestCallback p_callback, void *p_context)
 	{
 		m_callback = p_callback;
 		m_context = p_context;
 	}
 	
-	bool OnNavigationRequest(MCBrowser *p_browser, MCBrowserNavigationRequest *p_request)
+	bool OnNavigationRequest(OXTBrowser *p_browser, OXTBrowserNavigationRequest *p_request)
 	{
 		if (m_callback)
 			return m_callback(m_context, p_browser, p_request);
@@ -654,12 +654,12 @@ public:
 	}
 
 private:
-	MCBrowserNavigationRequestCallback m_callback;
+	OXTBrowserNavigationRequestCallback m_callback;
 	void *m_context;
 };
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetNavigationRequestHandler(MCBrowserRef p_browser, MCBrowserNavigationRequestCallback p_callback, void *p_context)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetNavigationRequestHandler(OXTBrowserRef p_browser, OXTBrowserNavigationRequestCallback p_callback, void *p_context)
 {
 	if (p_browser == nil)
 		return false;
@@ -670,8 +670,8 @@ bool MCBrowserSetNavigationRequestHandler(MCBrowserRef p_browser, MCBrowserNavig
 		return true;
 	}
 	
-	MCBrowserNavigationRequestHandlerWrapper *t_wrapper;
-	t_wrapper = new (nothrow) MCBrowserNavigationRequestHandlerWrapper(p_callback, p_context);
+	OXTBrowserNavigationRequestHandlerWrapper *t_wrapper;
+	t_wrapper = new (nothrow) OXTBrowserNavigationRequestHandlerWrapper(p_callback, p_context);
 	
 	if (t_wrapper == nil)
 		return false;
@@ -686,64 +686,64 @@ bool MCBrowserSetNavigationRequestHandler(MCBrowserRef p_browser, MCBrowserNavig
 //////////
 
 // Event handler c++ wrapper
-class MCBrowserEventHandlerWrapper : public MCBrowserEventHandler
+class OXTBrowserEventHandlerWrapper : public OXTBrowserEventHandler
 {
 public:
-	MCBrowserEventHandlerWrapper(MCBrowserNavigationCallback p_callback, void *p_context)
+	OXTBrowserEventHandlerWrapper(OXTBrowserNavigationCallback p_callback, void *p_context)
 	{
 		m_callback = p_callback;
 		m_context = p_context;
 	}
 	
-	virtual void OnNavigationBegin(MCBrowser *p_browser, bool p_in_frame, const char *p_url)
+	virtual void OnNavigationBegin(OXTBrowser *p_browser, bool p_in_frame, const char *p_url)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateBegin, p_in_frame, p_url, nil);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateBegin, p_in_frame, p_url, nil);
 	}
 	
-	virtual void OnNavigationComplete(MCBrowser *p_browser, bool p_in_frame, const char *p_url)
+	virtual void OnNavigationComplete(OXTBrowser *p_browser, bool p_in_frame, const char *p_url)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateComplete, p_in_frame, p_url, nil);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateComplete, p_in_frame, p_url, nil);
 	}
 	
-	virtual void OnNavigationFailed(MCBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error)
+	virtual void OnNavigationFailed(OXTBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
 	}
 	
-	virtual void OnDocumentLoadBegin(MCBrowser *p_browser, bool p_in_frame, const char *p_url)
+	virtual void OnDocumentLoadBegin(OXTBrowser *p_browser, bool p_in_frame, const char *p_url)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeDocumentLoad, kMCBrowserNavigationStateBegin, p_in_frame, p_url, nil);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeDocumentLoad, kOXTBrowserNavigationStateBegin, p_in_frame, p_url, nil);
 	}
 	
-	virtual void OnDocumentLoadComplete(MCBrowser *p_browser, bool p_in_frame, const char *p_url)
+	virtual void OnDocumentLoadComplete(OXTBrowser *p_browser, bool p_in_frame, const char *p_url)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeDocumentLoad, kMCBrowserNavigationStateComplete, p_in_frame, p_url, nil);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeDocumentLoad, kOXTBrowserNavigationStateComplete, p_in_frame, p_url, nil);
 	}
 	
-	virtual void OnDocumentLoadFailed(MCBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error)
+	virtual void OnDocumentLoadFailed(OXTBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeDocumentLoad, kMCBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeDocumentLoad, kOXTBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
 	}
 	
-	virtual void OnNavigationRequestUnhandled(MCBrowser *p_browser, bool p_in_frame, const char *p_url)
+	virtual void OnNavigationRequestUnhandled(OXTBrowser *p_browser, bool p_in_frame, const char *p_url)
 	{
 		if (m_callback)
-			m_callback(m_context, p_browser, kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateUnhandled, p_in_frame, p_url, nil);
+			m_callback(m_context, p_browser, kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateUnhandled, p_in_frame, p_url, nil);
 	}
 	
 private:
-	MCBrowserNavigationCallback m_callback;
+	OXTBrowserNavigationCallback m_callback;
 	void *m_context;
 };
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetNavigationHandler(MCBrowserRef p_browser, MCBrowserNavigationCallback p_callback, void *p_context)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetNavigationHandler(OXTBrowserRef p_browser, OXTBrowserNavigationCallback p_callback, void *p_context)
 {
 	if (p_browser == nil)
 		return false;
@@ -754,8 +754,8 @@ bool MCBrowserSetNavigationHandler(MCBrowserRef p_browser, MCBrowserNavigationCa
 		return true;
 	}
 	
-	MCBrowserEventHandlerWrapper *t_wrapper;
-	t_wrapper = new (nothrow) MCBrowserEventHandlerWrapper(p_callback, p_context);
+	OXTBrowserEventHandlerWrapper *t_wrapper;
+	t_wrapper = new (nothrow) OXTBrowserEventHandlerWrapper(p_callback, p_context);
 	
 	if (t_wrapper == nil)
 		return false;
@@ -770,28 +770,28 @@ bool MCBrowserSetNavigationHandler(MCBrowserRef p_browser, MCBrowserNavigationCa
 //////////
 
 // JavaScript handler c++ wrapper
-class MCBrowserJavaScriptHandlerWrapper : public MCBrowserJavaScriptHandler
+class OXTBrowserJavaScriptHandlerWrapper : public OXTBrowserJavaScriptHandler
 {
 public:
-	MCBrowserJavaScriptHandlerWrapper(MCBrowserJavaScriptCallback p_callback, void *p_context)
+	OXTBrowserJavaScriptHandlerWrapper(OXTBrowserJavaScriptCallback p_callback, void *p_context)
 	{
 		m_callback = p_callback;
 		m_context = p_context;
 	}
 	
-	virtual void OnJavaScriptCall(MCBrowser *p_browser, const char *p_handler, MCBrowserListRef p_params)
+	virtual void OnJavaScriptCall(OXTBrowser *p_browser, const char *p_handler, OXTBrowserListRef p_params)
 	{
 		if (m_callback)
 			m_callback(m_context, p_browser, p_handler, p_params);
 	}
 	
 private:
-	MCBrowserJavaScriptCallback m_callback;
+	OXTBrowserJavaScriptCallback m_callback;
 	void *m_context;
 };
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetJavaScriptHandler(MCBrowserRef p_browser, MCBrowserJavaScriptCallback p_callback, void *p_context)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetJavaScriptHandler(OXTBrowserRef p_browser, OXTBrowserJavaScriptCallback p_callback, void *p_context)
 {
 	if (p_browser == nil)
 		return false;
@@ -802,8 +802,8 @@ bool MCBrowserSetJavaScriptHandler(MCBrowserRef p_browser, MCBrowserJavaScriptCa
 		return true;
 	}
 	
-	MCBrowserJavaScriptHandlerWrapper *t_wrapper;
-	t_wrapper = new (nothrow) MCBrowserJavaScriptHandlerWrapper(p_callback, p_context);
+	OXTBrowserJavaScriptHandlerWrapper *t_wrapper;
+	t_wrapper = new (nothrow) OXTBrowserJavaScriptHandlerWrapper(p_callback, p_context);
 	
 	if (t_wrapper == nil)
 		return false;
@@ -817,28 +817,28 @@ bool MCBrowserSetJavaScriptHandler(MCBrowserRef p_browser, MCBrowserJavaScriptCa
 
 //////////
 
-class MCBrowserProgressHandlerWrapper : public MCBrowserProgressHandler
+class OXTBrowserProgressHandlerWrapper : public OXTBrowserProgressHandler
 {
 public:
-	MCBrowserProgressHandlerWrapper(MCBrowserProgressCallback p_callback, void *p_context)
+	OXTBrowserProgressHandlerWrapper(OXTBrowserProgressCallback p_callback, void *p_context)
 	{
 		m_callback = p_callback;
 		m_context = p_context;
 	}
 
-	virtual void OnProgressChanged(MCBrowser *p_browser, const char *p_url, uint32_t p_progress)
+	virtual void OnProgressChanged(OXTBrowser *p_browser, const char *p_url, uint32_t p_progress)
 	{
 		if (m_callback)
 			m_callback(m_context, p_browser, p_url, p_progress);
 	}
 
 private:
-	MCBrowserProgressCallback m_callback;
+	OXTBrowserProgressCallback m_callback;
 	void *m_context;
 };
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserSetProgressHandler(MCBrowserRef p_browser, MCBrowserProgressCallback p_callback, void *p_context)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserSetProgressHandler(OXTBrowserRef p_browser, OXTBrowserProgressCallback p_callback, void *p_context)
 {
 	if (p_browser == nil)
 		return false;
@@ -849,8 +849,8 @@ bool MCBrowserSetProgressHandler(MCBrowserRef p_browser, MCBrowserProgressCallba
 		return true;
 	}
 
-	MCBrowserProgressHandlerWrapper *t_wrapper;
-	t_wrapper = new (nothrow) MCBrowserProgressHandlerWrapper(p_callback, p_context);
+	OXTBrowserProgressHandlerWrapper *t_wrapper;
+	t_wrapper = new (nothrow) OXTBrowserProgressHandlerWrapper(p_callback, p_context);
 
 	if (t_wrapper == nil)
 		return false;
@@ -864,50 +864,50 @@ bool MCBrowserSetProgressHandler(MCBrowserRef p_browser, MCBrowserProgressCallba
 
 //////////
 
-static MCBrowserWaitFunction s_browser_wait_func = nil;
+static OXTBrowserWaitFunction s_browser_wait_func = nil;
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserLibrarySetWaitFunction(MCBrowserWaitFunction p_wait)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserLibrarySetWaitFunction(OXTBrowserWaitFunction p_wait)
 {
 	s_browser_wait_func = p_wait;
 }
 
-static MCBrowserBreakWaitFunction s_browser_breakwait_func = nil;
+static OXTBrowserBreakWaitFunction s_browser_breakwait_func = nil;
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserLibrarySetBreakWaitFunction(MCBrowserBreakWaitFunction p_breakwait)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserLibrarySetBreakWaitFunction(OXTBrowserBreakWaitFunction p_breakwait)
 {
 	s_browser_breakwait_func = p_breakwait;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCBrowserRunloopAction
+struct OXTBrowserRunloopAction
 {
-	MCBrowserRunloopCallback callback;
+	OXTBrowserRunloopCallback callback;
 	void *context;
 	
 	uint32_t references;
 	bool remove;
 	
-	MCBrowserRunloopAction *next;
+	OXTBrowserRunloopAction *next;
 };
 
-static MCBrowserRunloopAction *s_runloop_actions = nil;
+static OXTBrowserRunloopAction *s_runloop_actions = nil;
 static uint32_t s_in_runloop_callback = 0;
 
 //////////
 
-void MCBrowserLibraryRunloopCallback(void *p_context)
+void OXTBrowserLibraryRunloopCallback(void *p_context)
 {
 	s_in_runloop_callback++;
 	
-	MCBrowserRunloopAction **t_current_ptr;
+	OXTBrowserRunloopAction **t_current_ptr;
 	t_current_ptr = &s_runloop_actions;
 	
 	while (*t_current_ptr != nil)
 	{
-		MCBrowserRunloopAction *t_action;
+		OXTBrowserRunloopAction *t_action;
 		t_action = *t_current_ptr;
 		
 		if (t_action->remove)
@@ -915,7 +915,7 @@ void MCBrowserLibraryRunloopCallback(void *p_context)
 			// perform deferred delete.
 			*t_current_ptr = t_action->next;
 			
-			MCBrowserMemoryDelete(t_action);
+			OXTBrowserMemoryDelete(t_action);
 		}
 		else
 		{
@@ -927,10 +927,10 @@ void MCBrowserLibraryRunloopCallback(void *p_context)
 	s_in_runloop_callback--;
 }
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserLibraryGetRunloopCallback(MCBrowserRunloopCallback &r_callback, void *&r_context)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserLibraryGetRunloopCallback(OXTBrowserRunloopCallback &r_callback, void *&r_context)
 {
-	r_callback = MCBrowserLibraryRunloopCallback;
+	r_callback = OXTBrowserLibraryRunloopCallback;
 	r_context = nil;
 	
 	return true;
@@ -938,9 +938,9 @@ bool MCBrowserLibraryGetRunloopCallback(MCBrowserRunloopCallback &r_callback, vo
 
 //////////
 
-bool MCBrowserFindRunloopAction(MCBrowserRunloopCallback p_callback, void *p_context, MCBrowserRunloopAction *&r_action)
+bool OXTBrowserFindRunloopAction(OXTBrowserRunloopCallback p_callback, void *p_context, OXTBrowserRunloopAction *&r_action)
 {
-	for (MCBrowserRunloopAction *t_action = s_runloop_actions; t_action != nil; t_action = t_action->next)
+	for (OXTBrowserRunloopAction *t_action = s_runloop_actions; t_action != nil; t_action = t_action->next)
 		if (t_action->callback == p_callback && t_action->context == p_context && !t_action->remove)
 		{
 			r_action = t_action;
@@ -950,16 +950,16 @@ bool MCBrowserFindRunloopAction(MCBrowserRunloopCallback p_callback, void *p_con
 	return false;
 }
 
-bool MCBrowserAddRunloopAction(MCBrowserRunloopCallback p_callback, void *p_context)
+bool OXTBrowserAddRunloopAction(OXTBrowserRunloopCallback p_callback, void *p_context)
 {
-	MCBrowserRunloopAction *t_action = nil;
-	if (MCBrowserFindRunloopAction(p_callback, p_context, t_action))
+	OXTBrowserRunloopAction *t_action = nil;
+	if (OXTBrowserFindRunloopAction(p_callback, p_context, t_action))
 	{
 		t_action->references++;
 		return true;
 	}
 	
-	if (!MCBrowserMemoryNew(t_action))
+	if (!OXTBrowserMemoryNew(t_action))
 		return false;
 	
 	t_action->callback = p_callback;
@@ -973,10 +973,10 @@ bool MCBrowserAddRunloopAction(MCBrowserRunloopCallback p_callback, void *p_cont
 	return true;
 }
 
-void MCBrowserRemoveRunloopAction(MCBrowserRunloopCallback p_callback, void *p_context)
+void OXTBrowserRemoveRunloopAction(OXTBrowserRunloopCallback p_callback, void *p_context)
 {
-	MCBrowserRunloopAction *t_action = nil;
-	if (!MCBrowserFindRunloopAction(p_callback, p_context, t_action))
+	OXTBrowserRunloopAction *t_action = nil;
+	if (!OXTBrowserFindRunloopAction(p_callback, p_context, t_action))
 		return;
 	
 	if (t_action->remove)
@@ -996,7 +996,7 @@ void MCBrowserRemoveRunloopAction(MCBrowserRunloopCallback p_callback, void *p_c
 		s_runloop_actions = t_action->next;
 	else
 	{
-		for (MCBrowserRunloopAction *t_prev = s_runloop_actions; t_prev != nil; t_prev = t_prev->next)
+		for (OXTBrowserRunloopAction *t_prev = s_runloop_actions; t_prev != nil; t_prev = t_prev->next)
 		{
 			if (t_prev->next == t_action)
 			{
@@ -1006,12 +1006,12 @@ void MCBrowserRemoveRunloopAction(MCBrowserRunloopCallback p_callback, void *p_c
 		}
 	}
 	
-	MCBrowserMemoryDelete(t_action);
+	OXTBrowserMemoryDelete(t_action);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCBrowserRunloopWait()
+bool OXTBrowserRunloopWait()
 {
 	if (s_browser_wait_func)
 		return s_browser_wait_func();
@@ -1019,7 +1019,7 @@ bool MCBrowserRunloopWait()
 	return true;
 }
 
-void MCBrowserRunloopBreakWait()
+void OXTBrowserRunloopBreakWait()
 {
 	if (s_browser_breakwait_func)
 		s_browser_breakwait_func();
@@ -1027,4 +1027,4 @@ void MCBrowserRunloopBreakWait()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // !MCBROWSER_CEF_DLL
+#endif // !OXTBROWSER_CEF_DLL

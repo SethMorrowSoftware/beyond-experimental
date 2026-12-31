@@ -25,8 +25,8 @@ mergeInto(LibraryManager.library, {
 
     // Blits the contents of the given RGBA buffer to the specified
     // location on the main HTML5 canvas
-    MCEmscriptenBlitToWindowCanvas__deps: ['$LiveCodeDC'],
-    MCEmscriptenBlitToWindowCanvas: function(p_window_id, p_rgba_buffer, p_x, p_y, p_w, p_h) {
+    OXTEmscriptenBlitToWindowCanvas__deps: ['$LiveCodeDC'],
+    OXTEmscriptenBlitToWindowCanvas: function(p_window_id, p_rgba_buffer, p_x, p_y, p_w, p_h) {
         // OXT-Beyond: an empty region has nothing to draw, and ImageData
         // throws for a width or height of 0, which stopped the engine (the
         // IDE's Message Box opened one); a window that has gone has no

@@ -19,8 +19,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
    CHANGELOG.md say what changed. */
 
-#ifndef MCTHEME_H
-#define MCTHEME_H
+#ifndef OXTTHEME_H
+#define OXTTHEME_H
 
 #include "parsedef.h"
 
@@ -82,7 +82,7 @@ enum Widget_DataType {
     WTHEME_DATA_SCROLLBAR,
     //pointer to mcwidgetscrollbarinfo structure
     WTHEME_DATA_TABPANE,
-    WTHEME_DATA_MCOBJECT,
+    WTHEME_DATA_OXTOBJECT,
     WTHEME_DATA_RECT
     //pointer to mcobject
 };
@@ -178,7 +178,7 @@ enum Widget_ThemeProps {
 #define WTHEME_ATT_SHOWVALUE (1UL << 13)
 #define WTHEME_ATT_SBVERTICAL (1UL << 14)
 
-typedef struct MCWidgetInfo
+typedef struct OXTWidgetInfo
 {
 	Widget_Type type;
 	uint4 state;
@@ -186,12 +186,12 @@ typedef struct MCWidgetInfo
 	Widget_Part part;
 	Widget_DataType datatype;
 	void *data;
-	MCObject *whichobject;
+	OXTObject *whichobject;
 	//optional object to be passed along with widget info
 }
-MCWidgetInfo;
+OXTWidgetInfo;
 
-typedef struct MCWidgetScrollBarInfo
+typedef struct OXTWidgetScrollBarInfo
 {
 	double startvalue;
 	double thumbpos;
@@ -200,20 +200,20 @@ typedef struct MCWidgetScrollBarInfo
 	double pageinc;
 	double lineinc;
 }
-MCWidgetScrollbarInfo;
+OXTWidgetScrollbarInfo;
 
 
-typedef struct _MCWidgetTabPaneInfo
+typedef struct _OXTWidgetTabPaneInfo
 {
 	int gap_start;
 	int gap_length;
 }
-MCWidgetTabPaneInfo;
+OXTWidgetTabPaneInfo;
 
-class MCTheme //base class for all widgets
+class OXTTheme //base class for all widgets
 {
 public:
-	virtual ~MCTheme(void) {};
+	virtual ~OXTTheme(void) {};
 	virtual Boolean load();
 	virtual void unload();
 
@@ -221,70 +221,70 @@ public:
 	virtual uint2 getthemefamilyid();
 	virtual int4 getmetric(Widget_Metric wmetric);
 	virtual Boolean iswidgetsupported(Widget_Type wtype);
-	virtual void getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect, MCRectangle &drect);
-	virtual Boolean drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &d);
-	virtual Widget_Part hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect);
+	virtual void getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect, OXTRectangle &drect);
+	virtual Boolean drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &d);
+	virtual Widget_Part hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect);
 	virtual Boolean getthemepropbool(Widget_ThemeProps themeprop);
 
-	// MW-2011-09-14: [[ Bug 9719 ]] The MCThemeDrawInfo structure is opaque, but
+	// MW-2011-09-14: [[ Bug 9719 ]] The OXTThemeDrawInfo structure is opaque, but
 	//   the metacontext needs to know its size.
 	virtual uint32_t getthemedrawinfosize(void);
 
-	virtual bool applythemetotooltipwindow(Window window, const MCRectangle& rect);
-	virtual bool drawtooltipbackground(MCContext *context, const MCRectangle& rect);
-	virtual bool settooltiptextcolor(MCContext *context);
+	virtual bool applythemetotooltipwindow(Window window, const OXTRectangle& rect);
+	virtual bool drawtooltipbackground(OXTContext *context, const OXTRectangle& rect);
+	virtual bool settooltiptextcolor(OXTContext *context);
 	virtual int32_t fetchtooltipstartingheight(void);
 	
-	virtual bool drawmenubackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool with_gutter);
-	virtual bool drawmenubarbackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool is_active);
-	virtual bool drawmenuheaderbackground(MCContext *context, const MCRectangle& dirty, MCButton *button);
-	virtual bool drawmenuitembackground(MCContext *context, const MCRectangle& dirty, MCButton *button);
+	virtual bool drawmenubackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, bool with_gutter);
+	virtual bool drawmenubarbackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, bool is_active);
+	virtual bool drawmenuheaderbackground(OXTContext *context, const OXTRectangle& dirty, OXTButton *button);
+	virtual bool drawmenuitembackground(OXTContext *context, const OXTRectangle& dirty, OXTButton *button);
 	// Of a menu, as text. It is empty where the theme says nothing of it
-	virtual void getmenucolor(Widget_Color p_which, MCStringRef& r_color);
+	virtual void getmenucolor(Widget_Color p_which, OXTStringRef& r_color);
 
-	virtual bool drawfocusborder(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect);
-	virtual bool drawmetalbackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, MCObject *object);
+	virtual bool drawfocusborder(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect);
+	virtual bool drawmetalbackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, OXTObject *object);
 };
 
-MCTheme *MCThemeCreateNative(void);
+OXTTheme *OXTThemeCreateNative(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The look that controls have. It is one for all of the engine, as the lookAndFeel is
 
 // What draws the controls of the system, or nil with a look that the engine draws
-MCTheme *MCThemeGetCurrent(void);
+OXTTheme *OXTThemeGetCurrent(void);
 // LF_MOTIF, LF_WIN95 or LF_MAC. With a theme it is the one that is the most like it
-uint2 MCThemeGetLook(void);
+uint2 OXTThemeGetLook(void);
 // (For the functions below, which make and delete the theme)
-void MCThemeSetCurrent(MCTheme *p_theme, uint2 p_look);
+void OXTThemeSetCurrent(OXTTheme *p_theme, uint2 p_look);
 
 // Chooses one of the three, or the theme of the system with LF_AM. Returns whether that is
 // another than before: a system without a theme keeps the look it has
-bool MCThemeSetLook(uint2 p_look);
+bool OXTThemeSetLook(uint2 p_look);
 
 // Whether some things are drawn as on a Mac, whatever the look is
 #if defined(_MACOSX)
-const bool kMCThemeIsAqua = true;
+const bool kOXTThemeIsAqua = true;
 #else
-const bool kMCThemeIsAqua = false;
+const bool kOXTThemeIsAqua = false;
 #endif
 
 // Before anything is drawn
-void MCThemeClear(void);
+void OXTThemeClear(void);
 // Once there is a screen: the theme of the system, if it has one. p_create is what makes it
-// (MCThemeCreateNative), now and when the lookAndFeel changes. It is handed over because the theme
-// of a system can need much of the engine, and drawing with a theme needs the class MCTheme only
-typedef MCTheme *(*MCThemeCreateCallback)(void);
-void MCThemeOpen(MCThemeCreateCallback p_create);
-void MCThemeClose(void);
+// (OXTThemeCreateNative), now and when the lookAndFeel changes. It is handed over because the theme
+// of a system can need much of the engine, and drawing with a theme needs the class OXTTheme only
+typedef OXTTheme *(*OXTThemeCreateCallback)(void);
+void OXTThemeOpen(OXTThemeCreateCallback p_create);
+void OXTThemeClose(void);
 
-inline bool IsNativeWin(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEWIN; }
-inline bool IsNativeGTK(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEGTK; }
+inline bool IsNativeWin(void) { return OXTThemeGetCurrent() != nil && OXTThemeGetCurrent() -> getthemeid() == LF_NATIVEWIN; }
+inline bool IsNativeGTK(void) { return OXTThemeGetCurrent() != nil && OXTThemeGetCurrent() -> getthemeid() == LF_NATIVEGTK; }
 
-inline bool IsMacLFAM(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEMAC; }
-inline bool IsMacLF(void) { return MCThemeGetLook() == LF_MAC || (MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemefamilyid() == LF_MAC); }
-inline bool IsMacEmulatedLF(void) { return MCThemeGetLook() == LF_MAC && MCThemeGetCurrent() == nil; }
+inline bool IsMacLFAM(void) { return OXTThemeGetCurrent() != nil && OXTThemeGetCurrent() -> getthemeid() == LF_NATIVEMAC; }
+inline bool IsMacLF(void) { return OXTThemeGetLook() == LF_MAC || (OXTThemeGetCurrent() != nil && OXTThemeGetCurrent() -> getthemefamilyid() == LF_MAC); }
+inline bool IsMacEmulatedLF(void) { return OXTThemeGetLook() == LF_MAC && OXTThemeGetCurrent() == nil; }
 
 ////////////////////////////////////////////////////////////////////////////////
 

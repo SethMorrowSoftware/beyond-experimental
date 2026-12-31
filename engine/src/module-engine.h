@@ -25,49 +25,49 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct __MCScriptObject *MCScriptObjectRef;
+typedef struct __OXTScriptObject *OXTScriptObjectRef;
 
 extern "C"
 {
-    extern MC_DLLEXPORT MCTypeInfoRef kMCEngineScriptObjectTypeInfo;
+    extern OXT_DLLEXPORT OXTTypeInfoRef kOXTEngineScriptObjectTypeInfo;
 
-	extern MC_DLLEXPORT MCTypeInfoRef kMCEngineScriptObjectDoesNotExistErrorTypeInfo;
-	extern MC_DLLEXPORT MCTypeInfoRef kMCEngineScriptObjectNoContextErrorTypeInfo;
+	extern OXT_DLLEXPORT OXTTypeInfoRef kOXTEngineScriptObjectDoesNotExistErrorTypeInfo;
+	extern OXT_DLLEXPORT OXTTypeInfoRef kOXTEngineScriptObjectNoContextErrorTypeInfo;
 
-    extern MC_DLLEXPORT MCArrayRef MCEngineExecDescribeScriptOfScriptObject(MCScriptObjectRef p_object, bool p_include_all = true);
+    extern OXT_DLLEXPORT OXTArrayRef OXTEngineExecDescribeScriptOfScriptObject(OXTScriptObjectRef p_object, bool p_include_all = true);
     
-    extern MC_DLLEXPORT void MCEngineRunloopBreakWait(void);
+    extern OXT_DLLEXPORT void OXTEngineRunloopBreakWait(void);
 }
 
-bool MCEngineScriptObjectInitialize(void);
-void MCEngineScriptObjectFinalize(void);
+bool OXTEngineScriptObjectInitialize(void);
+void OXTEngineScriptObjectFinalize(void);
 
-bool MCEngineScriptObjectCreate(MCObject *p_object, uint32_t p_part_id, MCScriptObjectRef& r_object);
+bool OXTEngineScriptObjectCreate(OXTObject *p_object, uint32_t p_part_id, OXTScriptObjectRef& r_object);
 
 // The object that it is, and which part of that. False, with an error, when that has been deleted
-bool MCEngineEvalObjectOfScriptObject(MCScriptObjectRef p_object, MCObject *&r_object, uint32_t &r_part_id);
+bool OXTEngineEvalObjectOfScriptObject(OXTScriptObjectRef p_object, OXTObject *&r_object, uint32_t &r_part_id);
 
 // While a widget draws, its code may not ask an object of a stack for anything. (These count.) The
 // last says whether it may now, and leaves an error if it may not
-void MCEngineScriptObjectPreventAccess(void);
+void OXTEngineScriptObjectPreventAccess(void);
 
-void MCEngineScriptObjectAllowAccess(void);
+void OXTEngineScriptObjectAllowAccess(void);
 
-bool MCEngineEnsureScriptObjectAccessIsAllowed(void);
+bool OXTEngineEnsureScriptObjectAccessIsAllowed(void);
 
-bool MCEngineThrowNoScriptContextError(void);
+bool OXTEngineThrowNoScriptContextError(void);
 
 // The error of a script that such code ran, as an error of its own: the first of those that a text
 // of a script has (p_parse_errors), or of those that running it left. Always false
-bool MCEngineThrowScriptError(MCStringRef p_parse_errors = nil);
+bool OXTEngineThrowScriptError(OXTStringRef p_parse_errors = nil);
 
 // The property with that name: one that the engine has, or a custom property. If it can't be had
 // or set, there is an error after it, and the value is nil
-MCValueRef MCEngineGetPropertyOfObject(MCExecContext& ctxt, MCStringRef p_property, MCObject *p_object, uint32_t p_part_id);
+OXTValueRef OXTEngineGetPropertyOfObject(OXTExecContext& ctxt, OXTStringRef p_property, OXTObject *p_object, uint32_t p_part_id);
 
-void MCEngineSetPropertyOfObject(MCExecContext& ctxt, MCStringRef p_property, MCObject *p_object, uint32_t p_part_id, MCValueRef p_value);
+void OXTEngineSetPropertyOfObject(OXTExecContext& ctxt, OXTStringRef p_property, OXTObject *p_object, uint32_t p_part_id, OXTValueRef p_value);
 
-MCObject* MCEngineCurrentContextObject(void);
+OXTObject* OXTEngineCurrentContextObject(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

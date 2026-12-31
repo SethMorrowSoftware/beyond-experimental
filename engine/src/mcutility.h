@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MCUTILITY_H
-#define __MCUTILITY_H
+#ifndef __OXTUTILITY_H
+#define __OXTUTILITY_H
 
 #include <ctype.h>
 #include <string.h>
@@ -37,25 +37,25 @@ Boolean strnequal(const char *one, const char *two, size_t n);
 char *strclone(const char *one);
 char *strclone(const char *one, uint4 length);
 
-int4 MCU_strcasecmp(const char *a, const char *b);
-int4 MCU_strncasecmp(const char *one, const char *two, size_t n);
-bool MCU_strcaseequal(const char *a, const char *b);
-Boolean MCU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode);
+int4 OXTU_strcasecmp(const char *a, const char *b);
+int4 OXTU_strncasecmp(const char *one, const char *two, size_t n);
+bool OXTU_strcaseequal(const char *a, const char *b);
+Boolean OXTU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline char *MCU_empty()
+inline char *OXTU_empty()
 {
 	return strclone("");
 }
 
-inline void MCU_skip_spaces(MCStringRef p_input, uindex_t& x_offset)
+inline void OXTU_skip_spaces(OXTStringRef p_input, uindex_t& x_offset)
 {
-    while (MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_input, x_offset)))
+    while (OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_input, x_offset)))
         x_offset++;
 }
 
-inline void MCU_skip_spaces(const char *&sptr, uint4 &l)
+inline void OXTU_skip_spaces(const char *&sptr, uint4 &l)
 {
 	while (l && isspace((uint1)*sptr))
 	{
@@ -64,7 +64,7 @@ inline void MCU_skip_spaces(const char *&sptr, uint4 &l)
 	}
 }
 
-inline void MCU_skip_char(const char *&sptr, uint4 &l)
+inline void OXTU_skip_char(const char *&sptr, uint4 &l)
 {
 	if (l)
 	{
@@ -74,7 +74,7 @@ inline void MCU_skip_char(const char *&sptr, uint4 &l)
 }
 
 
-inline Boolean MCU_comparechar(const char *sptr, char target, Boolean isunicode)
+inline Boolean OXTU_comparechar(const char *sptr, char target, Boolean isunicode)
 {
 	if (isunicode)
 	{
@@ -85,35 +85,35 @@ inline Boolean MCU_comparechar(const char *sptr, char target, Boolean isunicode)
 		return *sptr == target;
 }
 
-inline uint1 MCU_charsize(Boolean isunicode)
+inline uint1 OXTU_charsize(Boolean isunicode)
 {
 	return isunicode ? 2 : 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCString
+class OXTString
 {
 protected:
 	const char *sptr;
 	uint4 length;
 	
 public:
-	MCString(void)
+	OXTString(void)
 	{
 			sptr = NULL;
 			length = 0;
 	}
 	
-	MCString(const char *s, uint4 l)
+	OXTString(const char *s, uint4 l)
 	{
 		sptr = s;
 		length = l;
 	}
 	
-	MCString(const char *s);
+	OXTString(const char *s);
 	
-	~MCString(void)
+	~OXTString(void)
 	{
 	}
 	
@@ -151,49 +151,49 @@ public:
 	
 	char *clone() const;
 	
-	// Split this MCString into two at the given character.
+	// Split this OXTString into two at the given character.
 	// Returns true if a split is found, otherwise r_head is equal to
 	// this and r_tail is empty.
-	bool split(char p_char, MCString& r_head, MCString& r_tail);
+	bool split(char p_char, OXTString& r_head, OXTString& r_tail);
 	
 	Boolean operator=(const char *s);
 
-	Boolean operator=(const MCString &s)
+	Boolean operator=(const OXTString &s)
 	{
 		sptr = s.sptr;
 		length = s.length;
 		return True;
 	}
 	
-	Boolean operator==(const MCString &two) const;
-	Boolean operator!=(const MCString &two) const;
-	Boolean equalexactly(const MCString& other) const;
+	Boolean operator==(const OXTString &two) const;
+	Boolean operator!=(const OXTString &two) const;
+	Boolean equalexactly(const OXTString& other) const;
 };
 
 // The lines of a text, in an array that is made anew
-void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs, Boolean isunicode = False);
+void OXTU_break_string(const OXTString &s, OXTString *&ptrs, uint2 &nptrs, Boolean isunicode = False);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifndef _DEBUG_MEMORY
 // Makes an array (new[]) of nsize elements out of one of osize, or out of none
-void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize);
+void OXTU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize);
 #endif
 
 // The system's isnan and isfinite, which are macros in the headers of some
-bool MCS_isnan(double p_number);
-bool MCS_isfinite(double p_number);
+bool OXTS_isnan(double p_number);
+bool OXTS_isfinite(double p_number);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDictionary
+struct OXTDictionary
 {
 public:
-	MCDictionary(void);
-	~MCDictionary(void);
+	OXTDictionary(void);
+	~OXTDictionary(void);
 
-	void Set(uint4 p_id, MCString p_value);
-	bool Get(uint4 p_id, MCString& r_value);
+	void Set(uint4 p_id, OXTString p_value);
+	bool Get(uint4 p_id, OXTString& r_value);
 
 	bool Unpickle(const void *p_buffer, uint4 p_length);
 	void Pickle(void*& r_buffer, uint4& r_length);
@@ -213,31 +213,31 @@ private:
 	Node *m_nodes;
 };
 
-inline uint4 MCU_abs(int4 source)
+inline uint4 OXTU_abs(int4 source)
 {
 	return uint4(source > 0 ? source : -source);
 }
 
-inline int4 MCU_min(int4 one, int4 two) {return one > two ? two : one;}
-inline uint4 MCU_min(uint4 one, uint4 two) {return one > two ? two : one;}
+inline int4 OXTU_min(int4 one, int4 two) {return one > two ? two : one;}
+inline uint4 OXTU_min(uint4 one, uint4 two) {return one > two ? two : one;}
 
-inline int4 MCU_max(int4 one, int4 two) {return one > two ? one : two;}
-inline uint4 MCU_max(uint4 one, uint4 two) {return one > two ? one : two;}
+inline int4 OXTU_max(int4 one, int4 two) {return one > two ? one : two;}
+inline uint4 OXTU_max(uint4 one, uint4 two) {return one > two ? one : two;}
 
-inline float32_t MCU_max(float32_t one, float32_t two) {return one > two ? one : two;}
-inline float32_t MCU_min(float32_t one, float32_t two) {return one > two ? two : one;}
+inline float32_t OXTU_max(float32_t one, float32_t two) {return one > two ? one : two;}
+inline float32_t OXTU_min(float32_t one, float32_t two) {return one > two ? two : one;}
 
-inline float64_t MCU_max(float64_t one, float64_t two) {return one > two ? one : two;}
-inline float64_t MCU_min(float64_t one, float64_t two) {return one > two ? two : one;}
+inline float64_t OXTU_max(float64_t one, float64_t two) {return one > two ? one : two;}
+inline float64_t OXTU_min(float64_t one, float64_t two) {return one > two ? two : one;}
 
-inline int4 MCU_clamp(int4 v, int4 lower, int4 upper) {return v < lower ? lower : (v > upper ? upper : v);}
+inline int4 OXTU_clamp(int4 v, int4 lower, int4 upper) {return v < lower ? lower : (v > upper ? upper : v);}
 
-inline real8 MCU_fmin(real8 one, real8 two)
+inline real8 OXTU_fmin(real8 one, real8 two)
 {
 	return one > two ? two : one;
 }
 
-inline real8 MCU_fmax(real8 one, real8 two)
+inline real8 OXTU_fmax(real8 one, real8 two)
 {
 	return one > two ? one : two;
 }
@@ -246,54 +246,54 @@ inline real8 MCU_fmax(real8 one, real8 two)
 // that was read into one of the processor's, or the other way round.
 inline uint4 swap_uint4(uint4 *dest)
 {
-	return *dest = MCSwapIntBigToHost(*dest);
+	return *dest = OXTSwapIntBigToHost(*dest);
 }
 
 inline int4 swap_int4(int4 *dest)
 {
-	return *dest = MCSwapIntBigToHost(*dest);
+	return *dest = OXTSwapIntBigToHost(*dest);
 }
 
 inline uint2 swap_uint2(uint2 *dest)
 {
-	return *dest = MCSwapIntBigToHost(*dest);
+	return *dest = OXTSwapIntBigToHost(*dest);
 }
 
 inline int2 swap_int2(int2 *dest)
 {
-	return *dest = MCSwapIntBigToHost(*dest);
+	return *dest = OXTSwapIntBigToHost(*dest);
 }
 
 inline uint2 get_uint2(char *source)
 {
 	uint2 result;
-    MCMemoryCopy(&result, source, sizeof(result));
+    OXTMemoryCopy(&result, source, sizeof(result));
     return swap_uint2(&result);
 }
 
 inline uint4 get_uint4(char *source)
 {
 	uint4 result;
-    MCMemoryCopy(&result, source, sizeof(result));
+    OXTMemoryCopy(&result, source, sizeof(result));
     return swap_uint4(&result);
 }
 
 inline int2 swap_int2(int2 x)
 {
-	return MCSwapIntBigToHost(x);
+	return OXTSwapIntBigToHost(x);
 }
 
 inline int2 swap_int2(uint2 x)
 {
-	return int2(MCSwapIntBigToHost(x));
+	return int2(OXTSwapIntBigToHost(x));
 }
 
-inline char *MC_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x
+inline char *OXT_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x
 {
 	return strchr((char *)s, c);
 }
 
-inline Boolean MCU_ispunct(uint1 x)
+inline Boolean OXTU_ispunct(uint1 x)
 {
 	return ispunct(x) != 0 && x != 39 && x != 212 && x != 213;
 }

@@ -14,10 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_FOUNDATION_MATH__
-#define __MC_FOUNDATION_MATH__
+#ifndef __OXT_FOUNDATION_MATH__
+#define __OXT_FOUNDATION_MATH__
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include <foundation.h>
 #endif
 
@@ -40,11 +40,11 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // Convert from base 10 to a string in the desired base. Destination base should be between 2 and 32 inclusive.
-bool MCMathConvertFromBase10(uint32_t p_value, bool p_negative, integer_t p_dest_base, MCStringRef& r_result);
+bool OXTMathConvertFromBase10(uint32_t p_value, bool p_negative, integer_t p_dest_base, OXTStringRef& r_result);
 
 // Convert from string in the specified base to base 10. Source base should be between 2 and 32 inclusive.
 // error is true if there were characters in the string outside the source base.
-bool MCMathConvertToBase10(MCStringRef p_source, integer_t p_source_base, bool& r_negative, uinteger_t& r_result, bool& r_error);
+bool OXTMathConvertToBase10(OXTStringRef p_source, integer_t p_source_base, bool& r_negative, uinteger_t& r_result, bool& r_error);
 
 ////////////////////////////////////////////////////////////////////////////////
 

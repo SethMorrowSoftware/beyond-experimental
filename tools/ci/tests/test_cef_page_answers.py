@@ -122,7 +122,7 @@ PROGRAM = r'''
 
 ''' + CEF_STRINGS + r'''////////////////////////////////////////////////////////////////////////////////
 
-typedef CefRefPtr<MCCefMessageResult> Result;
+typedef CefRefPtr<OXTCefMessageResult> Result;
 
 static int s_failed = 0;
 
@@ -138,7 +138,7 @@ static void check(bool p_ok, const char *p_what)
 
 static Result make()
 {
-	return new MCCefMessageResult();
+	return new OXTCefMessageResult();
 }
 
 // The answer as a script sees it, or why it sees none
@@ -190,7 +190,7 @@ static void one_result()
 static void overlapping_requests()
 {
 	// a handler asks, and another meanwhile: each gets its own answer
-	MCCefPendingResults t_pending;
+	OXTCefPendingResults t_pending;
 	Result t_outer = make(), t_inner = make();
 	int t_outer_number = t_pending.Add("main", t_outer);
 	int t_inner_number = t_pending.Add("main", t_inner);
@@ -218,7 +218,7 @@ static void overlapping_requests()
 
 static void pages_that_go()
 {
-	MCCefPendingResults t_pending;
+	OXTCefPendingResults t_pending;
 	Result t_old = make(), t_new = make();
 	int t_old_number = t_pending.Add("old", t_old);
 	int t_new_number = t_pending.Add("new", t_new);
@@ -294,7 +294,7 @@ static std::string frame_name(int p_frame)
 
 static void two_threads()
 {
-	MCCefPendingResults t_pending;
+	OXTCefPendingResults t_pending;
 	std::mutex t_mutex;
 	std::condition_variable t_wake;
 	std::deque<Question> t_questions;
@@ -456,13 +456,13 @@ class BrowserProcess(unittest.TestCase):
 
     def test_a_browser_keeps_no_answer_that_requests_share(self):
         self.assertNotIn('m_message_result', self.source)
-        self.assertIn('MCCefPendingResults m_pending_results;', self.source)
+        self.assertIn('OXTCefPendingResults m_pending_results;', self.source)
         # no result but one of its own for each request
-        self.assertEqual(re.findall(r'^\s*MCCefMessageResult [^;]*;', self.source, re.M), [])
-        self.assertEqual(self.source.count('new (nothrow) MCCefMessageResult()'), 2)
-        for body in (method(self.source, 'bool MCCefBrowserBase::GetMessageResult('),
-                     method(self.source, 'char *MCCefBrowserBase::GetSource(void)')):
-            self.assertIn('new (nothrow) MCCefMessageResult()', body)
+        self.assertEqual(re.findall(r'^\s*OXTCefMessageResult [^;]*;', self.source, re.M), [])
+        self.assertEqual(self.source.count('new (nothrow) OXTCefMessageResult()'), 2)
+        for body in (method(self.source, 'bool OXTCefBrowserBase::GetMessageResult('),
+                     method(self.source, 'char *OXTCefBrowserBase::GetSource(void)')):
+            self.assertIn('new (nothrow) OXTCefMessageResult()', body)
 
     def test_a_request_takes_its_number_along_and_the_answer_brings_it_back(self):
         send = method(self.source, 'void SendRequest(')
@@ -479,27 +479,27 @@ class BrowserProcess(unittest.TestCase):
                                ('void OnOwnerClosed(void)', 'm_pending_results.EndAll()')):
             body = method(self.source, signature)
             self.assertIn(end, body, signature)
-            self.assertIn('MCBrowserRunloopBreakWait();', body, signature)
+            self.assertIn('OXTBrowserRunloopBreakWait();', body, signature)
         self.assertIn('m_pending_results.StartPage(p_frame->GetIdentifier())', method(self.source, 'virtual void OnFrameAttached('))
         self.assertIn('return this;', re.search(r'GetFrameHandler\(\) override \{([^}]*)\}', self.source).group(1))
         # and the wait for an html that never comes
-        self.assertIn('SetResult(false, CefString())', method(self.source, '~MCStringVisitor() override'))
+        self.assertIn('SetResult(false, CefString())', method(self.source, '~OXTStringVisitor() override'))
         self.assertIn('!m_pending_results.IsPageGone(p_frame_id)', method(self.source, 'void WaitForSource('))
 
     def test_the_browser_is_not_used_after_a_wait(self):
         # a handler that ran meanwhile can have closed it, which deletes it
-        for signature, wait in (('bool MCCefBrowserBase::GetMessageResult(', 'MCCefWaitOnResult('),
-                                ('char *MCCefBrowserBase::GetSource(void)', 'WaitForSource('),
-                                ('bool MCCefBrowserBase::GetMessageResultString(', 'GetMessageResult('),
-                                ('bool MCCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_value)',
+        for signature, wait in (('bool OXTCefBrowserBase::GetMessageResult(', 'OXTCefWaitOnResult('),
+                                ('char *OXTCefBrowserBase::GetSource(void)', 'WaitForSource('),
+                                ('bool OXTCefBrowserBase::GetMessageResultString(', 'GetMessageResult('),
+                                ('bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_value)',
                                  'EvalJavaScript(p_script, t_result)'),
-                                ('bool MCCefBrowserBase::EvalJavaScript(const CefString &p_script, int &r_value)',
+                                ('bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, int &r_value)',
                                  'EvalJavaScript(p_script, t_result)')):
             body = method(self.source, signature)
             after = body[body.rindex(wait) + len(wait):]
             self.assertEqual(re.findall(r'\bm_\w+|\bthis\b', after), [], signature)
         # (the html is asked for again after a wait, in a loop)
-        loop = method(self.source, 'char *MCCefBrowserBase::GetSource(void)')
+        loop = method(self.source, 'char *OXTCefBrowserBase::GetSource(void)')
         loop = loop[loop.index('while (t_frame != nil)'):]
         self.assertEqual(re.findall(r'\bm_\w+|\bthis\b', loop), [])
 
@@ -507,7 +507,7 @@ class BrowserProcess(unittest.TestCase):
 class RenderProcess(unittest.TestCase):
     def test_every_answer_brings_its_request_s_number_back(self):
         source = code(read('libbrowser', 'src', 'libbrowser_cefprocess.cpp'))
-        calls = re.findall(r'(?<!bool )MCCefSend(?:String|Int)Result\(([^\n]*)', source)
+        calls = re.findall(r'(?<!bool )OXTCefSend(?:String|Int)Result\(([^\n]*)', source)
         self.assertEqual(len(calls), 5)
         for call in calls:
             self.assertTrue(call.startswith('p_browser, GetRequestNumber(p_message), '), call)

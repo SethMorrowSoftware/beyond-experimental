@@ -24,7 +24,7 @@ mergeInto(LibraryManager.library, {
 
 	// This class is used to emulate a synchronous LiveCode main loop
 	// using Emscripten's Asyncify.  When the engine has nothing to do
-	// it yields (MCEmscriptenAsyncYield()): Asyncify saves the
+	// it yields (OXTEmscriptenAsyncYield()): Asyncify saves the
 	// WebAssembly call stack and returns to the browser.  An event
 	// (resume()) or a timeout restores the stack, and the engine
 	// carries on from the point where it yielded.  (LiveCode's HTML5
@@ -186,7 +186,7 @@ mergeInto(LibraryManager.library, {
 			} finally {
 				// Restore the engine's stack.  The engine runs until
 				// it next yields, and then this returns.  The value
-				// is what MCEmscriptenAsyncYield() returns: non-zero
+				// is what OXTEmscriptenAsyncYield() returns: non-zero
 				// unless the resume is due to the timeout.
 				resume(LiveCodeAsync.isTimedOut() ? 0 : 1);
 			}
@@ -298,9 +298,9 @@ mergeInto(LibraryManager.library, {
 	},
 
 	// Yield for up to <timeout> seconds
-	MCEmscriptenAsyncYield__deps: ['$LiveCodeAsync'],
-	MCEmscriptenAsyncYield__async: true,
-	MCEmscriptenAsyncYield: function(timeout) {
+	OXTEmscriptenAsyncYield__deps: ['$LiveCodeAsync'],
+	OXTEmscriptenAsyncYield__async: true,
+	OXTEmscriptenAsyncYield: function(timeout) {
 		if (!isFinite(timeout)) {
 			timeout = -1;
 		}
@@ -308,18 +308,18 @@ mergeInto(LibraryManager.library, {
 	},
 
 	// Test whether the engine can yield now
-	MCEmscriptenAsyncCanYield__deps: ['$LiveCodeAsync'],
-	MCEmscriptenAsyncCanYield: function() {
+	OXTEmscriptenAsyncCanYield__deps: ['$LiveCodeAsync'],
+	OXTEmscriptenAsyncCanYield: function() {
 		return LiveCodeAsync.canYield();
 	},
 
-	// Call MCEmscriptenAsyncFillStack (em-callstack.cpp), which calls itself
+	// Call OXTEmscriptenAsyncFillStack (em-callstack.cpp), which calls itself
 	// that many times. If the browser's stack is full before that, the browser
 	// throws an error out of all the calls, which leaves nothing behind: a
 	// RangeError, or an InternalError in Firefox.
-	MCEmscriptenAsyncTryStack: function(calls) {
+	OXTEmscriptenAsyncTryStack: function(calls) {
 		try {
-			Module.ccall('MCEmscriptenAsyncFillStack', null, ['number'], [calls]);
+			Module.ccall('OXTEmscriptenAsyncFillStack', null, ['number'], [calls]);
 		} catch (e) {
 			if (!(e instanceof RangeError) && e.name != 'InternalError') {
 				throw e;
@@ -328,14 +328,14 @@ mergeInto(LibraryManager.library, {
 	},
 
 	// Resume the engine on event
-	MCEmscriptenAsyncResume__deps: ['$LiveCodeAsync'],
-	MCEmscriptenAsyncResume: function() {
+	OXTEmscriptenAsyncResume__deps: ['$LiveCodeAsync'],
+	OXTEmscriptenAsyncResume: function() {
 		LiveCodeAsync.resume();
 	},
 
 	// Delay a closure until the next time the engine resumes
-	MCEmscriptenAsyncDelay__deps: ['$LiveCodeAsync'],
-	MCEmscriptenAsyncDelay: function(delayed) {
+	OXTEmscriptenAsyncDelay__deps: ['$LiveCodeAsync'],
+	OXTEmscriptenAsyncDelay: function(delayed) {
 		LiveCodeAsync.delay(delayed);
 	},
 });

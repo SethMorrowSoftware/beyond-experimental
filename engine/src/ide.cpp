@@ -66,7 +66,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // script complete at char x of <field chunk>
 // script tokenize <container>
 
-class MCIdeState
+class OXTIdeState
 {
 public:
 	void SetCommentDelta(uint4 p_line, int1 p_delta);
@@ -75,15 +75,15 @@ public:
 	uint4 GetCommentNesting(uint4 p_line) const;
 	uint4 GetLineCount(void) const;
 
-	static MCIdeState *Find(MCField *p_field);
-	static void Flush(MCField *p_field);
+	static OXTIdeState *Find(OXTField *p_field);
+	static void Flush(OXTField *p_field);
 
 private:
-	MCIdeState(void);
-	~MCIdeState(void);
+	OXTIdeState(void);
+	~OXTIdeState(void);
 
-	MCIdeState *f_next;
-	MCField *f_field;
+	OXTIdeState *f_next;
+	OXTField *f_field;
 
 	uint4 f_line_count;
 	int1 *f_line_properties;
@@ -97,36 +97,36 @@ private:
 	mutable uint4 f_sum_cache_value;
 
 #endif /* OXT-TOM */
-	static MCIdeState *s_states;
-	static MCIdeState *s_cache;
+	static OXTIdeState *s_states;
+	static OXTIdeState *s_cache;
 };
 
-MCIdeState *MCIdeState::s_states = NULL;
-MCIdeState *MCIdeState::s_cache = NULL;
+OXTIdeState *OXTIdeState::s_states = NULL;
+OXTIdeState *OXTIdeState::s_cache = NULL;
 
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-MCIdeState::MCIdeState(void)
+OXTIdeState::OXTIdeState(void)
 	: f_next(NULL), f_field(nullptr), f_line_count(0), f_line_properties(0)
 #else /* OXT-TOM: Windows */
-MCIdeState::MCIdeState(void)
+OXTIdeState::OXTIdeState(void)
 	: f_next(NULL), f_field(nullptr), f_line_count(0), f_line_properties(0),
 	  f_sum_cache_line(0), f_sum_cache_value(0)
 #endif /* OXT-TOM */
 {
 }
 
-MCIdeState::~MCIdeState(void)
+OXTIdeState::~OXTIdeState(void)
 {
 	// (made with realloc, in SetCommentDelta)
 	free(f_line_properties);
 }
 
-MCIdeState *MCIdeState::Find(MCField *p_field)
+OXTIdeState *OXTIdeState::Find(OXTField *p_field)
 {
 	if (s_cache != NULL && s_cache -> f_field == p_field)
 		return s_cache;
 
-	MCIdeState *t_state;
+	OXTIdeState *t_state;
 	for(t_state = s_states; t_state != NULL; t_state = t_state -> f_next)
 		if (t_state -> f_field == p_field)
 		{
@@ -134,7 +134,7 @@ MCIdeState *MCIdeState::Find(MCField *p_field)
 			return t_state;
 		}
 
-	t_state = new (nothrow) MCIdeState;
+	t_state = new (nothrow) OXTIdeState;
 	t_state -> f_next = s_states;
 	t_state -> f_field = p_field;
 	s_states = t_state;
@@ -144,9 +144,9 @@ MCIdeState *MCIdeState::Find(MCField *p_field)
 	return t_state;
 }
 
-void MCIdeState::Flush(MCField *p_field)
+void OXTIdeState::Flush(OXTField *p_field)
 {
-	MCIdeState *t_state;
+	OXTIdeState *t_state;
 	t_state = Find(p_field);
 	if (t_state != NULL)
 	{
@@ -154,7 +154,7 @@ void MCIdeState::Flush(MCField *p_field)
 			s_states = t_state -> f_next;
 		else
 		{
-			MCIdeState *t_previous;
+			OXTIdeState *t_previous;
 			for(t_previous = s_states; t_previous -> f_next != t_state; t_previous = t_previous -> f_next)
 				;
 			t_previous -> f_next = t_state -> f_next;
@@ -167,7 +167,7 @@ void MCIdeState::Flush(MCField *p_field)
 	}
 }
 
-void MCIdeState::SetCommentDelta(uint4 p_line, int1 p_delta)
+void OXTIdeState::SetCommentDelta(uint4 p_line, int1 p_delta)
 {
 	if (p_line > f_line_count)
 	{
@@ -190,14 +190,14 @@ void MCIdeState::SetCommentDelta(uint4 p_line, int1 p_delta)
 #endif /* OXT-TOM */
 }
 
-int1 MCIdeState::GetCommentDelta(uint4 p_line) const
+int1 OXTIdeState::GetCommentDelta(uint4 p_line) const
 {
 	if (p_line > f_line_count)
 		return 0;
 	return f_line_properties[p_line - 1];
 }
 
-uint4 MCIdeState::GetCommentNesting(uint4 p_line) const
+uint4 OXTIdeState::GetCommentNesting(uint4 p_line) const
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 {
 #else /* OXT-TOM: Windows */
@@ -218,28 +218,28 @@ uint4 MCIdeState::GetCommentNesting(uint4 p_line) const
 	return t_nesting;
 }
 
-uint4 MCIdeState::GetLineCount(void) const
+uint4 OXTIdeState::GetLineCount(void) const
 {
 	return f_line_count;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-Parse_stat MCIdeScriptAction::parse_target(MCScriptPoint& p_script,MCChunk*& r_target)
+Parse_stat OXTIdeScriptAction::parse_target(OXTScriptPoint& p_script,OXTChunk*& r_target)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
 
 	if (t_status == PS_NORMAL)
 	{
-		r_target = new (nothrow) MCChunk(True);
+		r_target = new (nothrow) OXTChunk(True);
 		t_status = r_target -> parse(p_script, False);
 	}
 	
 	return t_status;
 }
 
-Parse_stat MCIdeScriptAction::parse_target_range(MCScriptPoint& p_script, Chunk_term& r_type, MCExpression*& r_start, MCExpression*& r_end, MCChunk*& r_target)
+Parse_stat OXTIdeScriptAction::parse_target_range(OXTScriptPoint& p_script, Chunk_term& r_type, OXTExpression*& r_start, OXTExpression*& r_end, OXTChunk*& r_target)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -272,9 +272,9 @@ Parse_stat MCIdeScriptAction::parse_target_range(MCScriptPoint& p_script, Chunk_
 	return t_status;
 }
 
-bool MCIdeScriptAction::eval_target(MCExecContext &ctxt, MCChunk *p_target, MCField*& r_target)
+bool OXTIdeScriptAction::eval_target(OXTExecContext &ctxt, OXTChunk *p_target, OXTField*& r_target)
 {
-    MCObject *t_object;
+    OXTObject *t_object;
     uint4 t_part;
 
     if (!p_target -> getobj(ctxt, t_object, t_part, True))
@@ -283,7 +283,7 @@ bool MCIdeScriptAction::eval_target(MCExecContext &ctxt, MCChunk *p_target, MCFi
 
     if (t_object ->	gettype() == CT_FIELD)
     {
-        r_target = (MCField *)t_object;
+        r_target = (OXTField *)t_object;
         return true;
     }
     else
@@ -293,14 +293,14 @@ bool MCIdeScriptAction::eval_target(MCExecContext &ctxt, MCChunk *p_target, MCFi
     }
 }
 
-bool MCIdeScriptAction::eval_target_range(MCExecContext& ctxt, MCExpression *p_start, MCExpression *p_end, MCChunk *p_target, int4& r_start, int4& r_end, MCField*& r_target)
+bool OXTIdeScriptAction::eval_target_range(OXTExecContext& ctxt, OXTExpression *p_start, OXTExpression *p_end, OXTChunk *p_target, int4& r_start, int4& r_end, OXTField*& r_target)
 {
     bool t_success;
     t_success = true;
 
     int4 t_start = 0;
     int4 t_end = 0;
-    MCField *t_target = nil;
+    OXTField *t_target = nil;
 
     t_success = ctxt . EvalExprAsStrictInt(p_start, EE_OBJECT_NAN, t_start);
 
@@ -327,17 +327,17 @@ bool MCIdeScriptAction::eval_target_range(MCExecContext& ctxt, MCExpression *p_s
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCIdeScriptFlush::MCIdeScriptFlush(void)
+OXTIdeScriptFlush::OXTIdeScriptFlush(void)
 	: f_target(NULL)
 {
 }
 
-MCIdeScriptFlush::~MCIdeScriptFlush(void)
+OXTIdeScriptFlush::~OXTIdeScriptFlush(void)
 {
 	delete f_target;
 }
 
-Parse_stat MCIdeScriptFlush::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptFlush::parse(OXTScriptPoint& p_script)
 {
   Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -348,18 +348,18 @@ Parse_stat MCIdeScriptFlush::parse(MCScriptPoint& p_script)
     return t_status;
 }
 
-void MCIdeScriptFlush::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeScriptFlush::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCField *t_target;
+    OXTField *t_target;
     if (!eval_target(ctxt, f_target, t_target))
         return;
 
-    MCIdeState::Flush(t_target);
+    OXTIdeState::Flush(t_target);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-enum MCColourizeClass
+enum OXTColourizeClass
 {
 	COLOURIZE_CLASS_NONE,
 	COLOURIZE_CLASS_ERROR,
@@ -377,14 +377,14 @@ enum MCColourizeClass
 	__COLOURIZE_CLASS_COUNT__
 };
 
-struct MCColourizeStyle
+struct OXTColourizeStyle
 {
 	uint4 references;
 	uint2 attributes;
-	MCColor colour;
+	OXTColor colour;
 };
 
-static MCColourizeStyle *s_script_styles = NULL;
+static OXTColourizeStyle *s_script_styles = NULL;
 static uint4 s_script_style_count = 0;
 
 static uint1 *s_script_class_styles = NULL;
@@ -438,22 +438,22 @@ static const char *s_script_class_names[] =
 	"keyword"
 };
 
-typedef void (*MCColourizeCallback)(void *p_context, MCColourizeClass p_class, uint4 p_index, uint4 p_start, uint4 p_end);
+typedef void (*OXTColourizeCallback)(void *p_context, OXTColourizeClass p_class, uint4 p_index, uint4 p_start, uint4 p_end);
 
 #include "hashedstrings.cpp"
 
-MCIdeScriptConfigure::MCIdeScriptConfigure(void)
+OXTIdeScriptConfigure::OXTIdeScriptConfigure(void)
 	: f_type(TYPE_NONE),
 		f_settings(NULL)
 {
 }
 
-MCIdeScriptConfigure::~MCIdeScriptConfigure(void)
+OXTIdeScriptConfigure::~OXTIdeScriptConfigure(void)
 {
 	delete f_settings;
 }
 
-Parse_stat MCIdeScriptConfigure::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptConfigure::parse(OXTScriptPoint& p_script)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -477,7 +477,7 @@ Parse_stat MCIdeScriptConfigure::parse(MCScriptPoint& p_script)
 	return t_status;
 }
 
-static uint1 commit_style(MCColourizeStyle& p_style)
+static uint1 commit_style(OXTColourizeStyle& p_style)
 {
 	uint4 t_index;
 	for(t_index = 0; t_index < s_script_style_count; ++t_index)
@@ -495,8 +495,8 @@ static uint1 commit_style(MCColourizeStyle& p_style)
 	if (t_index == s_script_style_count && s_script_style_count < 256)
 	{
 		s_script_style_count += 1; 
-		s_script_styles = (MCColourizeStyle *)realloc(s_script_styles, sizeof(MCColourizeStyle) * s_script_style_count);
-		memset(&s_script_styles[t_index], 0, sizeof(MCColourizeStyle));
+		s_script_styles = (OXTColourizeStyle *)realloc(s_script_styles, sizeof(OXTColourizeStyle) * s_script_style_count);
+		memset(&s_script_styles[t_index], 0, sizeof(OXTColourizeStyle));
 	}
 	else if (t_index == s_script_style_count)
 		t_index = 0;
@@ -508,9 +508,9 @@ static uint1 commit_style(MCColourizeStyle& p_style)
 	return t_index;
 }
 
-void MCIdeScriptConfigure::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeScriptConfigure::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCAutoArrayRef t_settings;
+    OXTAutoArrayRef t_settings;
     if (!ctxt . EvalExprAsArrayRef(f_settings, EE_IDE_BADARRAY, &t_settings))
         return;
 
@@ -528,33 +528,33 @@ void MCIdeScriptConfigure::exec_ctxt(MCExecContext &ctxt)
 
             for(uint4 t_class = 0; t_class < __COLOURIZE_CLASS_COUNT__; ++t_class)
             {
-                MCColourizeStyle t_style;
-                memset(&t_style, 0, sizeof(MCColourizeStyle));
+                OXTColourizeStyle t_style;
+                memset(&t_style, 0, sizeof(OXTColourizeStyle));
 
-                MCStringRef t_attr_key_string;
-                MCNewAutoNameRef t_attr_key;
-                MCAutoStringRef t_attr_value;
+                OXTStringRef t_attr_key_string;
+                OXTNewAutoNameRef t_attr_key;
+                OXTAutoStringRef t_attr_value;
 
-                /* UNCHECKED */ MCStringFormat(t_attr_key_string, "%s attributes", s_script_class_names[t_class]);
-                /* UNCHECKED */ MCNameCreateAndRelease(t_attr_key_string, &t_attr_key);
+                /* UNCHECKED */ OXTStringFormat(t_attr_key_string, "%s attributes", s_script_class_names[t_class]);
+                /* UNCHECKED */ OXTNameCreateAndRelease(t_attr_key_string, &t_attr_key);
 
                 if (ctxt . CopyOptElementAsString(*t_settings, *t_attr_key, false, &t_attr_value))
                 {
                     for(uint4 t_attribute = 0; t_attribute < SCRIPT_STYLE_ATTRIBUTE_COUNT; ++t_attribute)
-                        if (MCStringContains(*t_attr_value, MCSTR(s_script_style_attribute_names[t_attribute]), kMCStringOptionCompareCaseless))
+                        if (OXTStringContains(*t_attr_value, OXTSTR(s_script_style_attribute_names[t_attribute]), kOXTStringOptionCompareCaseless))
                             t_style . attributes |= s_script_style_attribute_bits[t_attribute];
                 }
 
-                MCStringRef t_colour_key_string;
-                MCNewAutoNameRef t_colour_key;
-                MCAutoStringRef t_colour_value;
+                OXTStringRef t_colour_key_string;
+                OXTNewAutoNameRef t_colour_key;
+                OXTAutoStringRef t_colour_value;
 
-                /* UNCHECKED */ MCStringFormat(t_colour_key_string, "%s color", s_script_class_names[t_class]);
-                /* UNCHECKED */ MCNameCreateAndRelease(t_colour_key_string, &t_colour_key);
+                /* UNCHECKED */ OXTStringFormat(t_colour_key_string, "%s color", s_script_class_names[t_class]);
+                /* UNCHECKED */ OXTNameCreateAndRelease(t_colour_key_string, &t_colour_key);
 
                 if (ctxt . CopyOptElementAsString(*t_settings, *t_colour_key, false, &t_colour_value))
                 {
-                    MCscreen -> parsecolor(*t_colour_value, t_style . colour, nil);
+                    OXTscreen -> parsecolor(*t_colour_value, t_style . colour, nil);
                 }
 
                 s_script_class_styles[t_class] = commit_style(t_style);
@@ -580,37 +580,37 @@ void MCIdeScriptConfigure::exec_ctxt(MCExecContext &ctxt)
                 if (s_script_class_styles == NULL)
                     t_changed = true;
 
-                MCColourizeStyle t_style;
-                memset(&t_style, 0, sizeof(MCColourizeStyle));
+                OXTColourizeStyle t_style;
+                memset(&t_style, 0, sizeof(OXTColourizeStyle));
 
 
-                MCStringRef t_attr_key_string;
-                MCNewAutoNameRef t_attr_key;
-                MCAutoStringRef t_attr_value;
+                OXTStringRef t_attr_key_string;
+                OXTNewAutoNameRef t_attr_key;
+                OXTAutoStringRef t_attr_value;
 
-                /* UNCHECKED */ MCStringFormat(t_attr_key_string, "%s attributes", s_script_keywords[t_keyword]);
-                /* UNCHECKED */ MCNameCreateAndRelease(t_attr_key_string, &t_attr_key);
+                /* UNCHECKED */ OXTStringFormat(t_attr_key_string, "%s attributes", s_script_keywords[t_keyword]);
+                /* UNCHECKED */ OXTNameCreateAndRelease(t_attr_key_string, &t_attr_key);
 
                 if (ctxt . CopyOptElementAsString(*t_settings, *t_attr_key, false, &t_attr_value))
                 {
                     for(uint4 t_attribute = 0; t_attribute < SCRIPT_STYLE_ATTRIBUTE_COUNT; ++t_attribute)
-                        if (MCStringContains(*t_attr_value, MCSTR(s_script_style_attribute_names[t_attribute]), kMCStringOptionCompareCaseless))
+                        if (OXTStringContains(*t_attr_value, OXTSTR(s_script_style_attribute_names[t_attribute]), kOXTStringOptionCompareCaseless))
                         {
                             t_style . attributes |= s_script_style_attribute_bits[t_attribute];
                             t_changed = true;
                         }
                 }
 
-                MCStringRef t_colour_key_string;
-                MCNewAutoNameRef t_colour_key;
-                MCAutoStringRef t_colour_value;
+                OXTStringRef t_colour_key_string;
+                OXTNewAutoNameRef t_colour_key;
+                OXTAutoStringRef t_colour_value;
 
-                /* UNCHECKED */ MCStringFormat(t_colour_key_string, "%s color", s_script_keywords[t_keyword]);
-                /* UNCHECKED */ MCNameCreateAndRelease(t_colour_key_string, &t_colour_key);
+                /* UNCHECKED */ OXTStringFormat(t_colour_key_string, "%s color", s_script_keywords[t_keyword]);
+                /* UNCHECKED */ OXTNameCreateAndRelease(t_colour_key_string, &t_colour_key);
 
                 if (ctxt . CopyOptElementAsString(*t_settings, *t_colour_key, false, &t_colour_value))
                 {
-                    if (MCscreen -> parsecolor(*t_colour_value, t_style . colour, nil))
+                    if (OXTscreen -> parsecolor(*t_colour_value, t_style . colour, nil))
                         t_changed = true;
                 }
 
@@ -648,7 +648,7 @@ void MCIdeScriptConfigure::exec_ctxt(MCExecContext &ctxt)
 extern const uint8_t type_table[256];
 
 
-MCIdeScriptColourize::MCIdeScriptColourize(void)
+OXTIdeScriptColourize::OXTIdeScriptColourize(void)
     :   f_type(CT_UNDEFINED),
 		f_start(0),
         f_end(0),
@@ -656,14 +656,14 @@ MCIdeScriptColourize::MCIdeScriptColourize(void)
 {
 }
 
-MCIdeScriptColourize::~MCIdeScriptColourize(void)
+OXTIdeScriptColourize::~OXTIdeScriptColourize(void)
 {
 	delete f_target;
 	delete f_start;
 	delete f_end;
 }
 
-Parse_stat MCIdeScriptColourize::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptColourize::parse(OXTScriptPoint& p_script)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -674,12 +674,12 @@ Parse_stat MCIdeScriptColourize::parse(MCScriptPoint& p_script)
 	return t_status;
 }
 
-static void colourize_paragraph(void *p_context, MCColourizeClass p_class, uint4 p_index, uint4 t_start, uint4 t_end)
+static void colourize_paragraph(void *p_context, OXTColourizeClass p_class, uint4 p_index, uint4 t_start, uint4 t_end)
 {
-	MCParagraph *t_paragraph;
-	t_paragraph = (MCParagraph *)p_context;
+	OXTParagraph *t_paragraph;
+	t_paragraph = (OXTParagraph *)p_context;
 
-	MCColourizeStyle *t_style;
+	OXTColourizeStyle *t_style;
 	t_style = NULL;
 	if (p_class == COLOURIZE_CLASS_KEYWORD && s_script_keyword_styles != NULL)
 		t_style = &s_script_styles[s_script_keyword_styles[p_index]];
@@ -688,10 +688,10 @@ static void colourize_paragraph(void *p_context, MCColourizeClass p_class, uint4
 
 	if (t_style != NULL)
     {
-        MCExecContext ctxt(nil, nil, nil);
+        OXTExecContext ctxt(nil, nil, nil);
 
-        MCInterfaceNamedColor t_color;
-        MCInterfaceTextStyle t_textstyle;
+        OXTInterfaceNamedColor t_color;
+        OXTInterfaceTextStyle t_textstyle;
 
         get_interface_color(t_style -> colour, nil, t_color);
         t_textstyle . style = t_style -> attributes;
@@ -728,13 +728,13 @@ static unsigned char next_valid_char(const unsigned char *p_text, uindex_t &x_in
 
 // Get the position of the next correct unicode char - jumping over surrogates and combining characters
 // And return the (beginning of the) this new char.
-static unichar_t next_valid_unichar(MCStringRef p_string, uindex_t &x_index)
+static unichar_t next_valid_unichar(OXTStringRef p_string, uindex_t &x_index)
 {
-    x_index = MCStringGraphemeBreakIteratorAdvance(p_string, x_index);
-    if (x_index == kMCLocaleBreakIteratorDone)
-        x_index = MCStringGetLength(p_string);
+    x_index = OXTStringGraphemeBreakIteratorAdvance(p_string, x_index);
+    if (x_index == kOXTLocaleBreakIteratorDone)
+        x_index = OXTStringGetLength(p_string);
     
-    return MCStringGetCharAtIndex(p_string, x_index);
+    return OXTStringGetCharAtIndex(p_string, x_index);
 }
 
 static uint8_t get_codepoint_type(unichar_t p_char)
@@ -758,7 +758,7 @@ static uint8_t get_codepoint_type(unichar_t p_char)
 //   true if the start of a comment is found at char x_index of p_text, false otherwise.
 // Description
 //   If the function returns false, then all the return parameters are not changed.
-static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_index, MCColourizeClass &r_class, uint4 &r_nesting_delta, bool &r_update_min_nesting, bool &r_multiple_lines)
+static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_index, OXTColourizeClass &r_class, uint4 &r_nesting_delta, bool &r_update_min_nesting, bool &r_multiple_lines)
 {
 	r_nesting_delta = 0;
 	r_update_min_nesting = false;
@@ -850,7 +850,7 @@ static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_
 
 }
 
-static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, MCColourizeCallback p_callback, void *p_context)
+static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, OXTColourizeCallback p_callback, void *p_context)
 {
 	uint4 t_index;
 	t_index = 0;
@@ -861,7 +861,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 	uint4 t_min_nesting;
 	t_min_nesting = t_nesting;
 
-	MCColourizeClass t_class;
+	OXTColourizeClass t_class;
 	t_class = COLOURIZE_CLASS_NONE;
 
 	if (p_length == 0)
@@ -888,7 +888,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 				t_nesting -= 1;
 				t_index = t_new_index;
 
-				t_min_nesting = MCU_min(t_min_nesting, t_nesting);
+				t_min_nesting = OXTU_min(t_min_nesting, t_nesting);
 			}
 			
 			t_char = next_valid_char(p_text, t_index);
@@ -908,7 +908,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 		uint4 t_start = t_index;
 		uint4 t_end = t_index;
 
-		MCColourizeClass t_comment_class;
+		OXTColourizeClass t_comment_class;
 		uint4 t_nesting_delta;
 		bool t_update_min_nesting;
 		bool t_multiple_lines;
@@ -919,7 +919,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 			t_nesting = t_nesting + t_nesting_delta;
 
 			if (t_update_min_nesting)
-				t_min_nesting = MCU_min(t_min_nesting, t_nesting);
+				t_min_nesting = OXTU_min(t_min_nesting, t_nesting);
 
 			t_class = t_comment_class;
 
@@ -1037,7 +1037,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 								t_class = COLOURIZE_CLASS_IDENTIFIER;
 							else
 							{
-								t_keyword[t_klength] = MCS_tolower(t_char);
+								t_keyword[t_klength] = OXTS_tolower(t_char);
 								t_hash = (t_hash ^ t_keyword[t_klength]) + ((t_hash << 26) + (t_hash >> 6));
 								t_klength++;
 							}
@@ -1109,19 +1109,19 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 //   true if the start of a comment is found at char x_index of p_text, false otherwise.
 // Description
 //   If the function returns false, then all the return parameters are not changed.
-static bool match_comment_stringref(MCStringRef p_string, uint4 &x_index, MCColourizeClass &r_class, uint4 &r_nesting_delta, bool &r_update_min_nesting, bool &r_multiple_lines)
+static bool match_comment_stringref(OXTStringRef p_string, uint4 &x_index, OXTColourizeClass &r_class, uint4 &r_nesting_delta, bool &r_update_min_nesting, bool &r_multiple_lines)
 {
 	r_nesting_delta = 0;
 	r_update_min_nesting = false;
 	r_multiple_lines = false;
     
-    uindex_t t_length = MCStringGetLength(p_string);
+    uindex_t t_length = OXTStringGetLength(p_string);
     
-    const unichar_t * t_string = MCStringGetCharPtr(p_string);
+    const unichar_t * t_string = OXTStringGetCharPtr(p_string);
 	unichar_t t_char = t_string[x_index];
 	while(x_index < t_length)
 	{
-		switch(get_codepoint_type(MCStringGetCharAtIndex(p_string, x_index)))
+		switch(get_codepoint_type(OXTStringGetCharAtIndex(p_string, x_index)))
 		{
 			case ST_MIN:
 			{
@@ -1205,7 +1205,7 @@ static bool match_comment_stringref(MCStringRef p_string, uint4 &x_index, MCColo
 }
 
 
-static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, MCColourizeCallback p_callback, void *p_context)
+static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, OXTColourizeCallback p_callback, void *p_context)
 {
     uint4 t_index;
     t_index = 0;
@@ -1216,10 +1216,10 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
     uint4 t_min_nesting;
     t_min_nesting = t_nesting;
     
-    MCColourizeClass t_class;
+    OXTColourizeClass t_class;
     t_class = COLOURIZE_CLASS_NONE;
     
-    uindex_t t_length = MCStringGetLength(p_string);
+    uindex_t t_length = OXTStringGetLength(p_string);
     
     if (t_length == 0)
     {
@@ -1229,16 +1229,16 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
     }
         
     // OXT-Beyond: (only such a string has all of its characters as a C string)
-    if (MCStringCanBeNative(p_string))
+    if (OXTStringCanBeNative(p_string))
     {
-        MCAutoStringRefAsCString t_cstring;
+        OXTAutoStringRefAsCString t_cstring;
         t_cstring . Lock(p_string);
         
         tokenize((unsigned char*) *t_cstring, t_length, p_in_nesting, r_out_nesting, r_min_nesting, p_callback, p_context);
         return;
     }
         
-	unichar_t t_char = MCStringGetCharAtIndex(p_string, 0);
+	unichar_t t_char = OXTStringGetCharAtIndex(p_string, 0);
     
     if (t_nesting > 0)
     {
@@ -1255,7 +1255,7 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 				t_nesting -= 1;
 				t_index = t_new_index;
                 
-				t_min_nesting = MCU_min(t_min_nesting, t_nesting);
+				t_min_nesting = OXTU_min(t_min_nesting, t_nesting);
 			}
 			
 			t_char = next_valid_unichar(p_string, t_index);
@@ -1275,7 +1275,7 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 		uint4 t_start = t_index;
 		uint4 t_end = t_index;
         
-		MCColourizeClass t_comment_class;
+		OXTColourizeClass t_comment_class;
 		uint4 t_nesting_delta;
 		bool t_update_min_nesting;
 		bool t_multiple_lines;
@@ -1286,7 +1286,7 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 			t_nesting = t_nesting + t_nesting_delta;
             
 			if (t_update_min_nesting)
-				t_min_nesting = MCU_min(t_min_nesting, t_nesting);
+				t_min_nesting = OXTU_min(t_min_nesting, t_nesting);
             
 			t_class = t_comment_class;
             
@@ -1352,7 +1352,7 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 						// Once we've had a comment, there may be more stuff after it ends (if its a multi-line one), this stuff should be colourized
 						// as errors, even though it will actually compile.
 						t_class = COLOURIZE_CLASS_ERROR;
-						while(t_index < t_length && (get_codepoint_type(MCStringGetCharAtIndex(p_string, t_index)) != ST_EOL))
+						while(t_index < t_length && (get_codepoint_type(OXTStringGetCharAtIndex(p_string, t_index)) != ST_EOL))
 							t_index++;
                         
 						t_end = t_index;
@@ -1406,7 +1406,7 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 							{
                                 // SN-2014-03-26 [[ CombiningChars ]] Need to discard any unicode char - a whitespace is not meant to be in any keyword
                                 if (t_char < 256)
-                                    t_keyword[t_klength] = MCS_tolower(t_char);
+                                    t_keyword[t_klength] = OXTS_tolower(t_char);
                                 else
                                     t_keyword[t_klength] = ' ';
                                 
@@ -1418,7 +1418,7 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 						t_char = next_valid_unichar(p_string, t_index);
 					}
 					// MW-2013-08-23: [[ Bug 11122 ]] Special-case '$#'.
-					if (t_index < t_length && t_klength == 1 && t_keyword[0] == '$' && MCStringGetCharAtIndex(p_string, t_index) == '#')
+					if (t_index < t_length && t_klength == 1 && t_keyword[0] == '$' && OXTStringGetCharAtIndex(p_string, t_index) == '#')
 					{
 						t_keyword[t_klength] = '#';
 						t_klength++;
@@ -1487,12 +1487,12 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
 
 ///////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: multi-line text (MCScriptPoint::readtext). A line that ends
+// OXT-Beyond: multi-line text (OXTScriptPoint::readtext). A line that ends
 // with three quotes opens it, and a line whose first characters, after
 // spaces and tabs, are three quotes closes it; the lines between are text,
 // whatever they hold ("--", "/*", "end mouseUp"). The colourizer keeps,
 // for each line, the nesting of block comments it starts in
-// (MCIdeState); a line inside text starts at kIdeTextNesting instead, so
+// (OXTIdeState); a line inside text starts at kIdeTextNesting instead, so
 // that when a line opens or closes text the lines after it are coloured
 // again, as they are when one opens or closes a block comment. (Block
 // comments do not nest in a line: their nesting is far below it.)
@@ -1503,11 +1503,11 @@ static const uint4 kIdeTextNesting = 100;
 // empty literal and then a quote the line ends inside, an error, and these
 // are coloured as the text they open. p_offset is where the part of the
 // line it reads starts
-struct MCIdeTextTokens
+struct OXTIdeTextTokens
 {
-	MCStringRef string;
+	OXTStringRef string;
 	uindex_t offset;
-	MCColourizeCallback callback;
+	OXTColourizeCallback callback;
 	void *context;
 
 	// An empty literal held back, to see what follows it
@@ -1519,18 +1519,18 @@ struct MCIdeTextTokens
 	bool opened;
 };
 
-static bool MCIdeTextIsSpaces(MCStringRef p_string, uindex_t p_from, uindex_t p_to)
+static bool OXTIdeTextIsSpaces(OXTStringRef p_string, uindex_t p_from, uindex_t p_to)
 {
 	for (uindex_t i = p_from; i < p_to; i++)
 	{
-		unichar_t t_char = MCStringGetCharAtIndex(p_string, i);
+		unichar_t t_char = OXTStringGetCharAtIndex(p_string, i);
 		if (t_char != ' ' && t_char != '\t')
 			return false;
 	}
 	return true;
 }
 
-static void MCIdeTextFlush(MCIdeTextTokens &x_tokens)
+static void OXTIdeTextFlush(OXTIdeTextTokens &x_tokens)
 {
 	if (!x_tokens . pending)
 		return;
@@ -1539,16 +1539,16 @@ static void MCIdeTextFlush(MCIdeTextTokens &x_tokens)
 	                    x_tokens . pending_start + x_tokens . offset, x_tokens . pending_end + x_tokens . offset);
 }
 
-static void MCIdeTextToken(void *p_context, MCColourizeClass p_class, uint4 p_index, uint4 p_start, uint4 p_end)
+static void OXTIdeTextToken(void *p_context, OXTColourizeClass p_class, uint4 p_index, uint4 p_start, uint4 p_end)
 {
-	MCIdeTextTokens &t_tokens = *(MCIdeTextTokens *)p_context;
-	uindex_t t_length = MCStringGetLength(t_tokens . string);
+	OXTIdeTextTokens &t_tokens = *(OXTIdeTextTokens *)p_context;
+	uindex_t t_length = OXTStringGetLength(t_tokens . string);
 
 	if (t_tokens . pending)
 	{
 		if (p_class == COLOURIZE_CLASS_ERROR && p_start == t_tokens . pending_end && p_end == t_length &&
-		    p_start < t_length && MCStringGetCharAtIndex(t_tokens . string, p_start) == '"' &&
-		    MCIdeTextIsSpaces(t_tokens . string, p_start + 1, t_length))
+		    p_start < t_length && OXTStringGetCharAtIndex(t_tokens . string, p_start) == '"' &&
+		    OXTIdeTextIsSpaces(t_tokens . string, p_start + 1, t_length))
 		{
 			t_tokens . pending = false;
 			t_tokens . opened = true;
@@ -1556,12 +1556,12 @@ static void MCIdeTextToken(void *p_context, MCColourizeClass p_class, uint4 p_in
 			                    t_tokens . pending_start + t_tokens . offset, p_end + t_tokens . offset);
 			return;
 		}
-		MCIdeTextFlush(t_tokens);
+		OXTIdeTextFlush(t_tokens);
 	}
 
 	if (p_class == COLOURIZE_CLASS_STRING && p_end == p_start + 2 &&
-	    MCStringGetCharAtIndex(t_tokens . string, p_start) == '"' &&
-	    MCStringGetCharAtIndex(t_tokens . string, p_start + 1) == '"')
+	    OXTStringGetCharAtIndex(t_tokens . string, p_start) == '"' &&
+	    OXTStringGetCharAtIndex(t_tokens . string, p_start + 1) == '"')
 	{
 		t_tokens . pending = true;
 		t_tokens . pending_start = p_start;
@@ -1572,21 +1572,21 @@ static void MCIdeTextToken(void *p_context, MCColourizeClass p_class, uint4 p_in
 	t_tokens . callback(t_tokens . context, p_class, p_index, p_start + t_tokens . offset, p_end + t_tokens . offset);
 }
 
-static void tokenize_stringref(MCStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, MCColourizeCallback p_callback, void *p_context)
+static void tokenize_stringref(OXTStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, OXTColourizeCallback p_callback, void *p_context)
 {
-	uindex_t t_length = MCStringGetLength(p_string);
+	uindex_t t_length = OXTStringGetLength(p_string);
 	uindex_t t_from = 0;
 
 	// A line inside text: the closing line, or text all of it
 	if (p_in_nesting == kIdeTextNesting)
 	{
 		uindex_t t_char = 0;
-		while (t_char < t_length && MCIdeTextIsSpaces(p_string, t_char, t_char + 1))
+		while (t_char < t_length && OXTIdeTextIsSpaces(p_string, t_char, t_char + 1))
 			t_char++;
 		if (t_char + 3 > t_length ||
-		    MCStringGetCharAtIndex(p_string, t_char) != '"' ||
-		    MCStringGetCharAtIndex(p_string, t_char + 1) != '"' ||
-		    MCStringGetCharAtIndex(p_string, t_char + 2) != '"')
+		    OXTStringGetCharAtIndex(p_string, t_char) != '"' ||
+		    OXTStringGetCharAtIndex(p_string, t_char + 1) != '"' ||
+		    OXTStringGetCharAtIndex(p_string, t_char + 2) != '"')
 		{
 			if (t_length > 0)
 				p_callback(p_context, COLOURIZE_CLASS_STRING, 0, 0, t_length);
@@ -1600,16 +1600,16 @@ static void tokenize_stringref(MCStringRef p_string, uint4 p_in_nesting, uint4& 
 	}
 
 	// The rest of the line, after the closing quotes
-	MCAutoStringRef t_rest;
+	OXTAutoStringRef t_rest;
 	if (t_from == 0)
 		t_rest = p_string;
-	else if (!MCStringCopySubstring(p_string, MCRangeMake(t_from, t_length - t_from), &t_rest))
+	else if (!OXTStringCopySubstring(p_string, OXTRangeMake(t_from, t_length - t_from), &t_rest))
 	{
 		r_out_nesting = r_min_nesting = 0;
 		return;
 	}
 
-	MCIdeTextTokens t_tokens;
+	OXTIdeTextTokens t_tokens;
 	t_tokens . string = *t_rest;
 	t_tokens . offset = t_from;
 	t_tokens . callback = p_callback;
@@ -1617,14 +1617,14 @@ static void tokenize_stringref(MCStringRef p_string, uint4 p_in_nesting, uint4& 
 	t_tokens . pending = false;
 	t_tokens . pending_start = t_tokens . pending_end = 0;
 	t_tokens . opened = false;
-	tokenize_stringref_line(*t_rest, p_in_nesting, r_out_nesting, r_min_nesting, MCIdeTextToken, &t_tokens);
-	MCIdeTextFlush(t_tokens);
+	tokenize_stringref_line(*t_rest, p_in_nesting, r_out_nesting, r_min_nesting, OXTIdeTextToken, &t_tokens);
+	OXTIdeTextFlush(t_tokens);
 
 	if (t_tokens . opened)
 		r_out_nesting = kIdeTextNesting;
 }
 
-static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_type, uint4 p_start, uint4 p_end, MCColourizeCallback p_callback, bool p_mutate = true)
+static void TokenizeField(OXTField *p_field, OXTIdeState *p_state, Chunk_term p_type, uint4 p_start, uint4 p_end, OXTColourizeCallback p_callback, bool p_mutate = true)
 {
 	if (p_field -> getparagraphs() == NULL)
 		return;
@@ -1635,15 +1635,15 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	uint4 t_end;
 	t_end = p_end;
 	
-	MCField *t_target;
+	OXTField *t_target;
 	t_target = p_field;
 	
-	MCIdeState *t_state;
+	OXTIdeState *t_state;
 	t_state = p_state;
 	
-	MCParagraph *t_sentinal_paragraph;
-	MCParagraph *t_first_paragraph;
-	MCParagraph *t_last_paragraph;
+	OXTParagraph *t_sentinal_paragraph;
+	OXTParagraph *t_first_paragraph;
+	OXTParagraph *t_last_paragraph;
 
 	uint4 t_first_line;
 	uint4 t_last_line;
@@ -1681,7 +1681,7 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	uint4 t_old_nesting, t_new_nesting;
 	t_old_nesting = t_new_nesting = t_state -> GetCommentNesting(t_first_line);
 
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = t_first_paragraph;
 
 	uint4 t_line;
@@ -1730,7 +1730,7 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	while(t_paragraph != t_first_paragraph);
 	
 	// OXT-Beyond: A field whose window is closed has no current paragraph for
-	//   paragraphtoy to start at (MCField::close), and nothing to redraw: it
+	//   paragraphtoy to start at (OXTField::close), and nothing to redraw: it
 	//   lays itself out again when it is opened. "script replace", unlike
 	//   "script colorize", gets here with such a field: the Script Editor's,
 	//   when it is given a script just after its window was closed.
@@ -1758,18 +1758,18 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	t_target -> replacecursor(False, True);
 }
 
-void MCIdeScriptColourize::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeScriptColourize::exec_ctxt(OXTExecContext &ctxt)
 {
 	int4 t_start;
 	int4 t_end;
-	MCField *t_target;
-    MCIdeState *t_state;
+	OXTField *t_target;
+    OXTIdeState *t_state;
 
 	if (!eval_target_range(ctxt, f_start, f_end, f_target,
 	                       t_start, t_end, t_target))
 		return;
 
-	t_state = MCIdeState::Find(t_target);
+	t_state = OXTIdeState::Find(t_target);
 
 
     if (t_target && t_target -> getparagraphs() != NULL && t_target -> getopened())
@@ -1778,12 +1778,12 @@ void MCIdeScriptColourize::exec_ctxt(MCExecContext &ctxt)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCIdeScriptReplace::MCIdeScriptReplace(void)
+OXTIdeScriptReplace::OXTIdeScriptReplace(void)
 	: f_type(CT_UNDEFINED), f_start(NULL), f_end(NULL), f_target(NULL), f_text(NULL)
 {
 }
 
-MCIdeScriptReplace::~MCIdeScriptReplace(void)
+OXTIdeScriptReplace::~OXTIdeScriptReplace(void)
 {
 	delete f_text;
 	delete f_target;
@@ -1791,7 +1791,7 @@ MCIdeScriptReplace::~MCIdeScriptReplace(void)
 	delete f_end;
 }
 
-Parse_stat MCIdeScriptReplace::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptReplace::parse(OXTScriptPoint& p_script)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -1808,19 +1808,19 @@ Parse_stat MCIdeScriptReplace::parse(MCScriptPoint& p_script)
 	return t_status;
 }
 
-void MCIdeScriptReplace::exec_ctxt(MCExecContext & ctxt)
+void OXTIdeScriptReplace::exec_ctxt(OXTExecContext & ctxt)
 {
     int4 t_start;
     int4 t_end;
-    MCField *t_target;
+    OXTField *t_target;
 
     if (!eval_target_range(ctxt, f_start, f_end, f_target, t_start, t_end, t_target))
         return;
 
-    MCIdeState *t_state;
-    t_state = MCIdeState::Find(t_target);
+    OXTIdeState *t_state;
+    t_state = OXTIdeState::Find(t_target);
 
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
     if (!ctxt . EvalExprAsStringRef(f_text, EE_IDE_BADTEXT, &t_text))
         return;
 
@@ -1847,25 +1847,25 @@ void MCIdeScriptReplace::exec_ctxt(MCExecContext & ctxt)
     si = 0;
     ei = INT32_MAX;
     t_target -> resolvechars(0, si, ei, t_start_index, t_end_index - t_start_index);
-    t_target -> settextindex(0, MCU_max(si, 0), ei, *t_text, False);
+    t_target -> settextindex(0, OXTU_max(si, 0), ei, *t_text, False);
 
-    TokenizeField(t_target, t_state, CT_CHARACTER, t_start, t_start + MCStringGetLength(*t_text) - 1, colourize_paragraph);
+    TokenizeField(t_target, t_state, CT_CHARACTER, t_start, t_start + OXTStringGetLength(*t_text) - 1, colourize_paragraph);
 
     t_target -> replacecursor(True, True);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCIdeScriptDescribe::MCIdeScriptDescribe(void)
+OXTIdeScriptDescribe::OXTIdeScriptDescribe(void)
 	: f_type(TYPE_NONE)
 {
 }
 
-MCIdeScriptDescribe::~MCIdeScriptDescribe(void)
+OXTIdeScriptDescribe::~OXTIdeScriptDescribe(void)
 {
 }
 
-Parse_stat MCIdeScriptDescribe::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptDescribe::parse(OXTScriptPoint& p_script)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -1905,34 +1905,34 @@ Parse_stat MCIdeScriptDescribe::parse(MCScriptPoint& p_script)
 	return t_status;
 }
 
-void MCIdeScriptDescribe::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeScriptDescribe::exec_ctxt(OXTExecContext &ctxt)
 {
     bool t_status;
     t_status = true;
 
-    MCAutoListRef t_return_list;
-    MCListCreateMutable('\n', &t_return_list);
+    OXTAutoListRef t_return_list;
+    OXTListCreateMutable('\n', &t_return_list);
 
 	switch(f_type)
 	{
 	case TYPE_CLASSES:
 		for(uint4 t_class = 1; t_class < __COLOURIZE_CLASS_COUNT__; ++t_class)
-            t_status &= MCListAppend(*t_return_list, MCSTR(s_script_class_names[t_class]));
+            t_status &= OXTListAppend(*t_return_list, OXTSTR(s_script_class_names[t_class]));
 	break;
 
 	case TYPE_KEYWORDS:
 		for(uint4 t_keyword = 0; t_keyword < SCRIPT_KEYWORD_COUNT; ++t_keyword)
 		{
 			if (s_script_keywords[t_keyword][0] != '\0')
-                t_status &= MCListAppend(*t_return_list, MCSTR(s_script_keywords[t_keyword]));
+                t_status &= OXTListAppend(*t_return_list, OXTSTR(s_script_keywords[t_keyword]));
 		}
 	break;
 	}
 
     if (t_status)
     {
-        MCAutoStringRef t_string;
-        MCListCopyAsString(*t_return_list, &t_string);
+        OXTAutoStringRef t_string;
+        OXTListCopyAsString(*t_return_list, &t_string);
         ctxt . SetTheResultToValue(*t_string);
     }
     else
@@ -1941,7 +1941,7 @@ void MCIdeScriptDescribe::exec_ctxt(MCExecContext &ctxt)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCIdeScriptStrip::MCIdeScriptStrip(void)
+OXTIdeScriptStrip::OXTIdeScriptStrip(void)
 	: f_type(CT_UNDEFINED),
 	  f_start(NULL),
 	  f_end(NULL),
@@ -1949,14 +1949,14 @@ MCIdeScriptStrip::MCIdeScriptStrip(void)
 {
 }
 
-MCIdeScriptStrip::~MCIdeScriptStrip(void)
+OXTIdeScriptStrip::~OXTIdeScriptStrip(void)
 {
 	delete f_start;
 	delete f_end;
 	delete f_target;
 }
 
-Parse_stat MCIdeScriptStrip::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptStrip::parse(OXTScriptPoint& p_script)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -1967,10 +1967,10 @@ Parse_stat MCIdeScriptStrip::parse(MCScriptPoint& p_script)
 	return t_status;
 }
 
-static void strip_paragraph(void *p_context, MCColourizeClass p_class, uint4 p_index, uint4 t_start, uint4 t_end)
+static void strip_paragraph(void *p_context, OXTColourizeClass p_class, uint4 p_index, uint4 t_start, uint4 t_end)
 {
-	/*MCParagraph *t_paragraph;
-	t_paragraph = (MCParagraph *)p_context;
+	/*OXTParagraph *t_paragraph;
+	t_paragraph = (OXTParagraph *)p_context;
 
 	bool t_first;
 	t_first = s_strip_paragraph_ep -> getsvalue() . getlength() == 0;
@@ -1990,7 +1990,7 @@ static void strip_paragraph(void *p_context, MCColourizeClass p_class, uint4 p_i
 	}*/
 }
 
-void MCIdeScriptStrip::exec_ctxt(MCExecContext& ctxt)
+void OXTIdeScriptStrip::exec_ctxt(OXTExecContext& ctxt)
 {
     bool t_success;
     t_success = true;
@@ -1998,13 +1998,13 @@ void MCIdeScriptStrip::exec_ctxt(MCExecContext& ctxt)
     int4 t_start;
     int4 t_end;
 
-    MCField *t_target;
-    MCIdeState *t_state;
+    OXTField *t_target;
+    OXTIdeState *t_state;
 
     t_success = eval_target_range(ctxt, f_start, f_end, f_target, t_start, t_end, t_target);
 
     if (t_success)
-        t_state = MCIdeState::Find(t_target);
+        t_state = OXTIdeState::Find(t_target);
 
     if (t_success && t_target -> getparagraphs() != NULL)
         TokenizeField(t_target, t_state, f_type, t_start, t_end, strip_paragraph, false);
@@ -2014,17 +2014,17 @@ void MCIdeScriptStrip::exec_ctxt(MCExecContext& ctxt)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCIdeScriptTokenize::MCIdeScriptTokenize(void)
+OXTIdeScriptTokenize::OXTIdeScriptTokenize(void)
 	: m_script(NULL), m_with_location(false)
 {
 }
 
-MCIdeScriptTokenize::~MCIdeScriptTokenize(void)
+OXTIdeScriptTokenize::~OXTIdeScriptTokenize(void)
 {
 	delete m_script;
 }
 
-Parse_stat MCIdeScriptTokenize::parse(MCScriptPoint& sp)
+Parse_stat OXTIdeScriptTokenize::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 
@@ -2033,7 +2033,7 @@ Parse_stat MCIdeScriptTokenize::parse(MCScriptPoint& sp)
 
 	if (t_stat == PS_NORMAL)
 	{
-		m_script = new (nothrow) MCChunk(True);
+		m_script = new (nothrow) OXTChunk(True);
 		t_stat = m_script -> parse(sp, False);
 	}
 
@@ -2048,12 +2048,12 @@ Parse_stat MCIdeScriptTokenize::parse(MCScriptPoint& sp)
 	return t_stat;
 }
 
-void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
+void OXTIdeScriptTokenize::exec_ctxt(OXTExecContext& ctxt)
 {
     bool t_success;
     t_success = true;
 
-    MCAutoStringRef t_script;
+    OXTAutoStringRef t_script;
     // By default, the result is empty
     ctxt . SetTheResultToEmpty();
     m_script -> eval(ctxt, &t_script);
@@ -2061,10 +2061,10 @@ void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
     if (!ctxt . HasError())
     {
         // SP is given the string and the handlers from the ctxt in this form.
-        MCScriptPoint sp(ctxt, *t_script);
-        MCAutoListRef t_output_list;
+        OXTScriptPoint sp(ctxt, *t_script);
+        OXTAutoListRef t_output_list;
 
-        MCListCreateMutable('\t', &t_output_list);
+        OXTListCreateMutable('\t', &t_output_list);
 
         // This flag will be set if the last thing we output was a newline
         bool t_first_on_line;
@@ -2085,8 +2085,8 @@ void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
             Parse_stat t_stat;
             Symbol_type t_type;
 
-            MCAutoStringRef t_token_value;
-            MCStringCreateMutable(0, &t_token_value);
+            OXTAutoStringRef t_token_value;
+            OXTStringCreateMutable(0, &t_token_value);
 
             // Fetch the next token - and return an error in the result if
             // its lexically malformed.
@@ -2112,7 +2112,7 @@ void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
                 // Output a line break but only if we aren't already first on
                 // the line
                 if (!t_first_on_line)
-                    MCStringAppendChar(*t_token_value, '\n');
+                    OXTStringAppendChar(*t_token_value, '\n');
 
                 // Set the first on line flag to stop a tab being output before
                 // the next token
@@ -2123,9 +2123,9 @@ void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
 
             // Otherwise we have a normal token - if it is a literal though, we need
             // to adjust so we get the quotes back.
-            MCAutoStringRef t_token;
+            OXTAutoStringRef t_token;
             if (t_type == ST_LIT)
-                MCStringFormat(&t_token, "\"%@\"", sp . gettoken_stringref());
+                OXTStringFormat(&t_token, "\"%@\"", sp . gettoken_stringref());
             else
                 t_token = sp . gettoken_stringref();
 
@@ -2168,20 +2168,20 @@ void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
             // If we don't want location info, just concatenate the token. Otherwise
             // output line and row first.
             if (!m_with_location)
-                MCStringAppend(*t_token_value, *t_token);
+                OXTStringAppend(*t_token_value, *t_token);
             else
             {
-                MCStringAppendFormat(*t_token_value, "%u,%u %@", sp . getline(), sp . getpos(), *t_token);
+                OXTStringAppendFormat(*t_token_value, "%u,%u %@", sp . getline(), sp . getpos(), *t_token);
             }
 
             // We are no longer the first on the line
             t_first_on_line = false;
-            MCListAppend(*t_output_list, *t_token_value);
+            OXTListAppend(*t_output_list, *t_token_value);
         }
 
         // We have our output, so now set the chunk back to it
-        MCAutoStringRef t_list_as_string;
-        /* UNCHECKED */ MCListCopyAsString(*t_output_list, &t_list_as_string);
+        OXTAutoStringRef t_list_as_string;
+        /* UNCHECKED */ OXTListCopyAsString(*t_output_list, &t_list_as_string);
         t_success = m_script -> set(ctxt, PT_INTO, *t_list_as_string);
     }
 
@@ -2191,18 +2191,18 @@ void MCIdeScriptTokenize::exec_ctxt(MCExecContext& ctxt)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCIdeScriptClassify::MCIdeScriptClassify(void)
+OXTIdeScriptClassify::OXTIdeScriptClassify(void)
 	: m_script(NULL), m_target(NULL)
 {
 }
 
-MCIdeScriptClassify::~MCIdeScriptClassify(void)
+OXTIdeScriptClassify::~OXTIdeScriptClassify(void)
 {
 	delete m_script;
 	delete m_target;
 }
 
-Parse_stat MCIdeScriptClassify::parse(MCScriptPoint& p_script)
+Parse_stat OXTIdeScriptClassify::parse(OXTScriptPoint& p_script)
 {
 	Parse_stat t_status;
 	t_status = PS_NORMAL;
@@ -2215,14 +2215,14 @@ Parse_stat MCIdeScriptClassify::parse(MCScriptPoint& p_script)
 	
 	if (t_status == PS_NORMAL)
 	{
-		m_target = new (nothrow) MCChunk(False);
+		m_target = new (nothrow) OXTChunk(False);
 		t_status = m_target -> parse(p_script, False);
 	}
 
 	return t_status;
 }
 
-static bool searchforhandlerinlist(MCHandlerlist *p_list, MCNameRef p_name, Handler_type& r_type)
+static bool searchforhandlerinlist(OXTHandlerlist *p_list, OXTNameRef p_name, Handler_type& r_type)
 {
 	if (p_list == nil)
 		return false;
@@ -2242,7 +2242,7 @@ static bool searchforhandlerinlist(MCHandlerlist *p_list, MCNameRef p_name, Hand
 	return false;
 }
 
-static bool searchforhandlerinexternallist(MCExternalHandlerList *p_list, MCNameRef p_name, Handler_type& r_type)
+static bool searchforhandlerinexternallist(OXTExternalHandlerList *p_list, OXTNameRef p_name, Handler_type& r_type)
 {
 	if (p_list == nil)
 		return false;
@@ -2262,7 +2262,7 @@ static bool searchforhandlerinexternallist(MCExternalHandlerList *p_list, MCName
 	return false;
 }
 
-static bool searchforhandlerinobject(MCObject *p_object, MCNameRef p_handler, Handler_type& r_type)
+static bool searchforhandlerinobject(OXTObject *p_object, OXTNameRef p_handler, Handler_type& r_type)
 {
 	if (p_object == nil)
 		return false;
@@ -2272,7 +2272,7 @@ static bool searchforhandlerinobject(MCObject *p_object, MCNameRef p_handler, Ha
 	
 	if (p_object -> getparentscript() != nil)
 	{
-		MCObject *t_behavior;
+		OXTObject *t_behavior;
 		t_behavior = p_object -> getparentscript() -> GetObject();
 		if (t_behavior != nil)
 		{
@@ -2283,29 +2283,29 @@ static bool searchforhandlerinobject(MCObject *p_object, MCNameRef p_handler, Ha
 	}
 	
 	if (p_object -> gettype() == CT_STACK &&
-		searchforhandlerinexternallist(((MCStack *)p_object) -> getexternalhandlers(), p_handler, r_type))
+		searchforhandlerinexternallist(((OXTStack *)p_object) -> getexternalhandlers(), p_handler, r_type))
 		return true;
 	
 	return false;
 }
 
-static bool searchforhandlerinlibrarystacks(MCNameRef p_handler, Handler_type& r_type)
+static bool searchforhandlerinlibrarystacks(OXTNameRef p_handler, Handler_type& r_type)
 {
-	for (uindex_t i = 0; i < MCMessagePathCountStacksInUse(); i++)
+	for (uindex_t i = 0; i < OXTMessagePathCountStacksInUse(); i++)
 	{
-		if (searchforhandlerinobject(MCMessagePathGetStackInUse(i), p_handler, r_type))
+		if (searchforhandlerinobject(OXTMessagePathGetStackInUse(i), p_handler, r_type))
 			return true;
 	}
 	
 	return false;	
 }
 
-static bool searchforhandlerinobjectlist(MCObjectList *p_list, MCNameRef p_name, Handler_type& r_type)
+static bool searchforhandlerinobjectlist(OXTObjectList *p_list, OXTNameRef p_name, Handler_type& r_type)
 {
 	if (p_list == nil)
 		return false;
 	
-	MCObjectList *t_object_ref;
+	OXTObjectList *t_object_ref;
 	t_object_ref = p_list;
 	do
 	{
@@ -2336,19 +2336,19 @@ static bool searchforhandlerinobjectlist(MCObjectList *p_list, MCNameRef p_name,
 //    Library Stacks
 //      Behavior chain of stack
 //      Externals of stack
-static bool searchforhandler(MCObject *p_object, MCNameRef p_handler, Handler_type& r_type)
+static bool searchforhandler(OXTObject *p_object, OXTNameRef p_handler, Handler_type& r_type)
 {
-	if (searchforhandlerinobjectlist(MCMessagePathGetScripts(true), p_handler, r_type))
+	if (searchforhandlerinobjectlist(OXTMessagePathGetScripts(true), p_handler, r_type))
 		return true;
 	
-	for (MCObject *t_object = p_object; t_object != nil; t_object = t_object -> getparent())
+	for (OXTObject *t_object = p_object; t_object != nil; t_object = t_object -> getparent())
 	{
 		t_object -> parsescript(False);
 		if (searchforhandlerinobject(t_object, p_handler, r_type))
 			return true;	
 	}
 	
-	if (searchforhandlerinobjectlist(MCMessagePathGetScripts(false), p_handler, r_type))
+	if (searchforhandlerinobjectlist(OXTMessagePathGetScripts(false), p_handler, r_type))
 		return true;
 	
 	if (searchforhandlerinlibrarystacks(p_handler, r_type))
@@ -2357,7 +2357,7 @@ static bool searchforhandler(MCObject *p_object, MCNameRef p_handler, Handler_ty
 	return false;
 }
 
-void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeScriptClassify::exec_ctxt(OXTExecContext &ctxt)
 {
     bool t_success;
     t_success = true;
@@ -2366,34 +2366,34 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
     ctxt . SetTheResultToEmpty();
 
     // Evaluate the target object we are classifying in the context of.
-    MCObject *t_object;
+    OXTObject *t_object;
     uint32_t t_part_id;
     t_object = nil;
 
 	if (!m_target -> getobj(ctxt, t_object, t_part_id, True))
 	{
-		ctxt.SetTheResultToValue(MCSTR("invalid object"));
+		ctxt.SetTheResultToValue(OXTSTR("invalid object"));
 		return;
 	}
 
     // Evaluate the script.
-    MCAutoStringRef t_script;
+    OXTAutoStringRef t_script;
     if (t_success)
         t_success = ctxt . EvalExprAsStringRef(m_script, EE_IDE_BADSCRIPT, &t_script);
 
     // First try a (command) call.
-    MCAutoStringRef t_call_error;
+    OXTAutoStringRef t_call_error;
     uint2 t_call_pos = 0;
     if (t_success)
     {
         // SP takes a copy of the string in this form.
-        MCScriptPoint sp(ctxt, *t_script);
+        OXTScriptPoint sp(ctxt, *t_script);
 
         // Clear the parse errors.
-        MCperror -> clear();
+        OXTperror -> clear();
 
         // Now see if we can parse a call.
-        MCComref *t_call;
+        OXTComref *t_call;
         Symbol_type t_type;
         t_call = nil;
         if (sp . next(t_type) == PS_NORMAL)
@@ -2411,7 +2411,7 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
                     Handler_type t_htype;
                     if (searchforhandler(t_object, sp.gettoken_nameref(), t_htype) &&
                         t_htype == HT_MESSAGE)
-                        t_call = new (nothrow) MCComref(sp.gettoken_nameref());
+                        t_call = new (nothrow) OXTComref(sp.gettoken_nameref());
                 }
             }
         }
@@ -2420,7 +2420,7 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
             t_call -> parse(sp) != PS_NORMAL ||
             sp . next(t_type) != PS_EOF)
         {
-            MCperror -> copyasstringref(&t_call_error);
+            OXTperror -> copyasstringref(&t_call_error);
             t_call_pos = sp . getline() * 1000 + sp . getpos();
         }
 
@@ -2428,25 +2428,25 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
     }
 
     // First try an expression.
-    MCAutoStringRef t_expr_error;
+    OXTAutoStringRef t_expr_error;
     uint2 t_expr_pos;
     t_expr_pos = 0;
     if (t_success)
     {
         // SP takes a copy of the string in this form.
-        MCScriptPoint sp(ctxt, *t_script);
+        OXTScriptPoint sp(ctxt, *t_script);
 
         // Clear the parse errors.
-        MCperror -> clear();
+        OXTperror -> clear();
 
         // Now see if we can parse an expression
-        MCExpression *t_expr;
+        OXTExpression *t_expr;
         Symbol_type t_type;
         t_expr = nil;
         if (sp . parseexp(False, True, &t_expr) != PS_NORMAL ||
             sp . next(t_type) != PS_EOF)
         {
-            MCperror -> copyasstringref(&t_expr_error);
+            OXTperror -> copyasstringref(&t_expr_error);
             t_expr_pos = sp . getline() * 1000 + sp . getpos();
         }
 
@@ -2454,19 +2454,19 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
     }
 
     // Now try a command.
-    MCAutoStringRef t_cmd_error;
+    OXTAutoStringRef t_cmd_error;
     uint2 t_cmd_pos;
     t_cmd_pos = 0;
     if (t_success)
     {
         // SP takes a copy of the string in ep in this form.
-        MCScriptPoint sp(ctxt, *t_script);
+        OXTScriptPoint sp(ctxt, *t_script);
 
         // Clear the parse errors.
-        MCperror -> clear();
+        OXTperror -> clear();
 
         // Now see if we can parse a command.
-        MCStatement *t_statement;
+        OXTStatement *t_statement;
         Symbol_type t_type;
         t_statement = nil;
         if (sp . next(t_type) == PS_NORMAL)
@@ -2475,7 +2475,7 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
             if (sp . lookup(SP_COMMAND, t_entry) == PS_NORMAL)
             {
                 if (t_entry -> type == TT_STATEMENT)
-                    t_statement = MCN_new_statement(t_entry -> which);
+                    t_statement = OXTN_new_statement(t_entry -> which);
             }
         }
 
@@ -2483,7 +2483,7 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
             t_statement -> parse(sp) != PS_NORMAL ||
             sp . next(t_type) != PS_EOF)
         {
-            MCperror -> copyasstringref(&t_cmd_error);
+            OXTperror -> copyasstringref(&t_cmd_error);
             t_cmd_pos = sp . getline() * 1000 + sp . getpos();
         }
 
@@ -2493,13 +2493,13 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
     // If we have a call expression, then its a command.
     if (*t_call_error == nil ||
         *t_cmd_error == nil)
-        ctxt . SetItToValue(MCSTR("command"));
+        ctxt . SetItToValue(OXTSTR("command"));
     else if (*t_expr_error == nil)
-        ctxt . SetItToValue(MCSTR("expression"));
+        ctxt . SetItToValue(OXTSTR("expression"));
     else
     {
-        MCStringRef t_error;
-        if (t_expr_pos > MCU_max(t_call_pos, t_cmd_pos))
+        OXTStringRef t_error;
+        if (t_expr_pos > OXTU_max(t_call_pos, t_cmd_pos))
             t_error = *t_expr_error;
         else if (t_call_pos > t_cmd_pos)
             t_error = *t_call_error;
@@ -2507,7 +2507,7 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
             t_error = *t_cmd_error;
 
         ctxt . SetTheResultToValue(t_error);
-        ctxt . SetItToValue(MCSTR("neither"));
+        ctxt . SetItToValue(OXTSTR("neither"));
     }
 }
 
@@ -2517,17 +2517,17 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
 
 //#include "tokenizer.h"
 
-MCIdeSyntaxTokenize::MCIdeSyntaxTokenize(void)
+OXTIdeSyntaxTokenize::OXTIdeSyntaxTokenize(void)
 	: m_script(NULL)
 {
 }
 
-MCIdeSyntaxTokenize::~MCIdeSyntaxTokenize(void)
+OXTIdeSyntaxTokenize::~OXTIdeSyntaxTokenize(void)
 {
 	delete m_script;
 }
 
-Parse_stat MCIdeSyntaxTokenize::parse(MCScriptPoint& sp)
+Parse_stat OXTIdeSyntaxTokenize::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 
@@ -2536,14 +2536,14 @@ Parse_stat MCIdeSyntaxTokenize::parse(MCScriptPoint& sp)
 
 	if (t_stat == PS_NORMAL)
 	{
-		m_script = new (nothrow) MCChunk(True);
+		m_script = new (nothrow) OXTChunk(True);
 		t_stat = m_script -> parse(sp, False);
 	}
 
 	return t_stat;
 }
 
-void MCIdeSyntaxTokenize::exec_ctxt(MCExecContext& ctxt)
+void OXTIdeSyntaxTokenize::exec_ctxt(OXTExecContext& ctxt)
 {
     // do nothing
 }
@@ -2552,18 +2552,18 @@ void MCIdeSyntaxTokenize::exec_ctxt(MCExecContext& ctxt)
 
 //#include "recognizer.h"
 
-MCIdeSyntaxRecognize::MCIdeSyntaxRecognize(void)
+OXTIdeSyntaxRecognize::OXTIdeSyntaxRecognize(void)
 	: m_script(NULL), m_language(NULL)
 {
 }
 
-MCIdeSyntaxRecognize::~MCIdeSyntaxRecognize(void)
+OXTIdeSyntaxRecognize::~OXTIdeSyntaxRecognize(void)
 {
 	delete m_script;
 	delete m_language;
 }
 
-Parse_stat MCIdeSyntaxRecognize::parse(MCScriptPoint& sp)
+Parse_stat OXTIdeSyntaxRecognize::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 
@@ -2582,7 +2582,7 @@ Parse_stat MCIdeSyntaxRecognize::parse(MCScriptPoint& sp)
 	return t_stat;
 }
 
-void MCIdeSyntaxRecognize::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeSyntaxRecognize::exec_ctxt(OXTExecContext &ctxt)
 {
     // Do nothing
 }
@@ -2591,42 +2591,42 @@ void MCIdeSyntaxRecognize::exec_ctxt(MCExecContext &ctxt)
 
 // filter controls of stack <stack> where <prop> <op> <pattern>
 
-struct MCIdeFilterControlsVisitor: public MCObjectVisitor
+struct OXTIdeFilterControlsVisitor: public OXTObjectVisitor
 {
-    MCExecContext &m_ctxt;
-	MCIdeFilterControlsProperty m_property;
-    MCIdeFilterControlsOperator m_operator;
-    MCStringRef m_pattern;
-    MCListRef m_value;
+    OXTExecContext &m_ctxt;
+	OXTIdeFilterControlsProperty m_property;
+    OXTIdeFilterControlsOperator m_operator;
+    OXTStringRef m_pattern;
+    OXTListRef m_value;
 	
     uint32_t m_card_id;
 
-    MCIdeFilterControlsVisitor(MCExecContext&ctxt, MCIdeFilterControlsProperty p_property, MCIdeFilterControlsOperator p_operator, MCStringRef p_pattern)
+    OXTIdeFilterControlsVisitor(OXTExecContext&ctxt, OXTIdeFilterControlsProperty p_property, OXTIdeFilterControlsOperator p_operator, OXTStringRef p_pattern)
         : m_ctxt(ctxt), m_property(p_property), m_operator(p_operator)
     {
-        m_pattern = MCValueRetain(p_pattern);
-        MCListCreateMutable('\n', m_value);
+        m_pattern = OXTValueRetain(p_pattern);
+        OXTListCreateMutable('\n', m_value);
     }
 
-    ~MCIdeFilterControlsVisitor()
+    ~OXTIdeFilterControlsVisitor()
     {
-        MCValueRelease(m_pattern);
-        MCValueRelease(m_value);
+        OXTValueRelease(m_pattern);
+        OXTValueRelease(m_value);
     }
 	
-	virtual bool OnCard(MCCard *p_card)
+	virtual bool OnCard(OXTCard *p_card)
 	{
 		m_card_id = p_card -> getid();
-		return MCObjectVisitor::OnCard(p_card);
+		return OXTObjectVisitor::OnCard(p_card);
 	}
 	
-	virtual bool OnObject(MCObject *p_object)
+	virtual bool OnObject(OXTObject *p_object)
     {
-        MCAutoValueRef t_left_value;
+        OXTAutoValueRef t_left_value;
 
         switch(m_property)
         {
-            case kMCIdeFilterPropertyScriptLines:
+            case kOXTIdeFilterPropertyScriptLines:
             {
                 uindex_t t_count;
                 t_count = 0;
@@ -2634,32 +2634,32 @@ struct MCIdeFilterControlsVisitor: public MCObjectVisitor
                 t_pos = 0;
                 if (p_object -> _getscript() != nil)
                 {
-                    while(t_pos != MCStringGetLength(p_object -> _getscript()))
+                    while(t_pos != OXTStringGetLength(p_object -> _getscript()))
                     {
-                        if (MCStringGetNativeCharAtIndex(p_object -> _getscript(), t_pos) == '\n')
+                        if (OXTStringGetNativeCharAtIndex(p_object -> _getscript(), t_pos) == '\n')
                             t_count += 1;
                         t_pos++;
                     }
                 }
-                MCNumberCreateWithUnsignedInteger(t_count, (MCNumberRef&)&t_left_value);
+                OXTNumberCreateWithUnsignedInteger(t_count, (OXTNumberRef&)&t_left_value);
             }
             break;
-            case kMCIdeFilterPropertyName:
+            case kOXTIdeFilterPropertyName:
                 if (p_object -> getname() != nil)
                     t_left_value = p_object->getname();
                 else
-                    t_left_value = kMCEmptyString;
+                    t_left_value = kOXTEmptyString;
                 break;
-            case kMCIdeFilterPropertyVisible:
+            case kOXTIdeFilterPropertyVisible:
                 if (p_object -> getflag(F_VISIBLE))
-                    t_left_value = kMCTrue;
+                    t_left_value = kOXTTrue;
                 else
-                    t_left_value = kMCFalse;
+                    t_left_value = kOXTFalse;
                 break;
-            case kMCIdeFilterPropertyType:
-                MCStringCreateWithNativeChars((char_t*)p_object -> gettypestring(), strlen(p_object -> gettypestring()), (MCStringRef&)&t_left_value);
+            case kOXTIdeFilterPropertyType:
+                OXTStringCreateWithNativeChars((char_t*)p_object -> gettypestring(), strlen(p_object -> gettypestring()), (OXTStringRef&)&t_left_value);
                 break;
-			case kMCIdeFilterPropertyNone:
+			case kOXTIdeFilterPropertyNone:
 				break;
         }
 
@@ -2667,51 +2667,51 @@ struct MCIdeFilterControlsVisitor: public MCObjectVisitor
         t_accept = false;
         switch(m_operator)
         {
-            case kMCIdeFilterOperatorLessThan:
-                MCLogicEvalIsLessThan(m_ctxt, *t_left_value, m_pattern, t_accept);
+            case kOXTIdeFilterOperatorLessThan:
+                OXTLogicEvalIsLessThan(m_ctxt, *t_left_value, m_pattern, t_accept);
                 break;
-            case kMCIdeFilterOperatorLessThanOrEqual:
-                MCLogicEvalIsLessThanOrEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
+            case kOXTIdeFilterOperatorLessThanOrEqual:
+                OXTLogicEvalIsLessThanOrEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
                 break;
-            case kMCIdeFilterOperatorEqual:
-                MCLogicEvalIsEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
+            case kOXTIdeFilterOperatorEqual:
+                OXTLogicEvalIsEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
                 break;
-            case kMCIdeFilterOperatorNotEqual:
-                MCLogicEvalIsNotEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
+            case kOXTIdeFilterOperatorNotEqual:
+                OXTLogicEvalIsNotEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
                 break;
-            case kMCIdeFilterOperatorGreaterThanOrEqual:
-                MCLogicEvalIsGreaterThanOrEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
+            case kOXTIdeFilterOperatorGreaterThanOrEqual:
+                OXTLogicEvalIsGreaterThanOrEqualTo(m_ctxt, *t_left_value, m_pattern, t_accept);
                 break;
-            case kMCIdeFilterOperatorGreaterThan:
-                MCLogicEvalIsGreaterThan(m_ctxt, *t_left_value, m_pattern, t_accept);
+            case kOXTIdeFilterOperatorGreaterThan:
+                OXTLogicEvalIsGreaterThan(m_ctxt, *t_left_value, m_pattern, t_accept);
                 break;
-            case kMCIdeFilterOperatorBeginsWith:
+            case kOXTIdeFilterOperatorBeginsWith:
             {
-                MCAutoStringRef t_whole;
+                OXTAutoStringRef t_whole;
                 if (m_ctxt . ConvertToString(*t_left_value, &t_whole)
-                        || MCStringGetLength(*t_whole) < MCStringGetLength(m_pattern))
+                        || OXTStringGetLength(*t_whole) < OXTStringGetLength(m_pattern))
                     t_accept = false;
                 else
-                    t_accept = MCStringBeginsWith(*t_whole, m_pattern, kMCStringOptionCompareCaseless) == 0;
+                    t_accept = OXTStringBeginsWith(*t_whole, m_pattern, kOXTStringOptionCompareCaseless) == 0;
             }
             break;
-            case kMCIdeFilterOperatorEndsWith:
+            case kOXTIdeFilterOperatorEndsWith:
             {
-                MCAutoStringRef t_whole;
+                OXTAutoStringRef t_whole;
                 if (!m_ctxt . ConvertToString(*t_left_value, &t_whole)
-                        || MCStringGetLength(*t_whole) < MCStringGetLength(m_pattern))
+                        || OXTStringGetLength(*t_whole) < OXTStringGetLength(m_pattern))
                     t_accept = false;
                 else
-                    t_accept = MCStringEndsWith(*t_whole, m_pattern, kMCStringOptionCompareCaseless);
+                    t_accept = OXTStringEndsWith(*t_whole, m_pattern, kOXTStringOptionCompareCaseless);
             }
             break;
-            case kMCIdeFilterOperatorContains:
+            case kOXTIdeFilterOperatorContains:
             {
                 uint4 i;
                 i = 0;
-                MCAutoStringRef t_whole;
+                OXTAutoStringRef t_whole;
                 if (!m_ctxt . ConvertToString(*t_left_value, &t_whole)
-                        || !MCStringFirstIndexOf(*t_whole, m_pattern, 0, kMCStringOptionCompareExact, i))
+                        || !OXTStringFirstIndexOf(*t_whole, m_pattern, 0, kOXTStringOptionCompareExact, i))
                     t_accept = false;
                 else
                     t_accept = true;
@@ -2719,35 +2719,35 @@ struct MCIdeFilterControlsVisitor: public MCObjectVisitor
             }
             break;
 				
-			case kMCIdeFilterOperatorNone:
+			case kOXTIdeFilterOperatorNone:
 				break;
 				
         }
 
         if (t_accept)
-            MCListAppendFormat(m_value, "%d,%d", p_object -> getid(), m_card_id);
+            OXTListAppendFormat(m_value, "%d,%d", p_object -> getid(), m_card_id);
 
         return true;
 	}
 
-    bool GetValue(MCStringRef &r_value)
+    bool GetValue(OXTStringRef &r_value)
     {
-        return MCListCopyAsString(m_value, r_value);
+        return OXTListCopyAsString(m_value, r_value);
     }
 };
 
-MCIdeFilterControls::MCIdeFilterControls(void)
-	: m_property(kMCIdeFilterPropertyNone), m_operator(kMCIdeFilterOperatorNone), m_pattern(nil), m_stack(nil)
+OXTIdeFilterControls::OXTIdeFilterControls(void)
+	: m_property(kOXTIdeFilterPropertyNone), m_operator(kOXTIdeFilterOperatorNone), m_pattern(nil), m_stack(nil)
 {
 }
 
-MCIdeFilterControls::~MCIdeFilterControls(void)
+OXTIdeFilterControls::~OXTIdeFilterControls(void)
 {
 	delete m_pattern;
 	delete m_stack;
 }
 
-Parse_stat MCIdeFilterControls::parse(MCScriptPoint& sp)
+Parse_stat OXTIdeFilterControls::parse(OXTScriptPoint& sp)
 {
 	Parse_stat t_stat;
 	t_stat = PS_NORMAL;
@@ -2757,12 +2757,12 @@ Parse_stat MCIdeFilterControls::parse(MCScriptPoint& sp)
 
 	if (t_stat == PS_NORMAL)
 	{
-		m_stack = new (nothrow) MCChunk(false);
+		m_stack = new (nothrow) OXTChunk(false);
 		t_stat = m_stack -> parse(sp, False);
 	}
 	
 	if (t_stat == PS_NORMAL)
-		t_stat = sp . skip_token(SP_MARK, TT_UNDEFINED, MC_WHERE);
+		t_stat = sp . skip_token(SP_MARK, TT_UNDEFINED, OXT_WHERE);
 	
 	Symbol_type t_type;
 	if (t_stat == PS_NORMAL && (sp . next(t_type) != PS_NORMAL || t_type != ST_ID))
@@ -2771,13 +2771,13 @@ Parse_stat MCIdeFilterControls::parse(MCScriptPoint& sp)
 	if (t_stat == PS_NORMAL)
 	{
 		if (sp . token_is_cstring("scriptlines"))
-			m_property = kMCIdeFilterPropertyScriptLines;
+			m_property = kOXTIdeFilterPropertyScriptLines;
 		else if (sp . token_is_cstring("name"))
-			m_property = kMCIdeFilterPropertyName;
+			m_property = kOXTIdeFilterPropertyName;
 		else if (sp . token_is_cstring("visible"))
-			m_property = kMCIdeFilterPropertyVisible;
+			m_property = kOXTIdeFilterPropertyVisible;
 		else if (sp . token_is_cstring("type"))
-			m_property = kMCIdeFilterPropertyType;
+			m_property = kOXTIdeFilterPropertyType;
 		else
 			t_stat = PS_ERROR;
 	}
@@ -2785,33 +2785,33 @@ Parse_stat MCIdeFilterControls::parse(MCScriptPoint& sp)
 	if (t_stat == PS_NORMAL)
 	{
 		if (sp . skip_token(SP_FACTOR, TT_BINOP, O_LT) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorLessThan;
+			m_operator = kOXTIdeFilterOperatorLessThan;
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_LE) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorLessThanOrEqual;
+			m_operator = kOXTIdeFilterOperatorLessThanOrEqual;
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_EQ) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorEqual;
+			m_operator = kOXTIdeFilterOperatorEqual;
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_NE) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorNotEqual;
+			m_operator = kOXTIdeFilterOperatorNotEqual;
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_GE) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorGreaterThanOrEqual;
+			m_operator = kOXTIdeFilterOperatorGreaterThanOrEqual;
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_GT) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorGreaterThan;
+			m_operator = kOXTIdeFilterOperatorGreaterThan;
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_BEGINS_WITH) == PS_NORMAL)
 		{
 			if (sp . skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL)
-				m_operator = kMCIdeFilterOperatorBeginsWith;
+				m_operator = kOXTIdeFilterOperatorBeginsWith;
 			else
 				t_stat = PS_ERROR;
 		}
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_ENDS_WITH) == PS_NORMAL)
 		{
 			if (sp . skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL)
-				m_operator = kMCIdeFilterOperatorEndsWith;
+				m_operator = kOXTIdeFilterOperatorEndsWith;
 			else
 				t_stat = PS_ERROR;
 		}
 		else if (sp . skip_token(SP_FACTOR, TT_BINOP, O_CONTAINS) == PS_NORMAL)
-			m_operator = kMCIdeFilterOperatorContains;
+			m_operator = kOXTIdeFilterOperatorContains;
 	}
 	
 	if (t_stat == PS_NORMAL)
@@ -2820,9 +2820,9 @@ Parse_stat MCIdeFilterControls::parse(MCScriptPoint& sp)
 	return t_stat;
 }
 
-void MCIdeFilterControls::exec_ctxt(MCExecContext &ctxt)
+void OXTIdeFilterControls::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCObject *t_stack;
+    OXTObject *t_stack;
     uint32_t t_part_id;
 
     if (!m_stack -> getobj(ctxt, t_stack, t_part_id, True))
@@ -2834,14 +2834,14 @@ void MCIdeFilterControls::exec_ctxt(MCExecContext &ctxt)
         return;
     }
 
-    MCAutoStringRef t_pattern;
+    OXTAutoStringRef t_pattern;
     if (!ctxt . EvalExprAsStringRef(m_pattern, EE_IDE_BADPATTERN, &t_pattern))
         return;
 
-    MCIdeFilterControlsVisitor t_visitor(ctxt, m_property, m_operator, *t_pattern);
+    OXTIdeFilterControlsVisitor t_visitor(ctxt, m_property, m_operator, *t_pattern);
 
-    MCCard *t_card, *t_cards;
-    t_cards = ((MCStack *)t_stack) -> getcards();
+    OXTCard *t_card, *t_cards;
+    t_cards = ((OXTStack *)t_stack) -> getcards();
     t_card = t_cards;
     do
     {
@@ -2850,7 +2850,7 @@ void MCIdeFilterControls::exec_ctxt(MCExecContext &ctxt)
     }
     while(t_card != t_cards);
 
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     t_visitor . GetValue(&t_string);
 
     ctxt . SetItToValue(*t_string);

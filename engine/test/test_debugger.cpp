@@ -34,12 +34,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class TestStack : public MCStack
+class TestStack : public OXTStack
 {
 public:
 	bool compile(const char *p_script)
 	{
-		return m_script.EnsureHandlers()->parse(this, MCSTR(p_script)) == PS_NORMAL;
+		return m_script.EnsureHandlers()->parse(this, OXTSTR(p_script)) == PS_NORMAL;
 	}
 
 	void take_window(Window p_window)
@@ -56,7 +56,7 @@ public:
 	}
 };
 
-class DebuggerScreen : public MCUIDC
+class DebuggerScreen : public OXTUIDC
 {
 public:
 	// What comes while a script stands still
@@ -76,27 +76,27 @@ class debugger : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		X_initialize_names();
-		if (MCsystem == nil)
-			MCS_preinit();
+		if (OXTsystem == nil)
+			OXTS_preinit();
 		X_clear_globals();
-		MCUndoInitialize();
-		ASSERT_TRUE(MCErrorsInitialize());
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCGlobalVariablesInitialize();
-		ASSERT_TRUE(MCGlobalVariablesOpen());
+		OXTUndoInitialize();
+		ASSERT_TRUE(OXTErrorsInitialize());
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTGlobalVariablesInitialize();
+		ASSERT_TRUE(OXTGlobalVariablesOpen());
 		char t_here;
-		MCCallStackBegin(&t_here);
+		OXTCallStackBegin(&t_here);
 		m_screen = new DebuggerScreen;
-		MCScreenReplace(m_screen);
-		MCDeletedObjectsSetup();
-		MCDispatcherOpen();
-		MCTemplatesOpen();
-		MCDebugger::Initialize();
+		OXTScreenReplace(m_screen);
+		OXTDeletedObjectsSetup();
+		OXTDispatcherOpen();
+		OXTTemplatesOpen();
+		OXTDebugger::Initialize();
 
 		m_stack = new TestStack;
-		m_stack->setparent(MCdispatcher);
+		m_stack->setparent(OXTdispatcher);
 		m_debugger = new TestScript;
 	}
 
@@ -104,32 +104,32 @@ protected:
 	{
 		// (a message starts the engine's timer, whose signal ends a program that
 		// does not wait for it)
-		MCS_alarm(0.0);
-		MCDebugger::Finalize();
-		MCMessagePathFinalize();
+		OXTS_alarm(0.0);
+		OXTDebugger::Finalize();
+		OXTMessagePathFinalize();
 		delete m_debugger;
 		delete m_stack;
-		MCTemplatesClose();
-		delete MCdispatcher;
-		MCDispatcherInitialize();
-		MCDeletedObjectsTeardown();
-		delete MCscreen;
-		MCScreenReplace(nil);
-		MCGlobalVariablesFinalize();
-		MCScriptResultFinalize();
-		MCErrorsFinalize();
-		MCUndoFinalize();
-		MCFinalize();
+		OXTTemplatesClose();
+		delete OXTdispatcher;
+		OXTDispatcherInitialize();
+		OXTDeletedObjectsTeardown();
+		delete OXTscreen;
+		OXTScreenReplace(nil);
+		OXTGlobalVariablesFinalize();
+		OXTScriptResultFinalize();
+		OXTErrorsFinalize();
+		OXTUndoFinalize();
+		OXTFinalize();
 	}
 
-	static std::string value(MCObject *p_object, const char *p_expression)
+	static std::string value(OXTObject *p_object, const char *p_expression)
 	{
-		MCExecContext ctxt(p_object, p_object->gethandlers(), nullptr);
-		MCAutoValueRef t_value;
-		MCAutoStringRef t_text;
-		ctxt.eval(ctxt, MCSTR(p_expression), &t_value);
+		OXTExecContext ctxt(p_object, p_object->gethandlers(), nullptr);
+		OXTAutoValueRef t_value;
+		OXTAutoStringRef t_text;
+		ctxt.eval(ctxt, OXTSTR(p_expression), &t_value);
 		if (ctxt.HasError())
-			return "error " + text_of(*MCeerror);
+			return "error " + text_of(*OXTeerror);
 		EXPECT_TRUE(ctxt.ConvertToString(*t_value, &t_text));
 		return text_of(*t_text);
 	}
@@ -145,32 +145,32 @@ TEST_F(debugger, is_as_new_when_an_engine_starts)
 {
 	auto t_is_as_new = []
 	{
-		EXPECT_FALSE(MCDebugger::IsStepping());
-		EXPECT_FALSE(MCDebugger::IsFollowing());
-		EXPECT_FALSE(MCDebugger::IsWatching());
-		EXPECT_FALSE(MCDebugger::HasTraceStack());
-		EXPECT_TRUE(MCDebugger::GetTraceReturn());
-		EXPECT_FALSE(MCDebugger::GetTraceAbort());
-		EXPECT_EQ(65535u, MCDebugger::GetTraceUntil());
-		EXPECT_EQ(Window(), MCDebugger::GetWindow());
+		EXPECT_FALSE(OXTDebugger::IsStepping());
+		EXPECT_FALSE(OXTDebugger::IsFollowing());
+		EXPECT_FALSE(OXTDebugger::IsWatching());
+		EXPECT_FALSE(OXTDebugger::HasTraceStack());
+		EXPECT_TRUE(OXTDebugger::GetTraceReturn());
+		EXPECT_FALSE(OXTDebugger::GetTraceAbort());
+		EXPECT_EQ(65535u, OXTDebugger::GetTraceUntil());
+		EXPECT_EQ(Window(), OXTDebugger::GetWindow());
 	};
 	t_is_as_new();
 
-	MCExecContext ctxt(m_stack, m_stack->gethandlers(), nullptr);
-	MCDebugger::SetIsStepping(true);
-	MCDebugger::SetTraceStack(m_stack);
-	MCDebugger::SetTraceReturn(false);
-	MCDebugger::SetTraceAbort(true);
-	MCDebugger::SetTraceUntil(3);
-	MCDebugger::SetWatchedVariables(ctxt, MCSTR(",,gOne,\n,,gTwo,gTwo is 2"));
-	EXPECT_TRUE(MCDebugger::IsFollowing());
-	EXPECT_TRUE(MCDebugger::IsWatching());
-	EXPECT_EQ(m_stack, MCDebugger::GetTraceStack());
+	OXTExecContext ctxt(m_stack, m_stack->gethandlers(), nullptr);
+	OXTDebugger::SetIsStepping(true);
+	OXTDebugger::SetTraceStack(m_stack);
+	OXTDebugger::SetTraceReturn(false);
+	OXTDebugger::SetTraceAbort(true);
+	OXTDebugger::SetTraceUntil(3);
+	OXTDebugger::SetWatchedVariables(ctxt, OXTSTR(",,gOne,\n,,gTwo,gTwo is 2"));
+	EXPECT_TRUE(OXTDebugger::IsFollowing());
+	EXPECT_TRUE(OXTDebugger::IsWatching());
+	EXPECT_EQ(m_stack, OXTDebugger::GetTraceStack());
 
-	MCDebugger::Initialize();
+	OXTDebugger::Initialize();
 	t_is_as_new();
-	MCAutoStringRef t_watched;
-	ASSERT_TRUE(MCDebugger::CopyWatchedVariables(&t_watched));
+	OXTAutoStringRef t_watched;
+	ASSERT_TRUE(OXTDebugger::CopyWatchedVariables(&t_watched));
 	EXPECT_EQ("", text_of(*t_watched));
 }
 
@@ -178,27 +178,27 @@ TEST_F(debugger, a_pause_is_over_once)
 {
 	for (bool t_is_stepping : { false, true })
 	{
-		MCDebugger::SetIsStepping(t_is_stepping);
+		OXTDebugger::SetIsStepping(t_is_stepping);
 		{
-			MCDebuggerPause t_pause;
-			EXPECT_FALSE(MCDebugger::IsStepping());
+			OXTDebuggerPause t_pause;
+			EXPECT_FALSE(OXTDebugger::IsStepping());
 			{
-				MCDebuggerPause t_inner;
-				EXPECT_FALSE(MCDebugger::IsStepping());
+				OXTDebuggerPause t_inner;
+				EXPECT_FALSE(OXTDebugger::IsStepping());
 			}
-			EXPECT_FALSE(MCDebugger::IsStepping());
+			EXPECT_FALSE(OXTDebugger::IsStepping());
 		}
-		EXPECT_EQ(t_is_stepping, MCDebugger::IsStepping());
+		EXPECT_EQ(t_is_stepping, OXTDebugger::IsStepping());
 	}
 
 	{
-		MCDebuggerPause t_pause;
+		OXTDebuggerPause t_pause;
 		t_pause.End();
-		EXPECT_TRUE(MCDebugger::IsStepping());
+		EXPECT_TRUE(OXTDebugger::IsStepping());
 		// What comes after the end is not undone
-		MCDebugger::SetIsStepping(false);
+		OXTDebugger::SetIsStepping(false);
 	}
-	EXPECT_FALSE(MCDebugger::IsStepping());
+	EXPECT_FALSE(OXTDebugger::IsStepping());
 }
 
 // (The debugger of a server is at the other end of a connection, which has none here)
@@ -226,14 +226,14 @@ protected:
 			"on traceDone\n"
 			"   put \"over.\" after sHeard\n"
 			"end traceDone\n"));
-		MCMessagePathInsertScript(m_debugger, true);
+		OXTMessagePathInsertScript(m_debugger, true);
 	}
 
 	Exec_stat run_test()
 	{
-		MCHandler *t_handler = nullptr;
-		EXPECT_EQ(ES_NORMAL, m_stack->gethandlers()->findhandler(HT_MESSAGE, MCNAME("test"), t_handler));
-		MCExecContext ctxt(m_stack, m_stack->gethandlers(), t_handler);
+		OXTHandler *t_handler = nullptr;
+		EXPECT_EQ(ES_NORMAL, m_stack->gethandlers()->findhandler(HT_MESSAGE, OXTNAME("test"), t_handler));
+		OXTExecContext ctxt(m_stack, m_stack->gethandlers(), t_handler);
 		return t_handler->exec(ctxt, nullptr);
 	}
 
@@ -252,11 +252,11 @@ TEST_F(standing_still, until_the_debugger_lets_it_go)
 {
 	m_screen->while_it_waits = [this]
 	{
-		EXPECT_FALSE(MCDebugger::GetTraceReturn());
+		EXPECT_FALSE(OXTDebugger::GetTraceReturn());
 		EXPECT_EQ("1", done());
 		EXPECT_EQ("stopped at test 4.", heard());
 		if (m_screen->waits == 3)
-			MCDebugger::SetTraceReturn(true);
+			OXTDebugger::SetTraceReturn(true);
 	};
 	EXPECT_EQ(ES_NORMAL, run_test());
 	EXPECT_EQ(3, m_screen->waits);
@@ -264,8 +264,8 @@ TEST_F(standing_still, until_the_debugger_lets_it_go)
 	EXPECT_EQ("stopped at test 4.", heard());
 
 	// It hears that this is over when nothing runs any more, and only once
-	MCDebugger::NoneRuns();
-	MCDebugger::NoneRuns();
+	OXTDebugger::NoneRuns();
+	OXTDebugger::NoneRuns();
 	EXPECT_EQ("stopped at test 4.over.", heard());
 }
 
@@ -273,13 +273,13 @@ TEST_F(standing_still, ends_with_the_engine)
 {
 	m_screen->while_it_waits = []
 	{
-		MCDebugger::LetGo();
+		OXTDebugger::LetGo();
 	};
 	run_test();
 	EXPECT_EQ(1, m_screen->waits);
-	EXPECT_TRUE(MCExitToTop::IsAsked());
+	EXPECT_TRUE(OXTExitToTop::IsAsked());
 	EXPECT_EQ("1", done());
-	MCExitToTop::SetAsked(false);
+	OXTExitToTop::SetAsked(false);
 }
 
 TEST_F(standing_still, its_window_can_be_closed)
@@ -291,19 +291,19 @@ TEST_F(standing_still, its_window_can_be_closed)
 	m_stack->take_window(t_window);
 	m_screen->while_it_waits = [&]
 	{
-		EXPECT_EQ(t_window, MCDebugger::GetWindow());
-		MCDebugger::ForgetWindow(t_other_window);
-		EXPECT_EQ(t_window, MCDebugger::GetWindow());
+		EXPECT_EQ(t_window, OXTDebugger::GetWindow());
+		OXTDebugger::ForgetWindow(t_other_window);
+		EXPECT_EQ(t_window, OXTDebugger::GetWindow());
 
 		// (what the window was has been freed after this)
 		m_stack->close_window();
-		EXPECT_EQ(Window(), MCDebugger::GetWindow());
-		MCDebugger::SetTraceReturn(true);
+		EXPECT_EQ(Window(), OXTDebugger::GetWindow());
+		OXTDebugger::SetTraceReturn(true);
 	};
 	EXPECT_EQ(ES_NORMAL, run_test());
 	EXPECT_EQ(1, m_screen->waits);
 	EXPECT_EQ("2", done());
-	EXPECT_EQ(Window(), MCDebugger::GetWindow());
+	EXPECT_EQ(Window(), OXTDebugger::GetWindow());
 }
 
 #endif

@@ -1640,10 +1640,10 @@ end ed_tools_palette_shown
 -- the miss named the combo box as the focus, with no click repeated, and
 -- the label still empty. A combo box types into a field of its own (its
 -- entry), and the engine gives a key to that field only while it is the
--- engine's active field (MCField::kdown: "MCactivefield != this" drops
+-- engine's active field (OXTField::kdown: "OXTactivefield != this" drops
 -- the key, and type reports nothing); the focusedObject is the card's
 -- focused control, the button, and stays so when another window's field
--- becomes the active one or the active field is let go (MCStack::kfocusset
+-- becomes the active one or the active field is let go (OXTStack::kfocusset
 -- unselects the entry of a window that is not focused). So the click is
 -- waited for until the entry is the active field too: the selectedChunk
 -- then ends "of button <the combo box's number>" (the entry's chunk is
@@ -3659,7 +3659,7 @@ end edDue
 -- lets go in about a second, and the Tools palette starts its drag only
 -- if the button is still down when its mouseDown arrives (its "check for
 -- some movement before drag"). On Windows the press waits its turn behind
--- the messages due before it (MCScreenDC::wait, w32dce.cpp: a waiting
+-- the messages due before it (OXTScreenDC::wait, w32dce.cpp: a waiting
 -- message whose time is earlier than the next event's goes first). The
 -- lesson's three checks of the tile switch the palette's look over and
 -- over with no event handled between; each time the palette is made its
@@ -3789,8 +3789,8 @@ function edDragDone pMilliseconds
       -- the mouse-up from its queue, and a wait that has run its time
       -- takes one more event at most. The engine gives a mouse-up to the
       -- window pressed only while that window's stack is the one it holds
-      -- the mouse over (MCPlatformHandleMouseUp and
-      -- MCPlatformHandleMouseRelease, desktop.cpp), and a task's own
+      -- the mouse over (OXTPlatformHandleMouseUp and
+      -- OXTPlatformHandleMouseRelease, desktop.cpp), and a task's own
       -- click (click at) makes that the stack clicked while it waits: a
       -- mouse-up taken from the queue then is dropped. The tile dragged
       -- goes on holding the press, and the palette's next press, wherever
@@ -3811,7 +3811,7 @@ function edDragDone pMilliseconds
       --
       -- A moment of a fixed length is not enough on macOS. A wait there
       -- takes one event at most each time round its loop, after the
-      -- messages the IDE has due (MCScreenDC::wait, desktop-dc.cpp), and
+      -- messages the IDE has due (OXTScreenDC::wait, desktop-dc.cpp), and
       -- the IDE has just made a control and selected it. In the 24 drags
       -- of main's two macOS test jobs at c77e5264 (run 44094625493) the
       -- engine let go of the tile in the 200 ms after the helper's "up",
@@ -3850,10 +3850,10 @@ end edDragDone
 -- Whether the engine still holds a press that the system's mouse has let
 -- go of: it holds the mouse over a control of a window that the system's
 -- mouse is no longer over. While a button is down the window pressed keeps
--- the mouse (MCMacPlatformHandleMouseMove, mac-mouse.mm: "If the mouse is
+-- the mouse (OXTMacPlatformHandleMouseMove, mac-mouse.mm: "If the mouse is
 -- grabbed, the mouse window does not change") and its card the control
--- pressed (MCCard::mfocus, card.cpp); once the stack has had the mouse-up
--- it asks its card again what is under the mouse (MCStack::mup,
+-- pressed (OXTCard::mfocus, card.cpp); once the stack has had the mouse-up
+-- it asks its card again what is under the mouse (OXTStack::mup,
 -- stack.cpp), which away from the window is nothing. The screenMouseLoc
 -- is the system's (NSEvent's mouseLocation), whatever the engine has
 -- taken from its queue

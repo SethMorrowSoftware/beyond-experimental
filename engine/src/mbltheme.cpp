@@ -22,7 +22,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info_ptr)
+bool OXTThemeDraw(OXTGContextRef p_context, OXTThemeDrawType p_type, OXTThemeDrawInfo *p_info_ptr)
 {
 	return false;
 }

@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EMSCRIPTEN_DC_H__
-#define __MC_EMSCRIPTEN_DC_H__
+#ifndef __OXT_EMSCRIPTEN_DC_H__
+#define __OXT_EMSCRIPTEN_DC_H__
 
 #include <foundation.h>
 
@@ -33,98 +33,98 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 #include "eventqueue.h"
 
-MCUIDC *MCCreateScreenDC(void);
+OXTUIDC *OXTCreateScreenDC(void);
 
-extern bool MCEmscriptenDCInitialize();
-extern void MCEmscriptenDCFinalize();
+extern bool OXTEmscriptenDCInitialize();
+extern void OXTEmscriptenDCFinalize();
 
-extern "C" void MCEmscriptenGetDisplayRect(uint32_t *r_left, uint32_t *r_top, uint32_t *r_right, uint32_t *r_bottom);
+extern "C" void OXTEmscriptenGetDisplayRect(uint32_t *r_left, uint32_t *r_top, uint32_t *r_right, uint32_t *r_bottom);
 
-extern "C" MCStack *MCEmscriptenGetStackForWindow(Window p_window);
-extern "C" bool MCEmscriptenHandleMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, MCMousePressState p_state, int32_t p_button);
-extern "C" bool MCEmscriptenHandleMousePosition(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y);
-extern "C" bool MCEmscriptenHandleMouseWheel(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv);
+extern "C" OXTStack *OXTEmscriptenGetStackForWindow(Window p_window);
+extern "C" bool OXTEmscriptenHandleMousePress(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, OXTMousePressState p_state, int32_t p_button);
+extern "C" bool OXTEmscriptenHandleMousePosition(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y);
+extern "C" bool OXTEmscriptenHandleMouseWheel(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv);
 /* OXT-Beyond: whether a touch screen's keyboard comes up (em-event.js) */
-extern "C" void MCEmscriptenSetTextInput(bool p_active);
+extern "C" void OXTEmscriptenSetTextInput(bool p_active);
 /* OXT-Beyond: whether a stack takes the user's mouse and keys (not while a
  * modal dialog is above it) */
-extern "C" bool MCEmscriptenStackIsEnabled(MCStack *p_stack);
+extern "C" bool OXTEmscriptenStackIsEnabled(OXTStack *p_stack);
 /* OXT-Beyond: whether a stack is open as a menu, which a press neither
  * gives the keyboard nor brings to the front (em-event.js) */
-extern "C" bool MCEmscriptenStackIsMenu(MCStack *p_stack);
+extern "C" bool OXTEmscriptenStackIsMenu(OXTStack *p_stack);
 /* OXT-Beyond: the keyboard goes to the stack of the window p_to (to none
  * if 0) when the stacks have it (p_from 0) or the window p_from has it
  * (em-event.js) */
-extern "C" void MCEmscriptenPassKeyboard(uint32_t p_from, uint32_t p_to);
+extern "C" void OXTEmscriptenPassKeyboard(uint32_t p_from, uint32_t p_to);
 /* OXT-Beyond: something dropped on a stack from outside the page */
-extern "C" bool MCEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y, MCStringRef p_text, MCStringRef p_html, uint32_t p_drop);
+extern "C" bool OXTEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y, OXTStringRef p_text, OXTStringRef p_html, uint32_t p_drop);
 
 /* OXT-Beyond: the frame of a window other than the main stack's, as a
- * desktop gives a window its decorations (MCStack::sethints(),
+ * desktop gives a window its decorations (OXTStack::sethints(),
  * em-stack.cpp; em-dc.js): none, a title bar, or a palette's narrower
  * one, with a close box or not, and edges that resize the window or not.
  * Each window is in a layer, which the page keeps above the layers before
  * it. */
-enum MCEmscriptenWindowFrame
+enum OXTEmscriptenWindowFrame
 {
-	kMCEmscriptenWindowFrameNone,
-	kMCEmscriptenWindowFrameTitle,
-	kMCEmscriptenWindowFrameUtility,
+	kOXTEmscriptenWindowFrameNone,
+	kOXTEmscriptenWindowFrameTitle,
+	kOXTEmscriptenWindowFrameUtility,
 };
-enum MCEmscriptenWindowLayer
+enum OXTEmscriptenWindowLayer
 {
-	kMCEmscriptenWindowLayerNormal,
-	kMCEmscriptenWindowLayerPalette,
-	kMCEmscriptenWindowLayerModal,
-	kMCEmscriptenWindowLayerPopup,
+	kOXTEmscriptenWindowLayerNormal,
+	kOXTEmscriptenWindowLayerPalette,
+	kOXTEmscriptenWindowLayerModal,
+	kOXTEmscriptenWindowLayerPopup,
 };
-extern "C" void MCEmscriptenSetWindowFrame(uint32_t p_window_id, int32_t p_frame, bool p_close, bool p_resizable, int32_t p_layer);
+extern "C" void OXTEmscriptenSetWindowFrame(uint32_t p_window_id, int32_t p_frame, bool p_close, bool p_resizable, int32_t p_layer);
 /* The title in a window's title bar */
-extern "C" void MCEmscriptenSetWindowTitle(uint32_t p_window_id, const unichar_t *p_title, size_t p_length);
+extern "C" void OXTEmscriptenSetWindowTitle(uint32_t p_window_id, const unichar_t *p_title, size_t p_length);
 /* Whether the user can move, resize and close a window: not while a
  * modal dialog is above it */
-extern "C" void MCEmscriptenSetWindowEnabled(uint32_t p_window_id, bool p_enabled);
+extern "C" void OXTEmscriptenSetWindowEnabled(uint32_t p_window_id, bool p_enabled);
 /* The sizes that the user can resize a window to */
-extern "C" void MCEmscriptenSetWindowSizeLimits(uint32_t p_window_id, int32_t p_min_width, int32_t p_min_height, int32_t p_max_width, int32_t p_max_height);
+extern "C" void OXTEmscriptenSetWindowSizeLimits(uint32_t p_window_id, int32_t p_min_width, int32_t p_min_height, int32_t p_max_width, int32_t p_max_height);
 /* Where a window is with its frame (its rect when it has none) */
-extern "C" void MCEmscriptenGetWindowFrameRect(uint32_t p_window_id, int32_t *r_left, int32_t *r_top, int32_t *r_right, int32_t *r_bottom);
+extern "C" void OXTEmscriptenGetWindowFrameRect(uint32_t p_window_id, int32_t *r_left, int32_t *r_top, int32_t *r_right, int32_t *r_bottom);
 /* The user clicked the close box of a window's frame */
-extern "C" bool MCEmscriptenHandleWindowClose(uint32_t p_window);
+extern "C" bool OXTEmscriptenHandleWindowClose(uint32_t p_window);
 /* OXT-Beyond: a window's opacity (0 to 255), and whether it lets the
  * mouse through to what is under it (em-dc.js) */
-extern "C" void MCEmscriptenSetWindowOpacity(uint32_t p_window_id, uint32_t p_level);
-extern "C" void MCEmscriptenSetWindowIgnoresMouse(uint32_t p_window_id, bool p_ignore);
+extern "C" void OXTEmscriptenSetWindowOpacity(uint32_t p_window_id, uint32_t p_level);
+extern "C" void OXTEmscriptenSetWindowIgnoresMouse(uint32_t p_window_id, bool p_ignore);
 
-extern "C" uint32_t MCEmscriptenCreateWindow();
-extern "C" void MCEmscriptenDestroyWindow(uint32_t p_window_id);
-extern "C" void MCEmscriptenRaiseWindow(uint32_t p_window_id);
-extern "C" void MCEmscriptenSetWindowRect(uint32_t p_window_id, uint32_t p_left, uint32_t p_top, uint32_t p_right, uint32_t p_bottom);
-extern "C" void MCEmscriptenGetWindowRect(uint32_t p_window_id, uint32_t *r_left, uint32_t *r_top, uint32_t *r_right, uint32_t *r_bottom);
-extern "C" void MCEmscriptenSetWindowVisible(uint32_t p_window_id, bool p_visible);
-extern "C" bool MCEmscriptenGetWindowVisible(uint32_t p_window_id);
+extern "C" uint32_t OXTEmscriptenCreateWindow();
+extern "C" void OXTEmscriptenDestroyWindow(uint32_t p_window_id);
+extern "C" void OXTEmscriptenRaiseWindow(uint32_t p_window_id);
+extern "C" void OXTEmscriptenSetWindowRect(uint32_t p_window_id, uint32_t p_left, uint32_t p_top, uint32_t p_right, uint32_t p_bottom);
+extern "C" void OXTEmscriptenGetWindowRect(uint32_t p_window_id, uint32_t *r_left, uint32_t *r_top, uint32_t *r_right, uint32_t *r_bottom);
+extern "C" void OXTEmscriptenSetWindowVisible(uint32_t p_window_id, bool p_visible);
+extern "C" bool OXTEmscriptenGetWindowVisible(uint32_t p_window_id);
 
-extern "C" void MCEmscriptenSyncCanvasSize(uint32_t p_window_id, uint32_t p_width, uint32_t p_height);
+extern "C" void OXTEmscriptenSyncCanvasSize(uint32_t p_window_id, uint32_t p_width, uint32_t p_height);
 
 /* ---------------------------------------------------------------- */
 
-MCRectangle MCEmscriptenGetWindowRect(uint32_t p_window_id);
-void MCEmscriptenSetWindowRect(uint32_t p_window_id, const MCRectangle &p_rect);
+OXTRectangle OXTEmscriptenGetWindowRect(uint32_t p_window_id);
+void OXTEmscriptenSetWindowRect(uint32_t p_window_id, const OXTRectangle &p_rect);
 /* OXT-Beyond: where the window is with its frame */
-MCRectangle MCEmscriptenGetWindowFrameRect(uint32_t p_window_id);
+OXTRectangle OXTEmscriptenGetWindowFrameRect(uint32_t p_window_id);
 
 /* ----------------------------------------------------------------
  * The page's dialogs (em-dialog.js)
  * ---------------------------------------------------------------- */
 
 /* The kinds of dialog (LiveCodeDialog.kAnswer ...) */
-enum MCEmscriptenDialogKind
+enum OXTEmscriptenDialogKind
 {
-	kMCEmscriptenDialogKindAnswer,
-	kMCEmscriptenDialogKindAsk,
-	kMCEmscriptenDialogKindPassword,
-	kMCEmscriptenDialogKindColor,
-	kMCEmscriptenDialogKindChoose,
-	kMCEmscriptenDialogKindSave,
+	kOXTEmscriptenDialogKindAnswer,
+	kOXTEmscriptenDialogKindAsk,
+	kOXTEmscriptenDialogKindPassword,
+	kOXTEmscriptenDialogKindColor,
+	kOXTEmscriptenDialogKindChoose,
+	kOXTEmscriptenDialogKindSave,
 };
 
 /* Shows a dialog of the page and waits until one of its buttons is
@@ -134,20 +134,20 @@ enum MCEmscriptenDialogKind
  * text of the dialog's field.
  *
  * p_type is an answer dialog's icon (0: none, then the
- * kMCAnswerDialogType* plus one), or for an ask dialog, 1 if p_text is
+ * kOXTAnswerDialogType* plus one), or for an ask dialog, 1 if p_text is
  * a hint rather than the field's initial text.
  *
  * Returns false, showing nothing, when the engine cannot wait (in a
  * handler that the page called). */
-bool MCEmscriptenShowDialog(MCEmscriptenDialogKind p_kind,
+bool OXTEmscriptenShowDialog(OXTEmscriptenDialogKind p_kind,
                             uint32_t p_type,
-                            MCStringRef p_title,
-                            MCStringRef p_message,
-                            MCStringRef *p_buttons,
+                            OXTStringRef p_title,
+                            OXTStringRef p_message,
+                            OXTStringRef *p_buttons,
                             uindex_t p_button_count,
-                            MCStringRef p_text,
+                            OXTStringRef p_text,
                             int32_t &r_button,
-                            MCStringRef *r_text);
+                            OXTStringRef *r_text);
 
 /* Lets the user pick files (or a folder) with the browser's file
  * picker, and copies them into the engine's file system, under
@@ -156,37 +156,37 @@ bool MCEmscriptenShowDialog(MCEmscriptenDialogKind p_kind,
  * picker's filter (the accept attribute of an <input type=file>).
  *
  * Returns false when the engine cannot wait (see above). */
-bool MCEmscriptenPickFiles(MCStringRef p_title,
-                           MCStringRef p_message,
+bool OXTEmscriptenPickFiles(OXTStringRef p_title,
+                           OXTStringRef p_message,
                            bool p_multiple,
                            bool p_folder,
-                           MCStringRef p_accept,
-                           MCStringRef &r_paths);
+                           OXTStringRef p_accept,
+                           OXTStringRef &r_paths);
 
 /* Gives the user a file of the engine's file system as a download */
-bool MCEmscriptenDownloadFile(MCStringRef p_path);
+bool OXTEmscriptenDownloadFile(OXTStringRef p_path);
 
 /* Opens a file of the engine's file system in a new tab of the browser */
-bool MCEmscriptenShowDocument(MCStringRef p_path);
+bool OXTEmscriptenShowDocument(OXTStringRef p_path);
 
 /* The folder of the files that the user picked, and the folder whose
  * files are given to the user as downloads when they are written */
-#define kMCEmscriptenUploadsFolder "/uploads"
-#define kMCEmscriptenDownloadsFolder "/downloads"
+#define kOXTEmscriptenUploadsFolder "/uploads"
+#define kOXTEmscriptenDownloadsFolder "/downloads"
 
 /* A file or folder of the engine's file system changed: the home folder,
  * which the browser keeps between visits, is written back to the
  * browser's storage soon after (em-system.js) */
-extern "C" void MCEmscriptenStorageChanged(void);
+extern "C" void OXTEmscriptenStorageChanged(void);
 
 /* ---------------------------------------------------------------- */
 
-class MCScreenDC: public MCUIDC
+class OXTScreenDC: public OXTUIDC
 {
 public:
 	/* ---------- Construction/destruction */
-	MCScreenDC();
-	virtual ~MCScreenDC();
+	OXTScreenDC();
+	virtual ~OXTScreenDC();
 	Boolean open();
 	Boolean close(Boolean force);
 
@@ -196,7 +196,7 @@ public:
 	virtual void destroywindow(Window & x_window);
 	virtual void raisewindow(Window p_window);
 	virtual bool platform_getwindowgeometry(Window p_window,
-	                                        MCRectangle & r_rect);
+	                                        OXTRectangle & r_rect);
 
 	uintptr_t dtouint(Drawable d);
 	Boolean uinttowindow(uintptr_t, Window &w);
@@ -204,7 +204,7 @@ public:
 
 	/* ---------- Display management */
 
-	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
+	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
 
 	/* ---------- Event loop */
 	virtual Boolean wait(real64_t p_duration,
@@ -214,15 +214,15 @@ public:
 	/* ---------- Extra stuff */
 
     /* Pops up simple ask/answer dialogues */
-    virtual int32_t popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, MCStringRef p_title, MCStringRef p_message, bool p_blocking);
-    virtual bool popupaskdialog(uint32_t p_type, MCStringRef p_title, MCStringRef p_message, MCStringRef p_initial, bool p_hint, MCStringRef& r_result);
+    virtual int32_t popupanswerdialog(OXTStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, bool p_blocking);
+    virtual bool popupaskdialog(uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_initial, bool p_hint, OXTStringRef& r_result);
 
     /* The page's dialogs stand in for the system's file and color
      * dialogs, and the browser's print dialog for its print dialogs */
-    virtual bool hasfeature(MCPlatformFeature p_feature);
+    virtual bool hasfeature(OXTPlatformFeature p_feature);
 
     /* OXT-Beyond: the browser prints (em-printer.cpp) */
-    virtual MCPrinter *createprinter(void);
+    virtual OXTPrinter *createprinter(void);
 
     /* OXT-Beyond: an unlocked field has the keyboard focus, or lost it: a
      * touch screen's keyboard comes up for it (em-event.js) */
@@ -231,28 +231,28 @@ public:
     /* OXT-Beyond: a snapshot of the page's stacks, as a desktop takes one
      * of its screen; the user drags out the rectangle when it is not given
      * (em-dc.js) */
-    virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
+    virtual OXTImageBitmap *snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size);
 
     /* OXT-Beyond: a stack's title, in its window's title bar (em-dc.js) */
-    virtual void setname(Window window, MCStringRef newname);
+    virtual void setname(Window window, OXTStringRef newname);
 
     /* OXT-Beyond: the systemAppearance: the browser's colour scheme on a
      * page that asks for it, and else light, as before (em-dc.js) */
-    virtual void getsystemappearance(MCSystemAppearance &r_appearance);
+    virtual void getsystemappearance(OXTSystemAppearance &r_appearance);
 
-    /* OXT-Beyond: light while a page is printed (MCPrinter::DoPrint) */
+    /* OXT-Beyond: light while a page is printed (OXTPrinter::DoPrint) */
     virtual bool forcelightappearance(bool p_force);
 
     /* OXT-Beyond: "start using font file" and "stop using font file"
      * (em-font.cpp) */
-    virtual bool loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
-    virtual bool unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle);
+    virtual bool loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
+    virtual bool unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle);
 
     /* Cursors: the canvases' CSS cursors */
     virtual void resetcursors();
-    virtual void setcursor(Window w, MCCursorRef c);
-    virtual MCCursorRef createcursor(MCImageBitmap *image, int2 xhot, int2 yhot);
-    virtual void freecursor(MCCursorRef c);
+    virtual void setcursor(Window w, OXTCursorRef c);
+    virtual OXTCursorRef createcursor(OXTImageBitmap *image, int2 xhot, int2 yhot);
+    virtual void freecursor(OXTCursorRef c);
 
     // OXT-Beyond: a page cannot ask the browser how large its cursor is, so
     // this says how far a browser's arrow usually reaches below its hot spot
@@ -275,11 +275,11 @@ public:
     /* The modifier keys and the keys that are down, as the page's
      * latest events say (em-event.js) */
     virtual uint2 querymods();
-    virtual bool getkeysdown(MCListRef& r_list);
+    virtual bool getkeysdown(OXTListRef& r_list);
 
     /* Mouse management */
-	void update_mouse_press_state(MCMousePressState p_state, int32_t p_button);
-	bool update_mouse_position(const MCPoint &p_position, MCStack *p_stack);
+	void update_mouse_press_state(OXTMousePressState p_state, int32_t p_button);
+	bool update_mouse_position(const OXTPoint &p_position, OXTStack *p_stack);
 
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
     /* OXT-Beyond: the mouseClick, from the event queue */
@@ -290,9 +290,9 @@ public:
      * follows the mouse until its button goes up, and its events are the
      * drag's meanwhile, not the stacks': drag_mouse_position() and
      * drag_mouse_press() return true for those that the drag takes. */
-    virtual MCDragAction dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint *p_image_offset);
+    virtual OXTDragAction dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint *p_image_offset);
     bool drag_mouse_position(void);
-    bool drag_mouse_press(MCMousePressState p_state);
+    bool drag_mouse_press(OXTMousePressState p_state);
 
 protected:
 	void FitWindow();
@@ -300,30 +300,30 @@ protected:
 private:
 	Window m_main_window;
 	uint32_t m_mouse_button_state;
-	MCPoint m_mouse_position;
+	OXTPoint m_mouse_position;
 	/* The stack of the last position that the stacks got (only compared) */
-	MCStack *m_mouse_stack;
+	OXTStack *m_mouse_stack;
 
 	/* Where a drag is (dodragdrop()) */
-	enum MCEmscriptenDragState
+	enum OXTEmscriptenDragState
 	{
-		kMCEmscriptenDragStateNone,
+		kOXTEmscriptenDragStateNone,
 		/* Following the mouse */
-		kMCEmscriptenDragStateDragging,
+		kOXTEmscriptenDragStateDragging,
 		/* Its button went up: the drag drops */
-		kMCEmscriptenDragStateDropped,
+		kOXTEmscriptenDragStateDropped,
 		/* It ends with no drop: the browser cancelled the touch that was
 		 * the mouse, or the page lost the mouse */
-		kMCEmscriptenDragStateAborted,
+		kOXTEmscriptenDragStateAborted,
 		/* Escape cancelled it: it ends with no drop, and has the mouse
 		 * until its button goes up */
-		kMCEmscriptenDragStateCancelled,
+		kOXTEmscriptenDragStateCancelled,
 	};
-	MCEmscriptenDragState m_drag_state;
+	OXTEmscriptenDragState m_drag_state;
 
 	int4 m_beep_pitch;
 	int4 m_beep_duration;
 	int4 m_beep_loudness;
 };
 
-#endif /* ! __MC_EMSCRIPTEN_DC_H__ */
+#endif /* ! __OXT_EMSCRIPTEN_DC_H__ */

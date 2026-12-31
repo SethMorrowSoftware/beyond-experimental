@@ -39,7 +39,7 @@ bool rle_true_encode(const uint4 *sptr, uint4 ssize, uint1 *&dptr, uint4 &dsize)
 {
 	uint4 osize = ssize + (ssize / 127);
 	uint1 *destptr = nil;
-	if (!MCMemoryNewArray(osize, destptr))
+	if (!OXTMemoryNewArray(osize, destptr))
 		return false;
 	const uint4 *eptr = sptr + ssize / sizeof(uint4);
 	dsize = 0;
@@ -55,7 +55,7 @@ bool rle_true_encode(const uint4 *sptr, uint4 ssize, uint1 *&dptr, uint4 &dsize)
 			destptr[dsize++] = run | 0x80;
 			// pixels encoded as ARGB
 			uint8_t t_r, t_g, t_b, t_a;
-			MCGPixelUnpackNative(pixel, t_r, t_g, t_b, t_a);
+			OXTGPixelUnpackNative(pixel, t_r, t_g, t_b, t_a);
 			destptr[dsize++] = t_a;
 			destptr[dsize++] = t_r;
 			destptr[dsize++] = t_g;
@@ -72,7 +72,7 @@ bool rle_true_encode(const uint4 *sptr, uint4 ssize, uint1 *&dptr, uint4 &dsize)
 			{
 				// pixels encoded as ARGB
 				uint8_t t_r, t_g, t_b, t_a;
-				MCGPixelUnpackNative(*sptr++, t_r, t_g, t_b, t_a);
+				OXTGPixelUnpackNative(*sptr++, t_r, t_g, t_b, t_a);
 				destptr[dsize++] = t_a;
 				destptr[dsize++] = t_r;
 				destptr[dsize++] = t_g;
@@ -82,9 +82,9 @@ bool rle_true_encode(const uint4 *sptr, uint4 ssize, uint1 *&dptr, uint4 &dsize)
 	}
 	while (sptr < eptr);
 
-	if (!MCMemoryReallocate(destptr, dsize, dptr))
+	if (!OXTMemoryReallocate(destptr, dsize, dptr))
 	{
-		MCMemoryDeleteArray(destptr);
+		OXTMemoryDeleteArray(destptr);
 		return false;
 	}
 
@@ -101,7 +101,7 @@ bool rle_run_encode(const uint1 *sptr, uint4 ssize, uint1 *&dptr, uint4 &dsize)
 {
 	uint4 osize = ssize + (ssize >> 1);
 	uint1 *destptr = nil;
-	if (!MCMemoryNewArray(osize, destptr))
+	if (!OXTMemoryNewArray(osize, destptr))
 		return false;
 
 	const uint1 *eptr = sptr + ssize;
@@ -130,9 +130,9 @@ bool rle_run_encode(const uint1 *sptr, uint4 ssize, uint1 *&dptr, uint4 &dsize)
 	}
 	while (sptr < eptr);
 
-	if (!MCMemoryReallocate(destptr, dsize, dptr))
+	if (!OXTMemoryReallocate(destptr, dsize, dptr))
 	{
-		MCMemoryDeleteArray(destptr);
+		OXTMemoryDeleteArray(destptr);
 		return false;
 	}
 
@@ -153,13 +153,13 @@ bool rle_plane_encode(const uint8_t *sptr, uindex_t p_stride, uindex_t p_height,
 	{
 		uint1 *data = nil;
 		// One byte more: rle_run_encode reads one past the end.
-		if (!MCMemoryNewArray(newbpl * p_height + 1, data))
+		if (!OXTMemoryNewArray(newbpl * p_height + 1, data))
 			return false;
 		uindex_t y;
 		for (y = 0 ; y < p_height ; y++)
 			memcpy(&data[y * newbpl], &sptr[y * p_stride], p_stride);
 		bool t_success = rle_run_encode(data, newbpl * p_height, dptr, dsize);
-		MCMemoryDeleteArray(data);
+		OXTMemoryDeleteArray(data);
 		return t_success;
 	}
 }
@@ -184,7 +184,7 @@ bool rle_true_decode(const uint8_t *sptr, uindex_t ssize, uint32_t *dptr, uindex
 		{
 			// pixels encoded as ARGB
 			uint32_t t_pixel;
-			t_pixel = MCGPixelPackNative(sptr[1], sptr[2], sptr[3], sptr[0]);
+			t_pixel = OXTGPixelPackNative(sptr[1], sptr[2], sptr[3], sptr[0]);
 			while (count--)
 				*dptr++ = t_pixel;
 		}
@@ -193,7 +193,7 @@ bool rle_true_decode(const uint8_t *sptr, uindex_t ssize, uint32_t *dptr, uindex
 			const uint8_t *t_src_ptr = sptr;
 			while (count--)
 			{
-				*dptr++ = MCGPixelPackNative(t_src_ptr[1], t_src_ptr[2], t_src_ptr[3], t_src_ptr[0]);
+				*dptr++ = OXTGPixelPackNative(t_src_ptr[1], t_src_ptr[2], t_src_ptr[3], t_src_ptr[0]);
 				t_src_ptr += 4;
 			}
 		}
@@ -244,36 +244,36 @@ bool rle_plane_decode(uint1 *sptr, uint4 ssize, uindex_t p_stride, uindex_t p_he
 		uint8_t *t_data = nil;
 		uindex_t t_size = newbpl * p_height;
 		bool t_success;
-		t_success = MCMemoryAllocate(t_size, t_data) && rle_run_decode(sptr, ssize, t_data, t_size);
+		t_success = OXTMemoryAllocate(t_size, t_data) && rle_run_decode(sptr, ssize, t_data, t_size);
 		if (t_success)
 		{
 			for (uindex_t y = 0 ; y < p_height ; y++)
-				MCMemoryCopy(&p_dptr[y * p_stride], &t_data[y * newbpl], p_stride);
+				OXTMemoryCopy(&p_dptr[y * p_stride], &t_data[y * newbpl], p_stride);
 		}
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 		return t_success;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCImagePlaneStride(uint32_t p_width)
+uint32_t OXTImagePlaneStride(uint32_t p_width)
 {
 	// pad plane masks to 4byte alignment to avoid re-alignment by rle_plane_encode
 	return (((p_width + 7) / 8) + 3) & ~0x3;
 }
 
 // split color indexes into a series of 'mask' planes for each color
-bool rle_split_planes(MCImageIndexedBitmap *p_src, uindex_t t_first_plane, uindex_t p_plane_count, uint8_t *&r_planes, uindex_t &r_plane_stride)
+bool rle_split_planes(OXTImageIndexedBitmap *p_src, uindex_t t_first_plane, uindex_t p_plane_count, uint8_t *&r_planes, uindex_t &r_plane_stride)
 {
-	r_plane_stride = MCImagePlaneStride(p_src->width);
+	r_plane_stride = OXTImagePlaneStride(p_src->width);
 
 	// OXT-Beyond: the size of the planes is 32-bit, and those of a tall,
 	// narrow picture (a BMP one pixel wide and 600 million tall, which run
 	// length encoding makes a file of a few bytes) are more than 4 GB
 	// between them: the size wrapped round to a small buffer, which every
 	// plane after the first was then written far past. Refuse them, as
-	// MCImageBitmapCreate refuses a bitmap of more than 4 GB.
+	// OXTImageBitmapCreate refuses a bitmap of more than 4 GB.
 	uint64_t t_plane_size_64 = uint64_t(r_plane_stride) * p_src->height;
 	if (p_plane_count != 0 && t_plane_size_64 > (UINT32_MAX - 1) / p_plane_count)
 		return false;
@@ -281,7 +281,7 @@ bool rle_split_planes(MCImageIndexedBitmap *p_src, uindex_t t_first_plane, uinde
 
 	// OXT-Beyond: one byte more, zeroed, for rle_run_encode to read past the
 	// last plane.
-	if (!MCMemoryNewArray(t_plane_size * p_plane_count + 1, r_planes))
+	if (!OXTMemoryNewArray(t_plane_size * p_plane_count + 1, r_planes))
 		return false;
 
 	uint8_t *t_src_ptr = p_src->data;
@@ -322,20 +322,20 @@ static inline uint8_t rle_remap_transparent(uint8_t p_index, uindex_t p_last, ui
 	return p_index;
 }
 
-bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap *&r_compressed)
+bool OXTImageCompressRLE(OXTImageIndexedBitmap *p_indexed, OXTImageCompressedBitmap *&r_compressed)
 {
 	bool t_success = true;
 
-	MCImageCompressedBitmap *t_compressed = nil;
+	OXTImageCompressedBitmap *t_compressed = nil;
 
-	bool t_has_transparency = MCImageIndexedBitmapHasTransparency(p_indexed);
+	bool t_has_transparency = OXTImageIndexedBitmapHasTransparency(p_indexed);
 
 	uindex_t t_colors = p_indexed->palette_size;
 	// if one of the colors is transparency, then we store it separately as a mask
 	if (t_has_transparency)
 		t_colors--;
 
-	t_success = MCImageCreateCompressedBitmap(F_RLE, t_compressed);
+	t_success = OXTImageCreateCompressedBitmap(F_RLE, t_compressed);
 
 	if (t_success)
 	{
@@ -352,17 +352,17 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 			t_plane = nil;
 			
 			uint32_t t_plane_stride, t_plane_size;
-			t_plane_stride = MCImagePlaneStride(p_indexed->width);
+			t_plane_stride = OXTImagePlaneStride(p_indexed->width);
 			t_plane_size = t_plane_stride * p_indexed->height;
 			
 			// create blank mask plane
 			// OXT-Beyond: one byte more, for rle_run_encode to read.
 			if (t_success)
-				t_success = MCMemoryNewArray(t_plane_size + 1, t_plane);
+				t_success = OXTMemoryNewArray(t_plane_size + 1, t_plane);
 			
 			if (t_success)
-				t_success = MCMemoryNewArray(1, t_compressed->planes) &&
-				MCMemoryNewArray(1, t_compressed->plane_sizes);
+				t_success = OXTMemoryNewArray(1, t_compressed->planes) &&
+				OXTMemoryNewArray(1, t_compressed->plane_sizes);
 			
 			// encode mask plane
 			if (t_success)
@@ -370,7 +370,7 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 			
 			// copy encoded mask plane to 1st color plane
 			if (t_success)
-				t_success = MCMemoryAllocateCopy(t_compressed->mask, t_compressed->mask_size, t_compressed->planes[0]);
+				t_success = OXTMemoryAllocateCopy(t_compressed->mask, t_compressed->mask_size, t_compressed->planes[0]);
 			
 			if (t_success)
 			{
@@ -378,7 +378,7 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 				t_colors = 1;
 			}
 			
-			MCMemoryDeleteArray(t_plane);
+			OXTMemoryDeleteArray(t_plane);
 		}
 		else if (t_colors <= MAX_PLANES)
 		{
@@ -389,8 +389,8 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 
 			uindex_t t_plane_size = t_plane_stride * p_indexed->height;
 			if (t_success)
-				t_success = MCMemoryNewArray(p_indexed->palette_size, t_compressed->planes) &&
-				MCMemoryNewArray(p_indexed->palette_size, t_compressed->plane_sizes);
+				t_success = OXTMemoryNewArray(p_indexed->palette_size, t_compressed->planes) &&
+				OXTMemoryNewArray(p_indexed->palette_size, t_compressed->plane_sizes);
 
 			if (t_success && t_has_transparency)
 			{
@@ -408,7 +408,7 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 				t_plane_ptr += t_plane_size;
 			}
 
-			MCMemoryDeleteArray(t_planes);
+			OXTMemoryDeleteArray(t_planes);
 
 			// move transparency plane to mask
 			// OXT-Beyond: only when the planes were made. When there was no
@@ -441,7 +441,7 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 
 			t_data_size = p_indexed->height * t_stride;
 			// OXT-Beyond: one byte more, for rle_run_encode to read.
-			t_success = MCMemoryNewArray(t_data_size + 1, t_data);
+			t_success = OXTMemoryNewArray(t_data_size + 1, t_data);
 
 			if (t_success)
 			{
@@ -477,7 +477,7 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 				// encode bytes
 				t_success = rle_run_encode(t_data, t_data_size, t_compressed->data, t_compressed->size);
 			}
-			MCMemoryDeleteArray(t_data);
+			OXTMemoryDeleteArray(t_data);
 
 			// OXT-Beyond: only when the colours were encoded; this set
 			// t_success again, so a picture whose colours there was no memory
@@ -495,14 +495,14 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 						t_mask_plane[i] ^= 0xFF;
 					t_success = rle_plane_encode(t_mask_plane, t_mask_plane_stride, p_indexed->height, t_compressed->mask, t_compressed->mask_size);
 				}
-				MCMemoryDeleteArray(t_mask_plane);
+				OXTMemoryDeleteArray(t_mask_plane);
 			}
 		}
 	}
 
 	// IM-2014-09-10: [[ Bug 10703 ]] Copy all palette colors (including transparent color)
 	if (t_success)
-		t_success = MCMemoryAllocateCopy(p_indexed->palette, sizeof(MCColor) * p_indexed->palette_size, t_compressed->colors);
+		t_success = OXTMemoryAllocateCopy(p_indexed->palette, sizeof(OXTColor) * p_indexed->palette_size, t_compressed->colors);
 
 	if (t_success)
 	{
@@ -510,7 +510,7 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 		if (t_has_transparency && t_colors != p_indexed->transparent_index)
 		{
 			// IM-2014-09-10: [[ Bug 10703 ]] swap transparent color with the end color
-			MCColor t_color;
+			OXTColor t_color;
 			t_color = t_compressed->colors[p_indexed->transparent_index];
 			t_compressed->colors[p_indexed->transparent_index] = p_indexed->palette[p_indexed->palette_size - 1];
 			t_compressed->colors[p_indexed->palette_size - 1] = t_color;
@@ -520,17 +520,17 @@ bool MCImageCompressRLE(MCImageIndexedBitmap *p_indexed, MCImageCompressedBitmap
 	if (t_success)
 		r_compressed = t_compressed;
 	else
-		MCImageFreeCompressedBitmap(t_compressed);
+		OXTImageFreeCompressedBitmap(t_compressed);
 
 	return t_success;
 }
 
-bool MCImageCompressRLE(MCImageBitmap *p_bitmap, MCImageCompressedBitmap *&r_compressed)
+bool OXTImageCompressRLE(OXTImageBitmap *p_bitmap, OXTImageCompressedBitmap *&r_compressed)
 {
 	bool t_success = true;
 
-	MCImageIndexedBitmap *t_indexed = nil;
-	MCImageCompressedBitmap *t_compressed = nil;
+	OXTImageIndexedBitmap *t_indexed = nil;
+	OXTImageCompressedBitmap *t_compressed = nil;
 
 	// OXT-Beyond: a picture with no width or no height (a BMP, XPM or XWD
 	// file can say so) has no pixels, and so no colors. A color count of 0
@@ -540,10 +540,10 @@ bool MCImageCompressRLE(MCImageBitmap *p_bitmap, MCImageCompressedBitmap *&r_com
 	// picture is one color with an empty plane.
 	if (p_bitmap->width == 0 || p_bitmap->height == 0)
 	{
-		t_success = MCImageCreateCompressedBitmap(F_RLE, t_compressed) &&
-			MCMemoryNewArray(1, t_compressed->planes) &&
-			MCMemoryNewArray(1, t_compressed->plane_sizes) &&
-			MCMemoryNewArray(1, t_compressed->colors);
+		t_success = OXTImageCreateCompressedBitmap(F_RLE, t_compressed) &&
+			OXTMemoryNewArray(1, t_compressed->planes) &&
+			OXTMemoryNewArray(1, t_compressed->plane_sizes) &&
+			OXTMemoryNewArray(1, t_compressed->colors);
 		if (t_success)
 		{
 			t_compressed->width = p_bitmap->width;
@@ -553,18 +553,18 @@ bool MCImageCompressRLE(MCImageBitmap *p_bitmap, MCImageCompressedBitmap *&r_com
 			r_compressed = t_compressed;
 		}
 		else
-			MCImageFreeCompressedBitmap(t_compressed);
+			OXTImageFreeCompressedBitmap(t_compressed);
 		return t_success;
 	}
 
-	if (MCImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
+	if (OXTImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
 	{
-		t_success = MCImageCompressRLE(t_indexed, r_compressed);
-		MCImageFreeIndexedBitmap(t_indexed);
+		t_success = OXTImageCompressRLE(t_indexed, r_compressed);
+		OXTImageFreeIndexedBitmap(t_indexed);
 		return t_success;
 	}
 
-	t_success = MCImageCreateCompressedBitmap(F_RLE, t_compressed);
+	t_success = OXTImageCreateCompressedBitmap(F_RLE, t_compressed);
 
 	if (t_success)
 	{
@@ -576,35 +576,35 @@ bool MCImageCompressRLE(MCImageBitmap *p_bitmap, MCImageCompressedBitmap *&r_com
 		t_success = rle_true_encode(p_bitmap->data, p_bitmap->height * p_bitmap->stride, t_compressed->data, t_compressed->size);
 	}
 
-	if (t_success && MCImageBitmapHasTransparency(p_bitmap))
+	if (t_success && OXTImageBitmapHasTransparency(p_bitmap))
 	{
 		// align to 4 bytes so rle_plane_encode won't copy everything to a new buffer
 		uindex_t t_mask_stride = (((p_bitmap->width + 7) / 8) + 3) & ~0x3;
 		uint8_t *t_mask_data = nil;
 		// OXT-Beyond: one byte more, for rle_run_encode to read.
-		t_success = MCMemoryNewArray(t_mask_stride * p_bitmap->height + 1, t_mask_data);
+		t_success = OXTMemoryNewArray(t_mask_stride * p_bitmap->height + 1, t_mask_data);
 		if (t_success)
 		{
 			surface_extract_mask(p_bitmap->data, p_bitmap->stride, t_mask_data, t_mask_stride, p_bitmap->width, p_bitmap->height, 0);
 			t_success = rle_plane_encode(t_mask_data, t_mask_stride, p_bitmap->height, t_compressed->mask, t_compressed->mask_size);
 		}
-		MCMemoryDeleteArray(t_mask_data);
+		OXTMemoryDeleteArray(t_mask_data);
 	}
 
 	if (t_success)
 		r_compressed = t_compressed;
 	else
-		MCImageFreeCompressedBitmap(t_compressed);
+		OXTImageFreeCompressedBitmap(t_compressed);
 
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCBitmapUnpackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true);
+void OXTBitmapUnpackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true);
 void surface_merge_with_mask(void *p_pixels, uint4 p_pixel_stride, void *p_mask, uint4 p_mask_stride, uint4 p_offset, uint4 p_width, uint4 p_height);
 
-void MCImageBitmapApplyPlane(MCImageBitmap *p_dst, uint8_t *p_src, uindex_t p_src_stride, uint32_t p_value)
+void OXTImageBitmapApplyPlane(OXTImageBitmap *p_dst, uint8_t *p_src, uindex_t p_src_stride, uint32_t p_value)
 {
 	uint8_t *t_src_ptr = p_src;
 	uint8_t *t_dst_ptr = (uint8_t*)p_dst->data;
@@ -632,16 +632,16 @@ void MCImageBitmapApplyPlane(MCImageBitmap *p_dst, uint8_t *p_src, uindex_t p_sr
 	}
 }
 
-bool MCImageDecompressRLE(MCImageCompressedBitmap *p_compressed, MCImageBitmap *&r_bitmap)
+bool OXTImageDecompressRLE(OXTImageCompressedBitmap *p_compressed, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success = true;
 
 	// don't expect more than 256 colors as there's no way in the current engine to generate such images
-	MCAssert(p_compressed->color_count <= 256);
+	OXTAssert(p_compressed->color_count <= 256);
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 
-	t_success = MCImageBitmapCreate(p_compressed->width, p_compressed->height, t_bitmap);
+	t_success = OXTImageBitmapCreate(p_compressed->width, p_compressed->height, t_bitmap);
 
 	if (t_success)
 	{
@@ -653,28 +653,28 @@ bool MCImageDecompressRLE(MCImageCompressedBitmap *p_compressed, MCImageBitmap *
 			uindex_t t_stride = (((p_compressed->width + 7) / 8) + 3) & ~0x3;
 			uindex_t t_plane_size = t_stride * p_compressed->height;
 
-			t_success = MCMemoryAllocate(t_plane_size, t_plane);
+			t_success = OXTMemoryAllocate(t_plane_size, t_plane);
 			for (uindex_t i = 0; t_success && i < p_compressed->color_count; i++)
 			{
 				t_success = rle_plane_decode(p_compressed->planes[i], p_compressed->plane_sizes[i], t_stride, p_compressed->height, t_plane, t_plane_size);
 				if (t_success)
 				{
 					uint32_t t_pixel;
-					t_pixel = MCGPixelPackNative(
+					t_pixel = OXTGPixelPackNative(
 										   p_compressed->colors[i].red >> 8,
 										   p_compressed->colors[i].green >> 8,
 										   p_compressed->colors[i].blue >> 8,
 										   255);
 
-					MCImageBitmapApplyPlane(t_bitmap, t_plane, t_stride, t_pixel);
+					OXTImageBitmapApplyPlane(t_bitmap, t_plane, t_stride, t_pixel);
 				}
 			}
-			MCMemoryDeallocate(t_plane);
+			OXTMemoryDeallocate(t_plane);
 		}
 		else
 		{
 			uint8_t *t_indexed = nil;
-			t_success = MCMemoryNewArray(p_compressed->width * p_compressed->height, t_indexed);
+			t_success = OXTMemoryNewArray(p_compressed->width * p_compressed->height, t_indexed);
 			if (t_success)
 			{
 				uindex_t t_stride;
@@ -691,7 +691,7 @@ bool MCImageDecompressRLE(MCImageCompressedBitmap *p_compressed, MCImageBitmap *
 					uint8_t *t_dst_ptr = t_indexed + p_compressed->width * (t_height - 1);
 					while (t_height--)
 					{
-						MCBitmapUnpackRow(t_dst_ptr, t_src_ptr, p_compressed->width, 4, false);
+						OXTBitmapUnpackRow(t_dst_ptr, t_src_ptr, p_compressed->width, 4, false);
 						t_src_ptr -= t_stride;
 						t_dst_ptr -= p_compressed->width;
 					}
@@ -710,7 +710,7 @@ bool MCImageDecompressRLE(MCImageCompressedBitmap *p_compressed, MCImageBitmap *
 						uint32_t t_pixel = 0;
 						if (t_value < p_compressed->color_count)
 						{
-							t_pixel = MCGPixelPackNative(
+							t_pixel = OXTGPixelPackNative(
 												   p_compressed->colors[t_value].red >> 8,
 												   p_compressed->colors[t_value].green >> 8,
 												   p_compressed->colors[t_value].blue >> 8,
@@ -721,7 +721,7 @@ bool MCImageDecompressRLE(MCImageCompressedBitmap *p_compressed, MCImageBitmap *
 					t_dst_ptr += t_bitmap->stride;
 				}
 			}
-			MCMemoryDeleteArray(t_indexed);
+			OXTMemoryDeleteArray(t_indexed);
 		}
 	}
 
@@ -733,28 +733,28 @@ bool MCImageDecompressRLE(MCImageCompressedBitmap *p_compressed, MCImageBitmap *
 		uindex_t t_mask_stride = (((p_compressed->width + 7) / 8) + 3) & ~0x3;
 		uindex_t t_mask_size = t_mask_stride * p_compressed->height;
 
-		t_success = MCMemoryAllocate(t_mask_size, t_mask);
+		t_success = OXTMemoryAllocate(t_mask_size, t_mask);
 		if (t_success)
 			t_success = rle_plane_decode(p_compressed->mask, p_compressed->mask_size, t_mask_stride, p_compressed->height, t_mask, t_mask_size);
 		if (t_success)
 			surface_merge_with_mask(t_bitmap->data, t_bitmap->stride, t_mask, t_mask_stride, 0, p_compressed->width, p_compressed->height);
 
-		MCMemoryDeallocate(t_mask);
+		OXTMemoryDeallocate(t_mask);
 		
 			// update image transparency after merging with mask
-			MCImageBitmapCheckTransparency(t_bitmap);
+			OXTImageBitmapCheckTransparency(t_bitmap);
 		}
 		else
 		{
 			// If no mask, set all pixels to full opacity
-			MCImageBitmapSetAlphaValue(t_bitmap, 0xFF);
+			OXTImageBitmapSetAlphaValue(t_bitmap, 0xFF);
 		}
 	}
 
 	if (t_success)
 		r_bitmap = t_bitmap;
 	else
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 
 	return t_success;
 }

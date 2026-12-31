@@ -36,14 +36,14 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCWidget::kProperties[] =
+OXTPropertyInfo OXTWidget::kProperties[] =
 {
-	DEFINE_RO_OBJ_PROPERTY(P_KIND, Name, MCWidget, Kind)
+	DEFINE_RO_OBJ_PROPERTY(P_KIND, Name, OXTWidget, Kind)
 };
 
-MCObjectPropertyTable MCWidget::kPropertyTable =
+OXTObjectPropertyTable OXTWidget::kPropertyTable =
 {
-	&MCControl::kPropertyTable,
+	&OXTControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -51,18 +51,18 @@ MCObjectPropertyTable MCWidget::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void lookup_name_for_prop(Properties p_which, MCNameRef& r_name)
+static void lookup_name_for_prop(Properties p_which, OXTNameRef& r_name)
 {
     extern const LT factor_table[];
     extern const uint4 factor_table_size;
     for(uindex_t i = 0; i < factor_table_size; i++)
         if (factor_table[i] . type == TT_PROPERTY && factor_table[i] . which == p_which)
         {
-            r_name = MCNAME(factor_table[i] . token);
+            r_name = OXTNAME(factor_table[i] . token);
             return;
         }
 	
-	extern bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name);
+	extern bool lookup_property_override_name(uint16_t p_property, OXTNameRef &r_name);
 	if (lookup_property_override_name(p_which, r_name))
 		return;
 
@@ -71,7 +71,7 @@ static void lookup_name_for_prop(Properties p_which, MCNameRef& r_name)
 
 // OXT-Beyond: the graphic effects (dropShadow, innerShadow, outerGlow,
 // innerGlow and colorOverlay) are the engine's on a widget, as on every
-// other control: MCControl holds them, MCWidget::draw draws them, and a
+// other control: OXTControl holds them, OXTWidget::draw draws them, and a
 // stack file keeps them with the object. Before, the engine passed them to
 // the widget, and a widget whose module has no property of that name kept
 // what was set as a custom property, which nothing drew. So a property of
@@ -82,7 +82,7 @@ static void lookup_name_for_prop(Properties p_which, MCNameRef& r_name)
 //     back and is kept as before, and draws nothing, as before).
 // From HyperXTalk (Stam Kapetanakis, pull request #604, "Make graphic
 // effects work on widgets"), with the second case added for older stacks
-static bool is_engine_effect_prop(MCWidget *p_widget, MCWidgetRef p_widget_ref, Properties p_which)
+static bool is_engine_effect_prop(OXTWidget *p_widget, OXTWidgetRef p_widget_ref, Properties p_which)
 {
     switch(p_which)
     {
@@ -97,12 +97,12 @@ static bool is_engine_effect_prop(MCWidget *p_widget, MCWidgetRef p_widget_ref, 
             return false;
     }
 
-    MCNewAutoNameRef t_name;
+    OXTNewAutoNameRef t_name;
     lookup_name_for_prop(p_which, &t_name);
     if (*t_name == nil)
         return true;
 
-    if (p_widget_ref != nil && MCWidgetHasProperty(p_widget_ref, *t_name))
+    if (p_widget_ref != nil && OXTWidgetHasProperty(p_widget_ref, *t_name))
         return false;
 
     return !p_widget -> hascustomprop(*t_name);
@@ -207,63 +207,63 @@ static bool is_engine_prop(Properties p_which, bool p_is_get_operation)
 	}
 }
 
-bool MCWidget::getprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue& r_value)
+bool OXTWidget::getprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTNameRef p_index, Boolean p_effective, OXTExecValue& r_value)
 {
     if (is_engine_prop(p_which, true) || is_engine_effect_prop(this, m_widget, p_which))
-        return MCControl::getprop(ctxt, p_part_id, p_which, p_index, p_effective, r_value);
+        return OXTControl::getprop(ctxt, p_part_id, p_which, p_index, p_effective, r_value);
 
-    MCNewAutoNameRef t_name_for_prop;
+    OXTNewAutoNameRef t_name_for_prop;
     /* UNCHECKED */ lookup_name_for_prop(p_which, &t_name_for_prop);
     
     // Forward to the custom property handler
-    return getcustomprop(ctxt, kMCEmptyName, *t_name_for_prop, nil, r_value);
+    return getcustomprop(ctxt, kOXTEmptyName, *t_name_for_prop, nil, r_value);
 }
 
-bool MCWidget::setprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue p_value)
+bool OXTWidget::setprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTNameRef p_index, Boolean p_effective, OXTExecValue p_value)
 {
     if (is_engine_prop(p_which, false) || is_engine_effect_prop(this, m_widget, p_which))
-        return MCControl::setprop(ctxt, p_part_id, p_which, p_index, p_effective, p_value);
+        return OXTControl::setprop(ctxt, p_part_id, p_which, p_index, p_effective, p_value);
 
-    MCNewAutoNameRef t_name_for_prop;
+    OXTNewAutoNameRef t_name_for_prop;
     /* UNCHECKED */ lookup_name_for_prop(p_which, &t_name_for_prop);
     
     // Forward to the custom property handler
-    return setcustomprop(ctxt, kMCEmptyName, *t_name_for_prop, nil, p_value);
+    return setcustomprop(ctxt, kOXTEmptyName, *t_name_for_prop, nil, p_value);
 }
 
-static bool is_custom_prop(MCWidgetRef self, MCNameRef p_set_name, MCNameRef p_prop_name, MCProperListRef p_path, bool p_is_get_operation)
+static bool is_custom_prop(OXTWidgetRef self, OXTNameRef p_set_name, OXTNameRef p_prop_name, OXTProperListRef p_path, bool p_is_get_operation)
 {
     if (self == nil)
         return true;
     
-    if (!MCNameIsEmpty(p_set_name))
+    if (!OXTNameIsEmpty(p_set_name))
         return true;
     
     if (p_path == nil)
-        return !MCWidgetHasProperty(self, p_prop_name);
+        return !OXTWidgetHasProperty(self, p_prop_name);
     
-    return !MCWidgetHasPropertyOfChunk(self, p_prop_name, MCNAME("Element"), p_is_get_operation);
+    return !OXTWidgetHasPropertyOfChunk(self, p_prop_name, OXTNAME("Element"), p_is_get_operation);
 }
 
-bool MCWidget::getcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRef p_prop_name, MCProperListRef p_path, MCExecValue& r_value)
+bool OXTWidget::getcustomprop(OXTExecContext& ctxt, OXTNameRef p_set_name, OXTNameRef p_prop_name, OXTProperListRef p_path, OXTExecValue& r_value)
 {
     // Treat as a normal custom property if not a widget property
     if (is_custom_prop(m_widget, p_set_name, p_prop_name, p_path, true))
-        return MCObject::getcustomprop(ctxt, p_set_name, p_prop_name, p_path, r_value);
+        return OXTObject::getcustomprop(ctxt, p_set_name, p_prop_name, p_path, r_value);
     
     bool t_success;
     t_success = true;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     if (t_success)
     {
         if (p_path != nil)
         {
-            t_success = MCWidgetGetPropertyOfChunk(m_widget, p_prop_name, MCNAME("Element"), p_path, t_value);
+            t_success = OXTWidgetGetPropertyOfChunk(m_widget, p_prop_name, OXTNAME("Element"), p_path, t_value);
         }
         else
         {
-            t_success = MCWidgetGetProperty(m_widget, p_prop_name, t_value);
+            t_success = OXTWidgetGetProperty(m_widget, p_prop_name, t_value);
         }
     }
     
@@ -273,75 +273,75 @@ bool MCWidget::getcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
         return false;
     }
     
-    if (!MCExtensionConvertToScriptType(ctxt, t_value))
+    if (!OXTExtensionConvertToScriptType(ctxt, t_value))
     {
-        MCValueRelease(t_value);
+        OXTValueRelease(t_value);
         CatchError(ctxt);
         return false;
     }
     
     r_value.valueref_value = t_value;
-    r_value.type = kMCExecValueTypeValueRef;
+    r_value.type = kOXTExecValueTypeValueRef;
     
     return true;
 }
 
-bool MCWidget::setcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRef p_prop_name, MCProperListRef p_path, MCExecValue p_value)
+bool OXTWidget::setcustomprop(OXTExecContext& ctxt, OXTNameRef p_set_name, OXTNameRef p_prop_name, OXTProperListRef p_path, OXTExecValue p_value)
 {
     // Treat as a normal custom property if not a widget property
     if (is_custom_prop(m_widget, p_set_name, p_prop_name, p_path, false))
-        return MCObject::setcustomprop(ctxt, p_set_name, p_prop_name, p_path, p_value);
+        return OXTObject::setcustomprop(ctxt, p_set_name, p_prop_name, p_path, p_value);
     
-    MCAutoValueRef t_value;
-    MCExecTypeConvertToValueRefAndReleaseAlways(ctxt, p_value.type, &p_value.valueref_value, Out(t_value));
+    OXTAutoValueRef t_value;
+    OXTExecTypeConvertToValueRefAndReleaseAlways(ctxt, p_value.type, &p_value.valueref_value, Out(t_value));
     if (ctxt . HasError())
         return false;
     
-    MCTypeInfoRef t_get_type, t_set_type;
+    OXTTypeInfoRef t_get_type, t_set_type;
     if (p_path != nil)
     {
-        if (!MCWidgetQueryPropertyOfChunk(m_widget, p_prop_name, MCNAME("Element"), false, t_set_type))
+        if (!OXTWidgetQueryPropertyOfChunk(m_widget, p_prop_name, OXTNAME("Element"), false, t_set_type))
             return false;
     }
     else
     {
-        if (!MCWidgetQueryProperty(m_widget, p_prop_name, t_get_type, t_set_type))
+        if (!OXTWidgetQueryProperty(m_widget, p_prop_name, t_get_type, t_set_type))
             return false;
     }
     
     if (t_set_type != nil &&
-        !MCExtensionConvertFromScriptType(ctxt, t_set_type, InOut(t_value)))
+        !OXTExtensionConvertFromScriptType(ctxt, t_set_type, InOut(t_value)))
     {
         CatchError(ctxt);
         
         Exec_errors t_error;
         bool t_throw = false;
         
-        MCResolvedTypeInfo t_resolved_type;
-        if (!MCTypeInfoResolve(t_set_type, t_resolved_type))
+        OXTResolvedTypeInfo t_resolved_type;
+        if (!OXTTypeInfoResolve(t_set_type, t_resolved_type))
             return false;
         
-        if ( t_resolved_type . named_type == kMCBooleanTypeInfo)
+        if ( t_resolved_type . named_type == kOXTBooleanTypeInfo)
         {
             t_error = EE_PROPERTY_NAB;
             t_throw = true;
         }
-        else if (t_resolved_type . named_type == kMCNumberTypeInfo)
+        else if (t_resolved_type . named_type == kOXTNumberTypeInfo)
         {
             t_error = EE_PROPERTY_NAN;
             t_throw = true;
         }
-        else if (t_resolved_type . named_type == kMCStringTypeInfo)
+        else if (t_resolved_type . named_type == kOXTStringTypeInfo)
         {
             t_error = EE_PROPERTY_NAS;
             t_throw = true;
         }
-        else if (t_resolved_type . named_type == kMCArrayTypeInfo || t_resolved_type . named_type == kMCProperListTypeInfo)
+        else if (t_resolved_type . named_type == kOXTArrayTypeInfo || t_resolved_type . named_type == kOXTProperListTypeInfo)
         {
             t_error = EE_PROPERTY_NOTANARRAY;
             t_throw = true;
         }
-        else if (t_resolved_type . named_type == kMCDataTypeInfo)
+        else if (t_resolved_type . named_type == kOXTDataTypeInfo)
         {
             t_error = EE_PROPERTY_NOTADATA;
             t_throw = true;
@@ -354,7 +354,7 @@ bool MCWidget::setcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
     
     if (p_path != nil)
     {
-        if (!MCWidgetSetPropertyOfChunk(m_widget, p_prop_name, MCNAME("Element"), p_path, In(t_value)))
+        if (!OXTWidgetSetPropertyOfChunk(m_widget, p_prop_name, OXTNAME("Element"), p_path, In(t_value)))
         {
             CatchError(ctxt);
             return false;
@@ -362,7 +362,7 @@ bool MCWidget::setcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
     }
     else
     {
-        if (!MCWidgetSetProperty(m_widget, p_prop_name, In(t_value)))
+        if (!OXTWidgetSetProperty(m_widget, p_prop_name, In(t_value)))
         {
             CatchError(ctxt);
             return false;
@@ -372,61 +372,61 @@ bool MCWidget::setcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
     return true;
 }
 
-void MCWidget::SetName(MCExecContext& ctxt, MCStringRef p_name)
+void OXTWidget::SetName(OXTExecContext& ctxt, OXTStringRef p_name)
 {
-    MCNewAutoNameRef t_old_name = getname();
+    OXTNewAutoNameRef t_old_name = getname();
 
-    MCControl::SetName(ctxt, p_name);
+    OXTControl::SetName(ctxt, p_name);
     
-    if (!MCNameIsEqualTo(*t_old_name, getname(), kMCStringOptionCompareExact))
+    if (!OXTNameIsEqualTo(*t_old_name, getname(), kOXTStringOptionCompareExact))
     {
         recompute();
     }
 }
 
-void MCWidget::SetDisabled(MCExecContext& ctxt, uint32_t p_part_id, bool p_flag)
+void OXTWidget::SetDisabled(OXTExecContext& ctxt, uint32_t p_part_id, bool p_flag)
 {
     bool t_is_disabled;
     t_is_disabled = getflag(F_DISABLED);
     
-    MCControl::SetDisabled(ctxt, p_part_id, p_flag);
+    OXTControl::SetDisabled(ctxt, p_part_id, p_flag);
     
     if (t_is_disabled != getflag(F_DISABLED))
         recompute();
 }
 
-void MCWidget::GetKind(MCExecContext& ctxt, MCNameRef& r_kind)
+void OXTWidget::GetKind(OXTExecContext& ctxt, OXTNameRef& r_kind)
 {
-    r_kind = MCValueRetain(m_kind);
+    r_kind = OXTValueRetain(m_kind);
 }
 
-void MCWidget::GetState(MCExecContext& ctxt, MCArrayRef& r_state)
+void OXTWidget::GetState(OXTExecContext& ctxt, OXTArrayRef& r_state)
 {
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (m_widget == nil)
     {
         // A widget whose kind is not loaded has no implementation to ask for
         // its state: it exports the state it was loaded or imported with.
         // One created by script (create widget as a kind that is not loaded)
         // has none, and asking the missing implementation crashed.
-        if (m_rep == nil || !MCValueCopy(m_rep, &t_value))
+        if (m_rep == nil || !OXTValueCopy(m_rep, &t_value))
         {
-            r_state = MCValueRetain(kMCEmptyArray);
+            r_state = OXTValueRetain(kOXTEmptyArray);
             return;
         }
     }
     else
     {
-        if (!MCWidgetOnSave(m_widget, &t_value) || 
+        if (!OXTWidgetOnSave(m_widget, &t_value) || 
             // A widget might not have an OnSave handler (e.g. colorswatch widget)
             (*t_value == nil))
         {
-            r_state = MCValueRetain(kMCEmptyArray);
+            r_state = OXTValueRetain(kOXTEmptyArray);
             return;
         }
     }
     
-    if (!MCExtensionConvertToScriptType(ctxt, InOut(t_value)))
+    if (!OXTExtensionConvertToScriptType(ctxt, InOut(t_value)))
     {
         CatchError(ctxt);
         return;
@@ -434,13 +434,13 @@ void MCWidget::GetState(MCExecContext& ctxt, MCArrayRef& r_state)
     
     // A saved state need not be an array (a widget saved without one has
     // null, an imported one whatever $state held).
-    if (MCValueGetTypeCode(*t_value) != kMCValueTypeCodeArray)
+    if (OXTValueGetTypeCode(*t_value) != kOXTValueTypeCodeArray)
     {
-        r_state = MCValueRetain(kMCEmptyArray);
+        r_state = OXTValueRetain(kOXTEmptyArray);
         return;
     }
 
-    r_state = (MCArrayRef)t_value . Take();
+    r_state = (OXTArrayRef)t_value . Take();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -448,44 +448,44 @@ void MCWidget::GetState(MCExecContext& ctxt, MCArrayRef& r_state)
 // OXT-Beyond: a widget whose extension is not loaded has no instance; these
 // commands do nothing for it, as the widget's other actions do, rather than
 // posting to no instance (which crashed the engine)
-void MCInterfaceExecGoBackInWidget(MCExecContext& ctxt, MCWidget *p_widget)
+void OXTInterfaceExecGoBackInWidget(OXTExecContext& ctxt, OXTWidget *p_widget)
 {
 	if (p_widget->getwidget() == nil)
 		return;
 
-	MCWidgetPost(p_widget->getwidget(), MCNAME("OnGoBack"), kMCEmptyProperList);
+	OXTWidgetPost(p_widget->getwidget(), OXTNAME("OnGoBack"), kOXTEmptyProperList);
 }
 
-void MCInterfaceExecGoForwardInWidget(MCExecContext& ctxt, MCWidget *p_widget)
+void OXTInterfaceExecGoForwardInWidget(OXTExecContext& ctxt, OXTWidget *p_widget)
 {
 	if (p_widget->getwidget() == nil)
 		return;
 
-	MCWidgetPost(p_widget->getwidget(), MCNAME("OnGoForward"), kMCEmptyProperList);
+	OXTWidgetPost(p_widget->getwidget(), OXTNAME("OnGoForward"), kOXTEmptyProperList);
 }
 
-void MCInterfaceExecLaunchUrlInWidget(MCExecContext& ctxt, MCStringRef p_url, MCWidget *p_widget)
+void OXTInterfaceExecLaunchUrlInWidget(OXTExecContext& ctxt, OXTStringRef p_url, OXTWidget *p_widget)
 {
 	if (p_widget->getwidget() == nil)
 		return;
 
-	MCAutoProperListRef t_list;
+	OXTAutoProperListRef t_list;
 	
-	if (!MCProperListCreate((MCValueRef*)&p_url, 1, &t_list))
+	if (!OXTProperListCreate((OXTValueRef*)&p_url, 1, &t_list))
 		return;
 	
-	MCWidgetPost(p_widget->getwidget(), MCNAME("OnLaunchUrl"), *t_list);
+	OXTWidgetPost(p_widget->getwidget(), OXTNAME("OnLaunchUrl"), *t_list);
 }
 
-void MCInterfaceExecDoInWidget(MCExecContext& ctxt, MCStringRef p_script, MCWidget *p_widget)
+void OXTInterfaceExecDoInWidget(OXTExecContext& ctxt, OXTStringRef p_script, OXTWidget *p_widget)
 {
 	if (p_widget->getwidget() == nil)
 		return;
 
-	MCAutoProperListRef t_list;
+	OXTAutoProperListRef t_list;
 	
-	if (!MCProperListCreate((MCValueRef*)&p_script, 1, &t_list))
+	if (!OXTProperListCreate((OXTValueRef*)&p_script, 1, &t_list))
 		return;
 	
-	MCWidgetPost(p_widget->getwidget(), MCNAME("OnDo"), *t_list);
+	OXTWidgetPost(p_widget->getwidget(), OXTNAME("OnDo"), *t_list);
 }

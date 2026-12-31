@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""A server engine that waits sleeps (MCUIDC::wait in engine/src/uidc.cpp).
+"""A server engine that waits sleeps (OXTUIDC::wait in engine/src/uidc.cpp).
 
 Every wait of the Linux server engine also looked whether there was something
 on its standard input, which nothing reads. The input of a service or of a

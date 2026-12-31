@@ -15,8 +15,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef MC_FOUNDATION_STRING_HASH_H
-#define MC_FOUNDATION_STRING_HASH_H
+#ifndef OXT_FOUNDATION_STRING_HASH_H
+#define OXT_FOUNDATION_STRING_HASH_H
 
 #include <foundation-hash.h>
 #include <foundation-unicode.h>
@@ -31,7 +31,7 @@ namespace {
 
 /* Uses the Fowler-Noll-Vo FNV-1a hash */
 
-class MCHashCharsContext
+class OXTHashCharsContext
 {
     static const hash_t kPrime = (sizeof(hash_t) == sizeof(uint64_t) ?
                                   1099511628211ULL : 16777619UL);
@@ -62,9 +62,9 @@ class MCHashCharsContext
     }
 
 public:
-    constexpr MCHashCharsContext() = default;
+    constexpr OXTHashCharsContext() = default;
 
-    constexpr MCHashCharsContext(hash_t p_initial_hash)
+    constexpr OXTHashCharsContext(hash_t p_initial_hash)
     : m_hash(p_initial_hash)
     {}
 
@@ -80,7 +80,7 @@ public:
     {
         unichar_t t_leading = 0;
         unichar_t t_trailing = 0;
-        if (!MCUnicodeCodepointToSurrogates(p_codepoint, t_leading, t_trailing))
+        if (!OXTUnicodeCodepointToSurrogates(p_codepoint, t_leading, t_trailing))
         {
             step(t_leading);
         }
@@ -94,4 +94,4 @@ public:
 
 } /* anonymous namespace */
 
-#endif /* !MC_FOUNDATION_STRING_HASH_H */
+#endif /* !OXT_FOUNDATION_STRING_HASH_H */

@@ -42,22 +42,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // A stack or an object that a script names, in all the stacks that are in memory. The image of a
 // URL is one too: it stays here for as long as something shows it.
 
-MCImage *MCDispatch::imagecache;
+OXTImage *OXTDispatch::imagecache;
 
-MCStack *MCDispatch::findstackname(MCNameRef p_name)
+OXTStack *OXTDispatch::findstackname(OXTNameRef p_name)
 {
-	if (p_name == nil || MCNameIsEmpty(p_name))
+	if (p_name == nil || OXTNameIsEmpty(p_name))
 		return NULL;
 
-	MCStack *tstk = stacks;
+	OXTStack *tstk = stacks;
 	if (tstk != NULL)
 	{
 		do
 		{
-			MCStack *foundstk;
-			if ((foundstk = (MCStack *)tstk->findsubstackname(p_name)) != NULL)
+			OXTStack *foundstk;
+			if ((foundstk = (OXTStack *)tstk->findsubstackname(p_name)) != NULL)
 				return foundstk;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != stacks);
 	}
@@ -67,38 +67,38 @@ MCStack *MCDispatch::findstackname(MCNameRef p_name)
 	{
 		do
 		{
-			MCStack *foundstk;
-			if ((foundstk = (MCStack *)tstk->findstackfile(p_name)) != NULL)
+			OXTStack *foundstk;
+			if ((foundstk = (OXTStack *)tstk->findstackfile(p_name)) != NULL)
 				return foundstk;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != stacks);
 	}
 
-	if (!MCStackGetHost() -> LoadStack(MCNameGetString(p_name), tstk))
+	if (!OXTStackGetHost() -> LoadStack(OXTNameGetString(p_name), tstk))
 	{
-		MCAutoStringRef t_name;
-		/* UNCHECKED */ MCStringMutableCopy(MCNameGetString(p_name), &t_name);
-		/* UNCHECKED */ MCStringLowercase(*t_name, kMCLocaleBasic);
+		OXTAutoStringRef t_name;
+		/* UNCHECKED */ OXTStringMutableCopy(OXTNameGetString(p_name), &t_name);
+		/* UNCHECKED */ OXTStringLowercase(*t_name, kOXTLocaleBasic);
 		
 		// Remove all special characters from the input string
 		// TODO: what about other 'special' chars added by unicode?
         //  => the unicode chars shouldn't be changed
-		MCStringRef t_replace = MCSTR("\r\n\t *?<>/\\()[]{}|'`\"");
+		OXTStringRef t_replace = OXTSTR("\r\n\t *?<>/\\()[]{}|'`\"");
         uindex_t t_offset;
-		for (uindex_t i = 0; i < MCStringGetLength(*t_name); i++)
+		for (uindex_t i = 0; i < OXTStringGetLength(*t_name); i++)
 		{
-			if (MCStringFirstIndexOfChar(t_replace, MCStringGetCharAtIndex(*t_name, i), 0, kMCStringOptionCompareExact, t_offset))
-				/* UNCHECKED */ MCStringReplace(*t_name, MCRangeMake(i, 1), MCSTR("_"));
+			if (OXTStringFirstIndexOfChar(t_replace, OXTStringGetCharAtIndex(*t_name, i), 0, kOXTStringOptionCompareExact, t_offset))
+				/* UNCHECKED */ OXTStringReplace(*t_name, OXTRangeMake(i, 1), OXTSTR("_"));
 		}
 		
-		MCAutoStringRef t_name_mc;
-		/* UNCHECKED */ MCStringFormat(&t_name_mc, "%@.mc", *t_name);
-		if (!MCStackGetHost() -> LoadStack(*t_name_mc, tstk))
+		OXTAutoStringRef t_name_mc;
+		/* UNCHECKED */ OXTStringFormat(&t_name_mc, "%@.mc", *t_name);
+		if (!OXTStackGetHost() -> LoadStack(*t_name_mc, tstk))
 		{
-			MCAutoStringRef t_name_rev;
-			/* UNCHECKED */ MCStringFormat(&t_name_rev, "%@.rev", *t_name);
-			if (!MCStackGetHost() -> LoadStack(*t_name_rev, tstk))
+			OXTAutoStringRef t_name_rev;
+			/* UNCHECKED */ OXTStringFormat(&t_name_rev, "%@.rev", *t_name);
+			if (!OXTStackGetHost() -> LoadStack(*t_name_rev, tstk))
 				return NULL;
 		}
 	}
@@ -106,46 +106,46 @@ MCStack *MCDispatch::findstackname(MCNameRef p_name)
 	return tstk;
 }
 
-MCStack *MCDispatch::findstackid(uint4 fid)
+OXTStack *OXTDispatch::findstackid(uint4 fid)
 {
 	if (fid == 0)
 		return NULL;
-	MCStack *tstk = stacks;
+	OXTStack *tstk = stacks;
 	do
 	{
-		MCStack *foundstk;
-		if ((foundstk = (MCStack *)tstk->findsubstackid(fid)) != NULL)
+		OXTStack *foundstk;
+		if ((foundstk = (OXTStack *)tstk->findsubstackid(fid)) != NULL)
 			return foundstk;
-		tstk = (MCStack *)tstk->next();
+		tstk = (OXTStack *)tstk->next();
 	}
 	while (tstk != stacks);
 	return NULL;
 }
 
-MCObject *MCDispatch::getobjname(Chunk_term type, MCNameRef p_name)
+OXTObject *OXTDispatch::getobjname(Chunk_term type, OXTNameRef p_name)
 {
 	if (stacks != NULL)
 	{
-		MCStack *tstk = stacks;
+		OXTStack *tstk = stacks;
 		do
 		{
-			MCObject *optr;
+			OXTObject *optr;
 			if ((optr = tstk->getsubstackobjname(type, p_name)) != NULL)
 				return optr;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != stacks);
 	}
 
 	if (type == CT_IMAGE)
 	{
-		MCNewAutoNameRef t_image_name;
+		OXTNewAutoNameRef t_image_name;
         uindex_t t_colon;
         t_colon = 0;
-        if (MCStringFirstIndexOfChar(MCNameGetString(p_name), ':', 0, kMCCompareExact, t_colon))
-			/* UNCHECKED */ t_image_name = MCValueRetain(p_name);
+        if (OXTStringFirstIndexOfChar(OXTNameGetString(p_name), ':', 0, kOXTCompareExact, t_colon))
+			/* UNCHECKED */ t_image_name = OXTValueRetain(p_name);
 		
-		MCImage *iptr = imagecache;
+		OXTImage *iptr = imagecache;
 		if (iptr != NULL)
 		{
 			do
@@ -162,50 +162,50 @@ check:
 						break;
 					goto check;
 				}
-				iptr = (MCImage *)iptr->next();
+				iptr = (OXTImage *)iptr->next();
 			}
 			while (iptr != imagecache);
 		}
 
         uindex_t t_second_colon;
-        if (MCStringFirstIndexOfChar(MCNameGetString(p_name), ':', t_colon, kMCCompareExact, t_second_colon))
+        if (OXTStringFirstIndexOfChar(OXTNameGetString(p_name), ':', t_colon, kOXTCompareExact, t_second_colon))
 		{
-            MCExecContext default_ctxt(MCDefaultStackGet(), nil, nil);
-            MCExecContext *ctxt = MCScriptCaller::Get();
+            OXTExecContext default_ctxt(OXTDefaultStackGet(), nil, nil);
+            OXTExecContext *ctxt = OXTScriptCaller::Get();
             if (ctxt == nil)
                 ctxt = &default_ctxt;
             default_ctxt . SetTheResultToEmpty();
 
-            MCAutoValueRef t_output;
-            MCU_geturl(*ctxt, MCNameGetString(p_name), &t_output);
+            OXTAutoValueRef t_output;
+            OXTU_geturl(*ctxt, OXTNameGetString(p_name), &t_output);
             // SN-2014-05-09 [[ Bug 12409 ]] Fields in LC 7 fail to display binfile url imagesource
             // isempty is not what we want to use, since it returns false for a cleared result
-			if (MCScriptResultIsClear() || MCScriptResultIsEmpty())
+			if (OXTScriptResultIsClear() || OXTScriptResultIsEmpty())
             {
-                MCAutoDataRef t_data;
+                OXTAutoDataRef t_data;
 
-                if (MCValueGetTypeCode(*t_output) == kMCValueTypeCodeData)
+                if (OXTValueGetTypeCode(*t_output) == kOXTValueTypeCodeData)
                 {
-                    t_data = (MCDataRef)*t_output;
+                    t_data = (OXTDataRef)*t_output;
                 }
                 else
                 {
-                    MCAutoStringRef t_output_str;
+                    OXTAutoStringRef t_output_str;
                     /* UNCHECKED */ ctxt -> ConvertToString(*t_output, &t_output_str);
                     
-                    if (MCStringIsNative(*t_output_str))
+                    if (OXTStringIsNative(*t_output_str))
                     {
-                        const char_t *t_bytes = MCStringGetNativeCharPtr(*t_output_str);
-                        MCDataCreateWithBytes((byte_t*)t_bytes, MCStringGetLength(*t_output_str), &t_data);
+                        const char_t *t_bytes = OXTStringGetNativeCharPtr(*t_output_str);
+                        OXTDataCreateWithBytes((byte_t*)t_bytes, OXTStringGetLength(*t_output_str), &t_data);
                     }
                     else
                     {
-                        const unichar_t *t_bytes = MCStringGetCharPtr(*t_output_str);
-                        MCDataCreateWithBytes((byte_t*)t_bytes, MCStringGetLength(*t_output_str) * 2, &t_data);
+                        const unichar_t *t_bytes = OXTStringGetCharPtr(*t_output_str);
+                        OXTDataCreateWithBytes((byte_t*)t_bytes, OXTStringGetLength(*t_output_str) * 2, &t_data);
                     }
                 }
                 
-				iptr = new (nothrow) MCImage;
+				iptr = new (nothrow) OXTImage;
                 iptr->appendto(imagecache);
                 iptr->SetText(*ctxt, *t_data);
 				iptr->setname(*t_image_name);

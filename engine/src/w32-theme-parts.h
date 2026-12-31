@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_W32_THEME_PARTS__
-#define __MC_W32_THEME_PARTS__
+#ifndef __OXT_W32_THEME_PARTS__
+#define __OXT_W32_THEME_PARTS__
 
 #include "mctheme.h"
 
@@ -25,7 +25,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // for the state that it is in. (Its class is in w32-theme-classes.h.) They are both 0 for
 // what is only drawn in its parts, as a scrollbar is. Returns false for what the style has no
 // number for.
-bool MCWin32ThemeGetPartAndState(const MCWidgetInfo& p_info, int4& r_part, int4& r_state);
+bool OXTWin32ThemeGetPartAndState(const OXTWidgetInfo& p_info, int4& r_part, int4& r_state);
 
 ////////////////////////////////////////////////////////////////////////////////
 

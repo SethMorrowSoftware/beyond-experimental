@@ -50,18 +50,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
-MCStack *MCStack::findstackd(Window w)
+OXTStack *OXTStack::findstackd(Window w)
 {
 	if (w == window)
 		return this;
 	if (substacks != NULL)
 	{
-		MCStack *tptr = substacks;
+		OXTStack *tptr = substacks;
 		do
 		{
 			if (w == tptr->window)
 				return tptr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != substacks);
 	}
@@ -69,41 +69,41 @@ MCStack *MCStack::findstackd(Window w)
 }
 
 
-void MCStack::realize(void)
+void OXTStack::realize(void)
 {
 	// IM-2014-07-21: [[ Bug 12860 ]] Initialize window backing scale to the pixel scale
-	view_setbackingscale(MCResGetPixelScale());
+	view_setbackingscale(OXTResGetPixelScale());
 	
 	start_externals();
 
-	// For now, we just use the MCStack* as the window handle...
+	// For now, we just use the OXTStack* as the window handle...
 	window = (Window)this;
 
 	// And by default don't draw anything
 	setextendedstate(true, ECS_DONTDRAW);
 }
 
-void MCStack::setsizehints(void)
+void OXTStack::setsizehints(void)
 {
 }
 
-void MCStack::sethints(void)
+void OXTStack::sethints(void)
 {
 }
 
-void MCStack::destroywindowshape(void)
+void OXTStack::destroywindowshape(void)
 {
 }
 
 // IM-2013-09-30: [[ FullscreenMode ]] Mobile version of setgeom now calls view methods
-void MCStack::setgeom(void)
+void OXTStack::setgeom(void)
 {
 	if (!opened)
 		return;
 	
 	// IM-2013-10-03: [[ FullscreenMode ]] Use view methods to get / set the stack viewport
 	// IM-2013-10-14: [[ FullscreenMode ]] Compare the new rect with the stack's existing rect
-	MCRectangle t_old_rect;
+	OXTRectangle t_old_rect;
 	t_old_rect = rect;
 	
 	rect = view_setstackviewport(rect);
@@ -117,86 +117,86 @@ void MCStack::setgeom(void)
 	
 }
 
-void MCStack::start_externals()
+void OXTStack::start_externals()
 {
 	loadexternals();
 }
 
-void MCStack::stop_externals()
+void OXTStack::stop_externals()
 {
 	unloadexternals();
 }
 
-void MCStack::platform_openwindow(Boolean override)
+void OXTStack::platform_openwindow(Boolean override)
 {
-	MCscreen -> openwindow(window, override);
+	OXTscreen -> openwindow(window, override);
 }
 
-void MCStack::setopacity(unsigned char p_level)
+void OXTStack::setopacity(unsigned char p_level)
 {
 }
 
-void MCStack::updatemodifiedmark(void)
+void OXTStack::updatemodifiedmark(void)
 {
 }
 
 // MERG-2014-06-02: [[ IgnoreMouseEvents ]] Stub for ignoreMouseEvents.
-void MCStack::updateignoremouseevents(void)
+void OXTStack::updateignoremouseevents(void)
 {
 }
 
-void MCStack::redrawicon(void)
+void OXTStack::redrawicon(void)
 {
 }
 
-void MCStack::enablewindow(bool enable)
+void OXTStack::enablewindow(bool enable)
 {
 }
 
-void MCStack::applyscroll(void)
+void OXTStack::applyscroll(void)
 {
 }
 
-void MCStack::clearscroll(void)
+void OXTStack::clearscroll(void)
 {
 }
 
 // MERG-2015-10-12: [[ DocumentFilename ]] Stub for documentFilename.
-void MCStack::updatedocumentfilename(void)
+void OXTStack::updatedocumentfilename(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStack::view_platform_dirtyviewonresize() const
+bool OXTStack::view_platform_dirtyviewonresize() const
 {
 	return false;
 }
 
-MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
+OXTRectangle OXTStack::view_platform_getwindowrect(OXTGAffineTransform&) const
 {
 	return view_getrect();
 }
 
-void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 {
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Platform wrapper converts logical to screen coords
-void MCStack::view_platform_updatewindow(MCRegionRef p_dirty_region)
+void OXTStack::view_platform_updatewindow(OXTRegionRef p_dirty_region)
 {
-	MCRegionRef t_scaled_region;
+	OXTRegionRef t_scaled_region;
 	t_scaled_region = nil;
 	
-	MCRegionRef t_screen_region;
+	OXTRegionRef t_screen_region;
 	t_screen_region = nil;
 	
-	MCGFloat t_scale;
-	t_scale = MCScreenDC::logicaltoscreenscale();
+	OXTGFloat t_scale;
+	t_scale = OXTScreenDC::logicaltoscreenscale();
 	
 	if (t_scale != 1.0)
 	{
-		/* UNCHECKED */ MCRegionTransform(p_dirty_region, MCGAffineTransformMakeScale(t_scale, t_scale), t_scaled_region);
+		/* UNCHECKED */ OXTRegionTransform(p_dirty_region, OXTGAffineTransformMakeScale(t_scale, t_scale), t_scaled_region);
 		t_screen_region = t_scaled_region;
 	}
 	else
@@ -205,17 +205,17 @@ void MCStack::view_platform_updatewindow(MCRegionRef p_dirty_region)
 	view_device_updatewindow(t_screen_region);
 	
 	if (t_scaled_region != nil)
-		MCRegionDestroy(t_scaled_region);
+		OXTRegionDestroy(t_scaled_region);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStack::configure_window_buffer()
+bool OXTStack::configure_window_buffer()
 {
 	return true;
 }
 
-void MCStack::release_window_buffer()
+void OXTStack::release_window_buffer()
 {
 }
 

@@ -2,7 +2,7 @@
 """A script of the IDE has one handler of each name.
 
 The engine keeps the first of two handlers of one name and one kind, tells
-nobody, and never runs the second (MCHandlerlist::parse,
+nobody, and never runs the second (OXTHandlerlist::parse,
 engine/src/hndlrlst.cpp). Names differ in their letters' case only by
 looks: from 0.2.7-rc.2 to 0.2.10 revIDELibrary had revIDEEnsureOnscreen and
 a second revIDEEnsureOnScreen, with another rule for where a window may be,

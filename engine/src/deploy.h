@@ -18,200 +18,200 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_DEPLOY__
-#define __MC_DEPLOY__
+#ifndef __OXT_DEPLOY__
+#define __OXT_DEPLOY__
 
 #include "mcio.h"
 #include "license.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCDeployArchitecture
+enum OXTDeployArchitecture
 {
-    kMCDeployArchitecture_Unknown,
-    kMCDeployArchitecture_I386,
-    kMCDeployArchitecture_X86_64,
-    kMCDeployArchitecture_ARMV6,
-    kMCDeployArchitecture_ARMV7,
-    kMCDeployArchitecture_ARMV7S,
-    kMCDeployArchitecture_ARM64,
-    kMCDeployArchitecture_PPC,
-    kMCDeployArchitecture_PPC64,
+    kOXTDeployArchitecture_Unknown,
+    kOXTDeployArchitecture_I386,
+    kOXTDeployArchitecture_X86_64,
+    kOXTDeployArchitecture_ARMV6,
+    kOXTDeployArchitecture_ARMV7,
+    kOXTDeployArchitecture_ARMV7S,
+    kOXTDeployArchitecture_ARM64,
+    kOXTDeployArchitecture_PPC,
+    kOXTDeployArchitecture_PPC64,
 };
 
-struct MCDeployMinOSVersion
+struct OXTDeployMinOSVersion
 {
     // The architecture this version applies to.
-    MCDeployArchitecture architecture;
+    OXTDeployArchitecture architecture;
     // The version word encoded as nibbles XXXX.YY.ZZ for X.Y.Z.
     uint32_t version;
 };
 
-struct MCDeployParameters
+struct OXTDeployParameters
 {
 	// The path to the engine binaries to use. On Windows and Linux this should
 	// be just 'engine'. On OS X, set one other or both to form a single or
 	// universal architecture standalone.
-	MCStringRef engine;
-	MCStringRef engine_ppc;
-	MCStringRef engine_x86;
+	OXTStringRef engine;
+	OXTStringRef engine_ppc;
+	OXTStringRef engine_x86;
 
 	// When building on Windows, this might contain an array with the versioninfo
 	// fields.
-	MCArrayRef version_info;
+	OXTArrayRef version_info;
 
     // When building for Mac/iOS, you can specify a min os version per arch
     // slice.
-    MCDeployMinOSVersion *min_os_versions;
+    OXTDeployMinOSVersion *min_os_versions;
     uindex_t min_os_version_count;
     
     // The root stackfile to be included in the standalone.
-	MCStringRef stackfile;
+	OXTStringRef stackfile;
 	
     // The array of auxiliary stackfiles to be included in the standalone.
-    MCArrayRef auxiliary_stackfiles;
+    OXTArrayRef auxiliary_stackfiles;
 
 	// The array of externals to be loaded on startup by the standalone.
-	MCArrayRef externals;
+	OXTArrayRef externals;
 
 	// The script to be executed on startup by the standalone.
-	MCStringRef startup_script;
+	OXTStringRef startup_script;
 	
     // The list of redirection mappings
-	MCArrayRef redirects;
+	OXTArrayRef redirects;
 
     // The list of font mappings
-    MCArrayRef fontmappings;
+    OXTArrayRef fontmappings;
 
     // AL-2015-02-10: [[ Standalone Inclusions ]] The list of resource mappings.
-    MCArrayRef library;
+    OXTArrayRef library;
     
 	// On Windows, the icon files to be inserted into the resource directory.
-	MCStringRef app_icon;
-	MCStringRef doc_icon;
+	OXTStringRef app_icon;
+	OXTStringRef doc_icon;
 
 	// On Windows, the path to the manifest file to be included in the executable
 	// (optional).
-	MCStringRef manifest;
+	OXTStringRef manifest;
 
 	// When building an installer, the path to the payload to be inserted
-	MCStringRef payload;
+	OXTStringRef payload;
 
 	// If this is non-nil, it contains a file to be used to 'spill' data above
 	// 4K into. It is designed for use on OS X to reduce standalone file size.
-	MCStringRef spill;
+	OXTStringRef spill;
 
 	// The output path for the new executable.
-	MCStringRef output;
+	OXTStringRef output;
     
     // The list of modules to include.
-    MCArrayRef modules;
+    OXTArrayRef modules;
     
     // List of architectures to retain when building universal binaries
-    MCAutoArray<MCDeployArchitecture> architectures;
+    OXTAutoArray<OXTDeployArchitecture> architectures;
 	
     // When building for Mac/iOS, there is a UUID field which can be set.
-    MCStringRef uuid;
+    OXTStringRef uuid;
 	
-	MCDeployParameters()
+	OXTDeployParameters()
 	{
-		engine			= MCValueRetain(kMCEmptyString);
-		engine_x86		= MCValueRetain(kMCEmptyString);
-		engine_ppc		= MCValueRetain(kMCEmptyString);
-		version_info	= MCValueRetain(kMCEmptyArray);
-		stackfile		= MCValueRetain(kMCEmptyString);
-        auxiliary_stackfiles = MCValueRetain(kMCEmptyArray);
-		externals		= MCValueRetain(kMCEmptyArray);
-		startup_script	= MCValueRetain(kMCEmptyString);
-		redirects		= MCValueRetain(kMCEmptyArray);
-		app_icon		= MCValueRetain(kMCEmptyString);
-		doc_icon		= MCValueRetain(kMCEmptyString);
-		manifest		= MCValueRetain(kMCEmptyString);
-		payload			= MCValueRetain(kMCEmptyString);
-		spill			= MCValueRetain(kMCEmptyString);
-        output			= MCValueRetain(kMCEmptyString);
-        modules         = MCValueRetain(kMCEmptyArray);
-        library         = MCValueRetain(kMCEmptyArray);
+		engine			= OXTValueRetain(kOXTEmptyString);
+		engine_x86		= OXTValueRetain(kOXTEmptyString);
+		engine_ppc		= OXTValueRetain(kOXTEmptyString);
+		version_info	= OXTValueRetain(kOXTEmptyArray);
+		stackfile		= OXTValueRetain(kOXTEmptyString);
+        auxiliary_stackfiles = OXTValueRetain(kOXTEmptyArray);
+		externals		= OXTValueRetain(kOXTEmptyArray);
+		startup_script	= OXTValueRetain(kOXTEmptyString);
+		redirects		= OXTValueRetain(kOXTEmptyArray);
+		app_icon		= OXTValueRetain(kOXTEmptyString);
+		doc_icon		= OXTValueRetain(kOXTEmptyString);
+		manifest		= OXTValueRetain(kOXTEmptyString);
+		payload			= OXTValueRetain(kOXTEmptyString);
+		spill			= OXTValueRetain(kOXTEmptyString);
+        output			= OXTValueRetain(kOXTEmptyString);
+        modules         = OXTValueRetain(kOXTEmptyArray);
+        library         = OXTValueRetain(kOXTEmptyArray);
         
         // SN-2015-04-23: [[ Merge-6.7.5-rc-1 ]] Initialise fontmappings array
-        fontmappings    = MCValueRetain(kMCEmptyArray);
+        fontmappings    = OXTValueRetain(kOXTEmptyArray);
         
         // SN-2015-02-04: [[ Merge-6.7.2 ]] Init the versions pointer / count
         min_os_versions = nil;
         min_os_version_count = 0;
         
-        uuid = MCValueRetain(kMCEmptyString);
+        uuid = OXTValueRetain(kOXTEmptyString);
 	}
 	
-	~MCDeployParameters()
+	~OXTDeployParameters()
     {
-        MCValueRelease(engine);
-        MCValueRelease(engine_x86);
-        MCValueRelease(engine_ppc);
-        MCValueRelease(version_info);
-        MCValueRelease(stackfile);
-        MCValueRelease(auxiliary_stackfiles);
-        MCValueRelease(externals);
-        MCValueRelease(startup_script);
-        MCValueRelease(redirects);
-        MCValueRelease(app_icon);
-        MCValueRelease(doc_icon);
-        MCValueRelease(manifest);
-        MCValueRelease(payload);
-        MCValueRelease(spill);
-        MCValueRelease(output);
-        MCValueRelease(modules);
-        MCValueRelease(library);
-        MCValueRelease(fontmappings);
-        MCMemoryDeleteArray(min_os_versions);
-        MCValueRelease(uuid);
+        OXTValueRelease(engine);
+        OXTValueRelease(engine_x86);
+        OXTValueRelease(engine_ppc);
+        OXTValueRelease(version_info);
+        OXTValueRelease(stackfile);
+        OXTValueRelease(auxiliary_stackfiles);
+        OXTValueRelease(externals);
+        OXTValueRelease(startup_script);
+        OXTValueRelease(redirects);
+        OXTValueRelease(app_icon);
+        OXTValueRelease(doc_icon);
+        OXTValueRelease(manifest);
+        OXTValueRelease(payload);
+        OXTValueRelease(spill);
+        OXTValueRelease(output);
+        OXTValueRelease(modules);
+        OXTValueRelease(library);
+        OXTValueRelease(fontmappings);
+        OXTMemoryDeleteArray(min_os_versions);
+        OXTValueRelease(uuid);
 	}
 	
 	// Creates using an array of parameters
-	bool InitWithArray(MCExecContext &ctxt, MCArrayRef p_array);
+	bool InitWithArray(OXTExecContext &ctxt, OXTArrayRef p_array);
 };
 
-Exec_stat MCDeployToWindows(const MCDeployParameters& p_params);
-Exec_stat MCDeployToLinux(const MCDeployParameters& p_params);
-Exec_stat MCDeployToMacOSX(const MCDeployParameters& p_params);
-Exec_stat MCDeployToIOS(const MCDeployParameters& p_params, bool embedded);
-Exec_stat MCDeployToAndroid(const MCDeployParameters& p_params);
-Exec_stat MCDeployToEmscripten(const MCDeployParameters& p_params);
+Exec_stat OXTDeployToWindows(const OXTDeployParameters& p_params);
+Exec_stat OXTDeployToLinux(const OXTDeployParameters& p_params);
+Exec_stat OXTDeployToMacOSX(const OXTDeployParameters& p_params);
+Exec_stat OXTDeployToIOS(const OXTDeployParameters& p_params, bool embedded);
+Exec_stat OXTDeployToAndroid(const OXTDeployParameters& p_params);
+Exec_stat OXTDeployToEmscripten(const OXTDeployParameters& p_params);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDeploySignParameters
+struct OXTDeploySignParameters
 {
 	// The passphrase needed to decrypt any of the other files (if needed).
-	MCStringRef passphrase;
+	OXTStringRef passphrase;
 
 	// The path to the software publishing certificate stored in a PKCS#7
 	// SignedInfo structure.
-	MCStringRef certificate;
+	OXTStringRef certificate;
 
 	// The path to the private key file stored in a PKCS#8 PrivateKey
 	// structure or the Microsoft PVK file format.
-	MCStringRef privatekey;
+	OXTStringRef privatekey;
 
 	// The path to either a PKCS#12 certificate/privatekey store. This is
 	// only needed if the previous two fields are nil.
-	MCStringRef certstore;
+	OXTStringRef certstore;
 
 	// The url to use for timestamping - if needed
-	MCStringRef timestamper;
+	OXTStringRef timestamper;
 
 	// The UTF-8 string describing the pprogram name/description
-	MCStringRef description;
+	OXTStringRef description;
 	// The UTF-8 string contining the URL of the company
-	MCStringRef url;
+	OXTStringRef url;
 
 	// The path to the executable to sign
-	MCStringRef input;
+	OXTStringRef input;
 
 	// The outpath for the resulting signed executable
-	MCStringRef output;
+	OXTStringRef output;
 	
-	MCDeploySignParameters()
+	OXTDeploySignParameters()
 	{
 		passphrase	= nil;
 		certificate	= nil;
@@ -224,52 +224,52 @@ struct MCDeploySignParameters
 		output		= nil;
 	}
 	
-	~MCDeploySignParameters()
+	~OXTDeploySignParameters()
 	{
 		if (passphrase != nil)
-			MCValueRelease(passphrase);
+			OXTValueRelease(passphrase);
 		if (certificate != nil)
-			MCValueRelease(certificate);
+			OXTValueRelease(certificate);
 		if (privatekey != nil)
-			MCValueRelease(privatekey);
+			OXTValueRelease(privatekey);
 		if (certstore != nil)
-			MCValueRelease(certstore);
+			OXTValueRelease(certstore);
 		if (timestamper != nil)
-			MCValueRelease(timestamper);
+			OXTValueRelease(timestamper);
 		if (description != nil)
-			MCValueRelease(description);
+			OXTValueRelease(description);
 		if (url != nil)
-			MCValueRelease(url);
+			OXTValueRelease(url);
 		if (input != nil)
-			MCValueRelease(input);
+			OXTValueRelease(input);
 		if (output != nil)
-			MCValueRelease(output);
+			OXTValueRelease(output);
 	}
 };
 
-bool MCDeploySignWindows(const MCDeploySignParameters& p_params);
+bool OXTDeploySignWindows(const OXTDeploySignParameters& p_params);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDeployDietParameters
+struct OXTDeployDietParameters
 {
 	// The input engine to process
-	MCStringRef input;
+	OXTStringRef input;
 
 	// Which architectures to keep (if present)
-	MCBooleanRef keep_x86;
-	MCBooleanRef keep_x86_64;
-	MCBooleanRef keep_ppc;
-	MCBooleanRef keep_ppc64;
-	MCBooleanRef keep_arm;
+	OXTBooleanRef keep_x86;
+	OXTBooleanRef keep_x86_64;
+	OXTBooleanRef keep_ppc;
+	OXTBooleanRef keep_ppc64;
+	OXTBooleanRef keep_arm;
 
 	// Whether to keep symbols
-	MCBooleanRef keep_debug_symbols;
+	OXTBooleanRef keep_debug_symbols;
 
 	// Where to put the output
-	MCStringRef output;
+	OXTStringRef output;
 	
-	MCDeployDietParameters()
+	OXTDeployDietParameters()
 	{
 		input		= nil;
 		output		= nil;
@@ -281,36 +281,36 @@ struct MCDeployDietParameters
 		keep_debug_symbols = nil;
 	}
 	
-	~MCDeployDietParameters()
+	~OXTDeployDietParameters()
 	{
 		if (input != nil)
-			MCValueRelease(input);
+			OXTValueRelease(input);
 		if (output != nil)
-			MCValueRelease(output);
+			OXTValueRelease(output);
 		
 		if (keep_x86 != nil)
-			MCValueRelease(keep_x86);
+			OXTValueRelease(keep_x86);
 		if (keep_x86_64 != nil)
-			MCValueRelease(keep_x86_64);
+			OXTValueRelease(keep_x86_64);
 		if (keep_ppc != nil)
-			MCValueRelease(keep_ppc);
+			OXTValueRelease(keep_ppc);
 		if (keep_ppc64 != nil)
-			MCValueRelease(keep_ppc64);
+			OXTValueRelease(keep_ppc64);
 		if (keep_arm != nil)
-			MCValueRelease(keep_arm);
+			OXTValueRelease(keep_arm);
 		if (keep_debug_symbols != nil)
-			MCValueRelease(keep_debug_symbols);
+			OXTValueRelease(keep_debug_symbols);
 	}
 };
 
-Exec_stat MCDeployDietMacOSX(const MCDeployDietParameters& p_params);
+Exec_stat OXTDeployDietMacOSX(const OXTDeployDietParameters& p_params);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDeployDmgItem
+struct OXTDeployDmgItem
 {
 	uinteger_t parent;
-	MCStringRef name;
+	OXTStringRef name;
 	bool is_folder;
 
 	// BSD permission info
@@ -350,181 +350,181 @@ struct MCDeployDmgItem
 		} folder;
 	};
 	
-	MCDeployDmgItem()
+	OXTDeployDmgItem()
 	{
 		name = nil;
 	}
 	
-	~MCDeployDmgItem()
+	~OXTDeployDmgItem()
 	{
 		if (name != nil)
-			MCValueRelease(name);
+			OXTValueRelease(name);
 	}
 };
 
-struct MCDeployDmgParameters
+struct OXTDeployDmgParameters
 {
 	// The items to include in the dmg
-	MCDeployDmgItem *items;
+	OXTDeployDmgItem *items;
 	uint32_t item_count;
 
 	// Where to put the output
 	char *output;
 };
 
-Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& params);
+Exec_stat OXTDeployDmgBuild(OXTDeployDmgParameters& params);
 
-bool MCDeployDmgDump(const char *p_dmg_file, void (*p_log)(void *, const char *, ...), void *p_context);
-
-////////////////////////////////////////////////////////////////////////////////
-
-Exec_stat MCDeployExtractMacOSX(MCStringRef p_filename, MCStringRef p_segment, MCStringRef p_section, void*& r_data, uint32_t& r_data_size);
+bool OXTDeployDmgDump(const char *p_dmg_file, void (*p_log)(void *, const char *, ...), void *p_context);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCDeployError
+Exec_stat OXTDeployExtractMacOSX(OXTStringRef p_filename, OXTStringRef p_segment, OXTStringRef p_section, void*& r_data, uint32_t& r_data_size);
+
+////////////////////////////////////////////////////////////////////////////////
+
+enum OXTDeployError
 {
-	kMCDeployErrorNone,
-	kMCDeployErrorNoMemory,
-	kMCDeployErrorNoEngine,
-	kMCDeployErrorNoStackfile,
-	kMCDeployErrorNoAuxStackfile,
-    kMCDeployErrorNoModule,
-	kMCDeployErrorNoOutput,
-	kMCDeployErrorNoSpill,
-	kMCDeployErrorNoPayload,
-	kMCDeployErrorBadFile,
-	kMCDeployErrorBadRead,
-	kMCDeployErrorBadWrite,
-	kMCDeployErrorBadCompress,
+	kOXTDeployErrorNone,
+	kOXTDeployErrorNoMemory,
+	kOXTDeployErrorNoEngine,
+	kOXTDeployErrorNoStackfile,
+	kOXTDeployErrorNoAuxStackfile,
+    kOXTDeployErrorNoModule,
+	kOXTDeployErrorNoOutput,
+	kOXTDeployErrorNoSpill,
+	kOXTDeployErrorNoPayload,
+	kOXTDeployErrorBadFile,
+	kOXTDeployErrorBadRead,
+	kOXTDeployErrorBadWrite,
+	kOXTDeployErrorBadCompress,
 
-	kMCDeployErrorWindowsNoDOSHeader,
-	kMCDeployErrorWindowsBadDOSSignature,
-	kMCDeployErrorWindowsBadDOSHeader,
-	kMCDeployErrorWindowsNoNTHeader,
-	kMCDeployErrorWindowsBadNTSignature,
-	kMCDeployErrorWindowsBadSectionHeaderOffset,
-	kMCDeployErrorWindowsNoSectionHeaders,
-	kMCDeployErrorWindowsMissingSections,
-	kMCDeployErrorWindowsNoResourceSection,
-	kMCDeployErrorWindowsNoProjectSection,
-	kMCDeployErrorWindowsNoPayloadSection,
-	kMCDeployErrorWindowsBadAppIcon,
-	kMCDeployErrorWindowsBadDocIcon,
-	kMCDeployErrorWindowsBadManifest,
-	kMCDeployErrorWindowsBadSecuritySection,
+	kOXTDeployErrorWindowsNoDOSHeader,
+	kOXTDeployErrorWindowsBadDOSSignature,
+	kOXTDeployErrorWindowsBadDOSHeader,
+	kOXTDeployErrorWindowsNoNTHeader,
+	kOXTDeployErrorWindowsBadNTSignature,
+	kOXTDeployErrorWindowsBadSectionHeaderOffset,
+	kOXTDeployErrorWindowsNoSectionHeaders,
+	kOXTDeployErrorWindowsMissingSections,
+	kOXTDeployErrorWindowsNoResourceSection,
+	kOXTDeployErrorWindowsNoProjectSection,
+	kOXTDeployErrorWindowsNoPayloadSection,
+	kOXTDeployErrorWindowsBadAppIcon,
+	kOXTDeployErrorWindowsBadDocIcon,
+	kOXTDeployErrorWindowsBadManifest,
+	kOXTDeployErrorWindowsBadSecuritySection,
 
-	kMCDeployErrorLinuxNoHeader,
-	kMCDeployErrorLinuxBadHeaderMagic,
-	kMCDeployErrorLinuxBadHeaderType,
-	kMCDeployErrorLinuxBadImage,
-	kMCDeployErrorLinuxBadSectionSize,
-	kMCDeployErrorLinuxBadSectionTable,
-	kMCDeployErrorLinuxBadSegmentSize,
-	kMCDeployErrorLinuxBadProgramTable,
-	kMCDeployErrorLinuxBadStringIndex,
-	kMCDeployErrorLinuxBadString,
-	kMCDeployErrorLinuxNoProjectSection,
-	kMCDeployErrorLinuxNoPayloadSection,
-	kMCDeployErrorLinuxBadSectionOrder,
-	kMCDeployErrorLinuxNoProjectSegment,
-	kMCDeployErrorLinuxPayloadNotInProjectSegment,
+	kOXTDeployErrorLinuxNoHeader,
+	kOXTDeployErrorLinuxBadHeaderMagic,
+	kOXTDeployErrorLinuxBadHeaderType,
+	kOXTDeployErrorLinuxBadImage,
+	kOXTDeployErrorLinuxBadSectionSize,
+	kOXTDeployErrorLinuxBadSectionTable,
+	kOXTDeployErrorLinuxBadSegmentSize,
+	kOXTDeployErrorLinuxBadProgramTable,
+	kOXTDeployErrorLinuxBadStringIndex,
+	kOXTDeployErrorLinuxBadString,
+	kOXTDeployErrorLinuxNoProjectSection,
+	kOXTDeployErrorLinuxNoPayloadSection,
+	kOXTDeployErrorLinuxBadSectionOrder,
+	kOXTDeployErrorLinuxNoProjectSegment,
+	kOXTDeployErrorLinuxPayloadNotInProjectSegment,
 
-	kMCDeployErrorMacOSXNoHeader,
-	kMCDeployErrorMacOSXBadHeader,
-	kMCDeployErrorMacOSXBadCommand,
-	kMCDeployErrorMacOSXNoLinkEditSegment,
-	kMCDeployErrorMacOSXNoProjectSegment,
-	kMCDeployErrorMacOSXNoPayloadSegment,
-	kMCDeployErrorMacOSXBadSegmentOrder,
-	kMCDeployErrorMacOSXUnknownLoadCommand,
-	kMCDeployErrorMacOSXBadCpuType,
-	kMCDeployErrorMacOSXBadTarget,
+	kOXTDeployErrorMacOSXNoHeader,
+	kOXTDeployErrorMacOSXBadHeader,
+	kOXTDeployErrorMacOSXBadCommand,
+	kOXTDeployErrorMacOSXNoLinkEditSegment,
+	kOXTDeployErrorMacOSXNoProjectSegment,
+	kOXTDeployErrorMacOSXNoPayloadSegment,
+	kOXTDeployErrorMacOSXBadSegmentOrder,
+	kOXTDeployErrorMacOSXUnknownLoadCommand,
+	kOXTDeployErrorMacOSXBadCpuType,
+	kOXTDeployErrorMacOSXBadTarget,
 
 	/* An error occurred while creating the startup stack */
-	kMCDeployErrorEmscriptenBadStack,
+	kOXTDeployErrorEmscriptenBadStack,
 	
 	/* An error occurred with the pre-deploy step */
-	kMCDeployErrorTrialBannerError,
+	kOXTDeployErrorTrialBannerError,
     
     /* The uuid field was invalid */
-    kMCDeployErrorInvalidUuid,
+    kOXTDeployErrorInvalidUuid,
 
 	// SIGN ERRORS
 
-	kMCDeployErrorNoCertificate,
-	kMCDeployErrorBadCertificate,
-	kMCDeployErrorEmptyCertificate,
-	kMCDeployErrorNoPrivateKey,
-	kMCDeployErrorBadPrivateKey,
+	kOXTDeployErrorNoCertificate,
+	kOXTDeployErrorBadCertificate,
+	kOXTDeployErrorEmptyCertificate,
+	kOXTDeployErrorNoPrivateKey,
+	kOXTDeployErrorBadPrivateKey,
 
 	// The privatekey does not match the cert
-	kMCDeployErrorCertMismatch,
+	kOXTDeployErrorCertMismatch,
 
 	// A password is needed, but was not given
-	kMCDeployErrorNoPassword,
+	kOXTDeployErrorNoPassword,
 	// The password did not match
-	kMCDeployErrorBadPassword,
+	kOXTDeployErrorBadPassword,
 
 	// An error occurred while building the signature
-	kMCDeployErrorBadSignature,
+	kOXTDeployErrorBadSignature,
 
 	// An error occurred while trying to convert a string
-	kMCDeployErrorBadString,
+	kOXTDeployErrorBadString,
 
 	// An error occurred while trying to compute the hash
-	kMCDeployErrorBadHash,
+	kOXTDeployErrorBadHash,
 
 	// An error occurred while trying to fetch a timestamp
-	kMCDeployErrorTimestampFailed,
+	kOXTDeployErrorTimestampFailed,
 
 	// An error occurred decoding the timestamp response
-	kMCDeployErrorBadTimestamp,
+	kOXTDeployErrorBadTimestamp,
 
 
 	// DIET ERRORS
 
-	kMCDeployErrorNoArchs,
-	kMCDeployErrorCannotDiet,
+	kOXTDeployErrorNoArchs,
+	kOXTDeployErrorCannotDiet,
 };
 
-bool MCDeployThrow(MCDeployError status);
-MCDeployError MCDeployCatch(void);
+bool OXTDeployThrow(OXTDeployError status);
+OXTDeployError OXTDeployCatch(void);
 
-const char *MCDeployErrorToString(MCDeployError p_error);
+const char *OXTDeployErrorToString(OXTDeployError p_error);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The MCDeployFileRef is an opaque type with a set of methods allowing easy
+// The OXTDeployFileRef is an opaque type with a set of methods allowing easy
 // file manipulation designed for the kinds of operations needed by the deploy
 // methods. It should not be used outside of these routines.
-typedef IO_handle MCDeployFileRef;
+typedef IO_handle OXTDeployFileRef;
 
-bool MCDeployFileOpen(MCStringRef p_path, intenum_t p_mode, MCDeployFileRef& r_file);
-void MCDeployFileClose(MCDeployFileRef p_file);
+bool OXTDeployFileOpen(OXTStringRef p_path, intenum_t p_mode, OXTDeployFileRef& r_file);
+void OXTDeployFileClose(OXTDeployFileRef p_file);
 
-bool MCDeployFileRead(MCDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size);
-bool MCDeployFileReadAt(MCDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size, uint32_t p_at);
-bool MCDeployFileSeekSet(MCDeployFileRef p_file, long p_offset);
-bool MCDeployFileCopy(MCDeployFileRef p_dst, uint32_t p_at, MCDeployFileRef p_src, uint32_t p_from, uint32_t p_amount);
-bool MCDeployFileWriteAt(MCDeployFileRef p_dst, const void *p_buffer, uint32_t p_size, uint32_t p_at);
-bool MCDeployFileMeasure(MCDeployFileRef p_file, uint32_t& r_size);
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCDeployByteSwap32(bool p_to_network, uint32_t& p_var);
-void MCDeployByteSwapRecord(bool p_to_network, const char *p_format, void *p_data, uint32_t p_data_size);
+bool OXTDeployFileRead(OXTDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size);
+bool OXTDeployFileReadAt(OXTDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size, uint32_t p_at);
+bool OXTDeployFileSeekSet(OXTDeployFileRef p_file, long p_offset);
+bool OXTDeployFileCopy(OXTDeployFileRef p_dst, uint32_t p_at, OXTDeployFileRef p_src, uint32_t p_from, uint32_t p_amount);
+bool OXTDeployFileWriteAt(OXTDeployFileRef p_dst, const void *p_buffer, uint32_t p_size, uint32_t p_at);
+bool OXTDeployFileMeasure(OXTDeployFileRef p_file, uint32_t& r_size);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeployWriteCapsule(const MCDeployParameters& p_params, MCDeployFileRef p_output, uint32_t& x_offset);
-bool MCDeployWriteProject(const MCDeployParameters& p_params, bool p_to_network, MCDeployFileRef p_output, uint32_t p_output_offset, uint32_t& r_project_size);
-bool MCDeployWritePayload(const MCDeployParameters& p_params, bool p_to_network, MCDeployFileRef p_output, uint32_t p_output_offset, uint32_t& r_payload_size);
+void OXTDeployByteSwap32(bool p_to_network, uint32_t& p_var);
+void OXTDeployByteSwapRecord(bool p_to_network, const char *p_format, void *p_data, uint32_t p_data_size);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeployWindowsPEHeaderOffset(MCDeployFileRef p_file, uint32_t &r_pe_offset);
-bool MCDeployWindowsArchitecture(MCDeployFileRef p_file, uint32_t p_pe_offset, MCDeployArchitecture &r_platform);
+bool OXTDeployWriteCapsule(const OXTDeployParameters& p_params, OXTDeployFileRef p_output, uint32_t& x_offset);
+bool OXTDeployWriteProject(const OXTDeployParameters& p_params, bool p_to_network, OXTDeployFileRef p_output, uint32_t p_output_offset, uint32_t& r_project_size);
+bool OXTDeployWritePayload(const OXTDeployParameters& p_params, bool p_to_network, OXTDeployFileRef p_output, uint32_t p_output_offset, uint32_t& r_payload_size);
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool OXTDeployWindowsPEHeaderOffset(OXTDeployFileRef p_file, uint32_t &r_pe_offset);
+bool OXTDeployWindowsArchitecture(OXTDeployFileRef p_file, uint32_t p_pe_offset, OXTDeployArchitecture &r_platform);
 
 ////////////////////////////////////////////////////////////////////////////////
 

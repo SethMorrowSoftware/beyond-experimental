@@ -67,7 +67,7 @@ class Helper(unittest.TestCase):
         cls.code = code(cls.text)
 
     def test_the_text_has_the_desktops_unscaled_dpi(self):
-        m = re.search(r'^static void MCUseUnscaledFontDpi\(void\)\n\{.*?^\}', self.code, re.M | re.S)
+        m = re.search(r'^static void OXTUseUnscaledFontDpi\(void\)\n\{.*?^\}', self.code, re.M | re.S)
         self.assertIsNotNone(m)
         body = m.group(0)
         self.assertIn('p_gdk_screen_get_setting(t_screen, "gdk-unscaled-dpi", &t_value)', body)
@@ -79,30 +79,30 @@ class Helper(unittest.TestCase):
 
     def test_only_with_the_scale_the_engine_gave_and_before_the_view(self):
         main = self.code[self.code.index('int main(int argc, char *argv[])'):]
-        call = 'if (t_scale > 1)\n\t\tMCUseUnscaledFontDpi();'
+        call = 'if (t_scale > 1)\n\t\tOXTUseUnscaledFontDpi();'
         self.assertEqual(main.count(call), 1)
         self.assertLess(main.index('p_gtk_init_check(nullptr, nullptr)'), main.index(call))
         self.assertLess(main.index(call), main.index('p_webkit_web_view_new_with_user_content_manager('))
 
     def test_the_functions_are_loaded_with_the_rest(self):
-        table = self.text[self.text.index('#define MC_WEBKIT_FUNCTIONS(F)'):]
+        table = self.text[self.text.index('#define OXT_WEBKIT_FUNCTIONS(F)'):]
         table = table[:table.index('\n\n')]
         for line in ('F(void *, gdk_screen_get_default, (void))',
-                     'F(gboolean, gdk_screen_get_setting, (void *screen, const gchar *name, MCGValue *value))',
+                     'F(gboolean, gdk_screen_get_setting, (void *screen, const gchar *name, OXTGValue *value))',
                      'F(void *, gtk_settings_get_default, (void))',
                      'F(void, g_object_set, (gpointer object, const gchar *first_property_name, ...))',
-                     'F(MCGValue *, g_value_init, (MCGValue *value, unsigned long type))',
-                     'F(int, g_value_get_int, (const MCGValue *value))',
-                     'F(void, g_value_unset, (MCGValue *value))'):
+                     'F(OXTGValue *, g_value_init, (OXTGValue *value, unsigned long type))',
+                     'F(int, g_value_get_int, (const OXTGValue *value))',
+                     'F(void, g_value_unset, (OXTGValue *value))'):
             self.assertIn(line, table)
 
     def test_a_gvalue_is_glibs(self):
         # gobject/gvalue.h: a GType and two unions of 8 bytes; G_TYPE_INT
         # is the sixth fundamental type
-        m = re.search(r'struct MCGValue\n\{\n\tunsigned long g_type;\n\tunion\n\t\{(.*?)\} data\[2\];\n\};', self.code, re.S)
+        m = re.search(r'struct OXTGValue\n\{\n\tunsigned long g_type;\n\tunion\n\t\{(.*?)\} data\[2\];\n\};', self.code, re.S)
         self.assertIsNotNone(m)
         self.assertIn('long long v_int64;', m.group(1))
-        self.assertIn('#define MC_G_TYPE_INT (6UL << 2)', self.code)
+        self.assertIn('#define OXT_G_TYPE_INT (6UL << 2)', self.code)
 
 
 class Check(unittest.TestCase):

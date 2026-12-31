@@ -29,19 +29,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCSystemListProcessesCallback)(void *context, uint32_t id, MCStringRef path, MCStringRef description);
-typedef bool (*MCSystemListProcessModulesCallback)(void *context, MCStringRef path);
+typedef bool (*OXTSystemListProcessesCallback)(void *context, uint32_t id, OXTStringRef path, OXTStringRef description);
+typedef bool (*OXTSystemListProcessModulesCallback)(void *context, OXTStringRef path);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_context)
+bool OXTSystemListProcesses(OXTSystemListProcessesCallback p_callback, void* p_context)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModulesCallback p_callback, void *p_context)
+bool OXTSystemListProcessModules(uint32_t p_process_id, OXTSystemListProcessModulesCallback p_callback, void *p_context)
 {
 	return false;
 }
@@ -49,7 +49,7 @@ bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModule
 ////////////////////////////////////////////////////////////////////////////////
 
 // There is no registry on OSX, so this is irrelevant.
-bool MCSystemCanDeleteKey(MCStringRef p_key)
+bool OXTSystemCanDeleteKey(OXTStringRef p_key)
 {
 	return false;
 }
@@ -57,24 +57,24 @@ bool MCSystemCanDeleteKey(MCStringRef p_key)
 // This call simply checks to see if this user has 'write' privilege on the
 // folder containing the file as this is what determines whether a file can
 // be deleted.
-bool MCSystemCanDeleteFile(MCStringRef p_file)
+bool OXTSystemCanDeleteFile(OXTStringRef p_file)
 {
-	MCAutoStringRef t_resolved_file_str;
-	MCS_resolvepath(p_file, &t_resolved_file_str);
+	OXTAutoStringRef t_resolved_file_str;
+	OXTS_resolvepath(p_file, &t_resolved_file_str);
     
     uindex_t t_last_slash;
-    if (!MCStringLastIndexOfChar(*t_resolved_file_str, '/',
+    if (!OXTStringLastIndexOfChar(*t_resolved_file_str, '/',
                                     UINDEX_MAX,
-                                    kMCStringOptionCompareExact,
+                                    kOXTStringOptionCompareExact,
                                     t_last_slash))
         return false;
     
-    MCAutoStringRef t_folder;
-    if (!MCStringCopySubstring(*t_resolved_file_str,
-                               MCRangeMake(0, t_last_slash), &t_folder))
+    OXTAutoStringRef t_folder;
+    if (!OXTStringCopySubstring(*t_resolved_file_str,
+                               OXTRangeMake(0, t_last_slash), &t_folder))
         return false;
     
-    MCAutoStringRefAsUTF8String t_folder_cstring;
+    OXTAutoStringRefAsUTF8String t_folder_cstring;
     /* UNCHECKED */ t_folder_cstring.Lock(*t_folder);
     
 	struct stat t_stat;
@@ -101,17 +101,17 @@ bool MCSystemCanDeleteFile(MCStringRef p_file)
 // MM-2011-03-16: Make the installer doc icon bounce.
 static NSInteger s_attention_request_id;
 
-void MCSystemCancelRequestUserAttention(void)
+void OXTSystemCancelRequestUserAttention(void)
 {
     if (s_attention_request_id != 0)
         [NSApp cancelUserAttentionRequest: s_attention_request_id];
     s_attention_request_id = 0;
 }
 
-void MCSystemRequestUserAttention(void)
+void OXTSystemRequestUserAttention(void)
 {
     if (s_attention_request_id != 0)
-		MCSystemCancelRequestUserAttention();
+		OXTSystemCancelRequestUserAttention();
 	
     // We request attention as "critical" rather than "informational" so that
     // the dock icon will bounce until the application is activated.
@@ -119,7 +119,7 @@ void MCSystemRequestUserAttention(void)
 }
 
 // MM-2011-04-04: Added prototype.
-void MCSystemBalloonNotification(MCStringRef p_title, MCStringRef p_message)
+void OXTSystemBalloonNotification(OXTStringRef p_title, OXTStringRef p_message)
 {
 }
 

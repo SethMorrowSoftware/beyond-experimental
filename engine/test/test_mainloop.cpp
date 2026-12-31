@@ -42,8 +42,8 @@ static Boolean respring(void)
 {
 	s_asked = false;
 	s_runs += 1;
-	s_was_in_respring = MCMainLoopIsInRespring();
-	MCEngineQuitAndExitHandlers();
+	s_was_in_respring = OXTMainLoopIsInRespring();
+	OXTEngineQuitAndExitHandlers();
 	return True;
 }
 
@@ -54,45 +54,45 @@ struct mainloop : public ::testing::Test
 		s_asked = false;
 		s_runs = 0;
 		s_was_in_respring = false;
-		MCMainLoopSetRespring(is_pending, respring);
+		OXTMainLoopSetRespring(is_pending, respring);
 	}
 
 	void TearDown() override
 	{
-		MCMainLoopSetRespring(nullptr, nullptr);
-		MCEngineCancelQuit();
-		MCExitToTop::SetAsked(false);
+		OXTMainLoopSetRespring(nullptr, nullptr);
+		OXTEngineCancelQuit();
+		OXTExitToTop::SetAsked(false);
 	}
 };
 
 TEST_F(mainloop, respring_runs_once_when_asked_for)
 {
-	EXPECT_FALSE(MCMainLoopRunRespring());
+	EXPECT_FALSE(OXTMainLoopRunRespring());
 	EXPECT_EQ(0, s_runs);
 
 	s_asked = true;
-	EXPECT_TRUE(MCMainLoopRunRespring());
+	EXPECT_TRUE(OXTMainLoopRunRespring());
 	EXPECT_EQ(1, s_runs);
 	EXPECT_TRUE(s_was_in_respring);
-	EXPECT_FALSE(MCMainLoopIsInRespring());
+	EXPECT_FALSE(OXTMainLoopIsInRespring());
 
-	EXPECT_FALSE(MCMainLoopRunRespring());
+	EXPECT_FALSE(OXTMainLoopRunRespring());
 	EXPECT_EQ(1, s_runs);
 }
 
 TEST_F(mainloop, engine_goes_on_after_a_respring)
 {
 	s_asked = true;
-	EXPECT_TRUE(MCMainLoopRunRespring());
-	EXPECT_FALSE(MCEngineIsQuitting());
-	EXPECT_FALSE(MCExitToTop::IsAsked());
+	EXPECT_TRUE(OXTMainLoopRunRespring());
+	EXPECT_FALSE(OXTEngineIsQuitting());
+	EXPECT_FALSE(OXTExitToTop::IsAsked());
 }
 
 // The standalone and installer engines, and the server's
 TEST_F(mainloop, engine_without_a_respring)
 {
-	MCMainLoopSetRespring(nullptr, nullptr);
-	MCEngineQuitAndExitHandlers();
-	EXPECT_FALSE(MCMainLoopRunRespring());
-	EXPECT_TRUE(MCEngineIsQuitting());
+	OXTMainLoopSetRespring(nullptr, nullptr);
+	OXTEngineQuitAndExitHandlers();
+	EXPECT_FALSE(OXTMainLoopRunRespring());
+	EXPECT_TRUE(OXTEngineIsQuitting());
 }

@@ -504,7 +504,7 @@ end moreMenubar
 -- The point of the screen on the item pItem of the menu bar's menu pMenu
 -- once it is open. The engine draws these menus, on Linux 21 points an
 -- item and 6 a line between (as the pictures show), in a browser 22 and 6,
--- and on Windows (MCButton::makemenu) the text's height and 6, and 10 a
+-- and on Windows (OXTButton::makemenu) the text's height and 6, and 10 a
 -- line between. A wrong point opens no submenu, and the step fails
 function moreItemPoint pMenu, pItem
    local tButton, tLine, tY, tRow, tBetween

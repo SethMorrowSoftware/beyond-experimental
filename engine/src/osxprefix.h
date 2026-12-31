@@ -18,5 +18,5 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <Carbon/Carbon.h>
 
-extern bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permission, bool p_create, ResFileRefNum& r_fork_ref, MCStringRef& r_error);
-extern void MCS_mac_closeresourcefile(ResFileRefNum p_fork_ref);
+extern bool OXTS_mac_openresourcefile_with_path(OXTStringRef p_path, SInt8 p_permission, bool p_create, ResFileRefNum& r_fork_ref, OXTStringRef& r_error);
+extern void OXTS_mac_closeresourcefile(ResFileRefNum p_fork_ref);

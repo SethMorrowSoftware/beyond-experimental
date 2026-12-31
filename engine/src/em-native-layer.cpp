@@ -54,35 +54,35 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" void MCEmscriptenElementSetRect(MCJSObjectID p_element, int p_left, int p_top, int p_right, int p_bottom);
-extern "C" void MCEmscriptenElementSetClip(MCJSObjectID p_element, int p_left, int p_top, int p_right, int p_bottom);
-extern "C" void MCEmscriptenElementSetVisible(MCJSObjectID p_element, bool p_visible);
-extern "C" void MCEmscriptenElementAddToWindow(MCJSObjectID p_element, MCJSObjectID p_container);
-extern "C" void MCEmscriptenElementRemoveFromWindow(MCJSObjectID p_element, MCJSObjectID p_container);
-extern "C" void MCEmscriptenElementPlaceAbove(MCJSObjectID p_element, MCJSObjectID p_above, MCJSObjectID p_container);
+extern "C" void OXTEmscriptenElementSetRect(OXTJSObjectID p_element, int p_left, int p_top, int p_right, int p_bottom);
+extern "C" void OXTEmscriptenElementSetClip(OXTJSObjectID p_element, int p_left, int p_top, int p_right, int p_bottom);
+extern "C" void OXTEmscriptenElementSetVisible(OXTJSObjectID p_element, bool p_visible);
+extern "C" void OXTEmscriptenElementAddToWindow(OXTJSObjectID p_element, OXTJSObjectID p_container);
+extern "C" void OXTEmscriptenElementRemoveFromWindow(OXTJSObjectID p_element, OXTJSObjectID p_container);
+extern "C" void OXTEmscriptenElementPlaceAbove(OXTJSObjectID p_element, OXTJSObjectID p_above, OXTJSObjectID p_container);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline void MCEmscriptenElementSetRect(MCJSObjectID p_element, const MCRectangle &p_rect)
+inline void OXTEmscriptenElementSetRect(OXTJSObjectID p_element, const OXTRectangle &p_rect)
 {
-	MCEmscriptenElementSetRect(p_element, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
+	OXTEmscriptenElementSetRect(p_element, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
 }
 
-inline void MCEmscriptenElementSetClip(MCJSObjectID p_element, const MCRectangle &p_rect)
+inline void OXTEmscriptenElementSetClip(OXTJSObjectID p_element, const OXTRectangle &p_rect)
 {
-	MCEmscriptenElementSetClip(p_element, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
+	OXTEmscriptenElementSetClip(p_element, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayerEmscripten::MCNativeLayerEmscripten(MCObject *p_object, MCJSObjectRef p_element)
+OXTNativeLayerEmscripten::OXTNativeLayerEmscripten(OXTObject *p_object, OXTJSObjectRef p_element)
 {
-	MCLog("new native layer for %p, %d", p_object, p_element);
+	OXTLog("new native layer for %p, %d", p_object, p_element);
 	m_object = p_object;
-	m_element = MCValueRetain(p_element);
+	m_element = OXTValueRetain(p_element);
 }
 
-MCNativeLayerEmscripten::~MCNativeLayerEmscripten()
+OXTNativeLayerEmscripten::~OXTNativeLayerEmscripten()
 {
 	if (m_element)
 	{
@@ -90,17 +90,17 @@ MCNativeLayerEmscripten::~MCNativeLayerEmscripten()
 		// Windows layers take their views out of the window
 		if (isAttached())
 			doDetach();
-		MCValueRelease(m_element);
+		OXTValueRelease(m_element);
 	}
 }
 
-void MCNativeLayerEmscripten::doAttach()
+void OXTNativeLayerEmscripten::doAttach()
 {
     if (!m_element)
         return;
 	
-	MCLog("attach element %d", MCJSObjectGetID(m_element));
-	MCEmscriptenElementAddToWindow(MCJSObjectGetID(m_element), getStackWindow());
+	OXTLog("attach element %d", OXTJSObjectGetID(m_element));
+	OXTEmscriptenElementAddToWindow(OXTJSObjectGetID(m_element), getStackWindow());
 
     // Act as if there were a re-layer to put the widget in the right place
     doRelayer();
@@ -109,76 +109,76 @@ void MCNativeLayerEmscripten::doAttach()
 	doSetVisible(ShouldShowLayer());
 }
 
-void MCNativeLayerEmscripten::doDetach()
+void OXTNativeLayerEmscripten::doDetach()
 {
     if (!m_element)
         return;
     
     // Remove the element from the stack's content view
-    MCLog("detach element %d");
-	MCEmscriptenElementRemoveFromWindow(MCJSObjectGetID(m_element), getStackWindow());
+    OXTLog("detach element %d");
+	OXTEmscriptenElementRemoveFromWindow(OXTJSObjectGetID(m_element), getStackWindow());
 }
 
 // Rendering view to context not supported in HTML5.
-bool MCNativeLayerEmscripten::GetCanRenderToContext()
+bool OXTNativeLayerEmscripten::GetCanRenderToContext()
 {
 	return false;
 }
 
-bool MCNativeLayerEmscripten::doPaint(MCGContextRef p_context)
+bool OXTNativeLayerEmscripten::doPaint(OXTGContextRef p_context)
 {
 	return false;
 }
 
-void MCNativeLayerEmscripten::doSetViewportGeometry(const MCRectangle& p_rect)
+void OXTNativeLayerEmscripten::doSetViewportGeometry(const OXTRectangle& p_rect)
 {
 	if (!m_element)
 		return;
 		
-	MCLog("set element rect");
-	MCEmscriptenElementSetClip(MCJSObjectGetID(m_element), p_rect);
+	OXTLog("set element rect");
+	OXTEmscriptenElementSetClip(OXTJSObjectGetID(m_element), p_rect);
 }
 
-void MCNativeLayerEmscripten::doSetGeometry(const MCRectangle &p_rect)
+void OXTNativeLayerEmscripten::doSetGeometry(const OXTRectangle &p_rect)
 {
     if (!m_element)
         return;
 	
-	MCEmscriptenElementSetRect(MCJSObjectGetID(m_element), p_rect);
+	OXTEmscriptenElementSetRect(OXTJSObjectGetID(m_element), p_rect);
 }
 
-void MCNativeLayerEmscripten::doSetVisible(bool p_visible)
+void OXTNativeLayerEmscripten::doSetVisible(bool p_visible)
 {
     if (!m_element)
         return;
     
-    MCEmscriptenElementSetVisible(MCJSObjectGetID(m_element), p_visible);
+    OXTEmscriptenElementSetVisible(OXTJSObjectGetID(m_element), p_visible);
 }
 
-void MCNativeLayerEmscripten::doRelayer()
+void OXTNativeLayerEmscripten::doRelayer()
 {
     // Find which native layer this should be inserted above
-    MCObject *t_previous;
+    OXTObject *t_previous;
     t_previous = findNextLayerBelow(m_object);
     
     // Insert the widget in the correct place (but only if the card is current)
     if (isAttached() && m_object->getstack()->getcard() == m_object->getstack()->getcurcard())
     {
         // If t_previous_element == 0, this will put the element on the bottom layer
-        MCJSObjectID t_previous_element = 0;
+        OXTJSObjectID t_previous_element = 0;
 
         if (t_previous != nil)
         {
-			MCNativeLayerEmscripten *t_previous_layer = nil;
-            t_previous_layer = reinterpret_cast<MCNativeLayerEmscripten*>(t_previous->getNativeLayer());
-            t_previous_element = MCJSObjectGetID(t_previous_layer->m_element);
+			OXTNativeLayerEmscripten *t_previous_layer = nil;
+            t_previous_layer = reinterpret_cast<OXTNativeLayerEmscripten*>(t_previous->getNativeLayer());
+            t_previous_element = OXTJSObjectGetID(t_previous_layer->m_element);
 		}
 
-		MCEmscriptenElementPlaceAbove(MCJSObjectGetID(m_element), t_previous_element, getStackWindow());
+		OXTEmscriptenElementPlaceAbove(OXTJSObjectGetID(m_element), t_previous_element, getStackWindow());
     }
 }
 
-bool MCNativeLayerEmscripten::GetNativeView(void *&r_view)
+bool OXTNativeLayerEmscripten::GetNativeView(void *&r_view)
 {
 	if (!m_element)
 		return false;
@@ -188,24 +188,24 @@ bool MCNativeLayerEmscripten::GetNativeView(void *&r_view)
 	return true;
 }
 
-MCJSObjectID MCNativeLayerEmscripten::getStackWindow()
+OXTJSObjectID OXTNativeLayerEmscripten::getStackWindow()
 {
-    return (MCJSObjectID)m_object->getstack()->getwindow();
+    return (OXTJSObjectID)m_object->getstack()->getwindow();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayer* MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_view)
+OXTNativeLayer* OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_view)
 {
-    return new MCNativeLayerEmscripten(p_object, static_cast<MCJSObjectRef>(p_view));
+    return new OXTNativeLayerEmscripten(p_object, static_cast<OXTJSObjectRef>(p_view));
 }
 
-bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_view)
+bool OXTNativeLayer::CreateNativeContainer(OXTObject *p_object, void *&r_view)
 {
 	return false;
 }
 
-void MCNativeLayer::ReleaseNativeView(void *p_view)
+void OXTNativeLayer::ReleaseNativeView(void *p_view)
 {
 }
 

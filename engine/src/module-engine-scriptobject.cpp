@@ -39,103 +39,103 @@
 // The value that is an object of a stack in xTalk Builder code ("resolve script object ..."), and
 // what the script of one has.
 
-struct __MCScriptObjectImpl
+struct __OXTScriptObjectImpl
 {
-    MCObjectHandle handle;
+    OXTObjectHandle handle;
     uint32_t part_id;
 };
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCEngineScriptObjectTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTEngineScriptObjectTypeInfo;
 
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCEngineScriptObjectTypeInfo()
-{ return kMCEngineScriptObjectTypeInfo; }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTEngineScriptObjectTypeInfo()
+{ return kOXTEngineScriptObjectTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCEngineScriptObjectDoesNotExistErrorTypeInfo = nil;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCEngineScriptObjectNoContextErrorTypeInfo = nil;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTEngineScriptObjectDoesNotExistErrorTypeInfo = nil;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTEngineScriptObjectNoContextErrorTypeInfo = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCScriptObjectDestroy(MCValueRef p_value)
+static void __OXTScriptObjectDestroy(OXTValueRef p_value)
 {
-    __MCScriptObjectImpl *self;
-    self = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(p_value);
+    __OXTScriptObjectImpl *self;
+    self = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(p_value);
     
-    self->~__MCScriptObjectImpl();
+    self->~__OXTScriptObjectImpl();
 }
 
-static bool __MCScriptObjectCopy(MCValueRef p_value, bool p_release, MCValueRef& r_copy)
+static bool __OXTScriptObjectCopy(OXTValueRef p_value, bool p_release, OXTValueRef& r_copy)
 {
     if (p_release)
         r_copy = p_value;
     else
-        r_copy = MCValueRetain(p_value);
+        r_copy = OXTValueRetain(p_value);
     
     return true;
 }
 
-static bool __MCScriptObjectEqual(MCValueRef p_left, MCValueRef p_right)
+static bool __OXTScriptObjectEqual(OXTValueRef p_left, OXTValueRef p_right)
 {
-	__MCScriptObjectImpl *t_left, *t_right;
-	t_left = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(p_left);
-	t_right = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(p_right);
+	__OXTScriptObjectImpl *t_left, *t_right;
+	t_left = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(p_left);
+	t_right = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(p_right);
 	
 	return t_left->handle == t_right->handle && t_left->part_id == t_right->part_id;
 }
 
-static hash_t __MCScriptObjectHash(MCValueRef p_value)
+static hash_t __OXTScriptObjectHash(OXTValueRef p_value)
 {
-	__MCScriptObjectImpl *self;
-	self = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(p_value);
+	__OXTScriptObjectImpl *self;
+	self = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(p_value);
 
-	return MCHashPointer(self->handle) ^ MCHashInteger(self->part_id);
+	return OXTHashPointer(self->handle) ^ OXTHashInteger(self->part_id);
 }
 
-static bool __MCScriptObjectDescribe(MCValueRef p_value, MCStringRef& r_description)
+static bool __OXTScriptObjectDescribe(OXTValueRef p_value, OXTStringRef& r_description)
 {
     auto self =
-            reinterpret_cast<__MCScriptObjectImpl *>(MCValueGetExtraBytesPtr(p_value));
+            reinterpret_cast<__OXTScriptObjectImpl *>(OXTValueGetExtraBytesPtr(p_value));
     
     if (!self->handle.IsValid())
     {
-        return MCStringCopy(MCSTR("<deleted script object>"),
+        return OXTStringCopy(OXTSTR("<deleted script object>"),
                             r_description);
     }
     
-    MCAutoValueRef t_object_name;
+    OXTAutoValueRef t_object_name;
     if (!self->handle->names(P_LONG_NAME_NO_FILENAME,
                              &t_object_name))
     {
         return false;
     }
     
-    return MCStringFormat(r_description,
+    return OXTStringFormat(r_description,
                           "<script object %@>",
                           *t_object_name);
 }
 
-static MCValueCustomCallbacks kMCScriptObjectCustomValueCallbacks =
+static OXTValueCustomCallbacks kOXTScriptObjectCustomValueCallbacks =
 {
     false,
-    __MCScriptObjectDestroy,
-    __MCScriptObjectCopy,
-    __MCScriptObjectEqual,
-    __MCScriptObjectHash,
-    __MCScriptObjectDescribe,
+    __OXTScriptObjectDestroy,
+    __OXTScriptObjectCopy,
+    __OXTScriptObjectEqual,
+    __OXTScriptObjectHash,
+    __OXTScriptObjectDescribe,
     nil,
     nil,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEngineScriptObjectCreate(MCObject *p_object, uint32_t p_part_id, MCScriptObjectRef& r_script_object)
+bool OXTEngineScriptObjectCreate(OXTObject *p_object, uint32_t p_part_id, OXTScriptObjectRef& r_script_object)
 {
-    MCScriptObjectRef t_script_object;
-    if (!MCValueCreateCustom(kMCEngineScriptObjectTypeInfo, sizeof(__MCScriptObjectImpl), t_script_object))
+    OXTScriptObjectRef t_script_object;
+    if (!OXTValueCreateCustom(kOXTEngineScriptObjectTypeInfo, sizeof(__OXTScriptObjectImpl), t_script_object))
         return false;
     
-    __MCScriptObjectImpl *t_script_object_imp;
-    t_script_object_imp = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(t_script_object);
-    t_script_object_imp -> handle = p_object != nil ? p_object -> GetHandle() : MCObjectHandle(nil);
+    __OXTScriptObjectImpl *t_script_object_imp;
+    t_script_object_imp = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(t_script_object);
+    t_script_object_imp -> handle = p_object != nil ? p_object -> GetHandle() : OXTObjectHandle(nil);
     t_script_object_imp -> part_id = p_part_id;
     
     r_script_object = t_script_object;
@@ -143,19 +143,19 @@ bool MCEngineScriptObjectCreate(MCObject *p_object, uint32_t p_part_id, MCScript
     return true;
 }
 
-static bool MCEngineThrowScripObjectDoesNotExistError(void)
+static bool OXTEngineThrowScripObjectDoesNotExistError(void)
 {
-	MCErrorCreateAndThrow(kMCEngineScriptObjectDoesNotExistErrorTypeInfo, nil);
+	OXTErrorCreateAndThrow(kOXTEngineScriptObjectDoesNotExistErrorTypeInfo, nil);
 	return false;
 }
 
-bool MCEngineEvalObjectOfScriptObject(MCScriptObjectRef p_object, MCObject *&r_object, uint32_t &r_part_id)
+bool OXTEngineEvalObjectOfScriptObject(OXTScriptObjectRef p_object, OXTObject *&r_object, uint32_t &r_part_id)
 {
-	__MCScriptObjectImpl *t_script_object_imp;
-	t_script_object_imp = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(p_object);
+	__OXTScriptObjectImpl *t_script_object_imp;
+	t_script_object_imp = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(p_object);
 	if (!t_script_object_imp->handle.IsValid())
 	{
-		return MCEngineThrowScripObjectDoesNotExistError();
+		return OXTEngineThrowScripObjectDoesNotExistError();
 	}
 	
 	r_object = t_script_object_imp->handle;
@@ -165,9 +165,9 @@ bool MCEngineEvalObjectOfScriptObject(MCScriptObjectRef p_object, MCObject *&r_o
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEngineThrowNoScriptContextError(void)
+bool OXTEngineThrowNoScriptContextError(void)
 {
-    MCErrorCreateAndThrow(kMCEngineScriptObjectNoContextErrorTypeInfo, nil);
+    OXTErrorCreateAndThrow(kOXTEngineScriptObjectNoContextErrorTypeInfo, nil);
     return false;
 }
 
@@ -175,56 +175,56 @@ bool MCEngineThrowNoScriptContextError(void)
 
 static uint32_t s_script_object_access_lock_count;
 
-bool MCEngineEnsureScriptObjectAccessIsAllowed(void)
+bool OXTEngineEnsureScriptObjectAccessIsAllowed(void)
 {
     if (s_script_object_access_lock_count != 0)
     {
-        return MCEngineThrowNoScriptContextError();
+        return OXTEngineThrowNoScriptContextError();
     }
     
     return true;
 }
 
-void MCEngineScriptObjectPreventAccess(void)
+void OXTEngineScriptObjectPreventAccess(void)
 {
     s_script_object_access_lock_count += 1;
 }
 
-void MCEngineScriptObjectAllowAccess(void)
+void OXTEngineScriptObjectAllowAccess(void)
 {
     s_script_object_access_lock_count -= 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCEngineEvalScriptObjectExists(MCScriptObjectRef p_object, bool& r_exists)
+extern "C" OXT_DLLEXPORT_DEF void OXTEngineEvalScriptObjectExists(OXTScriptObjectRef p_object, bool& r_exists)
 {
     // This method does't require any script interaction so it always allowed.
     
-    __MCScriptObjectImpl *t_script_object_imp;
-    t_script_object_imp = (__MCScriptObjectImpl *)MCValueGetExtraBytesPtr(p_object);
+    __OXTScriptObjectImpl *t_script_object_imp;
+    t_script_object_imp = (__OXTScriptObjectImpl *)OXTValueGetExtraBytesPtr(p_object);
     
     r_exists = t_script_object_imp->handle.IsValid();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCEngineEvalScriptObjectDoesNotExist(MCScriptObjectRef p_object, bool& r_not_exists)
+extern "C" OXT_DLLEXPORT_DEF void OXTEngineEvalScriptObjectDoesNotExist(OXTScriptObjectRef p_object, bool& r_not_exists)
 {
     // This method does't require any script interaction so it always allowed.
     
     bool t_exists;
-    MCEngineEvalScriptObjectExists(p_object, t_exists);
+    OXTEngineEvalScriptObjectExists(p_object, t_exists);
     r_not_exists = !t_exists;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool
-__MCEngineDescribeScriptOfScriptObject_ConstantCallback(void *p_context,
-                                                        MCHandlerConstantInfo *p_info)
+__OXTEngineDescribeScriptOfScriptObject_ConstantCallback(void *p_context,
+                                                        OXTHandlerConstantInfo *p_info)
 {
-    MCArrayRef t_array = (MCArrayRef)p_context;
+    OXTArrayRef t_array = (OXTArrayRef)p_context;
     
-    if (!MCArrayStoreValue(t_array,
+    if (!OXTArrayStoreValue(t_array,
                            false,
                            p_info->name,
                            p_info->value))
@@ -236,12 +236,12 @@ __MCEngineDescribeScriptOfScriptObject_ConstantCallback(void *p_context,
 }
 
 static bool
-__MCEngineDescribeScriptOfScriptObject_VariableCallback(void *p_context,
-                                                        MCVariable *p_variable)
+__OXTEngineDescribeScriptOfScriptObject_VariableCallback(void *p_context,
+                                                        OXTVariable *p_variable)
 {
-    MCProperListRef t_list = (MCProperListRef)p_context;
+    OXTProperListRef t_list = (OXTProperListRef)p_context;
     
-    if (!MCProperListPushElementOntoBack(t_list,
+    if (!OXTProperListPushElementOntoBack(t_list,
                            p_variable->getname()))
     {
         return false;
@@ -251,9 +251,9 @@ __MCEngineDescribeScriptOfScriptObject_VariableCallback(void *p_context,
 }
 
 static bool
-__MCEngineDescribeScriptOfScriptObject_HandlerCallback(void *p_context,
+__OXTEngineDescribeScriptOfScriptObject_HandlerCallback(void *p_context,
                                                        Handler_type p_type,
-                                                       MCHandler* p_handler,
+                                                       OXTHandler* p_handler,
                                                        bool p_include_all)
 {
     
@@ -263,93 +263,93 @@ __MCEngineDescribeScriptOfScriptObject_HandlerCallback(void *p_context,
         return true;
     }
     
-    MCArrayRef t_array = (MCArrayRef)p_context;
+    OXTArrayRef t_array = (OXTArrayRef)p_context;
     
-    MCAutoArrayRef t_entry;
-    if (!MCArrayCreateMutable(&t_entry))
+    OXTAutoArrayRef t_entry;
+    if (!OXTArrayCreateMutable(&t_entry))
     {
         return false;
     }
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     switch(p_type)
     {
         case HT_MESSAGE:
-            t_value = MCNameGetString(MCNAME("command"));
+            t_value = OXTNameGetString(OXTNAME("command"));
             break;
         case HT_FUNCTION:
-            t_value = MCNameGetString(MCNAME("function"));
+            t_value = OXTNameGetString(OXTNAME("function"));
             break;
         case HT_GETPROP:
-            t_value = MCNameGetString(MCNAME("getprop"));
+            t_value = OXTNameGetString(OXTNAME("getprop"));
             break;
         case HT_SETPROP:
-            t_value = MCNameGetString(MCNAME("setprop"));
+            t_value = OXTNameGetString(OXTNAME("setprop"));
             break;
         case HT_BEFORE:
-            t_value = MCNameGetString(MCNAME("before"));
+            t_value = OXTNameGetString(OXTNAME("before"));
             break;
         case HT_AFTER:
-            t_value = MCNameGetString(MCNAME("after"));
+            t_value = OXTNameGetString(OXTNAME("after"));
             break;
         default:
-            MCUnreachable();
+            OXTUnreachable();
             break;
     }
     
-    if (!MCArrayStoreValue(*t_entry,
+    if (!OXTArrayStoreValue(*t_entry,
                            false,
-                           MCNAME("type"),
+                           OXTNAME("type"),
                            t_value))
     {
         return false;
     }
     
-    if (!MCArrayStoreValue(*t_entry,
+    if (!OXTArrayStoreValue(*t_entry,
                            false,
-                           MCNAME("is_private"),
-                           p_handler->isprivate() ? kMCTrue : kMCFalse))
+                           OXTNAME("is_private"),
+                           p_handler->isprivate() ? kOXTTrue : kOXTFalse))
     {
         return false;
     }
     
-    MCAutoProperListRef t_param_names;
+    OXTAutoProperListRef t_param_names;
     if (!p_handler->getparamnames_as_properlist(&t_param_names))
     {
         return false;
     }
     
-    if (!MCArrayStoreValue(*t_entry,
+    if (!OXTArrayStoreValue(*t_entry,
                            false,
-                           MCNAME("parameters"),
+                           OXTNAME("parameters"),
                            *t_param_names))
     {
         return false;
     }
     
-    MCAutoNumberRef t_start_line;
-    if (!MCNumberCreateWithInteger(p_handler->getstartline(), &t_start_line))
+    OXTAutoNumberRef t_start_line;
+    if (!OXTNumberCreateWithInteger(p_handler->getstartline(), &t_start_line))
     {
         return false;
     }
     
-    if (!MCArrayStoreValue(*t_entry,
+    if (!OXTArrayStoreValue(*t_entry,
                            false,
-                           MCNAME("start_line"),
+                           OXTNAME("start_line"),
                            *t_start_line))
     {
         return false;
     }
     
-    MCAutoNumberRef t_end_line;
-    if (!MCNumberCreateWithInteger(p_handler->getendline(), &t_end_line))
+    OXTAutoNumberRef t_end_line;
+    if (!OXTNumberCreateWithInteger(p_handler->getendline(), &t_end_line))
     {
         return false;
     }
     
-    if (!MCArrayStoreValue(*t_entry,
+    if (!OXTArrayStoreValue(*t_entry,
                            false,
-                           MCNAME("end_line"),
+                           OXTNAME("end_line"),
                            *t_end_line))
     {
         return false;
@@ -357,43 +357,43 @@ __MCEngineDescribeScriptOfScriptObject_HandlerCallback(void *p_context,
     
     if (p_include_all)
     {
-        MCAutoProperListRef t_global_names;
+        OXTAutoProperListRef t_global_names;
         if (!p_handler->getglobalnames_as_properlist(&t_global_names))
         {
             return false;
         }
         
-        if (!MCArrayStoreValue(*t_entry,
+        if (!OXTArrayStoreValue(*t_entry,
                                false,
-                               MCNAME("globals"),
+                               OXTNAME("globals"),
                                *t_global_names))
         {
             return false;
         }
         
-        MCAutoProperListRef t_variable_names;
+        OXTAutoProperListRef t_variable_names;
         if (!p_handler->getvariablenames_as_properlist(&t_variable_names))
         {
             return false;
         }
         
-        if (!MCArrayStoreValue(*t_entry,
+        if (!OXTArrayStoreValue(*t_entry,
                                false,
-                               MCNAME("locals"),
+                               OXTNAME("locals"),
                                *t_variable_names))
         {
             return false;
         }
         
-        MCAutoProperListRef t_constant_names;
+        OXTAutoProperListRef t_constant_names;
         if (!p_handler->getconstantnames_as_properlist(&t_constant_names))
         {
             return false;
         }
         
-        if (!MCArrayStoreValue(*t_entry,
+        if (!OXTArrayStoreValue(*t_entry,
                                false,
-                               MCNAME("constants"),
+                               OXTNAME("constants"),
                                *t_constant_names))
         {
             return false;
@@ -401,7 +401,7 @@ __MCEngineDescribeScriptOfScriptObject_HandlerCallback(void *p_context,
         
     }
     
-    if (!MCArrayStoreValue(t_array,
+    if (!OXTArrayStoreValue(t_array,
                            false,
                            p_handler->getname(),
                            *t_entry))
@@ -414,91 +414,91 @@ __MCEngineDescribeScriptOfScriptObject_HandlerCallback(void *p_context,
 
 
 
-extern "C" MC_DLLEXPORT_DEF MCArrayRef MCEngineExecDescribeScriptOfScriptObject(MCScriptObjectRef p_object, bool p_include_all)
+extern "C" OXT_DLLEXPORT_DEF OXTArrayRef OXTEngineExecDescribeScriptOfScriptObject(OXTScriptObjectRef p_object, bool p_include_all)
 {
     // This does not require script access.
     
-    MCObject *t_object = nil;
+    OXTObject *t_object = nil;
     uint32_t t_part_id = 0;
-    if (!MCEngineEvalObjectOfScriptObject(p_object, t_object, t_part_id))
+    if (!OXTEngineEvalObjectOfScriptObject(p_object, t_object, t_part_id))
     {
         return nil;
     }
     
-    MCAutoArrayRef t_description;
-    if (!MCArrayCreateMutable(&t_description))
+    OXTAutoArrayRef t_description;
+    if (!OXTArrayCreateMutable(&t_description))
     {
         return nil;
     }
     
     bool t_valid = t_object->parsescript(False);
     
-    if (!MCArrayStoreValue(*t_description,
+    if (!OXTArrayStoreValue(*t_description,
                            false,
-                           MCNAME("valid"),
-                           t_valid ? kMCTrue : kMCFalse))
+                           OXTNAME("valid"),
+                           t_valid ? kOXTTrue : kOXTFalse))
     {
         return nil;
     }
     
     if (t_valid)
     {
-        MCHandlerlist *t_hlist = t_object->gethandlers();
+        OXTHandlerlist *t_hlist = t_object->gethandlers();
         
         if (p_include_all)
         {
-            MCAutoArrayRef t_constants;
-            if (!MCArrayCreateMutable(&t_constants) ||
+            OXTAutoArrayRef t_constants;
+            if (!OXTArrayCreateMutable(&t_constants) ||
                 (t_hlist != nil &&
-                 !t_hlist->listconstants(__MCEngineDescribeScriptOfScriptObject_ConstantCallback,
+                 !t_hlist->listconstants(__OXTEngineDescribeScriptOfScriptObject_ConstantCallback,
                                          *t_constants)) ||
                 !t_constants.MakeImmutable() ||
-                !MCArrayStoreValue(*t_description,
+                !OXTArrayStoreValue(*t_description,
                                    false,
-                                   MCNAME("constants"),
+                                   OXTNAME("constants"),
                                    *t_constants))
             {
                 return nil;
             }
         
-            MCAutoProperListRef t_variables;
-            if (!MCProperListCreateMutable(&t_variables) ||
+            OXTAutoProperListRef t_variables;
+            if (!OXTProperListCreateMutable(&t_variables) ||
                 (t_hlist != nil &&
-                 !t_hlist->listvariables(__MCEngineDescribeScriptOfScriptObject_VariableCallback,
+                 !t_hlist->listvariables(__OXTEngineDescribeScriptOfScriptObject_VariableCallback,
                                          *t_variables)) ||
                 !t_variables.MakeImmutable() ||
-                !MCArrayStoreValue(*t_description,
+                !OXTArrayStoreValue(*t_description,
                                    false,
-                                   MCNAME("locals"),
+                                   OXTNAME("locals"),
                                    *t_variables))
             {
                 return nil;
             }
 
-            MCAutoProperListRef t_globals;
-            if (!MCProperListCreateMutable(&t_globals) ||
+            OXTAutoProperListRef t_globals;
+            if (!OXTProperListCreateMutable(&t_globals) ||
                 (t_hlist != nil &&
-                 !t_hlist->listglobals(__MCEngineDescribeScriptOfScriptObject_VariableCallback,
+                 !t_hlist->listglobals(__OXTEngineDescribeScriptOfScriptObject_VariableCallback,
                                          *t_globals)) ||
                 !t_globals.MakeImmutable() ||
-                !MCArrayStoreValue(*t_description,
+                !OXTArrayStoreValue(*t_description,
                                    false,
-                                   MCNAME("globals"),
+                                   OXTNAME("globals"),
                                    *t_globals))
             {
                 return nil;
             }
         }
         
-        MCAutoArrayRef t_handlers;
-        if (!MCArrayCreateMutable(&t_handlers) ||
+        OXTAutoArrayRef t_handlers;
+        if (!OXTArrayCreateMutable(&t_handlers) ||
             (t_hlist != nil &&
-             !t_hlist->listhandlers(__MCEngineDescribeScriptOfScriptObject_HandlerCallback,
+             !t_hlist->listhandlers(__OXTEngineDescribeScriptOfScriptObject_HandlerCallback,
                                     *t_handlers, p_include_all)) ||
             !t_handlers.MakeImmutable() ||
-            !MCArrayStoreValue(*t_description,
+            !OXTArrayStoreValue(*t_description,
                                false,
-                               MCNAME("handlers"),
+                               OXTNAME("handlers"),
                                *t_handlers))
         {
             return nil;
@@ -515,24 +515,24 @@ extern "C" MC_DLLEXPORT_DEF MCArrayRef MCEngineExecDescribeScriptOfScriptObject(
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEngineScriptObjectInitialize(void)
+bool OXTEngineScriptObjectInitialize(void)
 {
 	s_script_object_access_lock_count = 0;
 	
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.engine.ScriptObjectNoContextError"), MCNAME("engine"), MCSTR("script access not allowed"), kMCEngineScriptObjectNoContextErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.engine.ScriptObjectNoContextError"), OXTNAME("engine"), OXTSTR("script access not allowed"), kOXTEngineScriptObjectNoContextErrorTypeInfo))
 		return false;
 	
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.engine.ScriptObjectDoesNotExistError"), MCNAME("engine"), MCSTR("object does not exist"), kMCEngineScriptObjectDoesNotExistErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.engine.ScriptObjectDoesNotExistError"), OXTNAME("engine"), OXTSTR("object does not exist"), kOXTEngineScriptObjectDoesNotExistErrorTypeInfo))
 		return false;
 	
-	return MCNamedCustomTypeInfoCreate(MCNAME("com.livecode.engine.ScriptObject"), kMCNullTypeInfo, &kMCScriptObjectCustomValueCallbacks, kMCEngineScriptObjectTypeInfo);
+	return OXTNamedCustomTypeInfoCreate(OXTNAME("com.livecode.engine.ScriptObject"), kOXTNullTypeInfo, &kOXTScriptObjectCustomValueCallbacks, kOXTEngineScriptObjectTypeInfo);
 }
 
-void MCEngineScriptObjectFinalize(void)
+void OXTEngineScriptObjectFinalize(void)
 {
-	MCValueRelease(kMCEngineScriptObjectTypeInfo);
-	MCValueRelease(kMCEngineScriptObjectDoesNotExistErrorTypeInfo);
-	MCValueRelease(kMCEngineScriptObjectNoContextErrorTypeInfo);
+	OXTValueRelease(kOXTEngineScriptObjectTypeInfo);
+	OXTValueRelease(kOXTEngineScriptObjectDoesNotExistErrorTypeInfo);
+	OXTValueRelease(kOXTEngineScriptObjectNoContextErrorTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

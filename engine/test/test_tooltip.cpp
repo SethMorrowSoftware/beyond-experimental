@@ -32,7 +32,7 @@ namespace
 {
 
 // A wait takes no time, and is over at the end of it
-class PassingClock : public MCClock
+class PassingClock : public OXTClock
 {
 public:
 	double Now(void) override
@@ -54,14 +54,14 @@ class tooltip : public EngineWithObjects
 {
 protected:
 	PassingClock m_clock;
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCMessagesSetLocked(true);
-		MCscreen -> setclock(&m_clock);
+		OXTMessagesSetLocked(true);
+		OXTscreen -> setclock(&m_clock);
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "a");
 		m_stack -> appendcard(m_card);
@@ -69,7 +69,7 @@ protected:
 
 	void TearDown() override
 	{
-		MCTooltipFinalize();
+		OXTTooltipFinalize();
 		delete m_stack;
 		EngineWithObjects::TearDown();
 	}
@@ -78,69 +78,69 @@ protected:
 	// engine's timers here)
 	static bool waits(void)
 	{
-		return MCscreen -> hasmessages();
+		return OXTscreen -> hasmessages();
 	}
 
 	static void wait_for_it(void)
 	{
-		MCscreen -> wait(0.001 * MCInterfaceRateSettings() . tool_tip_delay + 0.05, True, False);
+		OXTscreen -> wait(0.001 * OXTInterfaceRateSettings() . tool_tip_delay + 0.05, True, False);
 	}
 };
 
 TEST_F(tooltip, waits_for_the_pointer_with_something_to_say)
 {
-	MCTooltipInitialize();
-	MCTooltipPointerMoved(10, 10, m_card);
+	OXTTooltipInitialize();
+	OXTTooltipPointerMoved(10, 10, m_card);
 	EXPECT_FALSE(waits());
-	MCTooltipSetText(MCSTR("what it does"));
+	OXTTooltipSetText(OXTSTR("what it does"));
 	EXPECT_TRUE(waits());
-	MCTooltipSetText(kMCEmptyString);
+	OXTTooltipSetText(kOXTEmptyString);
 	EXPECT_FALSE(waits());
 }
 
 TEST_F(tooltip, a_key_or_a_button_closes_it_until_the_pointer_moves)
 {
-	MCTooltipInitialize();
-	MCTooltipSetText(MCSTR("what it does"));
-	MCTooltipClose();
+	OXTTooltipInitialize();
+	OXTTooltipSetText(OXTSTR("what it does"));
+	OXTTooltipClose();
 	EXPECT_FALSE(waits());
 	// (The pointer is still over the same control)
-	MCTooltipSetText(MCSTR("what it does"));
+	OXTTooltipSetText(OXTSTR("what it does"));
 	EXPECT_FALSE(waits());
-	MCTooltipPointerMoved(11, 10, m_card);
+	OXTTooltipPointerMoved(11, 10, m_card);
 	EXPECT_TRUE(waits());
 }
 
 TEST_F(tooltip, the_pointer_leaves_what_has_one)
 {
-	MCTooltipInitialize();
-	MCTooltipSetText(MCSTR("what it does"));
-	MCTooltipClear();
+	OXTTooltipInitialize();
+	OXTTooltipSetText(OXTSTR("what it does"));
+	OXTTooltipClear();
 	EXPECT_FALSE(waits());
-	MCTooltipPointerMoved(11, 10, m_card);
+	OXTTooltipPointerMoved(11, 10, m_card);
 	EXPECT_FALSE(waits());
-	MCTooltipSetText(MCSTR("what it does"));
+	OXTTooltipSetText(OXTSTR("what it does"));
 	EXPECT_TRUE(waits());
 }
 
 TEST_F(tooltip, the_card_closes)
 {
-	MCTooltipInitialize();
-	MCTooltipPointerMoved(10, 10, m_card);
-	MCTooltipSetText(MCSTR("what it does"));
+	OXTTooltipInitialize();
+	OXTTooltipPointerMoved(10, 10, m_card);
+	OXTTooltipSetText(OXTSTR("what it does"));
 	EXPECT_TRUE(waits());
-	MCTooltipForgetCard(m_card);
+	OXTTooltipForgetCard(m_card);
 	EXPECT_FALSE(waits());
 }
 
 TEST_F(tooltip, another_card_closes)
 {
-	MCCard *t_card = make_card(m_stack, "b");
+	OXTCard *t_card = make_card(m_stack, "b");
 	m_stack -> appendcard(t_card);
-	MCTooltipInitialize();
-	MCTooltipPointerMoved(10, 10, m_card);
-	MCTooltipSetText(MCSTR("what it does"));
-	MCTooltipForgetCard(t_card);
+	OXTTooltipInitialize();
+	OXTTooltipPointerMoved(10, 10, m_card);
+	OXTTooltipSetText(OXTSTR("what it does"));
+	OXTTooltipForgetCard(t_card);
 	EXPECT_TRUE(waits());
 	wait_for_it();
 	EXPECT_FALSE(waits());
@@ -149,22 +149,22 @@ TEST_F(tooltip, another_card_closes)
 // (As the engine quits)
 TEST_F(tooltip, goes_while_it_waits)
 {
-	MCTooltipInitialize();
-	MCTooltipPointerMoved(10, 10, m_card);
-	MCTooltipSetText(MCSTR("what it does"));
-	MCTooltipFinalize();
+	OXTTooltipInitialize();
+	OXTTooltipPointerMoved(10, 10, m_card);
+	OXTTooltipSetText(OXTSTR("what it does"));
+	OXTTooltipFinalize();
 	wait_for_it();
 	EXPECT_FALSE(waits());
 }
 
 TEST_F(tooltip, there_is_none)
 {
-	MCTooltipSetText(MCSTR("what it does"));
-	MCTooltipPointerMoved(10, 10, m_card);
-	MCTooltipClear();
-	MCTooltipClose();
-	MCTooltipForgetCard(m_card);
-	MCTooltipFinalize();
+	OXTTooltipSetText(OXTSTR("what it does"));
+	OXTTooltipPointerMoved(10, 10, m_card);
+	OXTTooltipClear();
+	OXTTooltipClose();
+	OXTTooltipForgetCard(m_card);
+	OXTTooltipFinalize();
 	EXPECT_FALSE(waits());
 }
 

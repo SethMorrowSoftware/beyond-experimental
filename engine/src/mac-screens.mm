@@ -39,29 +39,29 @@ static CGFloat s_desktop_height = 0.0f;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformGetScreenCount(uindex_t& r_count)
+void OXTPlatformGetScreenCount(uindex_t& r_count)
 {
 	r_count = [[NSScreen screens] count];
 }
 
-void MCPlatformGetScreenViewport(uindex_t p_index, MCRectangle& r_viewport)
+void OXTPlatformGetScreenViewport(uindex_t p_index, OXTRectangle& r_viewport)
 {
 	NSRect t_viewport;
 	t_viewport = [[[NSScreen screens] objectAtIndex: p_index] frame];
-	MCMacPlatformMapScreenNSRectToMCRectangle(t_viewport, r_viewport);
+	OXTMacPlatformMapScreenNSRectToOXTRectangle(t_viewport, r_viewport);
 }
 
-void MCPlatformGetScreenWorkarea(uindex_t p_index, MCRectangle& r_workarea)
+void OXTPlatformGetScreenWorkarea(uindex_t p_index, OXTRectangle& r_workarea)
 {
-	MCMacPlatformMapScreenNSRectToMCRectangle([[[NSScreen screens] objectAtIndex: p_index] visibleFrame], r_workarea);
+	OXTMacPlatformMapScreenNSRectToOXTRectangle([[[NSScreen screens] objectAtIndex: p_index] visibleFrame], r_workarea);
 }
 
-void MCPlatformGetScreenPixelScale(uindex_t p_index, MCGFloat& r_scale)
+void OXTPlatformGetScreenPixelScale(uindex_t p_index, OXTGFloat& r_scale)
 {
 	NSScreen *t_screen;
 	t_screen = [[NSScreen screens] objectAtIndex: p_index];
 	if ([t_screen respondsToSelector: @selector(backingScaleFactor)])
-		r_scale = static_cast<MCGFloat>([t_screen backingScaleFactor]);
+		r_scale = static_cast<OXTGFloat>([t_screen backingScaleFactor]);
 	else
 		r_scale = 1.0f;
 }
@@ -87,29 +87,29 @@ static CGFloat get_desktop_height()
 	return s_desktop_height;
 }
 
-void MCMacPlatformHandleScreensChanged(void)
+void OXTMacPlatformHandleScreensChanged(void)
 {
 	// Make sure we refetch the primary screen height.
 	s_have_desktop_height = false;
 }
 
-void MCMacPlatformMapScreenMCPointToNSPoint(MCPoint p, NSPoint& r_point)
+void OXTMacPlatformMapScreenOXTPointToNSPoint(OXTPoint p, NSPoint& r_point)
 {
 	r_point = NSMakePoint(p . x, get_desktop_height() - p . y);
 }
 
-void MCMacPlatformMapScreenNSPointToMCPoint(NSPoint p, MCPoint& r_point)
+void OXTMacPlatformMapScreenNSPointToOXTPoint(NSPoint p, OXTPoint& r_point)
 {
 	r_point . x = int16_t(p . x);
 	r_point . y = int16_t(get_desktop_height() - p . y);
 }
 
-void MCMacPlatformMapScreenMCRectangleToNSRect(MCRectangle r, NSRect& r_rect)
+void OXTMacPlatformMapScreenOXTRectangleToNSRect(OXTRectangle r, NSRect& r_rect)
 {
 	r_rect = NSMakeRect(CGFloat(r . x), get_desktop_height() - CGFloat(r . y + r . height), CGFloat(r . width), CGFloat(r . height));
 }
 
-void MCMacPlatformMapScreenNSRectToMCRectangle(NSRect r, MCRectangle& r_rect)
+void OXTMacPlatformMapScreenNSRectToOXTRectangle(NSRect r, OXTRectangle& r_rect)
 {
-	r_rect = MCRectangleMake(int16_t(r . origin . x), int16_t(get_desktop_height() - (r . origin . y + r . size . height)), int16_t(r . size . width), int16_t(r . size . height));
+	r_rect = OXTRectangleMake(int16_t(r . origin . x), int16_t(get_desktop_height() - (r . origin . y + r . size . height)), int16_t(r . size . width), int16_t(r . size . height));
 }

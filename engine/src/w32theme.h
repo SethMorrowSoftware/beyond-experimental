@@ -19,10 +19,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
    CHANGELOG.md say what changed. */
 
-#ifndef __MC_WINDOWS_THEME__
-#define __MC_WINDOWS_THEME__
+#ifndef __OXT_WINDOWS_THEME__
+#define __OXT_WINDOWS_THEME__
 
-#ifndef __MC_THEME__
+#ifndef __OXT_THEME__
 #include "mctheme.h"
 #endif
 
@@ -30,40 +30,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "w32-theme-classes.h"
 
 // How much of an option menu its arrow has
-const int4 kMCWin32ThemeOptionMenuArrowWidth = 20;
+const int4 kOXTWin32ThemeOptionMenuArrowWidth = 20;
 
 // OXT-Beyond: whether a part of the theme is a picture that has the same size
-// in every place, which MCThemeDraw fits into one that is larger than on the
+// in every place, which OXTThemeDraw fits into one that is larger than on the
 // screen, as on a printed page
 enum
 {
 	// It is not: a frame or a filling, which Windows draws in any size
-	kMCThemePictureNone = -1,
+	kOXTThemePictureNone = -1,
 	// The whole part is one: a check box, a slider's knob. Windows enlarges it
 	// by itself on some screens
-	kMCThemePictureWhole = 0,
+	kOXTThemePictureWhole = 0,
 	// Any other number: it has one inside a frame of so many pixels (at 100
 	// percent), as the button of a combo box has its arrow. Windows never
 	// enlarges that
 };
 
-struct MCThemeDrawInfo
+struct OXTThemeDrawInfo
 {
-	MCWinSysHandle theme;
+	OXTWinSysHandle theme;
 	int4 part;
 	int4 state;
-	MCRectangle bounds;
-	MCRectangle clip;
+	OXTRectangle bounds;
+	OXTRectangle clip;
 	bool clip_interior;
-	MCRectangle interior;
+	OXTRectangle interior;
 	int32_t picture;
 };
 
-class MCNativeTheme: public MCTheme
+class OXTNativeTheme: public OXTTheme
 {
 public:
-	MCNativeTheme(void)
-		: m_library(MCWin32ThemeGetLibrary()), m_classes(m_library)
+	OXTNativeTheme(void)
+		: m_library(OXTWin32ThemeGetLibrary()), m_classes(m_library)
 	{
 	}
 
@@ -72,44 +72,44 @@ public:
 	uint2 getthemefamilyid();
 	Boolean iswidgetsupported(Widget_Type wtype);
 	virtual int4 getmetric(Widget_Metric wmetric);
-	virtual void getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect,
-	                           MCRectangle &drect);
+	virtual void getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect,
+	                           OXTRectangle &drect);
 	Boolean getthemepropbool(Widget_ThemeProps themeprop);
-	Boolean drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &d);
-	Widget_Part hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect);
+	Boolean drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &d);
+	Widget_Part hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect);
 	void unload();
 
-	// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(MCThemeDrawInfo).
+	// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(OXTThemeDrawInfo).
 	virtual uint32_t getthemedrawinfosize(void);
 
-	virtual bool applythemetotooltipwindow(Window window, const MCRectangle& rect);
-	virtual bool drawtooltipbackground(MCContext *context, const MCRectangle& rect);
-	virtual bool settooltiptextcolor(MCContext *context);
+	virtual bool applythemetotooltipwindow(Window window, const OXTRectangle& rect);
+	virtual bool drawtooltipbackground(OXTContext *context, const OXTRectangle& rect);
+	virtual bool settooltiptextcolor(OXTContext *context);
 	virtual int32_t fetchtooltipstartingheight(void);
 
-	virtual bool drawmenubackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool with_gutter);
-	virtual bool drawmenubarbackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool is_active);
-	virtual bool drawmenuheaderbackground(MCContext *context, const MCRectangle& dirty, MCButton *button);
-	virtual bool drawmenuitembackground(MCContext *context, const MCRectangle& dirty, MCButton *button);
-	virtual void getmenucolor(Widget_Color p_which, MCStringRef& r_color);
+	virtual bool drawmenubackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, bool with_gutter);
+	virtual bool drawmenubarbackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, bool is_active);
+	virtual bool drawmenuheaderbackground(OXTContext *context, const OXTRectangle& dirty, OXTButton *button);
+	virtual bool drawmenuitembackground(OXTContext *context, const OXTRectangle& dirty, OXTButton *button);
+	virtual void getmenucolor(Widget_Color p_which, OXTStringRef& r_color);
 
 protected:
 	void loadmenucolors(void);
 	HTHEME getclassof(Widget_Type p_type);
-	Boolean drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
-	Boolean drawprogressbar(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
+	Boolean drawscrollcontrols(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect);
+	Boolean drawprogressbar(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect);
 
-	Boolean drawslider(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
-	MCRectangle getoptimumsize(const MCWidgetInfo& winfo, const MCRectangle& srect);
-	MCThemeScrollbarParts getscrollbarparts(const MCWidgetInfo& winfo, const MCRectangle& srect);
-	Widget_Part hittestscrollcontrols(const MCWidgetInfo &winfo, int2 mx,int2 my, const MCRectangle &drect);
+	Boolean drawslider(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect);
+	OXTRectangle getoptimumsize(const OXTWidgetInfo& winfo, const OXTRectangle& srect);
+	OXTThemeScrollbarParts getscrollbarparts(const OXTWidgetInfo& winfo, const OXTRectangle& srect);
+	Widget_Part hittestscrollcontrols(const OXTWidgetInfo &winfo, int2 mx,int2 my, const OXTRectangle &drect);
 
-	const MCWin32ThemeLibrary *m_library;
-	MCWin32ThemeClasses m_classes;
+	const OXTWin32ThemeLibrary *m_library;
+	OXTWin32ThemeClasses m_classes;
 
 	// Those that the user has chosen, or nil. (By Widget_Color)
 	static const uindex_t kMenuColorCount = 4;
-	MCAutoStringRef m_menu_colors[kMenuColorCount];
+	OXTAutoStringRef m_menu_colors[kMenuColorCount];
 };
 
 #endif

@@ -15,7 +15,7 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -23,17 +23,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Errors
  * ================================================================ */
 
-MC_DLLEXPORT extern MCTypeInfoRef kMCSFileIOErrorTypeInfo;
-MC_DLLEXPORT extern MCTypeInfoRef kMCSFileEndOfFileErrorTypeInfo;
-MC_DLLEXPORT extern MCTypeInfoRef kMCSFileInvalidPathErrorTypeInfo;
+OXT_DLLEXPORT extern OXTTypeInfoRef kOXTSFileIOErrorTypeInfo;
+OXT_DLLEXPORT extern OXTTypeInfoRef kOXTSFileEndOfFileErrorTypeInfo;
+OXT_DLLEXPORT extern OXTTypeInfoRef kOXTSFileInvalidPathErrorTypeInfo;
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSFileThrowIOErrorWithErrno (MCStringRef p_native_path, MCStringRef p_message, int p_errno);
-bool __MCSFileThrowReadErrorWithErrno (MCStringRef p_native_path, int p_errno);
-bool __MCSFileThrowWriteErrorWithErrno (MCStringRef p_native_path, int p_errno);
-bool __MCSFileThrowOpenErrorWithErrno (MCStringRef p_native_path, int p_errno);
-bool __MCSFileThrowInvalidPathError (MCStringRef p_path);
+bool __OXTSFileThrowIOErrorWithErrno (OXTStringRef p_native_path, OXTStringRef p_message, int p_errno);
+bool __OXTSFileThrowReadErrorWithErrno (OXTStringRef p_native_path, int p_errno);
+bool __OXTSFileThrowWriteErrorWithErrno (OXTStringRef p_native_path, int p_errno);
+bool __OXTSFileThrowOpenErrorWithErrno (OXTStringRef p_native_path, int p_errno);
+bool __OXTSFileThrowInvalidPathError (OXTStringRef p_path);
 
 #endif
 
@@ -42,18 +42,18 @@ bool __MCSFileThrowInvalidPathError (MCStringRef p_path);
  * ================================================================ */
 
 /* Get the current working directory */
-MC_DLLEXPORT bool MCSFileGetCurrentDirectory (MCStringRef & r_path);
+OXT_DLLEXPORT bool OXTSFileGetCurrentDirectory (OXTStringRef & r_path);
 
 /* Test whether a path is absolute. */
-MC_DLLEXPORT bool MCSFilePathIsAbsolute (MCStringRef p_path);
+OXT_DLLEXPORT bool OXTSFilePathIsAbsolute (OXTStringRef p_path);
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSFileGetCurrentDirectory (MCStringRef & r_native_path);
-bool __MCSFilePathIsAbsolute (MCStringRef p_path);
+bool __OXTSFileGetCurrentDirectory (OXTStringRef & r_native_path);
+bool __OXTSFilePathIsAbsolute (OXTStringRef p_path);
 
-bool __MCSFilePathToNative (MCStringRef p_path, MCStringRef & r_native_path);
-bool __MCSFilePathFromNative (MCStringRef p_native_path, MCStringRef & r_path);
+bool __OXTSFilePathToNative (OXTStringRef p_path, OXTStringRef & r_native_path);
+bool __OXTSFilePathFromNative (OXTStringRef p_native_path, OXTStringRef & r_path);
 
 #endif
 
@@ -62,7 +62,7 @@ bool __MCSFilePathFromNative (MCStringRef p_native_path, MCStringRef & r_path);
  * ================================================================ */
 
 /* Read an entire file into allocated memory, with good error checking. */
-MC_DLLEXPORT bool MCSFileGetContents(MCStringRef p_filename, MCDataRef & r_data);
+OXT_DLLEXPORT bool OXTSFileGetContents(OXTStringRef p_filename, OXTDataRef & r_data);
 
 /* Write all of p_data to a file called p_filename, with good error
  * checking.  If a file called p_filename already exists it will be
@@ -86,12 +86,12 @@ MC_DLLEXPORT bool MCSFileGetContents(MCStringRef p_filename, MCDataRef & r_data)
  * 3) On Windows, this function will fail if p_filename already exists
  *    and is open.
  */
-MC_DLLEXPORT bool MCSFileSetContents(MCStringRef p_filename, MCDataRef p_data);
+OXT_DLLEXPORT bool OXTSFileSetContents(OXTStringRef p_filename, OXTDataRef p_data);
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSFileGetContents (MCStringRef p_native_path, MCDataRef & r_data);
-bool __MCSFileSetContents (MCStringRef p_native_path, MCDataRef p_data);
+bool __OXTSFileGetContents (OXTStringRef p_native_path, OXTDataRef & r_data);
+bool __OXTSFileSetContents (OXTStringRef p_native_path, OXTDataRef p_data);
 
 #endif
 
@@ -99,21 +99,21 @@ bool __MCSFileSetContents (MCStringRef p_native_path, MCDataRef p_data);
  * File streams
  * ================================================================ */
 
-enum MCSFileOpenMode
+enum OXTSFileOpenMode
 {
-	kMCSFileOpenModeRead = (1 << 0),
-	kMCSFileOpenModeWrite = (1 << 1),
-	kMCSFileOpenModeAppend = (1 << 2),
-	kMCSFileOpenModeCreate = (1 << 3),  /* Force creation of file */
+	kOXTSFileOpenModeRead = (1 << 0),
+	kOXTSFileOpenModeWrite = (1 << 1),
+	kOXTSFileOpenModeAppend = (1 << 2),
+	kOXTSFileOpenModeCreate = (1 << 3),  /* Force creation of file */
 
-	kMCSFileOpenModeUpdate = (kMCSFileOpenModeRead | kMCSFileOpenModeWrite),
+	kOXTSFileOpenModeUpdate = (kOXTSFileOpenModeRead | kOXTSFileOpenModeWrite),
 };
 
-MC_DLLEXPORT bool MCSFileCreateStream(MCStringRef p_filename, intenum_t p_mode, MCStreamRef& r_stream);
+OXT_DLLEXPORT bool OXTSFileCreateStream(OXTStringRef p_filename, intenum_t p_mode, OXTStreamRef& r_stream);
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSFileCreateStream (MCStringRef p_native_path, intenum_t p_mode, MCStreamRef & r_stream);
+bool __OXTSFileCreateStream (OXTStringRef p_native_path, intenum_t p_mode, OXTStreamRef & r_stream);
 
 #endif
 
@@ -121,41 +121,41 @@ bool __MCSFileCreateStream (MCStringRef p_native_path, intenum_t p_mode, MCStrea
  * Filesystem operations
  * ================================================================ */
 
-enum MCSFileType
+enum OXTSFileType
 {
-	kMCSFileTypeRegular = (1 << 0),
-	kMCSFileTypeDirectory = (1 << 1),
-	kMCSFileTypeSymbolicLink = (1 << 5),
+	kOXTSFileTypeRegular = (1 << 0),
+	kOXTSFileTypeDirectory = (1 << 1),
+	kOXTSFileTypeSymbolicLink = (1 << 5),
 
-	/* File type known, but cannot be expressed with MCSFileType */
-	kMCSFileTypeUnsupported = (1 << 31),
+	/* File type known, but cannot be expressed with OXTSFileType */
+	kOXTSFileTypeUnsupported = (1 << 31),
 };
 
 /* Delete the file at path. */
-MC_DLLEXPORT bool MCSFileDelete (MCStringRef p_path);
+OXT_DLLEXPORT bool OXTSFileDelete (OXTStringRef p_path);
 
 /* Create a directory at p_path.  Does not recursively create
  * directories. */
-MC_DLLEXPORT bool MCSFileCreateDirectory (MCStringRef p_path);
+OXT_DLLEXPORT bool OXTSFileCreateDirectory (OXTStringRef p_path);
 
 /* Delete a directory at p_path.  The directory must be empty. */
-MC_DLLEXPORT bool MCSFileDeleteDirectory (MCStringRef p_path);
+OXT_DLLEXPORT bool OXTSFileDeleteDirectory (OXTStringRef p_path);
 
 /* Return a list of the entries in the directory at p_path.  The
  * returned list never includes "." and "..". */
-MC_DLLEXPORT bool MCSFileGetDirectoryEntries (MCStringRef p_path, MCProperListRef & r_entries);
+OXT_DLLEXPORT bool OXTSFileGetDirectoryEntries (OXTStringRef p_path, OXTProperListRef & r_entries);
 
 /* Get the type of the file located at p_path.  If p_follow_links is
  * true, dereferences symbolic links in p_path. */
-MC_DLLEXPORT bool MCSFileGetType (MCStringRef p_path, bool p_follow_links, MCSFileType & r_type);
+OXT_DLLEXPORT bool OXTSFileGetType (OXTStringRef p_path, bool p_follow_links, OXTSFileType & r_type);
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSFileDelete (MCStringRef p_native_path);
-bool __MCSFileCreateDirectory (MCStringRef p_native_path);
-bool __MCSFileDeleteDirectory (MCStringRef p_native_path);
-bool __MCSFileGetDirectoryEntries (MCStringRef p_native_path, MCProperListRef & r_entries);
-bool __MCSFileGetType (MCStringRef p_native_path, bool p_follow_links, MCSFileType & r_type);
+bool __OXTSFileDelete (OXTStringRef p_native_path);
+bool __OXTSFileCreateDirectory (OXTStringRef p_native_path);
+bool __OXTSFileDeleteDirectory (OXTStringRef p_native_path);
+bool __OXTSFileGetDirectoryEntries (OXTStringRef p_native_path, OXTProperListRef & r_entries);
+bool __OXTSFileGetType (OXTStringRef p_native_path, bool p_follow_links, OXTSFileType & r_type);
 
 #endif
 
@@ -163,9 +163,9 @@ bool __MCSFileGetType (MCStringRef p_native_path, bool p_follow_links, MCSFileTy
  * File API initialization
  * ================================================================ */
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSFileInitialize (void);
-void __MCSFileFinalize (void);
+bool __OXTSFileInitialize (void);
+void __OXTSFileFinalize (void);
 
 #endif

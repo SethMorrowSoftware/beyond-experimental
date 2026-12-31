@@ -20,7 +20,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCCefCreateApp(CefRefPtr<CefApp> &r_app);
+extern bool OXTCefCreateApp(CefRefPtr<CefApp> &r_app);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -29,7 +29,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	CefMainArgs t_args(hInstance);
 	
 	CefRefPtr<CefApp> t_app;
-	if (!MCCefCreateApp(t_app))
+	if (!OXTCefCreateApp(t_app))
 		return -1;
 	
 	return CefExecuteProcess(t_args, t_app, NULL);

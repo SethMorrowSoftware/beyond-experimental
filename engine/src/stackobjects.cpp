@@ -38,37 +38,37 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The objects of a stack, and finding one of them by its id or its name: in the stack, then in its
 // main stack and the substacks of that, then in all other stacks that are open.
 
-uint4 MCStack::newid()
+uint4 OXTStack::newid()
 {
 	return ++obj_id;
 }
 
-MCControl *MCStack::getcontrolname(Chunk_term type, MCNameRef p_name)
+OXTControl *OXTStack::getcontrolname(Chunk_term type, OXTNameRef p_name)
 {
 	if (controls == NULL)
 		return NULL;
-	MCControl *tobj = controls;
+	OXTControl *tobj = controls;
 	do
 	{
-		MCControl *foundobj = tobj->findname(type, p_name);
+		OXTControl *foundobj = tobj->findname(type, p_name);
 		if (foundobj != NULL)
 			return foundobj;
-		tobj = (MCControl *)tobj->next();
+		tobj = (OXTControl *)tobj->next();
 	}
 	while (tobj != controls);
 	return NULL;
 }
 
-MCObject *MCStack::getAVid(Chunk_term type, uint4 inid)
+OXTObject *OXTStack::getAVid(Chunk_term type, uint4 inid)
 {
-	MCObject *objs;
+	OXTObject *objs;
 	if (type == CT_AUDIO_CLIP)
 		objs = aclips;
 	else
 		objs = vclips;
 	if (objs == NULL)
 		return NULL;
-	MCObject *tobj = objs;
+	OXTObject *tobj = objs;
 	do
 	{
 		if (tobj->getid() == inid)
@@ -79,20 +79,20 @@ MCObject *MCStack::getAVid(Chunk_term type, uint4 inid)
 	return NULL;
 }
 
-bool MCStack::getAVname(Chunk_term type, MCNameRef p_name, MCObject*& r_object)
+bool OXTStack::getAVname(Chunk_term type, OXTNameRef p_name, OXTObject*& r_object)
 {
-	MCObject *objs;
+	OXTObject *objs;
 	if (type == CT_AUDIO_CLIP)
 		objs = aclips;
 	else
 		objs = vclips;
 	if (objs == NULL)
 		return false;
-	MCObject *tobj = objs;
+	OXTObject *tobj = objs;
 
     // AL-2014-05-27: [[ Bug 12530 ]] Expression for audio or video clip can be numerical
     uint2 t_num;
-    if (MCU_stoui2(MCNameGetString(p_name), t_num))
+    if (OXTU_stoui2(OXTNameGetString(p_name), t_num))
     {
         --t_num;
         while (t_num--)
@@ -107,7 +107,7 @@ bool MCStack::getAVname(Chunk_term type, MCNameRef p_name, MCObject*& r_object)
     
 	do
 	{
-		if (MCU_matchname(p_name, type, tobj->getname()))
+		if (OXTU_matchname(p_name, type, tobj->getname()))
         {
 			r_object = tobj;
             return true;
@@ -118,11 +118,11 @@ bool MCStack::getAVname(Chunk_term type, MCNameRef p_name, MCObject*& r_object)
 	return false;
 }
 
-MCObject *MCStack::getsubstackobjid(Chunk_term type, uint4 inid)
+OXTObject *OXTStack::getsubstackobjid(Chunk_term type, uint4 inid)
 {
-	MCStack *sptr = this;
-	MCObject *optr = NULL;
-	if (!MCdispatcher->ismainstack(this))
+	OXTStack *sptr = this;
+	OXTObject *optr = NULL;
+	if (!OXTdispatcher->ismainstack(this))
 		sptr = parent->getstack();
 	if (type == CT_AUDIO_CLIP || type == CT_VIDEO_CLIP)
 		optr = sptr->getAVid(type, inid);
@@ -132,7 +132,7 @@ MCObject *MCStack::getsubstackobjid(Chunk_term type, uint4 inid)
 		return optr;
 	if (sptr->substacks != NULL)
 	{
-		MCStack *tptr = sptr->substacks;
+		OXTStack *tptr = sptr->substacks;
 		do
 		{
 			if (type == CT_AUDIO_CLIP || type == CT_VIDEO_CLIP)
@@ -141,18 +141,18 @@ MCObject *MCStack::getsubstackobjid(Chunk_term type, uint4 inid)
 				optr = tptr->getcontrolid(type, inid);
 			if (optr != NULL)
 				return optr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != sptr->substacks);
 	}
 	return NULL;
 }
 
-MCObject *MCStack::getobjid(Chunk_term type, uint4 inid)
+OXTObject *OXTStack::getobjid(Chunk_term type, uint4 inid)
 {
 	if (inid == 0)
 		return NULL;
-	MCObject *optr = NULL;
+	OXTObject *optr = NULL;
 	if (type == CT_AUDIO_CLIP || type == CT_VIDEO_CLIP)
 		optr = getAVid(type, inid);
 	else
@@ -162,14 +162,14 @@ MCObject *MCStack::getobjid(Chunk_term type, uint4 inid)
 	if ((optr = getsubstackobjid(type, inid)) != NULL)
 		return optr;
 	else
-		return MCdispatcher->getobjid(type, inid);
+		return OXTdispatcher->getobjid(type, inid);
 }
 
-MCObject *MCStack::getsubstackobjname(Chunk_term type, MCNameRef p_name)
+OXTObject *OXTStack::getsubstackobjname(Chunk_term type, OXTNameRef p_name)
 {
-	MCStack *sptr = this;
-	MCObject *optr = NULL;
-	if (!MCdispatcher->ismainstack(this))
+	OXTStack *sptr = this;
+	OXTObject *optr = NULL;
+	if (!OXTdispatcher->ismainstack(this))
 		sptr = parent->getstack();
 	if (type == CT_AUDIO_CLIP || type == CT_VIDEO_CLIP)
 	{
@@ -181,7 +181,7 @@ MCObject *MCStack::getsubstackobjname(Chunk_term type, MCNameRef p_name)
 		return optr;
 	if (sptr->substacks != NULL)
 	{
-		MCStack *tptr = sptr->substacks;
+		OXTStack *tptr = sptr->substacks;
 		do
 		{
 			if (type == CT_AUDIO_CLIP || type == CT_VIDEO_CLIP)
@@ -192,24 +192,24 @@ MCObject *MCStack::getsubstackobjname(Chunk_term type, MCNameRef p_name)
 				optr = tptr->getcontrolname(type, p_name);
 			if (optr != NULL)
 				return optr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != sptr->substacks);
 	}
 	return NULL;
 }
 
-MCObject *MCDispatch::getobjid(Chunk_term type, uint4 inid)
+OXTObject *OXTDispatch::getobjid(Chunk_term type, uint4 inid)
 {
 	if (stacks != NULL)
 	{
-		MCStack *tstk = stacks;
+		OXTStack *tstk = stacks;
 		do
 		{
-			MCObject *optr;
+			OXTObject *optr;
 			if ((optr = tstk->getsubstackobjid(type, inid)) != NULL)
 				return optr;
-			tstk = (MCStack *)tstk->next();
+			tstk = (OXTStack *)tstk->next();
 		}
 		while (tstk != stacks);
 	}

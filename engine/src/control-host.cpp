@@ -36,48 +36,48 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineControlHost : public MCControlHost
+class EngineControlHost : public OXTControlHost
 {
 public:
-	void PutBack(MCCard *p_card, MCControl *p_control, uint2 p_layer, uint4 p_group) override
+	void PutBack(OXTCard *p_card, OXTControl *p_control, uint2 p_layer, uint4 p_group) override
 	{
 		p_control -> getstack() -> appendcontrol(p_control);
 		p_card -> newcontrol(p_control, False);
 		p_card -> restorecontrol(p_control, p_layer, p_group);
 	}
 
-	bool Relayer(MCCard *p_card, MCControl *p_control, uint2 p_layer) override
+	bool Relayer(OXTCard *p_card, OXTControl *p_control, uint2 p_layer) override
 	{
 		return p_card -> relayer(p_control, p_layer) == ES_NORMAL;
 	}
 
-	void HoldPointer(MCCard *p_card, MCControl *p_control) override
+	void HoldPointer(OXTCard *p_card, OXTControl *p_control) override
 	{
 		p_card -> holdmfocus(p_control);
 	}
 
-	void SetKeyFocus(MCStack *p_stack, MCControl *p_control) override
+	void SetKeyFocus(OXTStack *p_stack, OXTControl *p_control) override
 	{
 		p_stack -> kfocusset(p_control);
 	}
 
-	MCScrollbar *CreateScrollbar(void) override
+	OXTScrollbar *CreateScrollbar(void) override
 	{
-		return new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+		return new (nothrow) OXTScrollbar(*OXTTemplatesGetScrollbar());
 	}
 
-	void SetToolTip(MCStringRef p_text) override
+	void SetToolTip(OXTStringRef p_text) override
 	{
-		MCTooltipSetText(p_text);
+		OXTTooltipSetText(p_text);
 	}
 };
 
 } // namespace
 
-void MCEngineConnectControls(void)
+void OXTEngineConnectControls(void)
 {
 	static EngineControlHost s_controls;
-	MCControlSetHost(&s_controls);
+	OXTControlSetHost(&s_controls);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

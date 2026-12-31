@@ -33,13 +33,13 @@ static Boolean (*s_respring_is_pending)(void) = nullptr;
 static Boolean (*s_respring)(void) = nullptr;
 static bool s_in_respring = false;
 
-void MCMainLoopSetRespring(Boolean (*p_is_pending)(void), Boolean (*p_respring)(void))
+void OXTMainLoopSetRespring(Boolean (*p_is_pending)(void), Boolean (*p_respring)(void))
 {
 	s_respring_is_pending = p_is_pending;
 	s_respring = p_respring;
 }
 
-bool MCMainLoopRunRespring(void)
+bool OXTMainLoopRunRespring(void)
 {
 	if (s_respring_is_pending == nullptr || !s_respring_is_pending())
 		return false;
@@ -48,12 +48,12 @@ bool MCMainLoopRunRespring(void)
 	s_respring();
 	s_in_respring = false;
 
-	MCEngineCancelQuit();
-	MCExitToTop::SetAsked(false);
+	OXTEngineCancelQuit();
+	OXTExitToTop::SetAsked(false);
 	return true;
 }
 
-bool MCMainLoopIsInRespring(void)
+bool OXTMainLoopIsInRespring(void)
 {
 	return s_in_respring;
 }

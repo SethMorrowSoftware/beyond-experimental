@@ -14,12 +14,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-extern unsigned char MCS_langidtocharset(unsigned short langid);
-extern unsigned short MCS_charsettolangid(unsigned char charset);
+extern unsigned char OXTS_langidtocharset(unsigned short langid);
+extern unsigned short OXTS_charsettolangid(unsigned char charset);
 
-extern void MCS_unicodetomultibyte(const char *s, unsigned int len, char *d,
+extern void OXTS_unicodetomultibyte(const char *s, unsigned int len, char *d,
                             unsigned int destbufferlength, unsigned int &destlen,
                             unsigned char charset);
-extern void MCS_multibytetounicode(const char *s, unsigned int len, char *d,
+extern void OXTS_multibytetounicode(const char *s, unsigned int len, char *d,
                             unsigned int destbufferlength, unsigned int &destlen,
                             unsigned char charset);

@@ -14,22 +14,22 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SCRIPT_ENVIRONMENT__
-#define __MC_SCRIPT_ENVIRONMENT__
+#ifndef __OXT_SCRIPT_ENVIRONMENT__
+#define __OXT_SCRIPT_ENVIRONMENT__
 
-typedef char *(*MCScriptEnvironmentCallback)(const char* const* p_arguments, unsigned int p_argument_count);
+typedef char *(*OXTScriptEnvironmentCallback)(const char* const* p_arguments, unsigned int p_argument_count);
 
-class MCScriptEnvironment
+class OXTScriptEnvironment
 {
 public:
-	virtual ~MCScriptEnvironment() {}
+	virtual ~OXTScriptEnvironment() {}
 
 	virtual void Retain(void) = 0;
 	virtual void Release(void) = 0;
 
-	virtual bool Define(const char *p_function, MCScriptEnvironmentCallback p_callback) = 0;
+	virtual bool Define(const char *p_function, OXTScriptEnvironmentCallback p_callback) = 0;
 
-	virtual void Run(MCStringRef p_script, MCStringRef& r_output) = 0;
+	virtual void Run(OXTStringRef p_script, OXTStringRef& r_output) = 0;
 
 	virtual char *Call(const char *p_method, const char** p_arguments, unsigned int p_argument_count) = 0;
 };

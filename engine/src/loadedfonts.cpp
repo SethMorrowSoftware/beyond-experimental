@@ -36,36 +36,36 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // file from then on, so every font is looked for again (font.cpp), and the stacks draw anew.
 
 // TD-2013-07-01: [[ DynamicFonts ]]
-struct MCLoadedFont
+struct OXTLoadedFont
 {
-    MCLoadedFont *next;
-    MCStringRef path;
+    OXTLoadedFont *next;
+    OXTStringRef path;
     bool is_global;
     void *handle;
 };
 
-static MCLoadedFont *s_loaded_fonts = nil;
+static OXTLoadedFont *s_loaded_fonts = nil;
 
-bool MCFontInitialize(void)
+bool OXTFontInitialize(void)
 {
-	MCFontForgetAll();
+	OXTFontForgetAll();
 	s_loaded_fonts = nil;
 	return true;
 }
 
-void MCFontFinalize(void)
+void OXTFontFinalize(void)
 {
     while(s_loaded_fonts != nullptr)
     {
-        MCFontUnload(s_loaded_fonts->path);
+        OXTFontUnload(s_loaded_fonts->path);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // TD-2013-07-02: [[ DynamicFonts ]]
-// MERG-2013-08-14: [[ DynamicFonts ]] Refactored to use MCLoadedFont
-bool MCFontLoad(MCStringRef p_path, bool p_globally)
+// MERG-2013-08-14: [[ DynamicFonts ]] Refactored to use OXTLoadedFont
+bool OXTFontLoad(OXTStringRef p_path, bool p_globally)
 {
     bool t_success;
     t_success = true;
@@ -73,12 +73,12 @@ bool MCFontLoad(MCStringRef p_path, bool p_globally)
     if (t_success)
     {
         // check if already loaded and unload if globally is not the same as loaded version
-        for(MCLoadedFont *t_font = s_loaded_fonts; t_font != nil; t_font = t_font -> next)
-            if (MCStringIsEqualTo(t_font -> path, p_path, kMCStringOptionCompareCaseless))
+        for(OXTLoadedFont *t_font = s_loaded_fonts; t_font != nil; t_font = t_font -> next)
+            if (OXTStringIsEqualTo(t_font -> path, p_path, kOXTStringOptionCompareCaseless))
 			{
 				if (t_font -> is_global != p_globally)
 				{
-					t_success = MCFontUnload(p_path);
+					t_success = OXTFontUnload(p_path);
 					break;
 				}
 				else
@@ -90,36 +90,36 @@ bool MCFontLoad(MCStringRef p_path, bool p_globally)
     {
         void * t_loaded_font_handle;
         
-        if (!MCscreen -> loadfont(p_path, p_globally, t_loaded_font_handle))
+        if (!OXTscreen -> loadfont(p_path, p_globally, t_loaded_font_handle))
             return false;
     
-        MCLoadedFontRef self;
-        if (!MCMemoryNew(self))
+        OXTLoadedFontRef self;
+        if (!OXTMemoryNew(self))
             return false;
         
         self -> is_global = p_globally;
         self -> handle = t_loaded_font_handle;
-        MCValueAssign(self -> path, p_path);
+        OXTValueAssign(self -> path, p_path);
 		self -> next = s_loaded_fonts;
 		s_loaded_fonts = self;
 		
 		// MW-2013-09-11: [[ DynamicFonts ]] Make sure the engine reloads all fonts.
-		MCFontRemap();
-		MCOpenStacksPurgeFonts();
+		OXTFontRemap();
+		OXTOpenStacksPurgeFonts();
     }
 
     return t_success;
 }
 
-bool MCFontUnload(MCStringRef p_path)
+bool OXTFontUnload(OXTStringRef p_path)
 {
-    MCLoadedFont *t_prev_font;
+    OXTLoadedFont *t_prev_font;
     t_prev_font = nil;
-    for(MCLoadedFont *t_font = s_loaded_fonts; t_font != nil; t_font = t_font -> next)
+    for(OXTLoadedFont *t_font = s_loaded_fonts; t_font != nil; t_font = t_font -> next)
     {
-        if (MCStringIsEqualTo(t_font -> path, p_path, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualTo(t_font -> path, p_path, kOXTStringOptionCompareCaseless))
         {
-            if (!MCscreen -> unloadfont(p_path, t_font -> is_global, t_font -> handle))
+            if (!OXTscreen -> unloadfont(p_path, t_font -> is_global, t_font -> handle))
                 return false;
             
             if (t_prev_font != nil)
@@ -127,18 +127,18 @@ bool MCFontUnload(MCStringRef p_path)
             else
                 s_loaded_fonts = t_font -> next;
 			
-			// The path is a string value (MCValueAssign retained it in
-			// MCFontLoad), so it is released, not freed: MCMemoryDelete
+			// The path is a string value (OXTValueAssign retained it in
+			// OXTFontLoad), so it is released, not freed: OXTMemoryDelete
 			// freed its memory whoever else still held it. On a Mac the
 			// path resolved from an absolute one is the script's own
 			// string, so "stop using font file tPath" could free the string
 			// tPath went on holding.
-			MCValueRelease(t_font -> path);
-            MCMemoryDelete(t_font);
+			OXTValueRelease(t_font -> path);
+            OXTMemoryDelete(t_font);
 			
 			// MW-2013-09-11: [[ DynamicFonts ]] Make sure the engine reloads all fonts.
-			MCFontRemap();
-			MCOpenStacksPurgeFonts();
+			OXTFontRemap();
+			OXTOpenStacksPurgeFonts();
 			
             break;
         }
@@ -149,16 +149,16 @@ bool MCFontUnload(MCStringRef p_path)
     return true;
 }
 
-bool MCFontListLoaded(uindex_t& r_count, MCStringRef*& r_list)
+bool OXTFontListLoaded(uindex_t& r_count, OXTStringRef*& r_list)
 {
-    MCAutoStringRefArray t_list;
+    OXTAutoStringRefArray t_list;
     
     bool t_success;
     t_success = true;
  
-    // AL-2015-01-22: [[ Bug 14424 ]] 'the fontfilesinuse' can cause a crash, due to overreleasing MCStringRefs.
-    //  Property getters always release afterwards, use an MCAutoStringRefArray which increses the refcount.
-    for(MCLoadedFont *t_font = s_loaded_fonts; t_success && t_font != nil; t_font = t_font -> next)
+    // AL-2015-01-22: [[ Bug 14424 ]] 'the fontfilesinuse' can cause a crash, due to overreleasing OXTStringRefs.
+    //  Property getters always release afterwards, use an OXTAutoStringRefArray which increses the refcount.
+    for(OXTLoadedFont *t_font = s_loaded_fonts; t_success && t_font != nil; t_font = t_font -> next)
         t_success = t_list . Push(t_font -> path);
     
     if (t_success)

@@ -48,7 +48,7 @@ typedef struct
 	JOCTET *buffer;		/* start of buffer */
 	uint4  buffersize;
 }
-MC_jpegsrc;
+OXT_jpegsrc;
 
 typedef struct
 {
@@ -56,9 +56,9 @@ typedef struct
 	IO_handle stream;		/* target stream */
 	JOCTET *buffer;		/* start of buffer */
 }
-MC_jpegdest;
+OXT_jpegdest;
 
-struct MC_jpegerr
+struct OXT_jpegerr
 {
 	struct jpeg_error_mgr pub;	/* "public" fields */
 	jmp_buf setjmp_buffer;	/* for return to caller */
@@ -66,9 +66,9 @@ struct MC_jpegerr
 
 #define JPEG_BUF_SIZE  4096	/* choose a reasonable max buffer size*/
 
-typedef MC_jpegsrc *MC_jpegsrc_ptr;
-typedef struct MC_jpegerr *MC_jpegerr_ptr;
-typedef MC_jpegdest *MC_jpegdest_ptr;
+typedef OXT_jpegsrc *OXT_jpegsrc_ptr;
+typedef struct OXT_jpegerr *OXT_jpegerr_ptr;
+typedef OXT_jpegdest *OXT_jpegdest_ptr;
 
 //extended source manager
 extern "C" void init_source(j_decompress_ptr cinfo)
@@ -78,7 +78,7 @@ extern "C" void init_source(j_decompress_ptr cinfo)
 /* Fill the input buffer --- called whenever buffer is emptied.*/
 extern "C" boolean fill_input_buffer(j_decompress_ptr cinfo)
 {
-	MC_jpegsrc_ptr src = (MC_jpegsrc_ptr) cinfo->src;
+	OXT_jpegsrc_ptr src = (OXT_jpegsrc_ptr) cinfo->src;
 	src->pub.next_input_byte = src->buffer;
 	src->pub.bytes_in_buffer = src->buffersize;
 	return TRUE;
@@ -86,7 +86,7 @@ extern "C" boolean fill_input_buffer(j_decompress_ptr cinfo)
 
 extern "C" void skip_input_data(j_decompress_ptr cinfo, long num_bytes)
 {
-	MC_jpegsrc_ptr src = (MC_jpegsrc_ptr) cinfo->src;
+	OXT_jpegsrc_ptr src = (OXT_jpegsrc_ptr) cinfo->src;
 	if (num_bytes > 0)
 	{
 		while (num_bytes > (long) src->pub.bytes_in_buffer)
@@ -103,17 +103,17 @@ extern "C" void term_source(j_decompress_ptr cinfo)
 {
 }
 
-void jpg_MCsetsource(j_decompress_ptr cinfo, uint1 *data,uint4 datasize)
+void jpg_OXTsetsource(j_decompress_ptr cinfo, uint1 *data,uint4 datasize)
 {
-	MC_jpegsrc_ptr src;
+	OXT_jpegsrc_ptr src;
 	if (cinfo->src == NULL)
 	{	/* first time for this JPEG object? */
 		cinfo->src = (struct jpeg_source_mgr *)
 		             (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_PERMANENT,
-		                                         sizeof(MC_jpegsrc));
-		src = (MC_jpegsrc_ptr) cinfo->src;
+		                                         sizeof(OXT_jpegsrc));
+		src = (OXT_jpegsrc_ptr) cinfo->src;
 	}
-	src = (MC_jpegsrc_ptr) cinfo->src;
+	src = (OXT_jpegsrc_ptr) cinfo->src;
 	src->buffer = (JOCTET *)data;
 	src->buffersize = datasize;
 	src->pub.init_source = init_source;
@@ -125,27 +125,27 @@ void jpg_MCsetsource(j_decompress_ptr cinfo, uint1 *data,uint4 datasize)
 	src->pub.next_input_byte = NULL; /* until buffer loaded */
 }
 
-extern "C" void jpg_MCerr_exit(j_common_ptr cinfo)
+extern "C" void jpg_OXTerr_exit(j_common_ptr cinfo)
 {
-	MC_jpegerr_ptr myerr = (MC_jpegerr_ptr) cinfo->err;
+	OXT_jpegerr_ptr myerr = (OXT_jpegerr_ptr) cinfo->err;
 	/* Return control to the setjmp point */
 	longjmp(myerr->setjmp_buffer, 1);
 }
 
-bool MCImageValidateJpeg(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
+bool OXTImageValidateJpeg(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
 {
 	uint4 height,width;
 	struct jpeg_decompress_struct cinfo;
-	struct MC_jpegerr jerr;
+	struct OXT_jpegerr jerr;
 	cinfo.err = jpeg_std_error(&jerr.pub);
-	jerr.pub.error_exit = jpg_MCerr_exit;
+	jerr.pub.error_exit = jpg_OXTerr_exit;
 	if (setjmp(jerr.setjmp_buffer))
 	{
 		jpeg_destroy_decompress(&cinfo);
 		return false;
 	}
 	jpeg_create_decompress(&cinfo);
-	jpg_MCsetsource(&cinfo, (uint1 *)p_data, p_length);
+	jpg_OXTsetsource(&cinfo, (uint1 *)p_data, p_length);
 	(void) jpeg_read_header(&cinfo, TRUE);
 	cinfo.out_color_space = JCS_RGB;
 	(void) jpeg_start_decompress(&cinfo);
@@ -274,7 +274,7 @@ template<typename T> static inline void swap(T& a, T& b)
 }
 
 // MW-2012-09-04: [[ Exif ]] Apply the new orientation to the image data.
-static bool apply_exif_orientation(uint32_t p_orientation, MCImageBitmap *p_bitmap)
+static bool apply_exif_orientation(uint32_t p_orientation, OXTImageBitmap *p_bitmap)
 {
 	bool t_flip_x, t_flip_y, t_invert;
 	switch(p_orientation)
@@ -343,7 +343,7 @@ static bool apply_exif_orientation(uint32_t p_orientation, MCImageBitmap *p_bitm
 		for(int32_t x = 0; x < p_bitmap -> height; x++)
 			t_new_data[y * t_new_stride + x] = t_data[x * t_stride + y];
 	
-	MCMemoryDeallocate(p_bitmap -> data);
+	OXTMemoryDeallocate(p_bitmap -> data);
 	p_bitmap -> data = t_new_data;
 	p_bitmap -> stride = t_new_stride * 4;
 	swap(p_bitmap -> width, p_bitmap -> height);
@@ -493,7 +493,7 @@ read_icc_profile (j_decompress_ptr cinfo,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCJPEGSrcManager
+struct OXTJPEGSrcManager
 {
 	jpeg_source_mgr src;
 	IO_handle stream;
@@ -502,15 +502,15 @@ struct MCJPEGSrcManager
 
 void srcmgr_init_source(j_decompress_ptr p_jpeg)
 {
-	MCJPEGSrcManager *t_src = (MCJPEGSrcManager*)p_jpeg->src;
+	OXTJPEGSrcManager *t_src = (OXTJPEGSrcManager*)p_jpeg->src;
 	t_src->src.bytes_in_buffer = 0;
 }
 
 boolean srcmgr_fill_input_buffer(j_decompress_ptr p_jpeg)
 {
-	MCJPEGSrcManager *t_src = (MCJPEGSrcManager*)p_jpeg->src;
+	OXTJPEGSrcManager *t_src = (OXTJPEGSrcManager*)p_jpeg->src;
 	uindex_t t_bytes_read = JPEG_BUF_SIZE;
-	IO_stat t_stat = MCS_readall(t_src->buffer, t_bytes_read, t_src->stream, t_bytes_read); /// ??? readall ???
+	IO_stat t_stat = OXTS_readall(t_src->buffer, t_bytes_read, t_src->stream, t_bytes_read); /// ??? readall ???
 	if (t_stat == IO_ERROR)
 		ERREXIT(p_jpeg, JERR_FILE_READ);
 
@@ -536,16 +536,16 @@ boolean srcmgr_fill_input_buffer(j_decompress_ptr p_jpeg)
 
 void srcmgr_skip_input_data(j_decompress_ptr p_jpeg, long p_count)
 {
-	MCJPEGSrcManager *t_src = (MCJPEGSrcManager*)p_jpeg->src;
+	OXTJPEGSrcManager *t_src = (OXTJPEGSrcManager*)p_jpeg->src;
 
-	int32_t t_consume = MCMin((int32_t)p_count, (int32_t)t_src->src.bytes_in_buffer);
+	int32_t t_consume = OXTMin((int32_t)p_count, (int32_t)t_src->src.bytes_in_buffer);
 	p_count -= t_consume;
 	t_src->src.next_input_byte += t_consume;
 	t_src->src.bytes_in_buffer -= t_consume;
 
 	if (p_count > 0)
 	{
-		if (IO_NORMAL != MCS_seek_cur(t_src->stream, p_count))
+		if (IO_NORMAL != OXTS_seek_cur(t_src->stream, p_count))
 			ERREXIT(p_jpeg, JERR_FILE_READ);
 	}
 }
@@ -554,12 +554,12 @@ void srcmgr_term_source(j_decompress_ptr p_jpeg)
 {
 }
 
-bool MCJPEGCreateSrcManager(IO_handle p_stream, MCJPEGSrcManager *&r_manager)
+bool OXTJPEGCreateSrcManager(IO_handle p_stream, OXTJPEGSrcManager *&r_manager)
 {
 	bool t_success = true;
 
-	MCJPEGSrcManager *t_manager = nil;
-	t_success = MCMemoryNew(t_manager) && MCMemoryAllocate(JPEG_BUF_SIZE, t_manager->buffer);
+	OXTJPEGSrcManager *t_manager = nil;
+	t_success = OXTMemoryNew(t_manager) && OXTMemoryAllocate(JPEG_BUF_SIZE, t_manager->buffer);
 	if (t_success)
 	{
 		t_manager->src.init_source = srcmgr_init_source;
@@ -573,69 +573,69 @@ bool MCJPEGCreateSrcManager(IO_handle p_stream, MCJPEGSrcManager *&r_manager)
 	}
 	else
 	{
-		MCMemoryDelete(t_manager);
+		OXTMemoryDelete(t_manager);
 	}
 
 	return t_success;
 }
 
-void MCJPEGFreeSrcManager(MCJPEGSrcManager *p_manager)
+void OXTJPEGFreeSrcManager(OXTJPEGSrcManager *p_manager)
 {
 	if (p_manager != nil)
 	{
-		MCMemoryDeallocate(p_manager->buffer);
-		MCMemoryDelete(p_manager);
+		OXTMemoryDeallocate(p_manager->buffer);
+		OXTMemoryDelete(p_manager);
 	}
 }
 
-class MCJPEGImageLoader : public MCImageLoader
+class OXTJPEGImageLoader : public OXTImageLoader
 {
 public:
-	MCJPEGImageLoader(IO_handle p_stream);
-	virtual ~MCJPEGImageLoader();
+	OXTJPEGImageLoader(IO_handle p_stream);
+	virtual ~OXTJPEGImageLoader();
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatJPEG; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatJPEG; }
 	
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
 	jpeg_decompress_struct m_jpeg;
-	MC_jpegerr m_error;
-	MCJPEGSrcManager *m_src;
+	OXT_jpegerr m_error;
+	OXTJPEGSrcManager *m_src;
 	JOCTET *m_icc;
 	uint32_t m_icc_length;
 	uint32_t m_orientation;
 };
 
-MCJPEGImageLoader::MCJPEGImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
+OXTJPEGImageLoader::OXTJPEGImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
 {
 	m_src = nil;
 	m_icc = nil;
 	m_icc_length = 0;
 	m_orientation = 0;
 	
-	MCMemoryClear(&m_jpeg, sizeof(m_jpeg));
+	OXTMemoryClear(&m_jpeg, sizeof(m_jpeg));
 }
 
-MCJPEGImageLoader::~MCJPEGImageLoader()
+OXTJPEGImageLoader::~OXTJPEGImageLoader()
 {
 	jpeg_destroy_decompress(&m_jpeg);
 	
 	if (m_src != nil)
-		MCJPEGFreeSrcManager(m_src);
+		OXTJPEGFreeSrcManager(m_src);
 
 	if (m_icc != nil)
-		MCMemoryDeallocate(m_icc);
+		OXTMemoryDeallocate(m_icc);
 }
 
-bool MCJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success = true;
 	
 	m_jpeg.err = jpeg_std_error((jpeg_error_mgr*) &m_error);
-	m_error.pub.error_exit = jpg_MCerr_exit;
+	m_error.pub.error_exit = jpg_OXTerr_exit;
 	
 	if (setjmp(m_error.setjmp_buffer))
 	{
@@ -646,7 +646,7 @@ bool MCJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32
 		jpeg_create_decompress(&m_jpeg);
 
 	if (t_success)
-		t_success = MCJPEGCreateSrcManager(GetStream(), m_src);
+		t_success = OXTJPEGCreateSrcManager(GetStream(), m_src);
 
 	if (t_success)
 	{
@@ -673,8 +673,8 @@ bool MCJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32
         /* 1 for dots/inch, or 2 for dots/cm. */
         if (m_jpeg.density_unit != 0)
         {
-            MCImageMetadata t_metadata;
-            MCMemoryClear(&t_metadata, sizeof(t_metadata));
+            OXTImageMetadata t_metadata;
+            OXTMemoryClear(&t_metadata, sizeof(t_metadata));
             t_metadata.has_density = true;
             if (m_jpeg.density_unit == 1)
                 t_metadata.density = m_jpeg.X_density;
@@ -717,18 +717,18 @@ bool MCJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32
 			swap(r_width, r_height);
 		
 		r_xhot = r_yhot = 0;
-		r_name = MCValueRetain(kMCEmptyString);
+		r_name = OXTValueRetain(kOXTEmptyString);
 		r_frame_count = 1;
 	}
 	
 	return t_success;
 }
 
-bool MCJPEGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success = true;
 	
-	MCBitmapFrame *t_frame;
+	OXTBitmapFrame *t_frame;
 	t_frame = nil;
 	
 	JSAMPROW t_row_buffer = nil;
@@ -742,13 +742,13 @@ bool MCJPEGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		jpeg_start_decompress(&m_jpeg);
 
 	if (t_success)
-		t_success = MCMemoryNew(t_frame);
+		t_success = OXTMemoryNew(t_frame);
 
 	if (t_success)
-		t_success = MCImageBitmapCreate(m_jpeg.output_width, m_jpeg.output_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(m_jpeg.output_width, m_jpeg.output_height, t_frame->image);
 
 	if (t_success)
-		t_success = MCMemoryAllocate(m_jpeg.output_width * m_jpeg.output_components, t_row_buffer);
+		t_success = OXTMemoryAllocate(m_jpeg.output_width * m_jpeg.output_components, t_row_buffer);
 
 	// Read the input data scanline by scanline and convert into the bit format
 	// we need. This is ARGB or KYMC order (as bytes in a 32-bit word).
@@ -765,7 +765,7 @@ bool MCJPEGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 			{
 				for (uindex_t x = 0; x < m_jpeg.output_width; x++)
 				{
-					*t_dst_ptr++ = MCGPixelPackNative(t_src_ptr[0], t_src_ptr[1], t_src_ptr[2], 255);
+					*t_dst_ptr++ = OXTGPixelPackNative(t_src_ptr[0], t_src_ptr[1], t_src_ptr[2], 255);
 					t_src_ptr += 3;
 				}
 			}
@@ -790,21 +790,21 @@ bool MCJPEGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 	// Now we have the bitmap, we now pass through color matching if there is
 	// a profile. Note that if matching fails and input is CMYK, we must process
 	// the pixel data to RGB ourselves.
-	MCColorTransformRef t_transform = nil;
+	OXTColorTransformRef t_transform = nil;
 	if (t_success)
 	{
 		if (m_icc != nil)
 		{
-			MCColorSpaceInfo t_colorspace;
-			t_colorspace . type = kMCColorSpaceEmbedded;
+			OXTColorSpaceInfo t_colorspace;
+			t_colorspace . type = kOXTColorSpaceEmbedded;
 			t_colorspace . embedded . data = m_icc;
 			t_colorspace . embedded . data_size = m_icc_length;
 		
-			t_transform = MCscreen -> createcolortransform(t_colorspace);
+			t_transform = OXTscreen -> createcolortransform(t_colorspace);
 		}
 
 		if ((t_transform == nil ||
-			 !MCImageBitmapApplyColorTransform(t_frame->image, t_transform)) &&
+			 !OXTImageBitmapApplyColorTransform(t_frame->image, t_transform)) &&
 			m_jpeg . out_color_space == JCS_CMYK)
 		{
 			uint8_t *t_img_ptr = (uint8_t*)t_frame->image->data;
@@ -820,21 +820,21 @@ bool MCJPEGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 					t_r = ((255 - (p & 0xff)) * k / 255);
 					t_g = ((255 - ((p >> 8) & 0xff)) * k / 255);
 					t_b = ((255 - ((p >> 16) & 0xff)) * k / 255);
-					*dptr++ = MCGPixelPackNative(t_r, t_g, t_b, 255);
+					*dptr++ = OXTGPixelPackNative(t_r, t_g, t_b, 255);
 				}
 				t_img_ptr += t_frame->image->stride;
 			}
 		}
 
 		if (t_transform != nil)
-			MCscreen -> destroycolortransform(t_transform);
+			OXTscreen -> destroycolortransform(t_transform);
 	}
 
 	if (t_success)
 		jpeg_finish_decompress(&m_jpeg);
 
 	if (t_row_buffer != nil)
-		MCMemoryDeallocate(t_row_buffer);
+		OXTMemoryDeallocate(t_row_buffer);
 
     // SN-2015-07-07: [[ Bug 15569 ]] Ensure that we do not touch the image if
     //  an error occurred on decompression.
@@ -847,15 +847,15 @@ bool MCJPEGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		r_count = 1;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
 	return t_success;
 }
 
-bool MCImageLoaderCreateForJPEGStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForJPEGStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCJPEGImageLoader *t_loader;
-	t_loader = new (nothrow) MCJPEGImageLoader(p_stream);
+	OXTJPEGImageLoader *t_loader;
+	t_loader = new (nothrow) OXTJPEGImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -867,7 +867,7 @@ bool MCImageLoaderCreateForJPEGStream(IO_handle p_stream, MCImageLoader *&r_load
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCJPEGDestManager
+struct OXTJPEGDestManager
 {
 	jpeg_destination_mgr dest;
 	IO_handle stream;
@@ -877,14 +877,14 @@ struct MCJPEGDestManager
 
 void destmgr_init_destination(j_compress_ptr p_jpeg_info)
 {
-	MCJPEGDestManager *t_manager = (MCJPEGDestManager*)p_jpeg_info->dest;
+	OXTJPEGDestManager *t_manager = (OXTJPEGDestManager*)p_jpeg_info->dest;
 	t_manager->dest.next_output_byte = t_manager->buffer;
 	t_manager->dest.free_in_buffer = JPEG_BUF_SIZE;
 }
 
 boolean destmgr_empty_output_buffer(j_compress_ptr p_jpeg_info)
 {
-	MCJPEGDestManager *t_manager = (MCJPEGDestManager*)p_jpeg_info->dest;
+	OXTJPEGDestManager *t_manager = (OXTJPEGDestManager*)p_jpeg_info->dest;
 	if (IO_write(t_manager->buffer,sizeof(uint1), JPEG_BUF_SIZE, t_manager->stream) != IO_NORMAL)
 		ERREXIT(p_jpeg_info, JERR_FILE_WRITE);
 	t_manager->byte_count += JPEG_BUF_SIZE;
@@ -895,7 +895,7 @@ boolean destmgr_empty_output_buffer(j_compress_ptr p_jpeg_info)
 
 void destmgr_term_destination(j_compress_ptr p_jpeg_info)
 {
-	MCJPEGDestManager *t_manager = (MCJPEGDestManager*)p_jpeg_info->dest;
+	OXTJPEGDestManager *t_manager = (OXTJPEGDestManager*)p_jpeg_info->dest;
 	uindex_t t_data_count = JPEG_BUF_SIZE - t_manager->dest.free_in_buffer;
 	if (t_data_count > 0)
 	{
@@ -905,12 +905,12 @@ void destmgr_term_destination(j_compress_ptr p_jpeg_info)
 	}
 }
 
-bool MCJPEGCreateDestManager(IO_handle p_stream, MCJPEGDestManager *&r_manager)
+bool OXTJPEGCreateDestManager(IO_handle p_stream, OXTJPEGDestManager *&r_manager)
 {
 	bool t_success = true;
 
-	MCJPEGDestManager *t_manager = nil;
-	t_success = MCMemoryNew(t_manager) && MCMemoryAllocate(JPEG_BUF_SIZE, t_manager->buffer);
+	OXTJPEGDestManager *t_manager = nil;
+	t_success = OXTMemoryNew(t_manager) && OXTMemoryAllocate(JPEG_BUF_SIZE, t_manager->buffer);
 	if (t_success)
 	{
 		t_manager->dest.init_destination = destmgr_init_destination;
@@ -922,33 +922,33 @@ bool MCJPEGCreateDestManager(IO_handle p_stream, MCJPEGDestManager *&r_manager)
 	}
 	else
 	{
-		MCMemoryDelete(t_manager);
+		OXTMemoryDelete(t_manager);
 	}
 
 	return t_success;
 }
 
-void MCJPEGFreeDestManager(MCJPEGDestManager *p_manager)
+void OXTJPEGFreeDestManager(OXTJPEGDestManager *p_manager)
 {
 	if (p_manager != nil)
 	{
-		MCMemoryDeallocate(p_manager->buffer);
-		MCMemoryDelete(p_manager);
+		OXTMemoryDeallocate(p_manager->buffer);
+		OXTMemoryDelete(p_manager);
 	}
 }
 
-bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
 	jpeg_compress_struct t_jpeg;
-	MC_jpegerr t_err;
+	OXT_jpegerr t_err;
 
-	MCJPEGDestManager *t_dest_mgr = nil;
+	OXTJPEGDestManager *t_dest_mgr = nil;
 	JSAMPROW t_row_buffer = nil;
 
 	t_jpeg.err = jpeg_std_error((jpeg_error_mgr*) &t_err);
-	t_err.pub.error_exit = jpg_MCerr_exit;
+	t_err.pub.error_exit = jpg_OXTerr_exit;
 
 	if (setjmp(t_err.setjmp_buffer))
 	{
@@ -958,7 +958,7 @@ bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_h
 	jpeg_create_compress(&t_jpeg);
 
 	if (t_success)
-		t_success = MCJPEGCreateDestManager(p_stream, t_dest_mgr);
+		t_success = OXTJPEGCreateDestManager(p_stream, t_dest_mgr);
 
 	if (t_success)
 	{
@@ -969,7 +969,7 @@ bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_h
 		t_jpeg.in_color_space = JCS_RGB;
 
 		jpeg_set_defaults(&t_jpeg);
-		jpeg_set_quality(&t_jpeg, MCInterfaceFormatSettings() . jpeg_quality, TRUE);
+		jpeg_set_quality(&t_jpeg, OXTInterfaceFormatSettings() . jpeg_quality, TRUE);
         
         if (p_metadata != nil)
         {
@@ -990,7 +990,7 @@ bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_h
 
 	//Allocate array of pixel RGB values
 	if (t_success)
-		t_success = MCMemoryAllocate(p_image->width * 3, t_row_buffer);
+		t_success = OXTMemoryAllocate(p_image->width * 3, t_row_buffer);
 
 	if (t_success)
 	{
@@ -1004,7 +1004,7 @@ bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_h
 			uint8_t t_alpha;
 			for (uindex_t x = 0; x < p_image->width; x++)
 			{
-				MCGPixelUnpackNative(*t_src_ptr++, t_dst_ptr[0], t_dst_ptr[1], t_dst_ptr[2], t_alpha);
+				OXTGPixelUnpackNative(*t_src_ptr++, t_dst_ptr[0], t_dst_ptr[1], t_dst_ptr[2], t_alpha);
 
 				t_dst_ptr += 3;
 			}
@@ -1021,13 +1021,13 @@ bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_h
 	jpeg_destroy_compress(&t_jpeg); //Free resources
 
 	if (t_row_buffer != nil)
-		MCMemoryDeallocate(t_row_buffer);
+		OXTMemoryDeallocate(t_row_buffer);
 
 	if (t_success)
 		r_bytes_written = t_dest_mgr->byte_count;
 
 	if (t_dest_mgr != nil)
-		MCJPEGFreeDestManager(t_dest_mgr);
+		OXTJPEGFreeDestManager(t_dest_mgr);
 
 	return t_success;
 }

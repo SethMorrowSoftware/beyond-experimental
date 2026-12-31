@@ -30,22 +30,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // Which dispatcher the engine has (dispatch.h). It is here by itself, as most of the engine asks
-// for it, and only MCDispatcherOpen has to know what one is made of.
+// for it, and only OXTDispatcherOpen has to know what one is made of.
 
-static MCDispatch *s_dispatcher = nil;
-MCDispatch *const& MCdispatcher = s_dispatcher;
+static OXTDispatch *s_dispatcher = nil;
+OXTDispatch *const& OXTdispatcher = s_dispatcher;
 
-void MCDispatcherInitialize(void)
+void OXTDispatcherInitialize(void)
 {
 	s_dispatcher = nil;
 }
 
-void MCDispatcherReplace(MCDispatch *p_dispatcher)
+void OXTDispatcherReplace(OXTDispatch *p_dispatcher)
 {
 	s_dispatcher = p_dispatcher;
 }
 
-void MCDispatcherDelete(void)
+void OXTDispatcherDelete(void)
 {
 	delete s_dispatcher;
 }

@@ -28,7 +28,7 @@
 //       methods, they never need to set up new state and validate recursively
 //    2. The state can be reused between each bytecode validation step by the
 //       caller.
-struct MCScriptValidateState
+struct OXTScriptValidateState
 {
 	// Whilst validation of bytecode is successful, the error var remains
 	// false. When it becomes true, it means the bytecode at 'current_address'
@@ -36,22 +36,22 @@ struct MCScriptValidateState
 	bool error;
 	
 	// The module containins the handler being validated.
-	MCScriptModuleRef module;
+	OXTScriptModuleRef module;
 	
 	// The handler being validated.
-	MCScriptHandlerDefinition *handler;
+	OXTScriptHandlerDefinition *handler;
 	
 	// The offset from the beginning of the module's bytecode to the current
 	// instruction being validated.
 	uindex_t current_address;
 	
-	MCScriptBytecodeOp operation;
+	OXTScriptBytecodeOp operation;
 	
 	// The current instruction's argument count.
 	uindex_t argument_count;
 	
 	// The current instruction's list of (decoded) arguments.
-	uindex_t arguments[kMCScriptBytecodeMaxArguments];
+	uindex_t arguments[kOXTScriptBytecodeMaxArguments];
 	
 	// For each address of the handler's bytecode, from its start, whether an
 	// operation begins there.
@@ -64,12 +64,12 @@ struct MCScriptValidateState
 	uindex_t maximum_register_limit;
 };
 
-class MCScriptValidateContext
+class OXTScriptValidateContext
 {
 public:
 	// Constructors
 	//
-	MCScriptValidateContext(MCScriptValidateState& state);
+	OXTScriptValidateContext(OXTScriptValidateState& state);
 	
 	// Return whether the context is valid.
 	bool IsValid(void) const;
@@ -95,7 +95,7 @@ public:
 	index_t GetSignedArgument(uindex_t index) const;
 	
 	// Get the effective definition kind of the specified index
-	MCScriptDefinitionKind GetEffectiveKindOfDefinition(uindex_t index) const;
+	OXTScriptDefinitionKind GetEffectiveKindOfDefinition(uindex_t index) const;
 	
 	// Validating Methods
 	//
@@ -151,43 +151,43 @@ public:
 private:
 	void ReportInvalid(void);
 	
-	MCScriptValidateState& m_state;
+	OXTScriptValidateState& m_state;
 };
 
-inline MCScriptValidateContext::MCScriptValidateContext(MCScriptValidateState& state)
+inline OXTScriptValidateContext::OXTScriptValidateContext(OXTScriptValidateState& state)
 	: m_state(state)
 {
 }
 
-inline uindex_t MCScriptValidateContext::GetAddress(void) const
+inline uindex_t OXTScriptValidateContext::GetAddress(void) const
 {
 	return m_state.current_address;
 }
 
-inline uindex_t MCScriptValidateContext::GetArity(void) const
+inline uindex_t OXTScriptValidateContext::GetArity(void) const
 {
 	return m_state.argument_count;
 }
 
-inline uindex_t MCScriptValidateContext::GetArgument(uindex_t p_index) const
+inline uindex_t OXTScriptValidateContext::GetArgument(uindex_t p_index) const
 {
-	__MCScriptAssert__(p_index < m_state.argument_count, "invalid argument index");
+	__OXTScriptAssert__(p_index < m_state.argument_count, "invalid argument index");
 	return m_state.arguments[p_index];
 }
 
-inline index_t MCScriptValidateContext::GetSignedArgument(uindex_t p_index) const
+inline index_t OXTScriptValidateContext::GetSignedArgument(uindex_t p_index) const
 {
-	return MCScriptBytecodeDecodeSignedArgument(GetArgument(p_index));
+	return OXTScriptBytecodeDecodeSignedArgument(GetArgument(p_index));
 }
 
-inline MCScriptDefinitionKind MCScriptValidateContext::GetEffectiveKindOfDefinition(uindex_t p_index) const
+inline OXTScriptDefinitionKind OXTScriptValidateContext::GetEffectiveKindOfDefinition(uindex_t p_index) const
 {
-	__MCScriptAssert__(p_index < m_state.module->definition_count, "invalid definition index");
+	__OXTScriptAssert__(p_index < m_state.module->definition_count, "invalid definition index");
 	
-	if (m_state.module->definitions[p_index]->kind == kMCScriptDefinitionKindExternal)
+	if (m_state.module->definitions[p_index]->kind == kOXTScriptDefinitionKindExternal)
 	{
-		MCScriptExternalDefinition *t_ext_def =
-			static_cast<MCScriptExternalDefinition *>(m_state.module->definitions[p_index]);
+		OXTScriptExternalDefinition *t_ext_def =
+			static_cast<OXTScriptExternalDefinition *>(m_state.module->definitions[p_index]);
 		
 		return m_state.module->imported_definitions[t_ext_def->index].kind;
 	}
@@ -195,7 +195,7 @@ inline MCScriptDefinitionKind MCScriptValidateContext::GetEffectiveKindOfDefinit
 	return m_state.module->definitions[p_index]->kind;
 }
 
-inline void MCScriptValidateContext::CheckArity(uindex_t p_expected_arity)
+inline void OXTScriptValidateContext::CheckArity(uindex_t p_expected_arity)
 {
 	if (m_state.error)
 		return;
@@ -207,7 +207,7 @@ inline void MCScriptValidateContext::CheckArity(uindex_t p_expected_arity)
 	}
 }
 
-inline void MCScriptValidateContext::CheckMinimumArity(uindex_t p_minimum_expected_arity)
+inline void OXTScriptValidateContext::CheckMinimumArity(uindex_t p_minimum_expected_arity)
 {
 	if (m_state.error)
 		return;
@@ -219,7 +219,7 @@ inline void MCScriptValidateContext::CheckMinimumArity(uindex_t p_minimum_expect
 	}
 }
 
-inline void MCScriptValidateContext::CheckMaximumArity(uindex_t p_maximum_expected_arity)
+inline void OXTScriptValidateContext::CheckMaximumArity(uindex_t p_maximum_expected_arity)
 {
 	if (m_state.error)
 		return;
@@ -231,7 +231,7 @@ inline void MCScriptValidateContext::CheckMaximumArity(uindex_t p_maximum_expect
 	}
 }
 
-inline void MCScriptValidateContext::CheckAddress(uindex_t p_address)
+inline void OXTScriptValidateContext::CheckAddress(uindex_t p_address)
 {
 	if (m_state.error)
 		return;
@@ -255,7 +255,7 @@ inline void MCScriptValidateContext::CheckAddress(uindex_t p_address)
 	}
 }
 
-inline void MCScriptValidateContext::CheckRegister(uindex_t p_register)
+inline void OXTScriptValidateContext::CheckRegister(uindex_t p_register)
 {
 	if (m_state.error)
 	{
@@ -276,7 +276,7 @@ inline void MCScriptValidateContext::CheckRegister(uindex_t p_register)
 	}
 }
 
-inline void MCScriptValidateContext::CheckValue(uindex_t p_index)
+inline void OXTScriptValidateContext::CheckValue(uindex_t p_index)
 {
 	if (m_state.error)
 	{
@@ -290,7 +290,7 @@ inline void MCScriptValidateContext::CheckValue(uindex_t p_index)
 	}
 }
 
-inline void MCScriptValidateContext::CheckHandler(uindex_t p_index)
+inline void OXTScriptValidateContext::CheckHandler(uindex_t p_index)
 {
 	if (m_state.error)
 	{
@@ -303,18 +303,18 @@ inline void MCScriptValidateContext::CheckHandler(uindex_t p_index)
 		return;
 	}
 	
-	MCScriptDefinitionKind t_kind =
+	OXTScriptDefinitionKind t_kind =
 		GetEffectiveKindOfDefinition(p_index);
-	if (t_kind != kMCScriptDefinitionKindHandler &&
-		t_kind != kMCScriptDefinitionKindForeignHandler &&
-		t_kind != kMCScriptDefinitionKindDefinitionGroup)
+	if (t_kind != kOXTScriptDefinitionKindHandler &&
+		t_kind != kOXTScriptDefinitionKindForeignHandler &&
+		t_kind != kOXTScriptDefinitionKindDefinitionGroup)
 	{
 		ReportInvalidHandler();
 		return;
 	}
 }
 
-inline void MCScriptValidateContext::CheckFetchable(uindex_t p_index)
+inline void OXTScriptValidateContext::CheckFetchable(uindex_t p_index)
 {
 	if (m_state.error)
 	{
@@ -327,19 +327,19 @@ inline void MCScriptValidateContext::CheckFetchable(uindex_t p_index)
 		return;
 	}
 	
-	MCScriptDefinitionKind t_kind =
+	OXTScriptDefinitionKind t_kind =
 	GetEffectiveKindOfDefinition(p_index);
-	if (t_kind != kMCScriptDefinitionKindConstant &&
-		t_kind != kMCScriptDefinitionKindVariable &&
-		t_kind != kMCScriptDefinitionKindHandler &&
-		t_kind != kMCScriptDefinitionKindForeignHandler)
+	if (t_kind != kOXTScriptDefinitionKindConstant &&
+		t_kind != kOXTScriptDefinitionKindVariable &&
+		t_kind != kOXTScriptDefinitionKindHandler &&
+		t_kind != kOXTScriptDefinitionKindForeignHandler)
 	{
 		ReportInvalidFetchable();
 		return;
 	}
 }
 
-inline void MCScriptValidateContext::CheckVariable(uindex_t p_index)
+inline void OXTScriptValidateContext::CheckVariable(uindex_t p_index)
 {
 	if (m_state.error)
 	{
@@ -352,54 +352,54 @@ inline void MCScriptValidateContext::CheckVariable(uindex_t p_index)
 		return;
 	}
 
-	if (GetEffectiveKindOfDefinition(p_index) != kMCScriptDefinitionKindVariable)
+	if (GetEffectiveKindOfDefinition(p_index) != kOXTScriptDefinitionKindVariable)
 	{
 		ReportInvalidVariable();
 		return;
 	}
 }
 
-inline void MCScriptValidateContext::ReportInvalidArity(void)
+inline void OXTScriptValidateContext::ReportInvalidArity(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidAddress(void)
+inline void OXTScriptValidateContext::ReportInvalidAddress(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidRegister(void)
+inline void OXTScriptValidateContext::ReportInvalidRegister(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidValue(void)
+inline void OXTScriptValidateContext::ReportInvalidValue(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidDefinition(void)
+inline void OXTScriptValidateContext::ReportInvalidDefinition(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidHandler(void)
+inline void OXTScriptValidateContext::ReportInvalidHandler(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidFetchable(void)
+inline void OXTScriptValidateContext::ReportInvalidFetchable(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalidVariable(void)
+inline void OXTScriptValidateContext::ReportInvalidVariable(void)
 {
 	ReportInvalid();
 }
 
-inline void MCScriptValidateContext::ReportInvalid(void)
+inline void OXTScriptValidateContext::ReportInvalid(void)
 {
 	m_state.error = true;
 }

@@ -18,8 +18,8 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_NATIVE_LAYER_X11__
-#define __MC_NATIVE_LAYER_X11__
+#ifndef __OXT_NATIVE_LAYER_X11__
+#define __OXT_NATIVE_LAYER_X11__
 
 #include "native-layer.h"
 
@@ -44,7 +44,7 @@ using x11::gtk_socket_add_id;
 using x11::gtk_socket_get_plug_window;
 #endif
 
-class MCNativeLayerX11 : public MCNativeLayer
+class OXTNativeLayerX11 : public OXTNativeLayer
 {
 public:
     virtual void OnToolChanged(Tool p_new_tool);
@@ -53,8 +53,8 @@ public:
     
     virtual bool GetNativeView(void *&r_view);
     
-    MCNativeLayerX11(MCObject *p_object, x11::Window p_view);
-    ~MCNativeLayerX11();
+    OXTNativeLayerX11(OXTObject *p_object, x11::Window p_view);
+    ~OXTNativeLayerX11();
     
 private:
     
@@ -62,7 +62,7 @@ private:
     GdkRegion* m_input_shape;
     GtkSocket* m_socket;
     x11::Window m_widget_xid;
-	MCRectangle m_intersect_rect;
+	OXTRectangle m_intersect_rect;
     
     // Returns the handle for the stack containing this widget
     x11::Window getStackX11Window();
@@ -75,9 +75,9 @@ private:
     virtual void doAttach();
     virtual void doDetach();
 	
-	virtual bool doPaint(MCGContextRef p_context);
-	virtual void doSetGeometry(const MCRectangle &p_rect);
-	virtual void doSetViewportGeometry(const MCRectangle &p_rect);
+	virtual bool doPaint(OXTGContextRef p_context);
+	virtual void doSetGeometry(const OXTRectangle &p_rect);
+	virtual void doSetViewportGeometry(const OXTRectangle &p_rect);
 	virtual void doSetVisible(bool p_visible);
     
     // Performs a relayering operation
@@ -89,4 +89,4 @@ private:
 	void updateContainerGeometry();
 };
 
-#endif // ifndef __MC_NATIVE_LAYER_X11__
+#endif // ifndef __OXT_NATIVE_LAYER_X11__

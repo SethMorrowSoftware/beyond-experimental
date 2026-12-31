@@ -57,20 +57,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <gdk/gdkkeysyms.h>
 
 // dsklnx.cpp: tells the players whose mplayer has ended
-extern void MCS_handlechildexits(void);
+extern void OXTS_handlechildexits(void);
 
 // OXT-Beyond: [[ HiDPI ]] The pointer's position in logical coords
-void MCScreenDC::platform_querymouse(int16_t &x, int16_t &y)
+void OXTScreenDC::platform_querymouse(int16_t &x, int16_t &y)
 {
 	device_querymouse(x, y);
 
-	MCPoint t_loc;
-	t_loc = screentologicalpoint(MCPointMake(x, y));
+	OXTPoint t_loc;
+	t_loc = screentologicalpoint(OXTPointMake(x, y));
 	x = t_loc.x;
 	y = t_loc.y;
 }
 
-void MCScreenDC::device_querymouse(int2 &x, int2 &y)
+void OXTScreenDC::device_querymouse(int2 &x, int2 &y)
 {
 	gint rx, ry;
     gdk_display_get_pointer(dpy, NULL, &rx, &ry, NULL);
@@ -79,26 +79,26 @@ void MCScreenDC::device_querymouse(int2 &x, int2 &y)
 }
 
 // OXT-Beyond: [[ HiDPI ]] Move the pointer to a position in logical coords
-void MCScreenDC::platform_setmouse(int16_t x, int16_t y)
+void OXTScreenDC::platform_setmouse(int16_t x, int16_t y)
 {
-	MCPoint t_loc;
-	t_loc = logicaltoscreenpoint(MCPointMake(x, y));
+	OXTPoint t_loc;
+	t_loc = logicaltoscreenpoint(OXTPointMake(x, y));
 	device_setmouse(t_loc.x, t_loc.y);
 }
 
-void MCScreenDC::device_setmouse(int2 x, int2 y)
+void OXTScreenDC::device_setmouse(int2 x, int2 y)
 {
 	gdk_display_warp_pointer(dpy, gdk_display_get_default_screen(dpy), x, y);
 }
 
-Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	static real8 lasttime;
 	real8 newtime = clocktime();
 	real8 sr = (real8)9.0 / 1000.0;
 	if ((newtime - lasttime) < sr)
 	{
-		r_abort = MCscreen->wait(sr, False, False);
+		r_abort = OXTscreen->wait(sr, False, False);
 		if (r_abort)
 			return False;
 	}
@@ -135,9 +135,9 @@ Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
     }
 }
 
-Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
+Boolean OXTScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-    MCDeletedObjectsEnterWait(dispatch);
+    OXTDeletedObjectsEnterWait(dispatch);
     
 	m_wait_depth++;
 	real8 curtime = clocktime();
@@ -152,7 +152,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	{
 		// IM-2014-03-06: [[ revBrowserCEF ]] Call additional runloop callbacks
 		{
-			MCLinuxTermHold t_hold;
+			OXTLinuxTermHold t_hold;
 			DoRunloopActions();
 		}
 
@@ -161,12 +161,12 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		LookAtWindows(curtime, eventtime);
 		bool t_signalled = siguser();
 		
-		// MM-2012-09-04: Make sure MCModeQueueEvents is called.  This is used by the property listener feature.
-		MCModeQueueEvents();
+		// MM-2012-09-04: Make sure OXTModeQueueEvents is called.  This is used by the property listener feature.
+		OXTModeQueueEvents();
 		
 		// OXT-Beyond: what the SIGCHLD handler left to do (dsklnx.cpp)
-		MCS_handlechildexits();
-		if (MCPlayer::getplayers() != nil)
+		OXTS_handlechildexits();
+		if (OXTPlayer::getplayers() != nil)
 			IO_cleanprocesses();
 
 		if (modalclosed)
@@ -178,8 +178,8 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// the wait below must not sleep until that time: it only looks what has
 		// come, and the next pass sends the message.
 		bool t_dispatched;
-		t_dispatched = MCNotifyDispatch(dispatch == True) ||
-		               (dispatch && (MCEventQueueDispatch() || handle(abort)));
+		t_dispatched = OXTNotifyDispatch(dispatch == True) ||
+		               (dispatch && (OXTEventQueueDispatch() || handle(abort)));
 
 		// OXT-Beyond: Control-period stops a script while it waits, as on Windows
 		// and macOS. The events of a "wait" without messages only wait for their
@@ -202,12 +202,12 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		if (((t_dispatched || donepending) && anyevent) || abort)
 			break;
 
-		if (MCEngineIsQuitting())
+		if (OXTEngineIsQuitting())
 			break;
 
 		// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 		//   any engine event handling methods need us to.
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 
 		if (curtime < eventtime)
         {
@@ -215,7 +215,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
             real64_t t_sleep;
             t_sleep = eventtime - curtime;
             if (HasRunloopActions())
-                t_sleep = MCMin(t_sleep, 0.01);
+                t_sleep = OXTMin(t_sleep, 0.01);
             
             sync(DNULL);
             done = m_clock->Wait(donepending || t_dispatched || t_signalled ? 0 : t_sleep, x11::XConnectionNumber(x11::gdk_x11_display_get_xdisplay(dpy)));
@@ -223,15 +223,15 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		curtime = clocktime();
 	}
 	while (curtime < exittime && !(anyevent && (done || donepending)));
-	if (MCEngineIsQuitting())
+	if (OXTEngineIsQuitting())
 		abort = True;
 	m_wait_depth--;
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.
-	MCRedrawUpdateScreen();
+	OXTRedrawUpdateScreen();
 
-    MCDeletedObjectsLeaveWait(dispatch);
+    OXTDeletedObjectsLeaveWait(dispatch);
     
 	return abort;
 }

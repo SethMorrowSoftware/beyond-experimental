@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SOCKET_EVENTS__
-#define __MC_SOCKET_EVENTS__
+#ifndef __OXT_SOCKET_EVENTS__
+#define __OXT_SOCKET_EVENTS__
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -23,11 +23,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 enum
 {
 	// Something came, or a connection to accept, or the connection has ended
-	kMCSocketEventRead = 1 << 0,
+	kOXTSocketEventRead = 1 << 0,
 	// More can be written, or the connection was made, or it was refused
-	kMCSocketEventWrite = 1 << 1,
+	kOXTSocketEventWrite = 1 << 1,
 	// Urgent data came, or (on Windows) the connection was refused
-	kMCSocketEventException = 1 << 2,
+	kOXTSocketEventException = 1 << 2,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -35,11 +35,11 @@ enum
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 // What Windows tells of a socket comes as a message to this window. It is there from the first
 // socket on.
-HWND MCWindowsGetSocketWindow(void);
+HWND OXTWindowsGetSocketWindow(void);
 
 // An engine without windows has this in its place. It is set when there is something for one of
-// the sockets, and ends the sleep of such an engine (MCWindowsWait, dskw32wait.h).
-HANDLE MCWindowsGetSocketEvent(void);
+// the sockets, and ends the sleep of such an engine (OXTWindowsWait, dskw32wait.h).
+HANDLE OXTWindowsGetSocketEvent(void);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

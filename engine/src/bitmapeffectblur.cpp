@@ -31,18 +31,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// This is the MCBitmapEffectBlur opaque type definition. Its implemented as a
+// This is the OXTBitmapEffectBlur opaque type definition. Its implemented as a
 // C++ interface.
 //
-struct MCBitmapEffectBlur
+struct OXTBitmapEffectBlur
 {
 	// We make the destructor virtual, although cleanup should happen in Finalize.
-	virtual ~MCBitmapEffectBlur(void) {}
+	virtual ~OXTBitmapEffectBlur(void) {}
 	
 	// MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 	//   ptr arithmetic and promotions in 64-bit.
 	// This method is called by BlurBegin after its setup the common state.
-	virtual bool Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride) = 0;
+	virtual bool Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride) = 0;
 
 	// This method is called by BlurContinue to produce the next scanline.
 	virtual void Process(uint8_t *mask) = 0;
@@ -55,14 +55,14 @@ struct MCBitmapEffectBlur
 
 // The factory method is defined at the bottom of the file, after the various
 // blur implementations :o)
-static bool MCBitmapEffectBlurFactory(MCBitmapEffectFilter type, MCBitmapEffectBlur*& r_blur);
+static bool OXTBitmapEffectBlurFactory(OXTBitmapEffectFilter type, OXTBitmapEffectBlur*& r_blur);
 
 // MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 //   ptr arithmetic and promotions in 64-bit.
-bool MCBitmapEffectBlurBegin(const MCBitmapEffectBlurParameters& p_params, const MCRectangle& p_input_rect, const MCRectangle& p_output_rect, uint32_t *p_src_pixels, int32_t p_src_stride, MCBitmapEffectBlurRef& r_blur)
+bool OXTBitmapEffectBlurBegin(const OXTBitmapEffectBlurParameters& p_params, const OXTRectangle& p_input_rect, const OXTRectangle& p_output_rect, uint32_t *p_src_pixels, int32_t p_src_stride, OXTBitmapEffectBlurRef& r_blur)
 {
-	MCBitmapEffectBlur *t_blur;
-	if (!MCBitmapEffectBlurFactory(p_params.filter, t_blur))
+	OXTBitmapEffectBlur *t_blur;
+	if (!OXTBitmapEffectBlurFactory(p_params.filter, t_blur))
 		return false;
 
 	if (!t_blur -> Initialize(p_params, p_input_rect, p_output_rect, p_src_pixels, p_src_stride))
@@ -76,12 +76,12 @@ bool MCBitmapEffectBlurBegin(const MCBitmapEffectBlurParameters& p_params, const
 	return true;
 }
 
-void MCBitmapEffectBlurContinue(MCBitmapEffectBlurRef blur, uint8_t *mask)
+void OXTBitmapEffectBlurContinue(OXTBitmapEffectBlurRef blur, uint8_t *mask)
 {
 	blur -> Process(mask);
 }
 
-void MCBitmapEffectBlurEnd(MCBitmapEffectBlurRef blur)
+void OXTBitmapEffectBlurEnd(OXTBitmapEffectBlurRef blur)
 {
 	blur -> Finalize();
 
@@ -96,7 +96,7 @@ void MCBitmapEffectBlurEnd(MCBitmapEffectBlurRef blur)
 // we want to replace it with a faster version based on the fact the Gaussian
 // convoluton filter is separable :o)
 
-struct MCBitmapEffectGaussianBlurState
+struct OXTBitmapEffectGaussianBlurState
 {
 	int32_t radius;
 	uint32_t *kernel;
@@ -114,15 +114,15 @@ struct MCBitmapEffectGaussianBlurState
 	int32_t y;
 };
 
-struct MCBitmapEffectGaussianBlur: public MCBitmapEffectBlur
+struct OXTBitmapEffectGaussianBlur: public OXTBitmapEffectBlur
 {
 	// MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 	//   ptr arithmetic and promotions in 64-bit.
-	bool Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride);
+	bool Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride);
 	void Process(uint8_t *mask);
 	void Finalize(void);
 
-	MCBitmapEffectGaussianBlurState state;
+	OXTBitmapEffectGaussianBlurState state;
 };
 
 static inline float _gaussian_value(int32_t i, float r)
@@ -137,7 +137,7 @@ static inline float _gaussian_function(int32_t i, float r)
 	return (float) (_gaussian_value(i, r) * 3 / (sqrt(2 * M_PI) * r));
 }
 
-static float *MCBitmapEffectComputeGaussianKernel(uint4 r)
+static float *OXTBitmapEffectComputeGaussianKernel(uint4 r)
 {
 	uint4 t_width;
 	t_width = r * 2 + 1;
@@ -157,13 +157,13 @@ static float *MCBitmapEffectComputeGaussianKernel(uint4 r)
 	return lk;
 }
 
-static uint32_t *MCBitmapEffectComputeBlurKernel(uint4 r)
+static uint32_t *OXTBitmapEffectComputeBlurKernel(uint4 r)
 {
 	uint4 t_width;
 	t_width = r * 2 + 1;
 
 	float *lk;
-	lk = MCBitmapEffectComputeGaussianKernel(r);
+	lk = OXTBitmapEffectComputeGaussianKernel(r);
 	
 	float *k, t_sum;
 	k = new (nothrow) float[t_width * t_width];
@@ -191,11 +191,11 @@ static uint32_t *MCBitmapEffectComputeBlurKernel(uint4 r)
 
 // MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 //   ptr arithmetic and promotions in 64-bit.
-bool MCBitmapEffectGaussianBlur::Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride)
+bool OXTBitmapEffectGaussianBlur::Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride)
 {
 	state . radius = params . radius;
 	if (params . radius != 0)
-		state . kernel = MCBitmapEffectComputeBlurKernel(params . radius);
+		state . kernel = OXTBitmapEffectComputeBlurKernel(params . radius);
 	else
 		state . kernel = 0;
 
@@ -212,13 +212,13 @@ bool MCBitmapEffectGaussianBlur::Initialize(const MCBitmapEffectBlurParameters& 
 	return true;
 }
 
-void MCBitmapEffectGaussianBlur::Process(uint8_t *mask)
+void OXTBitmapEffectGaussianBlur::Process(uint8_t *mask)
 {
 	if (state . kernel != NULL)
 	{
 		int32_t t_top, t_bottom;
-		t_top = MCU_max(-state . radius, state . top - state . y);
-		t_bottom = MCU_min(state . radius, state . bottom - state . y - 1);
+		t_top = OXTU_max(-state . radius, state . top - state . y);
+		t_bottom = OXTU_min(state . radius, state . bottom - state . y - 1);
 
 		int32_t t_vcount;
 		t_vcount = t_bottom - t_top + 1;
@@ -233,8 +233,8 @@ void MCBitmapEffectGaussianBlur::Process(uint8_t *mask)
 		for(int32_t x = 0; x < state . width; x++)
 		{
 			int32_t t_left, t_right;
-			t_left = MCU_max(-state . radius, state . left - x);
-			t_right = MCU_min(state . radius, state . right - x - 1);
+			t_left = OXTU_max(-state . radius, state . left - x);
+			t_right = OXTU_min(state . radius, state . right - x - 1);
 
 			int32_t t_hcount;
 			t_hcount = t_right - t_left;
@@ -266,7 +266,7 @@ void MCBitmapEffectGaussianBlur::Process(uint8_t *mask)
 		{
 			for(int32_t x = 0; x < state . left; x++)
 				mask[x] = 0;
-			for(int32_t x = state . left; x < MCU_min(state . width, state . right); x++)
+			for(int32_t x = state . left; x < OXTU_min(state . width, state . right); x++)
 				mask[x] = state . pixels[x] >> 24;
 			for(int32_t x = state . right; x < state . width; x++)
 				mask[x] = 0;
@@ -277,7 +277,7 @@ void MCBitmapEffectGaussianBlur::Process(uint8_t *mask)
 	state . pixels += state . stride;
 }
 
-void MCBitmapEffectGaussianBlur::Finalize(void)
+void OXTBitmapEffectGaussianBlur::Finalize(void)
 {
 	delete[] state . kernel;
 }
@@ -291,11 +291,11 @@ void MCBitmapEffectGaussianBlur::Finalize(void)
 // size of the output_rect. However, a cleverer version could make do (I believe)
 // with one of size output_rect . width * (2 * radius + 1).
 
-struct MCBitmapEffectFastGaussianBlur: public MCBitmapEffectBlur
+struct OXTBitmapEffectFastGaussianBlur: public OXTBitmapEffectBlur
 {
 	// MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 	//   ptr arithmetic and promotions in 64-bit.
-	bool Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride);
+	bool Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride);
 	void Process(uint8_t *mask);
 	void Finalize(void);
 
@@ -324,7 +324,7 @@ struct MCBitmapEffectFastGaussianBlur: public MCBitmapEffectBlur
 
 // MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 //   ptr arithmetic and promotions in 64-bit.
-bool MCBitmapEffectFastGaussianBlur::Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride)
+bool OXTBitmapEffectFastGaussianBlur::Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride)
 {
 	radius = params . radius;
 
@@ -335,7 +335,7 @@ bool MCBitmapEffectFastGaussianBlur::Initialize(const MCBitmapEffectBlurParamete
 	t_spread_radius = radius * (255 - params.spread) / 255;
 	if (params . radius != 0)
 	{
-		float *lk = MCBitmapEffectComputeGaussianKernel(t_spread_radius);
+		float *lk = OXTBitmapEffectComputeGaussianKernel(t_spread_radius);
 		kernel = new (nothrow) uint32_t[t_width];
 		float t_sum = 0;
 		for (uint32_t i=0; i<(t_spread_radius * 2 + 1); i++)
@@ -378,15 +378,15 @@ bool MCBitmapEffectFastGaussianBlur::Initialize(const MCBitmapEffectBlurParamete
 	return true;
 }
 
-void MCBitmapEffectFastGaussianBlur::Process(uint8_t *mask)
+void OXTBitmapEffectFastGaussianBlur::Process(uint8_t *mask)
 {
 	if (kernel != NULL)
 	{
 		if (y >= (top - radius) && (y < bottom + radius))
 		{
 			int32_t t_top, t_bottom;
-			t_top = MCU_max(-radius, top - y); // min offset from kernel midpoint
-			t_bottom = MCU_min(bottom - y - 1, radius); // max offset from kernel midpoint
+			t_top = OXTU_max(-radius, top - y); // min offset from kernel midpoint
+			t_bottom = OXTU_min(bottom - y - 1, radius); // max offset from kernel midpoint
 
 			int32_t t_vcount;
 			t_vcount = t_bottom - t_top + 1;
@@ -403,8 +403,8 @@ void MCBitmapEffectFastGaussianBlur::Process(uint8_t *mask)
 				for(int32_t x = 0; x < width; x++)
 				{
 					int32_t t_left, t_right;
-					t_left = MCU_max(-radius, left - x);
-					t_right = MCU_min(right - x - 1, radius);
+					t_left = OXTU_max(-radius, left - x);
+					t_right = OXTU_min(right - x - 1, radius);
 
 					int32_t t_hcount;
 					t_hcount = t_right - t_left;
@@ -484,8 +484,8 @@ void MCBitmapEffectFastGaussianBlur::Process(uint8_t *mask)
 			x = 0;
 
 			int32_t t_left, t_right;
-			t_left = MCU_min(width, left);
-			t_right = MCU_min(width, right);
+			t_left = OXTU_min(width, left);
+			t_right = OXTU_min(width, right);
 
 			for(; x < t_left; x++)
 				mask[x] = 0;
@@ -503,7 +503,7 @@ void MCBitmapEffectFastGaussianBlur::Process(uint8_t *mask)
 	y += 1;
 }
 
-void MCBitmapEffectFastGaussianBlur::Finalize(void)
+void OXTBitmapEffectFastGaussianBlur::Finalize(void)
 {
 	delete [] kernel;
 	delete [] buffer;
@@ -517,7 +517,7 @@ void MCBitmapEffectFastGaussianBlur::Finalize(void)
 // This version of the algorithm uses buffers for each pass totalling
 // approximately output_rect . width * (2 * radius + passes)
 
-struct MCBitmapEffectBoxBlurPassInfo
+struct OXTBitmapEffectBoxBlurPassInfo
 {
 	uint32_t *buffer;
 
@@ -535,11 +535,11 @@ struct MCBitmapEffectBoxBlurPassInfo
 	int32_t buffer_needrow;
 };
 
-struct MCBitmapEffectBoxBlur: public MCBitmapEffectBlur
+struct OXTBitmapEffectBoxBlur: public OXTBitmapEffectBlur
 {
 	// MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 	//   ptr arithmetic and promotions in 64-bit.
-	bool Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride);
+	bool Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride);
 	void Process(uint8_t *mask);
 	void Finalize(void);
 
@@ -547,9 +547,9 @@ struct MCBitmapEffectBoxBlur: public MCBitmapEffectBlur
 
 	void CalculateRows(uint32_t p_pass);
 
-	MCBitmapEffectBoxBlur(uint32_t passes)
+	OXTBitmapEffectBoxBlur(uint32_t passes)
 	{
-		m_passes = MCU_max(passes, 1u);
+		m_passes = OXTU_max(passes, 1u);
 	}
 
 	uint32_t m_passes;
@@ -566,7 +566,7 @@ struct MCBitmapEffectBoxBlur: public MCBitmapEffectBlur
 	uint32_t *pixels;
 	int32_t stride;
 
-	MCBitmapEffectBoxBlurPassInfo *pass_info;
+	OXTBitmapEffectBoxBlurPassInfo *pass_info;
 
 	uint32_t *row_buffer;
 
@@ -575,7 +575,7 @@ struct MCBitmapEffectBoxBlur: public MCBitmapEffectBlur
 
 // MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 //   ptr arithmetic and promotions in 64-bit.
-bool MCBitmapEffectBoxBlur::Initialize(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride)
+bool OXTBitmapEffectBoxBlur::Initialize(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride)
 {
 	width = output_rect . width;
 	height = output_rect . height;
@@ -613,8 +613,8 @@ bool MCBitmapEffectBoxBlur::Initialize(const MCBitmapEffectBlurParameters& param
 	t_right = right;
 
 	// test for input + blur radius overlapping with output
-	if (MCU_min(right, t_buff_right) > MCU_max(left, t_buff_left)
-		&& MCU_min(bottom, t_buff_bottom) > MCU_max(top, t_buff_top))
+	if (OXTU_min(right, t_buff_right) > OXTU_max(left, t_buff_left)
+		&& OXTU_min(bottom, t_buff_bottom) > OXTU_max(top, t_buff_top))
 		;// valid, yay!
 	else
 		m_passes = 0;
@@ -623,22 +623,22 @@ bool MCBitmapEffectBoxBlur::Initialize(const MCBitmapEffectBlurParameters& param
 	if (t_radius == 0)
 		m_passes = 0;
 
-	pass_info = new (nothrow) MCBitmapEffectBoxBlurPassInfo[m_passes];
+	pass_info = new (nothrow) OXTBitmapEffectBoxBlurPassInfo[m_passes];
 
 	int32_t t_maxwidth = 0;
 	for (uint32_t i=0; i<m_passes; i++)
 	{
-		MCBitmapEffectBoxBlurPassInfo *t_pass;
+		OXTBitmapEffectBoxBlurPassInfo *t_pass;
 		t_pass = &pass_info[i];
 
 		t_pass->radius = (t_radius + (m_passes - i - 1)) / (m_passes - i);
 		t_radius -= t_pass->radius;
 
 		t_pass->window = t_pass->radius * 2 + 1;
-		t_pass->left = MCU_max(t_left, t_buff_left);
-		t_pass->top = MCU_max(t_top, t_buff_top);
-		t_pass->right = MCU_min(t_right, t_buff_right);
-		t_pass->bottom = MCU_min(t_bottom, t_buff_bottom);
+		t_pass->left = OXTU_max(t_left, t_buff_left);
+		t_pass->top = OXTU_max(t_top, t_buff_top);
+		t_pass->right = OXTU_min(t_right, t_buff_right);
+		t_pass->bottom = OXTU_min(t_bottom, t_buff_bottom);
 
 		assert(t_pass->right >= t_pass->left && t_pass->bottom > t_pass->top);
 
@@ -656,7 +656,7 @@ bool MCBitmapEffectBoxBlur::Initialize(const MCBitmapEffectBlurParameters& param
 		t_pass->buffer_nextrow = t_pass->top;
 		t_pass->buffer_needrow = t_pass->buffer_nextrow - 1;
 
-		t_maxwidth = MCU_max(t_pass->width, t_maxwidth);
+		t_maxwidth = OXTU_max(t_pass->width, t_maxwidth);
 
 		t_left -= t_pass->radius;
 		t_right += t_pass->radius;
@@ -679,10 +679,10 @@ bool MCBitmapEffectBoxBlur::Initialize(const MCBitmapEffectBlurParameters& param
 	return true;
 }
 
-void MCBitmapEffectBoxBlur::CalculateRows(uint32_t p_pass)
+void OXTBitmapEffectBoxBlur::CalculateRows(uint32_t p_pass)
 {
-	MCBitmapEffectBoxBlurPassInfo *t_pass = &pass_info[p_pass];
-	MCBitmapEffectBoxBlurPassInfo *t_prev_pass;
+	OXTBitmapEffectBoxBlurPassInfo *t_pass = &pass_info[p_pass];
+	OXTBitmapEffectBoxBlurPassInfo *t_prev_pass;
 
 	if (p_pass > 0)
 		t_prev_pass = &pass_info[p_pass - 1];
@@ -710,8 +710,8 @@ void MCBitmapEffectBoxBlur::CalculateRows(uint32_t p_pass)
 			// values using the sum buffer from the previous pass
 
 			int32_t t_top, t_bottom;
-			t_top = MCU_max(-t_prev_pass->radius, t_prev_pass->top - t_y); // min offset from kernel midpoint
-			t_bottom = MCU_min(t_prev_pass->bottom - t_y - 1, t_prev_pass->radius); // max offset from kernel midpoint
+			t_top = OXTU_max(-t_prev_pass->radius, t_prev_pass->top - t_y); // min offset from kernel midpoint
+			t_bottom = OXTU_min(t_prev_pass->bottom - t_y - 1, t_prev_pass->radius); // max offset from kernel midpoint
 
 			t_prev_pass->buffer_needrow = t_bottom + t_y ;
 
@@ -744,9 +744,9 @@ void MCBitmapEffectBoxBlur::CalculateRows(uint32_t p_pass)
 			{
 				// calculate total = p(x-r, y-r) + p(x+r, y+r) - p(x+r, y-r) - p(x-r, y+r)
 				int32_t t_left, t_right;
-				t_left = MCU_max(-t_prev_pass->radius, t_rel_left - x);
+				t_left = OXTU_max(-t_prev_pass->radius, t_rel_left - x);
 				t_left -= 1;
-				t_right = MCU_min(t_rel_right - x - 1, t_prev_pass->radius);
+				t_right = OXTU_min(t_rel_right - x - 1, t_prev_pass->radius);
 				t_row_buffer[x] = (t_buff_top[x + t_left] + t_buff_bottom[x + t_right] - t_buff_top[x + t_right] - t_buff_bottom[x + t_left]) / t_area;
 			}
 		}
@@ -782,22 +782,22 @@ void MCBitmapEffectBoxBlur::CalculateRows(uint32_t p_pass)
 	t_pass->buffer_nextrow = t_pass->buffer_needrow + 1;
 }
 
-void MCBitmapEffectBoxBlur::Process(uint8_t *mask)
+void OXTBitmapEffectBoxBlur::Process(uint8_t *mask)
 {
 	if (m_passes > 0)
 	{
 		uint32_t t_pass_index;
 		t_pass_index = m_passes - 1;
 
-		MCBitmapEffectBoxBlurPassInfo *t_pass;
+		OXTBitmapEffectBoxBlurPassInfo *t_pass;
 		t_pass = &pass_info[t_pass_index];
 
 		if (y >= (t_pass->top - t_pass->radius)
 			&& y < (t_pass->bottom + t_pass->radius))
 		{
 			int32_t t_top, t_bottom;
-			t_top = MCU_max(-t_pass->radius, t_pass->top - y); // min offset from kernel midpoint
-			t_bottom = MCU_min(t_pass->bottom - y - 1, t_pass->radius); // max offset from kernel midpoint
+			t_top = OXTU_max(-t_pass->radius, t_pass->top - y); // min offset from kernel midpoint
+			t_bottom = OXTU_min(t_pass->bottom - y - 1, t_pass->radius); // max offset from kernel midpoint
 
 			t_pass->buffer_needrow = t_bottom + y ;
 
@@ -828,7 +828,7 @@ void MCBitmapEffectBoxBlur::Process(uint8_t *mask)
 
 			int32_t t_sleft, t_sright;
 			t_sleft = t_pass->left - t_pass->radius;
-			t_sright = MCU_min(width, t_pass->right + t_pass->radius + 1);
+			t_sright = OXTU_min(width, t_pass->right + t_pass->radius + 1);
 
 			// MW-2012-04-05: [[ Bug 10146 ]] It is possible for spread to be 0, if it is
 			//   then the mask is all 0xff.
@@ -846,9 +846,9 @@ void MCBitmapEffectBoxBlur::Process(uint8_t *mask)
 			{
 				// calculate total = p(x-r, y-r) + p(x+r, y+r) - p(x+r, y-r) - p(x-r, y+r)
 				int32_t t_left, t_right;
-				t_left = MCU_max(-t_pass->radius, t_pass->left - x);
+				t_left = OXTU_max(-t_pass->radius, t_pass->left - x);
 				t_left -= 1;
-				t_right = MCU_min(t_pass->right - x - 1, t_pass->radius);
+				t_right = OXTU_min(t_pass->right - x - 1, t_pass->radius);
 
 				int32_t t_sum;
 				t_sum = t_buff_top[x + t_left] + t_buff_bottom[x + t_right] - t_buff_top[x + t_right] - t_buff_bottom[x + t_left];
@@ -874,8 +874,8 @@ void MCBitmapEffectBoxBlur::Process(uint8_t *mask)
 			x = 0;
 
 			int32_t t_left, t_right;
-			t_left = MCU_min(width, left);
-			t_right = MCU_min(width, right);
+			t_left = OXTU_min(width, left);
+			t_right = OXTU_min(width, right);
 
 			for(; x < t_left; x++)
 				mask[x] = 0;
@@ -895,7 +895,7 @@ void MCBitmapEffectBoxBlur::Process(uint8_t *mask)
 	y += 1;
 }
 
-void MCBitmapEffectBoxBlur::Finalize(void)
+void OXTBitmapEffectBoxBlur::Finalize(void)
 {
 	for (uint32_t i=0; i<m_passes; i++)
 		delete [] pass_info[i].buffer;
@@ -905,24 +905,24 @@ void MCBitmapEffectBoxBlur::Finalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCBitmapEffectBlurFactory(MCBitmapEffectFilter p_type, MCBitmapEffectBlur*& r_blur)
+static bool OXTBitmapEffectBlurFactory(OXTBitmapEffectFilter p_type, OXTBitmapEffectBlur*& r_blur)
 {
 	switch(p_type)
 	{
-	case kMCBitmapEffectFilterFastGaussian:
-		r_blur = new (nothrow) MCBitmapEffectFastGaussianBlur;
+	case kOXTBitmapEffectFilterFastGaussian:
+		r_blur = new (nothrow) OXTBitmapEffectFastGaussianBlur;
 		return true;
 
-	case kMCBitmapEffectFilterOnePassBox:
-		r_blur = new (nothrow) MCBitmapEffectBoxBlur(1);
+	case kOXTBitmapEffectFilterOnePassBox:
+		r_blur = new (nothrow) OXTBitmapEffectBoxBlur(1);
 		return true;
 
-	case kMCBitmapEffectFilterTwoPassBox:
-		r_blur = new (nothrow) MCBitmapEffectBoxBlur(2);
+	case kOXTBitmapEffectFilterTwoPassBox:
+		r_blur = new (nothrow) OXTBitmapEffectBoxBlur(2);
 		return true;
 
-	case kMCBitmapEffectFilterThreePassBox:
-		r_blur = new (nothrow) MCBitmapEffectBoxBlur(3);
+	case kOXTBitmapEffectFilterThreePassBox:
+		r_blur = new (nothrow) OXTBitmapEffectBoxBlur(3);
 		return true;
 
 	default:

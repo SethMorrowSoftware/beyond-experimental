@@ -18,7 +18,7 @@
 height on the Mac (Skids, openxtalk.org p=25824). AppKit's push bezel is
 about 21 points high whatever the frame, so a 50-point standard button kept
 a 21-point bezel in its middle; Windows and Linux draw it its whole height.
-The engine draws one taller than kMCMacFlexiblePushHeight with the bezel
+The engine draws one taller than kOXTMacFlexiblePushHeight with the bezel
 AppKit draws at any height (NSBezelStyleRegularSquare, the flexible push),
 in the button's own rect. The IDE tour's controls step
 reads the rows of its 50-point "Tall" button that differ from the card: on
@@ -50,20 +50,20 @@ class TheEngine(unittest.TestCase):
         return self.theme[start:self.theme.index('\n}\n', start)]
 
     def test_the_height(self):
-        self.assertIn('#define kMCMacFlexiblePushHeight 30', self.theme)
+        self.assertIn('#define kOXTMacFlexiblePushHeight 30', self.theme)
 
     def test_a_tall_button_takes_the_flexible_bezel(self):
-        self.assertIn('[t_button setBezelStyle: p_info . dest . height > kMCMacFlexiblePushHeight ? '
-                      'NSBezelStyleRegularSquare : NSRoundedBezelStyle];', self.function('MCMacThemeCreateButton('))
+        self.assertIn('[t_button setBezelStyle: p_info . dest . height > kOXTMacFlexiblePushHeight ? '
+                      'NSBezelStyleRegularSquare : NSRoundedBezelStyle];', self.function('OXTMacThemeCreateButton('))
 
     def test_in_its_own_rect(self):
         # (the push bezel's frame is 5 points wider on either side; the flexible one's is
         # the button's rect)
-        self.assertIn('if (p_info . dest . height <= kMCMacFlexiblePushHeight)\n'
-                      '\t\t\tt_frame = NSInsetRect(t_frame, -5, 0);', self.function('MCMacThemeGetButtonFrame('))
-        button = self.function('static void MCMacThemeDrawButton(')
-        self.assertIn('t_frame = MCMacThemeGetButtonFrame(p_info);', button)
-        self.assertIn('MCMacThemeCreateButton(p_info, t_frame);', button)
+        self.assertIn('if (p_info . dest . height <= kOXTMacFlexiblePushHeight)\n'
+                      '\t\t\tt_frame = NSInsetRect(t_frame, -5, 0);', self.function('OXTMacThemeGetButtonFrame('))
+        button = self.function('static void OXTMacThemeDrawButton(')
+        self.assertIn('t_frame = OXTMacThemeGetButtonFrame(p_info);', button)
+        self.assertIn('OXTMacThemeCreateButton(p_info, t_frame);', button)
 
 
 class TheTour(unittest.TestCase):

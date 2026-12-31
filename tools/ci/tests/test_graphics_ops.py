@@ -432,7 +432,7 @@ class Sources(unittest.TestCase):
         self.assertEqual(source('legacygradients.cpp').count('((uint32_t)t_index - (uint32_t)t_current_offset)'), 2)
         self.assertIn('fabsf(p_sweep) >= 33554432.0f', source('path.cpp'))
         self.assertIn('p_x_radius >= 0 && p_x_radius <= 1000000', source('blur.cpp'))
-        self.assertIn('MCGIWrapSub', source('context.cpp'))
+        self.assertIn('OXTGIWrapSub', source('context.cpp'))
         # the wrapping subtraction is for rectangles of whole numbers: the
         # clip's bounds under a transform are fractions, and keep them
         # (a review of the pull request found them cut to whole numbers)

@@ -21,10 +21,10 @@ A label that has letters from left to right and letters from right to left,
 or a number, shows each of them the way it is read: a field draws every such
 piece on its own, and the label of a button or of a graphic is drawn whole.
 On Windows such a label had the pieces of the other direction back to front,
-up to OXT-Beyond 0.2.10 (MCGContextDrawPlatformText,
+up to OXT-Beyond 0.2.10 (OXTGContextDrawPlatformText,
 libgraphics/src/directwrite-skia.cpp): 123 beside a Hebrew word was 321, and a
 Hebrew word in an English label was turned round. In a browser it was the same
-(MCFontDrawTextSubstring, engine/src/font.cpp).
+(OXTFontDrawTextSubstring, engine/src/font.cpp).
 
 The tests compare pictures: a label must look more like a field with the same
 text than like a field where that piece is turned round, or stands where it

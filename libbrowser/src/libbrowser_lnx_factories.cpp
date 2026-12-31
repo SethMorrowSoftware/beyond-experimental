@@ -22,25 +22,25 @@
 
 #include "libbrowser_internal.h"
 
-extern bool MCCefBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
-extern bool MCWebKitGtkBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+extern bool OXTCefBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
+extern bool OXTWebKitGtkBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
 
 // Overcome the tautological error if s_factory_list is a static pointer
-MCBrowserFactoryMap kMCBrowserFactoryMap[] =
+OXTBrowserFactoryMap kOXTBrowserFactoryMap[] =
 {
 // OXT-Beyond: CEF on x86-64 only (libbrowser.gyp); CEF's 32-bit Linux
 // builds ended with CEF 101, and the x86 build has no browser
 #if defined __amd64__
-    { "CEF", nil, MCCefBrowserFactoryCreate },
+    { "CEF", nil, OXTCefBrowserFactoryCreate },
 #endif
 // OXT-Beyond: WebKitGTK, through its helper process, where CEF cannot load
 // (libbrowser_webkitgtk.cpp): the default browser is the first that loads
-// (MCBrowserFactoryGet), so CEF stays the browser wherever it loads.
+// (OXTBrowserFactoryGet), so CEF stays the browser wherever it loads.
 // OXT_BROWSER_BACKEND=WebKitGTK (or CEF) chooses one.
-    { "WebKitGTK", nil, MCWebKitGtkBrowserFactoryCreate },
+    { "WebKitGTK", nil, OXTWebKitGtkBrowserFactoryCreate },
     { nil, nil, nil },
 };
 
-MCBrowserFactoryMap* s_factory_list = kMCBrowserFactoryMap;
+OXTBrowserFactoryMap* s_factory_list = kOXTBrowserFactoryMap;
 

@@ -24,7 +24,7 @@
   connection for "please drop".
 - engine/src/em-socket.js, run in Node (22 or later, which has a
   WebSocket) with stand-ins for what Emscripten gives it, against that
-  echo: the events it hands the engine (MCEmscriptenSocketHandleEvent),
+  echo: the events it hands the engine (OXTEmscriptenSocketHandleEvent),
   with their bytes, and which messages it sends as text and which as
   binary. Skipped where Node or its WebSocket is missing.
 - The engine's C++ (em-osspec-network.cpp) and the build list the
@@ -181,28 +181,28 @@ global.Module = {
 global.LiveCodeUtil = { stringFromUTF16: (s) => s };
 const url = process.argv[3];
 const done = () => { console.log(JSON.stringify({ events, refused })); process.exit(0); };
-const refused = lib.MCEmscriptenSocketOpen('ftp://not-a-websocket/', 0);
-const id = lib.MCEmscriptenSocketOpen(url, 0);
+const refused = lib.OXTEmscriptenSocketOpen('ftp://not-a-websocket/', 0);
+const id = lib.OXTEmscriptenSocketOpen(url, 0);
 const put = (bytes) => { const p = top; top += bytes.length; heap.set(bytes, p); return [p, bytes.length]; };
 const sent = [];
 const step = () => {
     const opens = events.filter(e => e.event == 1).length;
     const datas = events.filter(e => e.event == 2).length;
     if (opens == 1 && sent.length == 0) {
-        sent.push(lib.MCEmscriptenSocketSend(id, ...put(Buffer.from('hello\n'))));
-        sent.push(lib.MCEmscriptenSocketSend(id, ...put(new Uint8Array([0, 255, 10]))));
-        sent.push(lib.MCEmscriptenSocketSend(id, ...put(Buffer.from('héllo\n', 'utf8'))));
+        sent.push(lib.OXTEmscriptenSocketSend(id, ...put(Buffer.from('hello\n'))));
+        sent.push(lib.OXTEmscriptenSocketSend(id, ...put(new Uint8Array([0, 255, 10]))));
+        sent.push(lib.OXTEmscriptenSocketSend(id, ...put(Buffer.from('héllo\n', 'utf8'))));
         // UTF-8 that starts with a byte order mark: it goes as it is
-        sent.push(lib.MCEmscriptenSocketSend(id, ...put(new Uint8Array([0xEF, 0xBB, 0xBF, 0x61, 10]))));
+        sent.push(lib.OXTEmscriptenSocketSend(id, ...put(new Uint8Array([0xEF, 0xBB, 0xBF, 0x61, 10]))));
     }
     if (datas == 4 && sent.length == 4) {
-        sent.push(lib.MCEmscriptenSocketSend(id, ...put(Buffer.from('please close'))));
+        sent.push(lib.OXTEmscriptenSocketSend(id, ...put(Buffer.from('please close'))));
     }
     if (events.some(e => e.event == 4)) {
         events.push({ sent });
         // a closed socket refuses to send, and closing it again is nothing
-        events.push({ after: lib.MCEmscriptenSocketSend(id, ...put(Buffer.from('x'))) });
-        lib.MCEmscriptenSocketClose(id);
+        events.push({ after: lib.OXTEmscriptenSocketSend(id, ...put(Buffer.from('x'))) });
+        lib.OXTEmscriptenSocketClose(id);
         return done();
     }
     setTimeout(step, 20);
@@ -245,7 +245,7 @@ class TheLibrary(unittest.TestCase):
         self.assertEqual(result['refused'], 0)
         events = result['events']
         engine = [e for e in events if 'event' in e]
-        self.assertTrue(all(e['name'] == 'MCEmscriptenSocketHandleEvent' for e in engine))
+        self.assertTrue(all(e['name'] == 'OXTEmscriptenSocketHandleEvent' for e in engine))
         self.assertTrue(all(e['id'] == engine[0]['id'] and e['id'] > 0 for e in engine))
         self.assertEqual([e['event'] for e in engine], [1, 2, 2, 2, 2, 4])
         # text as UTF-8, binary as it was
@@ -264,12 +264,12 @@ class OneLibrary(unittest.TestCase):
         cpp = read('engine', 'src', 'em-osspec-network.cpp')
         for name, value in (('Open', 1), ('Data', 2), ('Error', 3), ('Close', 4)):
             self.assertIn('k%s: %d,' % (name, value), js)
-            self.assertIn('kMCEmscriptenSocketEvent%s = %d,' % (name, value), cpp)
-        self.assertIn('MCEmscriptenSocketHandleEvent(uint32_t p_id, int32_t p_event, byte_t *p_bytes, '
+            self.assertIn('kOXTEmscriptenSocketEvent%s = %d,' % (name, value), cpp)
+        self.assertIn('OXTEmscriptenSocketHandleEvent(uint32_t p_id, int32_t p_event, byte_t *p_bytes, '
                       'uint32_t p_length, int32_t p_flag)', cpp)
-        self.assertIn("Module.ccall('MCEmscriptenSocketHandleEvent', null,\n"
+        self.assertIn("Module.ccall('OXTEmscriptenSocketHandleEvent', null,\n"
                       "\t\t\t\t             ['number', 'number', 'number', 'number', 'number'],", js)
-        for name in ('MCEmscriptenSocketOpen', 'MCEmscriptenSocketSend', 'MCEmscriptenSocketClose'):
+        for name in ('OXTEmscriptenSocketOpen', 'OXTEmscriptenSocketSend', 'OXTEmscriptenSocketClose'):
             self.assertIn('extern "C"', cpp.split(name, 1)[0][-80:])
             self.assertRegex(js, r'\n\t%s: function\(' % name)
 
@@ -282,22 +282,22 @@ class OneLibrary(unittest.TestCase):
         self.assertIn("'src/em-socket.js',", read('engine', 'engine-sources.gypi'))
 
     def test_a_waiting_write_is_its_writers(self):
-        # A write with no message waits in MCS_write_socket, which deletes
+        # A write with no message waits in OXTS_write_socket, which deletes
         # it: the socket's close must not delete it under that script
         cpp = read('engine', 'src', 'em-osspec-network.cpp')
-        body = cpp.split('MCSocket::deletewrites()', 1)[1].split('\n}\n', 1)[0]
-        self.assertIn('MCSocketwrite *eptr = wevents->remove(wevents);', body)
+        body = cpp.split('OXTSocket::deletewrites()', 1)[1].split('\n}\n', 1)[0]
+        self.assertIn('OXTSocketwrite *eptr = wevents->remove(wevents);', body)
         self.assertRegex(body, r'if \(eptr->message != nil\)\n\t\t\tdelete eptr;')
 
     def test_reads_waiting_are_done_at_a_clean_close(self):
         cpp = read('engine', 'src', 'em-osspec-network.cpp')
-        close = cpp.split('case kMCEmscriptenSocketEventClose:', 1)[1].split('break;\n\t}', 1)[0]
+        close = cpp.split('case kOXTEmscriptenSocketEventClose:', 1)[1].split('break;\n\t}', 1)[0]
         self.assertIn('else if (s->error == nil && s->revents != nil && s->revents->message != nil)', close)
         self.assertLess(close.index('s->deletewrites();\n\t\t\ts->processreadqueue();'),
                         close.index('s->doclose();'))
         # and socketClosed goes once, after the last of them. (The read of a script
         # that waits has no message, and is the last of all)
-        queue = cpp.split('MCSocket::processreadqueue()', 1)[1].split('\n}\n', 1)[0]
+        queue = cpp.split('OXTSocket::processreadqueue()', 1)[1].split('\n}\n', 1)[0]
         self.assertIn('while (revents != nil && revents->message != nil)', queue)
         self.assertIn('if (nread == 0 && fd == 0 && (revents == nil || revents->message == nil) && object.IsValid())', queue)
 
@@ -310,9 +310,9 @@ class OneLibrary(unittest.TestCase):
 
     def test_other_names_fail_as_before(self):
         cpp = read('engine', 'src', 'em-osspec-network.cpp')
-        body = cpp.split('MCS_open_socket(MCNameRef p_name,', 1)[1].split('\n}\n', 1)[0]
-        self.assertIn('if (p_datagram || !MCEmscriptenSocketURL(p_name, p_secure, &t_url))\n'
-                      '\t{\n\t\tMCScriptResultSet("not supported");\n\t\treturn nil;', body)
+        body = cpp.split('OXTS_open_socket(OXTNameRef p_name,', 1)[1].split('\n}\n', 1)[0]
+        self.assertIn('if (p_datagram || !OXTEmscriptenSocketURL(p_name, p_secure, &t_url))\n'
+                      '\t{\n\t\tOXTScriptResultSet("not supported");\n\t\treturn nil;', body)
 
 
 if __name__ == '__main__':

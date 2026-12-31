@@ -21,7 +21,7 @@ into a bitmap of that piece alone, and the engine cleared what is right of
 the picture and below it counted from the window's corner instead of the
 piece's: it wrote past the end of the bitmap, and the program ended with
 "double free or corruption" or "corrupted size vs. prev_size"
-(MCLinuxStackSurface::Unlock in engine/src/lnxstack.cpp). Two stacks from
+(OXTLinuxStackSurface::Unlock in engine/src/lnxstack.cpp). Two stacks from
 the forum ("Hang On A Minute" and "Brain Fudge") ended the IDE so. LiveCode
 9.6 has the same code.
 

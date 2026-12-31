@@ -14,50 +14,50 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_TEXT__
-#define __MC_TEXT__
+#ifndef __OXT_TEXT__
+#define __OXT_TEXT__
 
-enum MCTextEncoding
+enum OXTTextEncoding
 {
-	kMCTextEncodingUndefined,
-	kMCTextEncodingASCII,
-	kMCTextEncodingNative,
-	kMCTextEncodingUTF8,
-	kMCTextEncodingUTF16,
-	kMCTextEncodingUTF32,
+	kOXTTextEncodingUndefined,
+	kOXTTextEncodingASCII,
+	kOXTTextEncodingNative,
+	kOXTTextEncodingUTF8,
+	kOXTTextEncodingUTF16,
+	kOXTTextEncodingUTF32,
 
-	kMCTextEncodingSymbol,
+	kOXTTextEncodingSymbol,
 
-	kMCTextEncodingMacNative = 1024,
-	kMCTextEncodingMacRoman = kMCTextEncodingMacNative,
+	kOXTTextEncodingMacNative = 1024,
+	kOXTTextEncodingMacRoman = kOXTTextEncodingMacNative,
 
-	kMCTextEncodingWindowsNative = 65536,
-	kMCTextEncodingWindows1252 = kMCTextEncodingWindowsNative + 1252
+	kOXTTextEncodingWindowsNative = 65536,
+	kOXTTextEncodingWindows1252 = kOXTTextEncodingWindowsNative + 1252
 };
 
-enum MCTextListStyle
+enum OXTTextListStyle
 {
-	kMCTextListStyleNone,
-	kMCTextListStyleDisc,
-	kMCTextListStyleCircle,
-	kMCTextListStyleSquare,
-	kMCTextListStyleDecimal,
-	kMCTextListStyleLowerCaseLetter,
-	kMCTextListStyleUpperCaseLetter,
-	kMCTextListStyleLowerCaseRoman,
-	kMCTextListStyleUpperCaseRoman,
-	kMCTextListStyleSkip,
+	kOXTTextListStyleNone,
+	kOXTTextListStyleDisc,
+	kOXTTextListStyleCircle,
+	kOXTTextListStyleSquare,
+	kOXTTextListStyleDecimal,
+	kOXTTextListStyleLowerCaseLetter,
+	kOXTTextListStyleUpperCaseLetter,
+	kOXTTextListStyleLowerCaseRoman,
+	kOXTTextListStyleUpperCaseRoman,
+	kOXTTextListStyleSkip,
 };
 
-enum MCTextTextAlign
+enum OXTTextTextAlign
 {
-	kMCTextTextAlignLeft,
-	kMCTextTextAlignCenter,
-	kMCTextTextAlignRight,
-	kMCTextTextAlignJustify
+	kOXTTextTextAlignLeft,
+	kOXTTextTextAlignCenter,
+	kOXTTextTextAlignRight,
+	kOXTTextTextAlignJustify
 };
 
-struct MCTextBlock
+struct OXTTextBlock
 {
 	uint4 foreground_color;
 	uint4 background_color;
@@ -66,8 +66,8 @@ struct MCTextBlock
 	uint4 font_style;
 	int4 text_shift;
 
-	MCNameRef text_link;
-    MCStringRef text_metadata;
+	OXTNameRef text_link;
+    OXTStringRef text_metadata;
 
 	bool string_native;
 	const uint2 *string_buffer;
@@ -76,10 +76,10 @@ struct MCTextBlock
 
 // MW-2012-03-14: [[ RtfParaStyles ]] The paragraph style record used to apply attrs to a
 //   new paragraph.
-struct MCTextParagraph
+struct OXTTextParagraph
 {
-	MCTextTextAlign text_align;
-	MCTextListStyle list_style;
+	OXTTextTextAlign text_align;
+	OXTTextListStyle list_style;
 	uint32_t list_depth;
 
 	uint32_t border_width;
@@ -94,19 +94,19 @@ struct MCTextParagraph
 	uint32_t background_color;
 	uint32_t border_color;
 	
-    MCStringRef metadata;
+    OXTStringRef metadata;
 };
 
 // MW-2012-03-14: [[ RtfParaStyles ]] The convert callback now takes a 'paragraph' style record
 //   which is applied when creating a new paragraph.
-typedef bool (*MCTextConvertCallback)(void *p_context, const MCTextParagraph *p_paragraph, const MCTextBlock *p_block);
+typedef bool (*OXTTextConvertCallback)(void *p_context, const OXTTextParagraph *p_paragraph, const OXTTextBlock *p_block);
 
-bool MCTextEncodeToUnicode(MCTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used);
+bool OXTTextEncodeToUnicode(OXTTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used);
 
-void MCTextRunnify(const unichar_t *p_unicode, uint4 p_unicode_length, char_t *p_native, uint4& r_unicode_used, uint4& r_native_made);
+void OXTTextRunnify(const unichar_t *p_unicode, uint4 p_unicode_length, char_t *p_native, uint4& r_unicode_used, uint4& r_native_made);
 
-void MCTextSetDefaultEncoding(uint4 p_encoding);
-uint4 MCTextGetDefaultEncoding(void);
+void OXTTextSetDefaultEncoding(uint4 p_encoding);
+uint4 OXTTextGetDefaultEncoding(void);
 
 
 #endif

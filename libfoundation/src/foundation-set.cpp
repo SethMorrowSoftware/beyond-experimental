@@ -24,49 +24,49 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __MCSetClone(MCSetRef self, bool as_mutable, MCSetRef& r_new_self);
+static bool __OXTSetClone(OXTSetRef self, bool as_mutable, OXTSetRef& r_new_self);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCSetCreateSingleton(uindex_t p_element, MCSetRef& r_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetCreateSingleton(uindex_t p_element, OXTSetRef& r_set)
 {
-	return MCSetCreateWithIndices(&p_element, 1, r_set);
+	return OXTSetCreateWithIndices(&p_element, 1, r_set);
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetCreateWithIndices(uindex_t *p_elements, uindex_t p_element_count, MCSetRef& r_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetCreateWithIndices(uindex_t *p_elements, uindex_t p_element_count, OXTSetRef& r_set)
 {
 	if (p_element_count == 0)
 	{
-		if (nil != kMCEmptySet)
+		if (nil != kOXTEmptySet)
 		{
-			r_set = MCValueRetain(kMCEmptySet);
+			r_set = OXTValueRetain(kOXTEmptySet);
 			return true;
 		}
 	}
 	else
 	{
-		MCAssert(nil != p_elements);
+		OXTAssert(nil != p_elements);
 	}
 
-	MCSetRef t_set;
-	if (!MCSetCreateMutable(t_set))
+	OXTSetRef t_set;
+	if (!OXTSetCreateMutable(t_set))
 		return false;
 
 	for(uindex_t i = 0; i < p_element_count; i++)
-		MCSetIncludeIndex(t_set, p_elements[i]);
+		OXTSetIncludeIndex(t_set, p_elements[i]);
 
-	return MCSetCopyAndRelease(t_set, r_set);
+	return OXTSetCopyAndRelease(t_set, r_set);
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetCreateWithLimbsAndRelease(uindex_t *p_limbs, uindex_t p_limb_count, MCSetRef& r_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetCreateWithLimbsAndRelease(uindex_t *p_limbs, uindex_t p_limb_count, OXTSetRef& r_set)
 {
-	MCAssert(nil != p_limbs);
+	OXTAssert(nil != p_limbs);
 
-	__MCSet *self;
-	if (!__MCValueCreate(kMCValueTypeCodeSet, self))
+	__OXTSet *self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeSet, self))
 		return false;
 
 	self -> limbs = p_limbs;
@@ -77,14 +77,14 @@ bool MCSetCreateWithLimbsAndRelease(uindex_t *p_limbs, uindex_t p_limb_count, MC
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetCreateMutable(MCSetRef& r_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetCreateMutable(OXTSetRef& r_set)
 {
-	__MCSet *self;
-	if (!__MCValueCreate(kMCValueTypeCodeSet, self))
+	__OXTSet *self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeSet, self))
 		return false;
 
-	self -> flags |= kMCSetFlagIsMutable;
+	self -> flags |= kOXTSetFlagIsMutable;
 
 	r_set = self;
 
@@ -93,25 +93,25 @@ bool MCSetCreateMutable(MCSetRef& r_set)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCSetCopy(MCSetRef self, MCSetRef& r_new_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetCopy(OXTSetRef self, OXTSetRef& r_new_set)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 	{
-		r_new_set = MCValueRetain(self);
+		r_new_set = OXTValueRetain(self);
 		return true;
 	}
-	return __MCSetClone(self, false, r_new_set);
+	return __OXTSetClone(self, false, r_new_set);
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetCopyAndRelease(MCSetRef self, MCSetRef& r_new_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetCopyAndRelease(OXTSetRef self, OXTSetRef& r_new_set)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 	{
 		r_new_set = self;
 		return true;
@@ -119,62 +119,62 @@ bool MCSetCopyAndRelease(MCSetRef self, MCSetRef& r_new_set)
 
 	if (self -> references == 1)
 	{
-		self -> flags &= ~kMCSetFlagIsMutable;
+		self -> flags &= ~kOXTSetFlagIsMutable;
 		r_new_set = self;
 		return true;
 	}
 
-	if (!__MCSetClone(self, false, r_new_set))
+	if (!__OXTSetClone(self, false, r_new_set))
 		return false;
 	
-	MCValueRelease(self);
+	OXTValueRelease(self);
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetMutableCopy(MCSetRef self, MCSetRef& r_new_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetMutableCopy(OXTSetRef self, OXTSetRef& r_new_set)
 {
-	__MCAssertIsSet(self);
-	return __MCSetClone(self, true, r_new_set);
+	__OXTAssertIsSet(self);
+	return __OXTSetClone(self, true, r_new_set);
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetMutableCopyAndRelease(MCSetRef self, MCSetRef& r_new_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetMutableCopyAndRelease(OXTSetRef self, OXTSetRef& r_new_set)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
 	// (A unique value is one that others may get at any time, so it can't be the
 	// one that changes.)
-	if (self -> references == 1 && !MCValueIsUnique(self))
+	if (self -> references == 1 && !OXTValueIsUnique(self))
 	{
-		self -> flags |= kMCSetFlagIsMutable;
+		self -> flags |= kOXTSetFlagIsMutable;
 		r_new_set = self;
 		return true;
 	}
 
-	if (!__MCSetClone(self, true, r_new_set))
+	if (!__OXTSetClone(self, true, r_new_set))
 		return false;
 	
-	MCValueRelease(self);
+	OXTValueRelease(self);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCSetIsMutable(MCSetRef self)
+OXT_DLLEXPORT_DEF
+bool OXTSetIsMutable(OXTSetRef self)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
-	return (self -> flags & kMCSetFlagIsMutable) != 0;
+	return (self -> flags & kOXTSetFlagIsMutable) != 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCSetIsEmpty(MCSetRef self)
+OXT_DLLEXPORT_DEF
+bool OXTSetIsEmpty(OXTSetRef self)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
 	for(uindex_t i = 0; i < self -> limb_count; i++)
 		if (self -> limbs[i] != 0)
@@ -182,13 +182,13 @@ bool MCSetIsEmpty(MCSetRef self)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetIsEqualTo(MCSetRef self, MCSetRef other_self)
+OXT_DLLEXPORT_DEF
+bool OXTSetIsEqualTo(OXTSetRef self, OXTSetRef other_self)
 {
-	__MCAssertIsSet(self);
-	__MCAssertIsSet(other_self);
+	__OXTAssertIsSet(self);
+	__OXTAssertIsSet(other_self);
 
-	for(uindex_t i = 0; i < MCMax(self -> limb_count, other_self -> limb_count); i++)
+	for(uindex_t i = 0; i < OXTMax(self -> limb_count, other_self -> limb_count); i++)
 	{
 		uindex_t t_left_limb, t_right_limb;
 		t_left_limb = i < self -> limb_count ? self -> limbs[i] : 0;
@@ -200,13 +200,13 @@ bool MCSetIsEqualTo(MCSetRef self, MCSetRef other_self)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetContains(MCSetRef self, MCSetRef other_self)
+OXT_DLLEXPORT_DEF
+bool OXTSetContains(OXTSetRef self, OXTSetRef other_self)
 {
-	__MCAssertIsSet(self);
-	__MCAssertIsSet(other_self);
+	__OXTAssertIsSet(self);
+	__OXTAssertIsSet(other_self);
 
-	for(uindex_t i = 0; i < MCMax(self -> limb_count, other_self -> limb_count); i++)
+	for(uindex_t i = 0; i < OXTMax(self -> limb_count, other_self -> limb_count); i++)
 	{
 		uindex_t t_left_limb, t_right_limb;
 		t_left_limb = i < self -> limb_count ? self -> limbs[i] : 0;
@@ -217,13 +217,13 @@ bool MCSetContains(MCSetRef self, MCSetRef other_self)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetIntersects(MCSetRef self, MCSetRef other_self)
+OXT_DLLEXPORT_DEF
+bool OXTSetIntersects(OXTSetRef self, OXTSetRef other_self)
 {
-	__MCAssertIsSet(self);
-	__MCAssertIsSet(other_self);
+	__OXTAssertIsSet(self);
+	__OXTAssertIsSet(other_self);
 
-	for(uindex_t i = 0; i < MCMax(self -> limb_count, other_self -> limb_count); i++)
+	for(uindex_t i = 0; i < OXTMax(self -> limb_count, other_self -> limb_count); i++)
 	{
 		uindex_t t_left_limb, t_right_limb;
 		t_left_limb = i < self -> limb_count ? self -> limbs[i] : 0;
@@ -234,10 +234,10 @@ bool MCSetIntersects(MCSetRef self, MCSetRef other_self)
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetContainsIndex(MCSetRef self, uindex_t p_element)
+OXT_DLLEXPORT_DEF
+bool OXTSetContainsIndex(OXTSetRef self, uindex_t p_element)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
 	if (p_element >= self -> limb_count * 32)
 		return false;
@@ -246,14 +246,14 @@ bool MCSetContainsIndex(MCSetRef self, uindex_t p_element)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCSetIncludeIndex(MCSetRef self, uindex_t p_index)
+OXT_DLLEXPORT_DEF
+bool OXTSetIncludeIndex(OXTSetRef self, uindex_t p_index)
 {
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 		return false;
 
 	if (p_index / 32 >= self -> limb_count)
-		if (!MCMemoryResizeArray(p_index / 32 + 1, self -> limbs, self -> limb_count))
+		if (!OXTMemoryResizeArray(p_index / 32 + 1, self -> limbs, self -> limb_count))
 			return false;
 
 	self -> limbs[p_index / 32] |= 1u << (p_index % 32);
@@ -261,10 +261,10 @@ bool MCSetIncludeIndex(MCSetRef self, uindex_t p_index)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetExcludeIndex(MCSetRef self, uindex_t p_index)
+OXT_DLLEXPORT_DEF
+bool OXTSetExcludeIndex(OXTSetRef self, uindex_t p_index)
 {
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 		return false;
 
 	if (p_index / 32 >= self -> limb_count)
@@ -275,13 +275,13 @@ bool MCSetExcludeIndex(MCSetRef self, uindex_t p_index)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetUnion(MCSetRef self, MCSetRef p_other_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetUnion(OXTSetRef self, OXTSetRef p_other_set)
 {
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 		return false;
 
-	if (!MCMemoryResizeArray(MCMax(self -> limb_count, p_other_set -> limb_count), self -> limbs, self -> limb_count))
+	if (!OXTMemoryResizeArray(OXTMax(self -> limb_count, p_other_set -> limb_count), self -> limbs, self -> limb_count))
 		return false;
 
 	for(uindex_t i = 0; i < p_other_set -> limb_count; i++)
@@ -290,10 +290,10 @@ bool MCSetUnion(MCSetRef self, MCSetRef p_other_set)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetDifference(MCSetRef self, MCSetRef p_other_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetDifference(OXTSetRef self, OXTSetRef p_other_set)
 {
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 		return false;
 
 	for(uindex_t i = 0; i < self -> limb_count; i++)
@@ -306,13 +306,13 @@ bool MCSetDifference(MCSetRef self, MCSetRef p_other_set)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetIntersect(MCSetRef self, MCSetRef p_other_set)
+OXT_DLLEXPORT_DEF
+bool OXTSetIntersect(OXTSetRef self, OXTSetRef p_other_set)
 {
-	if (!MCSetIsMutable(self))
+	if (!OXTSetIsMutable(self))
 		return false;
 
-	if (!MCMemoryResizeArray(MCMin(self -> limb_count, p_other_set -> limb_count), self -> limbs, self -> limb_count))
+	if (!OXTMemoryResizeArray(OXTMin(self -> limb_count, p_other_set -> limb_count), self -> limbs, self -> limb_count))
 		return false;
 
 	for(uindex_t i = 0; i < self -> limb_count; i++)
@@ -321,15 +321,15 @@ bool MCSetIntersect(MCSetRef self, MCSetRef p_other_set)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCSetIterate(MCSetRef self, uindex_t& x_iterator, uindex_t& r_element)
+OXT_DLLEXPORT_DEF
+bool OXTSetIterate(OXTSetRef self, uindex_t& x_iterator, uindex_t& r_element)
 {
-	__MCAssertIsSet(self);
+	__OXTAssertIsSet(self);
 
 	while(x_iterator < self -> limb_count * 32)
 	{
 		x_iterator++;
-		if (MCSetContainsIndex(self, x_iterator - 1))
+		if (OXTSetContainsIndex(self, x_iterator - 1))
 		{
 			r_element = x_iterator - 1;
 			return true;
@@ -341,24 +341,24 @@ bool MCSetIterate(MCSetRef self, uindex_t& x_iterator, uindex_t& r_element)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __MCSetClone(MCSetRef self, bool p_as_mutable, MCSetRef& r_new_self)
+static bool __OXTSetClone(OXTSetRef self, bool p_as_mutable, OXTSetRef& r_new_self)
 {
-	__MCSet *t_new_set;
-	if (!__MCValueCreate(kMCValueTypeCodeSet, t_new_set))
+	__OXTSet *t_new_set;
+	if (!__OXTValueCreate(kOXTValueTypeCodeSet, t_new_set))
 		return false;
 
-	if (!MCMemoryNewArray(self -> limb_count, t_new_set -> limbs, t_new_set -> limb_count))
+	if (!OXTMemoryNewArray(self -> limb_count, t_new_set -> limbs, t_new_set -> limb_count))
 	{
-		MCValueRelease(t_new_set);
+		OXTValueRelease(t_new_set);
 		return false;
 	}
 
 	// (an empty set has no limbs, and nothing may not be copied)
 	if (self -> limb_count != 0)
-		MCMemoryCopy(t_new_set -> limbs, self -> limbs, sizeof(uindex_t) * self -> limb_count);
+		OXTMemoryCopy(t_new_set -> limbs, self -> limbs, sizeof(uindex_t) * self -> limb_count);
 
 	if (p_as_mutable)
-		t_new_set -> flags |= kMCSetFlagIsMutable;
+		t_new_set -> flags |= kOXTSetFlagIsMutable;
 
 	r_new_self = t_new_set;
 
@@ -367,78 +367,78 @@ static bool __MCSetClone(MCSetRef self, bool p_as_mutable, MCSetRef& r_new_self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSetRef kMCEmptySet;
+OXTSetRef kOXTEmptySet;
 
-bool __MCSetInitialize(void)
+bool __OXTSetInitialize(void)
 {
-	if (!MCSetCreateWithIndices(nil, 0, kMCEmptySet))
+	if (!OXTSetCreateWithIndices(nil, 0, kOXTEmptySet))
 		return false;
 
 	return true;
 }
 
-void __MCSetFinalize(void)
+void __OXTSetFinalize(void)
 {
-	MCValueRelease(kMCEmptySet);
-	// OXT-Beyond: forgotten, as kMCEmptyArray is (__MCArrayFinalize)
-	kMCEmptySet = nil;
+	OXTValueRelease(kOXTEmptySet);
+	// OXT-Beyond: forgotten, as kOXTEmptyArray is (__OXTArrayFinalize)
+	kOXTEmptySet = nil;
 }
 
-void __MCSetDestroy(__MCSet *self)
+void __OXTSetDestroy(__OXTSet *self)
 {
-	MCMemoryDeleteArray(self -> limbs);
+	OXTMemoryDeleteArray(self -> limbs);
 }
 
-hash_t __MCSetHash(__MCSet *self)
+hash_t __OXTSetHash(__OXTSet *self)
 {
 	uindex_t t_used;
 	t_used = self -> limb_count;
 	while(t_used > 0 && self -> limbs[t_used - 1] == 0)
 		t_used -= 1;
-	return MCHashBytes(self -> limbs, t_used * sizeof(uindex_t));
+	return OXTHashBytes(self -> limbs, t_used * sizeof(uindex_t));
 }
 
-bool __MCSetIsEqualTo(__MCSet *self, __MCSet *other_self)
+bool __OXTSetIsEqualTo(__OXTSet *self, __OXTSet *other_self)
 {
-	return MCSetIsEqualTo(self, other_self);
+	return OXTSetIsEqualTo(self, other_self);
 }
 
-bool __MCSetCopyDescription(__MCSet *self, MCStringRef& r_string)
+bool __OXTSetCopyDescription(__OXTSet *self, OXTStringRef& r_string)
 {
 	bool t_success;
 	t_success = true;
 
-	MCStringRef t_string;
+	OXTStringRef t_string;
 	t_string = nil;
 	if (t_success)
-		t_success = MCStringCreateMutable(0, t_string);
+		t_success = OXTStringCreateMutable(0, t_string);
 	if (t_success)
-		t_success = MCStringAppendFormat(t_string, "{");
+		t_success = OXTStringAppendFormat(t_string, "{");
 	uindex_t t_iterator, t_element;
 	bool t_first;
 	t_first = true;
 	t_iterator = 0;
-	while(t_success && MCSetIterate(self, t_iterator, t_element))
+	while(t_success && OXTSetIterate(self, t_iterator, t_element))
 	{
-		t_success = MCStringAppendFormat(t_string, "%s%d", t_first ? "" : ",", t_element);
+		t_success = OXTStringAppendFormat(t_string, "%s%d", t_first ? "" : ",", t_element);
 		t_first = false;
 	}
 	if (t_success)
-		t_success = MCStringAppendFormat(t_string, "}");
+		t_success = OXTStringAppendFormat(t_string, "}");
 	if (t_success)
-		t_success = MCStringCopyAndRelease(t_string, r_string);
+		t_success = OXTStringCopyAndRelease(t_string, r_string);
 	
     if (!t_success)
-        MCValueRelease(t_string);
+        OXTValueRelease(t_string);
 
 	return t_success;
 }
 
-bool __MCSetImmutableCopy(__MCSet *self, bool p_release, __MCSet*& r_immutable_value)
+bool __OXTSetImmutableCopy(__OXTSet *self, bool p_release, __OXTSet*& r_immutable_value)
 {
 	if (!p_release)
-		return MCSetCopy(self, r_immutable_value);
-	return MCSetCopyAndRelease(self, r_immutable_value);
+		return OXTSetCopy(self, r_immutable_value);
+	return OXTSetCopyAndRelease(self, r_immutable_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

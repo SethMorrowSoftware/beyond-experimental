@@ -20,7 +20,7 @@ p=26152).
 While the app is active a default button is drawn in the accent colour
 with a white label. In the background the theme draws it as a plain
 button (engine/src/buttondraw.cpp, drawstandardbutton: when
-MCUIDC::isapplicationactive is false it sets
+OXTUIDC::isapplicationactive is false it sets
 WTHEME_STATE_SUPPRESSDEFAULT), but the
 label of a default button with no text colour of its own was forced
 white whether the app was active or not, so after a script launched
@@ -69,14 +69,14 @@ class TheDefaultLabelInTheBackground(unittest.TestCase):
         # own
         self.assertEqual(len(conditions), 2, conditions)
         for condition in conditions:
-            self.assertIn('MCUIDC::isapplicationactive()', condition)
-            self.assertNotIn('!MCUIDC::isapplicationactive()', condition)
+            self.assertIn('OXTUIDC::isapplicationactive()', condition)
+            self.assertNotIn('!OXTUIDC::isapplicationactive()', condition)
         self.assertIn('!getcindex(DI_FORE, t_index) && !getpindex(DI_FORE, t_index)', conditions[1])
 
     def test_the_theme_suppresses_the_default_look_in_the_background(self):
         # what the label follows: in the background the default button is
         # drawn without its accent colour
-        self.assertIn('if (!MCUIDC::isapplicationactive())\n\t\t\t\twinfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;', self.source)
+        self.assertIn('if (!OXTUIDC::isapplicationactive())\n\t\t\t\twinfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;', self.source)
 
     def test_the_tour_measures_it(self):
         # The IDE tour runs the real IDE on the Mac, where the app is
@@ -164,7 +164,7 @@ class TheDefaultLabelInTheBackground(unittest.TestCase):
         self.assertIn('put globalLoc(pPoint) into tLoc', screen)
         self.assertIn('import snapshot from rect ((item 1 of tLoc - 4)', screen)
         # the engine's half: test_mac_snapshot_appearance.py
-        self.assertIn('MCMacThemeDrawTurned', read('engine', 'src', 'mac-theme-draw.mm'))
+        self.assertIn('OXTMacThemeDrawTurned', read('engine', 'src', 'mac-theme-draw.mm'))
         grey = tour[tour.index('function tourBgGrey pRGB'):tour.index('end tourBgGrey')]
         self.assertIn('min(item 1 of pRGB, item 2 of pRGB, item 3 of pRGB) <= 24', grey)
         # the snapshot is of the button as drawn now, with the app's state

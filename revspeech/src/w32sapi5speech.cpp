@@ -413,7 +413,7 @@ inline void free_speech_event(SPEVENT &p_event)
 		reinterpret_cast<IUnknown*>(p_event.lParam)->Release();
 		break;
 	}
-	MCMemoryClear(&p_event, sizeof(SPEVENT));
+	OXTMemoryClear(&p_event, sizeof(SPEVENT));
 }
 
 bool WindowsSAPI5Narrator::ProcessEvents(void)

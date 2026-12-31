@@ -43,16 +43,16 @@
 // The windows that open from the controller of a player on macOS and Windows. Each is a stack with
 // a card that a script never sees
 
-class MCPlayerVolumePopup: public MCStack
+class OXTPlayerVolumePopup: public OXTStack
 {
 public:
-    MCPlayerVolumePopup(void)
+    OXTPlayerVolumePopup(void)
     {
         setname_cstring("Player Volume");
         state |= CS_NO_MESSAGES;
         
         cards = NULL;
-        cards = MCTemplatesGetCard()->clone(False, False);
+        cards = OXTTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
         cards->setstate(True, CS_NO_MESSAGES);
         
@@ -63,7 +63,7 @@ public:
         m_player = nil;
     }
     
-    ~MCPlayerVolumePopup(void)
+    ~OXTPlayerVolumePopup(void)
     {
     }
     
@@ -72,17 +72,17 @@ public:
     // or pressing escape.
     void close(void)
     {
-        MCStack::close();
-        MCdispatcher -> removemenu();
+        OXTStack::close();
+        OXTdispatcher -> removemenu();
         if (m_player != nil)
             m_player -> popup_closed();
     }
     
     // This is called to render the stack.
-    void render(MCContext *dc, const MCRectangle& dirty)
+    void render(OXTContext *dc, const OXTRectangle& dirty)
     {
         // draw the volume control content here.
-        MCGContextRef t_gcontext = nil;
+        OXTGContextRef t_gcontext = nil;
         dc -> lockgcontext(t_gcontext);
         
         drawControllerVolumeBarButton(t_gcontext, dirty);
@@ -91,91 +91,91 @@ public:
         drawControllerVolumeSelectorButton(t_gcontext, dirty);
         dc -> unlockgcontext(t_gcontext);
     }
-    void drawControllerVolumeBarButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerVolumeBarButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_volume_bar_rect = dirty;
-        MCGContextAddRectangle(p_gcontext, MCRectangleToMCGRectangle(t_volume_bar_rect));
-        MCGContextSetFillRGBAColor(p_gcontext, (m_player -> getcontrollerfontcolor() . red / 255.0) / 257.0, (m_player -> getcontrollerfontcolor() . green / 255.0) / 257.0, (m_player -> getcontrollerfontcolor() . blue / 255.0) / 257.0, 1.0f);
-        MCGContextFill(p_gcontext);
+        OXTRectangle t_volume_bar_rect = dirty;
+        OXTGContextAddRectangle(p_gcontext, OXTRectangleToOXTGRectangle(t_volume_bar_rect));
+        OXTGContextSetFillRGBAColor(p_gcontext, (m_player -> getcontrollerfontcolor() . red / 255.0) / 257.0, (m_player -> getcontrollerfontcolor() . green / 255.0) / 257.0, (m_player -> getcontrollerfontcolor() . blue / 255.0) / 257.0, 1.0f);
+        OXTGContextFill(p_gcontext);
     }
     
-    void drawControllerVolumeWellButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerVolumeWellButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_volume_well;
-        t_volume_well = getVolumeBarPartRect(dirty, kMCPlayerControllerPartVolumeWell);
+        OXTRectangle t_volume_well;
+        t_volume_well = getVolumeBarPartRect(dirty, kOXTPlayerControllerPartVolumeWell);
         
-        MCGBitmapEffects t_effects = MCGBitmapEffects();
+        OXTGBitmapEffects t_effects = OXTGBitmapEffects();
         t_effects . has_inner_shadow = true;
 		
-        MCGShadowEffect t_inner_shadow;
-        t_inner_shadow . color = MCGColorMakeRGBA(0.0f, 0.0f, 0.0f, 56.0 / 255.0);
-        t_inner_shadow . blend_mode = kMCGBlendModeClear;
+        OXTGShadowEffect t_inner_shadow;
+        t_inner_shadow . color = OXTGColorMakeRGBA(0.0f, 0.0f, 0.0f, 56.0 / 255.0);
+        t_inner_shadow . blend_mode = kOXTGBlendModeClear;
         t_inner_shadow . size = 0;
         t_inner_shadow . spread = 0;
         
-        MCGFloat t_x_offset, t_y_offset;
+        OXTGFloat t_x_offset, t_y_offset;
         int t_distance = t_volume_well . width / 5;
         // Make sure we always have an inner shadow
         if (t_distance == 0)
             t_distance = 1;
         
-        MCGraphicsContextAngleAndDistanceToXYOffset(235, t_distance, t_x_offset, t_y_offset);
+        OXTGraphicsContextAngleAndDistanceToXYOffset(235, t_distance, t_x_offset, t_y_offset);
         t_inner_shadow . x_offset = t_x_offset;
         t_inner_shadow . y_offset = t_y_offset;
         t_inner_shadow . knockout = false;
         
         t_effects . inner_shadow = t_inner_shadow;
         
-        MCGContextSetFillRGBAColor(p_gcontext, 0.0f, 0.0f, 0.0f, 1.0f);
-        MCGContextSetShouldAntialias(p_gcontext, true);
+        OXTGContextSetFillRGBAColor(p_gcontext, 0.0f, 0.0f, 0.0f, 1.0f);
+        OXTGContextSetShouldAntialias(p_gcontext, true);
         
-        MCGRectangle t_rounded_rect = MCRectangleToMCGRectangle(t_volume_well);
+        OXTGRectangle t_rounded_rect = OXTRectangleToOXTGRectangle(t_volume_well);
         
-        MCGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, MCGSizeMake(30, 30));
-        MCGContextBeginWithEffects(p_gcontext, t_rounded_rect, t_effects);
-        MCGContextFill(p_gcontext);
+        OXTGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, OXTGSizeMake(30, 30));
+        OXTGContextBeginWithEffects(p_gcontext, t_rounded_rect, t_effects);
+        OXTGContextFill(p_gcontext);
         
         /////////////////////////////////////////
         /* TODO: Update this ugly way of adding the inner shadow 'manually' */
-        MCRectangle t_shadow = MCRectangleMake(t_volume_well . x + t_volume_well . width - 2, t_volume_well . y + 1, 2, t_volume_well . height - 2);
+        OXTRectangle t_shadow = OXTRectangleMake(t_volume_well . x + t_volume_well . width - 2, t_volume_well . y + 1, 2, t_volume_well . height - 2);
         
-        MCGContextSetShouldAntialias(p_gcontext, true);
+        OXTGContextSetShouldAntialias(p_gcontext, true);
         
-        MCGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
-        MCGRectangle t_shadow_rect = MCRectangleToMCGRectangle(t_shadow);
+        OXTGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
+        OXTGRectangle t_shadow_rect = OXTRectangleToOXTGRectangle(t_shadow);
         
-        MCGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, MCGSizeMake(10, 10));
+        OXTGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, OXTGSizeMake(10, 10));
         
-        MCGContextFill(p_gcontext);
+        OXTGContextFill(p_gcontext);
         ////////////////////////////////////////
         
-        MCGContextEnd(p_gcontext);
+        OXTGContextEnd(p_gcontext);
     }
     
-    void drawControllerVolumeAreaButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerVolumeAreaButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_volume_area;
-        t_volume_area = getVolumeBarPartRect(dirty, kMCPlayerControllerPartVolumeArea);
+        OXTRectangle t_volume_area;
+        t_volume_area = getVolumeBarPartRect(dirty, kOXTPlayerControllerPartVolumeArea);
         // Adjust to look prettier
         t_volume_area . x ++;
         t_volume_area . width -= 2;
         
-        MCGContextSetFillRGBAColor(p_gcontext, (m_player -> getcontrollermaincolor() . red / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . green / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
+        OXTGContextSetFillRGBAColor(p_gcontext, (m_player -> getcontrollermaincolor() . red / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . green / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
         
-        MCGRectangle t_grect = MCRectangleToMCGRectangle(t_volume_area);
-        MCGContextAddRoundedRectangle(p_gcontext, t_grect, MCGSizeMake(30, 30));
-        MCGContextFill(p_gcontext);
+        OXTGRectangle t_grect = OXTRectangleToOXTGRectangle(t_volume_area);
+        OXTGContextAddRoundedRectangle(p_gcontext, t_grect, OXTGSizeMake(30, 30));
+        OXTGContextFill(p_gcontext);
     }
     
-    void drawControllerVolumeSelectorButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerVolumeSelectorButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_volume_selector_rect = getVolumeBarPartRect(dirty, kMCPlayerControllerPartVolumeSelector);
+        OXTRectangle t_volume_selector_rect = getVolumeBarPartRect(dirty, kOXTPlayerControllerPartVolumeSelector);
         
-        MCAutoMallocPointer<MCGColor> t_colors;
-        MCAutoMallocPointer<MCGFloat> t_stops;
+        OXTAutoMallocPointer<OXTGColor> t_colors;
+        OXTAutoMallocPointer<OXTGFloat> t_stops;
         setRamp(&t_colors, &t_stops);
         
-        MCGAffineTransform t_transform;
+        OXTGAffineTransform t_transform;
         float origin_x = t_volume_selector_rect.x + t_volume_selector_rect.width / 2.0;
         float origin_y = t_volume_selector_rect.y + t_volume_selector_rect.height;
         float primary_x = t_volume_selector_rect.x + t_volume_selector_rect.width / 2.0;
@@ -185,71 +185,71 @@ public:
         
         setTransform(t_transform, origin_x, origin_y, primary_x, primary_y, secondary_x, secondary_y);
         
-        MCGContextSetFillGradient(p_gcontext, kMCGGradientFunctionLinear, *t_stops, *t_colors, 3, false, false, 1, t_transform, kMCGImageFilterNone);
+        OXTGContextSetFillGradient(p_gcontext, kOXTGGradientFunctionLinear, *t_stops, *t_colors, 3, false, false, 1, t_transform, kOXTGImageFilterNone);
         
-        MCGContextSetShouldAntialias(p_gcontext, true);
-        MCGContextAddArc(p_gcontext, MCRectangleScalePoints(t_volume_selector_rect, 0.5, 0.5), MCGSizeMake(0.7 * t_volume_selector_rect . width, 0.7 * t_volume_selector_rect . height), 0, 0, 360);
+        OXTGContextSetShouldAntialias(p_gcontext, true);
+        OXTGContextAddArc(p_gcontext, OXTRectangleScalePoints(t_volume_selector_rect, 0.5, 0.5), OXTGSizeMake(0.7 * t_volume_selector_rect . width, 0.7 * t_volume_selector_rect . height), 0, 0, 360);
         
-        MCGContextFill(p_gcontext);
+        OXTGContextFill(p_gcontext);
     }
     
     
-    MCRectangle getVolumeBarPartRect(const MCRectangle& p_volume_bar_rect, int p_part)
+    OXTRectangle getVolumeBarPartRect(const OXTRectangle& p_volume_bar_rect, int p_part)
     {
         switch (p_part)
         {
                 
-            case kMCPlayerControllerPartVolumeWell:
+            case kOXTPlayerControllerPartVolumeWell:
             {
                 int32_t t_width = CONTROLLER_HEIGHT / 5;
                 
                 int32_t t_x_offset = (p_volume_bar_rect . width - t_width) / 2;
                 
-                return MCRectangleMake(p_volume_bar_rect . x + t_x_offset, p_volume_bar_rect . y + t_x_offset, t_width, p_volume_bar_rect . height - 2 * t_x_offset);
+                return OXTRectangleMake(p_volume_bar_rect . x + t_x_offset, p_volume_bar_rect . y + t_x_offset, t_width, p_volume_bar_rect . height - 2 * t_x_offset);
             }
                 break;
-            case kMCPlayerControllerPartVolumeArea:
+            case kOXTPlayerControllerPartVolumeArea:
             {
-                MCRectangle t_volume_well_rect = getVolumeBarPartRect(p_volume_bar_rect, kMCPlayerControllerPartVolumeWell);
-                MCRectangle t_volume_selector_rect = getVolumeBarPartRect(p_volume_bar_rect, kMCPlayerControllerPartVolumeSelector);
+                OXTRectangle t_volume_well_rect = getVolumeBarPartRect(p_volume_bar_rect, kOXTPlayerControllerPartVolumeWell);
+                OXTRectangle t_volume_selector_rect = getVolumeBarPartRect(p_volume_bar_rect, kOXTPlayerControllerPartVolumeSelector);
                 int32_t t_bar_width = t_volume_well_rect . width;
                 
                 // Adjust y by 2 pixels
-                return MCRectangleMake(t_volume_well_rect. x , t_volume_selector_rect . y + 2 , t_bar_width, t_volume_well_rect . y + t_volume_well_rect . height - t_volume_selector_rect . y - 4);
+                return OXTRectangleMake(t_volume_well_rect. x , t_volume_selector_rect . y + 2 , t_bar_width, t_volume_well_rect . y + t_volume_well_rect . height - t_volume_selector_rect . y - 4);
             }
                 break;
                 
-            case kMCPlayerControllerPartVolumeSelector:
+            case kOXTPlayerControllerPartVolumeSelector:
             {
-                MCRectangle t_volume_well_rect = getVolumeBarPartRect(p_volume_bar_rect, kMCPlayerControllerPartVolumeWell);
+                OXTRectangle t_volume_well_rect = getVolumeBarPartRect(p_volume_bar_rect, kOXTPlayerControllerPartVolumeWell);
                 
                 // The width and height of the volumeselector are p_volume_bar_rect . width / 2
                 int32_t t_actual_height = t_volume_well_rect . height - p_volume_bar_rect . width / 2;
                 
                 int32_t t_x_offset = p_volume_bar_rect . width / 4;
                 
-                return MCRectangleMake(p_volume_bar_rect . x + t_x_offset , t_volume_well_rect . y + t_volume_well_rect . height - t_actual_height * m_player -> getloudness() / 100 - p_volume_bar_rect . width / 2, p_volume_bar_rect . width / 2, p_volume_bar_rect . width / 2 );
+                return OXTRectangleMake(p_volume_bar_rect . x + t_x_offset , t_volume_well_rect . y + t_volume_well_rect . height - t_actual_height * m_player -> getloudness() / 100 - p_volume_bar_rect . width / 2, p_volume_bar_rect . width / 2, p_volume_bar_rect . width / 2 );
             }
                 break;
         }
         
-        return MCRectangleMake(0, 0, 0, 0);
+        return OXTRectangleMake(0, 0, 0, 0);
     }
     
     int getvolumerectpart(int x, int y)
     {
     
-        if (MCU_point_in_rect(getVolumeBarPartRect(m_volume_rect, kMCPlayerControllerPartVolumeSelector), x, y))
-            return kMCPlayerControllerPartVolumeSelector;
+        if (OXTU_point_in_rect(getVolumeBarPartRect(m_volume_rect, kOXTPlayerControllerPartVolumeSelector), x, y))
+            return kOXTPlayerControllerPartVolumeSelector;
         
-        else if (MCU_point_in_rect(getVolumeBarPartRect(m_volume_rect, kMCPlayerControllerPartVolumeWell), x, y))
-            return kMCPlayerControllerPartVolumeWell;
+        else if (OXTU_point_in_rect(getVolumeBarPartRect(m_volume_rect, kOXTPlayerControllerPartVolumeWell), x, y))
+            return kOXTPlayerControllerPartVolumeWell;
         
-        else if (MCU_point_in_rect(m_volume_rect, x, y))
-            return kMCPlayerControllerPartVolumeBar;
+        else if (OXTU_point_in_rect(m_volume_rect, x, y))
+            return kOXTPlayerControllerPartVolumeBar;
         
         else
-            return kMCPlayerControllerPartUnknown;
+            return kOXTPlayerControllerPartUnknown;
     }
 
     // Mouse handling methods are similar to the control ones.
@@ -257,25 +257,25 @@ public:
     Boolean mdown(uint2 which)
     {
         int t_part;
-        t_part = getvolumerectpart(MCInputGetMouseX(), MCInputGetMouseY());
+        t_part = getvolumerectpart(OXTInputGetMouseX(), OXTInputGetMouseY());
         
         switch(t_part)
         {
-            case kMCPlayerControllerPartVolumeSelector:
+            case kOXTPlayerControllerPartVolumeSelector:
             {
                 m_grabbed_part = t_part;
             }
                 break;
                 
-            case kMCPlayerControllerPartVolumeWell:
-            case kMCPlayerControllerPartVolumeBar:
+            case kOXTPlayerControllerPartVolumeWell:
+            case kOXTPlayerControllerPartVolumeBar:
             {
-                MCRectangle t_volume_well;
-                t_volume_well = getVolumeBarPartRect(m_volume_rect, kMCPlayerControllerPartVolumeWell);
+                OXTRectangle t_volume_well;
+                t_volume_well = getVolumeBarPartRect(m_volume_rect, kOXTPlayerControllerPartVolumeWell);
                 int32_t t_new_volume, t_height;
                 
                 t_height = t_volume_well . height;
-                t_new_volume = (t_volume_well . y + t_volume_well . height - MCInputGetMouseY()) * 100 / (t_height);
+                t_new_volume = (t_volume_well . y + t_volume_well . height - OXTInputGetMouseY()) * 100 / (t_height);
                 
                 if (t_new_volume < 0)
                     t_new_volume = 0;
@@ -300,23 +300,23 @@ public:
     // PM-2014-10-24 [[ Bug 13751 ]] Make sure the correct mup() is called on the volume selector
     Boolean mup(uint2 which, bool release)
     {
-        m_grabbed_part = kMCPlayerControllerPartUnknown;
+        m_grabbed_part = kOXTPlayerControllerPartUnknown;
         return True;
     }
     
     Boolean mfocus(int2 x, int2 y)
     {
-        MCInputSetMouseLoc(x, y);
+        OXTInputSetMouseLoc(x, y);
         switch(m_grabbed_part)
         {
-            case kMCPlayerControllerPartVolumeSelector:
+            case kOXTPlayerControllerPartVolumeSelector:
             {
-                MCRectangle t_volume_well;
-                t_volume_well = getVolumeBarPartRect(m_volume_rect, kMCPlayerControllerPartVolumeWell);
+                OXTRectangle t_volume_well;
+                t_volume_well = getVolumeBarPartRect(m_volume_rect, kOXTPlayerControllerPartVolumeWell);
                 
                 int32_t t_new_volume;
                 
-                t_new_volume = (t_volume_well. y + t_volume_well . height - MCInputGetMouseY() ) * 100 / (t_volume_well . height);
+                t_new_volume = (t_volume_well. y + t_volume_well . height - OXTInputGetMouseY() ) * 100 / (t_volume_well . height);
                 
                 if (t_new_volume < 0)
                     t_new_volume = 0;
@@ -339,7 +339,7 @@ public:
         return True;
     }
     
-    virtual Boolean kdown(MCStringRef p_string, KeySym key)
+    virtual Boolean kdown(OXTStringRef p_string, KeySym key)
     {
         if (key == XK_Escape)
         {
@@ -351,48 +351,48 @@ public:
     
     //////////
     
-    void openpopup(MCPlayer *p_player)
+    void openpopup(OXTPlayer *p_player)
     {
-        MCRectangle t_player_rect;
+        OXTRectangle t_player_rect;
         t_player_rect = p_player -> getactiverect();
         
         // Compute the rect in screen coords.
-        MCRectangle t_rect;
+        OXTRectangle t_rect;
         
-        MCU_set_rect(t_rect, t_player_rect . x, t_player_rect . y + t_player_rect . height - CONTROLLER_HEIGHT - 80 - 1, CONTROLLER_HEIGHT, 80);
-        t_rect = MCU_recttoroot(p_player -> getstack(), t_rect);
+        OXTU_set_rect(t_rect, t_player_rect . x, t_player_rect . y + t_player_rect . height - CONTROLLER_HEIGHT - 80 - 1, CONTROLLER_HEIGHT, 80);
+        t_rect = OXTU_recttoroot(p_player -> getstack(), t_rect);
         
         m_player = p_player;
         m_volume_rect = t_rect;
         m_volume_rect . x = m_volume_rect . y = 0;
         
-        MCdispatcher -> addmenu(this);
+        OXTdispatcher -> addmenu(this);
         
         openrect(t_rect, WM_POPUP, NULL, WP_ASRECT, OP_NONE);
     }
     
 private:
-    MCPlayer *m_player;
-    MCRectangle m_volume_rect;
+    OXTPlayer *m_player;
+    OXTRectangle m_volume_rect;
     int m_grabbed_part;
 };
 
-static MCPlayerVolumePopup *s_volume_popup = nil;
+static OXTPlayerVolumePopup *s_volume_popup = nil;
 
 //////////////////////////////////////////////////////////////////////
 
 // PM-2014-09-01: [[ Bug 13119 ]] Added support for setting the playrate property using a scrollbar. The scrollbar appears on a popup window that opens when shift + clicking on the scrubBack/scrubForward buttons. Just as the volume popup window, it closes when clicking anywhere outside this window, or if pressing Esc key
 
-class MCPlayerRatePopup: public MCStack
+class OXTPlayerRatePopup: public OXTStack
 {
 public:
-    MCPlayerRatePopup(void)
+    OXTPlayerRatePopup(void)
     {
         setname_cstring("Player Rate");
         state |= CS_NO_MESSAGES;
         
         cards = NULL;
-        cards = MCTemplatesGetCard()->clone(False, False);
+        cards = OXTTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
         cards->setstate(True, CS_NO_MESSAGES);
         
@@ -404,7 +404,7 @@ public:
         m_grabbed_part = -1;
     }
     
-    ~MCPlayerRatePopup(void)
+    ~OXTPlayerRatePopup(void)
     {
     }
     
@@ -413,18 +413,18 @@ public:
     // or pressing escape.
     void close(void)
     {
-        MCStack::close();
-        MCdispatcher -> removemenu();
+        OXTStack::close();
+        OXTdispatcher -> removemenu();
         // TODO: This popup_closed is for the volume, not the rate
         if (m_player != nil)
             m_player -> popup_closed();
     }
     
     // This is called to render the stack.
-    void render(MCContext *dc, const MCRectangle& dirty)
+    void render(OXTContext *dc, const OXTRectangle& dirty)
     {
         // draw the rate control content here.
-        MCGContextRef t_gcontext = nil;
+        OXTGContextRef t_gcontext = nil;
         dc -> lockgcontext(t_gcontext);
         
         drawControllerRateBarButton(t_gcontext, dirty);
@@ -432,77 +432,77 @@ public:
         drawControllerRateSelectorButton(t_gcontext, dirty);
         dc -> unlockgcontext(t_gcontext);
     }
-    void drawControllerRateBarButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerRateBarButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_rate_bar_rect = dirty;
-        MCGContextAddRectangle(p_gcontext, MCRectangleToMCGRectangle(t_rate_bar_rect));
-        MCGContextSetFillRGBAColor(p_gcontext, (m_player -> getcontrollermaincolor() . red / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . green / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
-        MCGContextFill(p_gcontext);
+        OXTRectangle t_rate_bar_rect = dirty;
+        OXTGContextAddRectangle(p_gcontext, OXTRectangleToOXTGRectangle(t_rate_bar_rect));
+        OXTGContextSetFillRGBAColor(p_gcontext, (m_player -> getcontrollermaincolor() . red / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . green / 255.0) / 257.0, (m_player -> getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
+        OXTGContextFill(p_gcontext);
     }
     
-    void drawControllerRateWellButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerRateWellButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_rate_well;
-        t_rate_well = getRateBarPartRect(dirty, kMCPlayerControllerPartRateWell);
+        OXTRectangle t_rate_well;
+        t_rate_well = getRateBarPartRect(dirty, kOXTPlayerControllerPartRateWell);
         
-        MCGBitmapEffects t_effects = MCGBitmapEffects();
+        OXTGBitmapEffects t_effects = OXTGBitmapEffects();
         t_effects . has_inner_shadow = true;
 
-        MCGShadowEffect t_inner_shadow;
-        t_inner_shadow . color = MCGColorMakeRGBA(0.0f, 0.0f, 0.0f, 56.0 / 255.0);
-        t_inner_shadow . blend_mode = kMCGBlendModeClear;
+        OXTGShadowEffect t_inner_shadow;
+        t_inner_shadow . color = OXTGColorMakeRGBA(0.0f, 0.0f, 0.0f, 56.0 / 255.0);
+        t_inner_shadow . blend_mode = kOXTGBlendModeClear;
         t_inner_shadow . size = 0;
         t_inner_shadow . spread = 0;
         
-        MCGFloat t_x_offset, t_y_offset;
+        OXTGFloat t_x_offset, t_y_offset;
         int t_distance = t_rate_well . width / 5;
         // Make sure we always have an inner shadow
         if (t_distance == 0)
             t_distance = 1;
         
-        MCGraphicsContextAngleAndDistanceToXYOffset(235, t_distance, t_x_offset, t_y_offset);
+        OXTGraphicsContextAngleAndDistanceToXYOffset(235, t_distance, t_x_offset, t_y_offset);
         t_inner_shadow . x_offset = t_x_offset;
         t_inner_shadow . y_offset = t_y_offset;
         t_inner_shadow . knockout = false;
         
         t_effects . inner_shadow = t_inner_shadow;
         
-        MCGContextSetFillRGBAColor(p_gcontext, 0.0f, 0.0f, 0.0f, 1.0f);
-        MCGContextSetShouldAntialias(p_gcontext, true);
+        OXTGContextSetFillRGBAColor(p_gcontext, 0.0f, 0.0f, 0.0f, 1.0f);
+        OXTGContextSetShouldAntialias(p_gcontext, true);
         
-        MCGRectangle t_rounded_rect = MCRectangleToMCGRectangle(t_rate_well);
+        OXTGRectangle t_rounded_rect = OXTRectangleToOXTGRectangle(t_rate_well);
         
-        MCGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, MCGSizeMake(30, 30));
-        MCGContextBeginWithEffects(p_gcontext, t_rounded_rect, t_effects);
-        MCGContextFill(p_gcontext);
+        OXTGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, OXTGSizeMake(30, 30));
+        OXTGContextBeginWithEffects(p_gcontext, t_rounded_rect, t_effects);
+        OXTGContextFill(p_gcontext);
         
         /////////////////////////////////////////
         /* TODO: Update this ugly way of adding the inner shadow 'manually' */
-        MCRectangle t_shadow = MCRectangleMake(t_rate_well . x + 1, t_rate_well . y + t_rate_well . height  - 2 , t_rate_well . width - 2, 2);
+        OXTRectangle t_shadow = OXTRectangleMake(t_rate_well . x + 1, t_rate_well . y + t_rate_well . height  - 2 , t_rate_well . width - 2, 2);
         
-        MCGContextSetShouldAntialias(p_gcontext, true);
+        OXTGContextSetShouldAntialias(p_gcontext, true);
         
-        MCGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
-        MCGRectangle t_shadow_rect = MCRectangleToMCGRectangle(t_shadow);
+        OXTGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
+        OXTGRectangle t_shadow_rect = OXTRectangleToOXTGRectangle(t_shadow);
         
-        MCGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, MCGSizeMake(10, 10));
+        OXTGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, OXTGSizeMake(10, 10));
         
-        MCGContextFill(p_gcontext);
+        OXTGContextFill(p_gcontext);
         ////////////////////////////////////////
         
-        MCGContextEnd(p_gcontext);
+        OXTGContextEnd(p_gcontext);
     }
     
 
-    void drawControllerRateSelectorButton(MCGContextRef p_gcontext, const MCRectangle& dirty)
+    void drawControllerRateSelectorButton(OXTGContextRef p_gcontext, const OXTRectangle& dirty)
     {
-        MCRectangle t_rate_selector_rect = getRateBarPartRect(dirty, kMCPlayerControllerPartRateSelector);
+        OXTRectangle t_rate_selector_rect = getRateBarPartRect(dirty, kOXTPlayerControllerPartRateSelector);
         
-        MCAutoMallocPointer<MCGColor> t_colors;
-        MCAutoMallocPointer<MCGFloat> t_stops;
+        OXTAutoMallocPointer<OXTGColor> t_colors;
+        OXTAutoMallocPointer<OXTGFloat> t_stops;
         setRamp(&t_colors, &t_stops);
         
-        MCGAffineTransform t_transform;
+        OXTGAffineTransform t_transform;
         float origin_x = t_rate_selector_rect.x + t_rate_selector_rect.width / 2.0;
         float origin_y = t_rate_selector_rect.y + t_rate_selector_rect.height;
         float primary_x = t_rate_selector_rect.x + t_rate_selector_rect.width / 2.0;
@@ -512,59 +512,59 @@ public:
         
         setTransform(t_transform, origin_x, origin_y, primary_x, primary_y, secondary_x, secondary_y);
         
-        MCGContextSetFillGradient(p_gcontext, kMCGGradientFunctionLinear, *t_stops, *t_colors, 3, false, false, 1, t_transform, kMCGImageFilterNone);
+        OXTGContextSetFillGradient(p_gcontext, kOXTGGradientFunctionLinear, *t_stops, *t_colors, 3, false, false, 1, t_transform, kOXTGImageFilterNone);
         
-        MCGContextSetShouldAntialias(p_gcontext, true);
-        MCGContextAddArc(p_gcontext, MCRectangleScalePoints(t_rate_selector_rect, 0.5, 0.5), MCGSizeMake(0.7 * t_rate_selector_rect . width, 0.7 * t_rate_selector_rect . height), 0, 0, 360);
+        OXTGContextSetShouldAntialias(p_gcontext, true);
+        OXTGContextAddArc(p_gcontext, OXTRectangleScalePoints(t_rate_selector_rect, 0.5, 0.5), OXTGSizeMake(0.7 * t_rate_selector_rect . width, 0.7 * t_rate_selector_rect . height), 0, 0, 360);
         
-        MCGContextFill(p_gcontext);
+        OXTGContextFill(p_gcontext);
     }
     
     
-    MCRectangle getRateBarPartRect(const MCRectangle& p_rate_bar_rect, int p_part)
+    OXTRectangle getRateBarPartRect(const OXTRectangle& p_rate_bar_rect, int p_part)
     {
         switch (p_part)
         {
                 
-            case kMCPlayerControllerPartRateWell:
+            case kOXTPlayerControllerPartRateWell:
             {
                 int32_t t_height = 2 * CONTROLLER_HEIGHT / 5;
                 
-                return MCRectangleMake(p_rate_bar_rect . x + 5, p_rate_bar_rect . y + t_height, p_rate_bar_rect . width - 2 * 5, p_rate_bar_rect . height - 2 * t_height);
+                return OXTRectangleMake(p_rate_bar_rect . x + 5, p_rate_bar_rect . y + t_height, p_rate_bar_rect . width - 2 * 5, p_rate_bar_rect . height - 2 * t_height);
             }
                 break;
                 
-            case kMCPlayerControllerPartRateSelector:
+            case kOXTPlayerControllerPartRateSelector:
             {
-                MCRectangle t_rate_well_rect = getRateBarPartRect(p_rate_bar_rect, kMCPlayerControllerPartRateWell);
+                OXTRectangle t_rate_well_rect = getRateBarPartRect(p_rate_bar_rect, kOXTPlayerControllerPartRateWell);
                 
                 // The width and height of the rateselector are p_rate_bar_rect . height / 2
                 int32_t t_rate_selector_width = p_rate_bar_rect . height / 2;
                 
                 int32_t t_y_offset = p_rate_bar_rect . height / 4;
                 
-                return MCRectangleMake(t_rate_well_rect . x + t_rate_well_rect . width / 2 - t_rate_selector_width / 2 + float((t_rate_well_rect . width / 2 - t_rate_selector_width / 4) * m_player -> getplayrate()) / MAX_RATE, t_y_offset, t_rate_selector_width, t_rate_selector_width);
+                return OXTRectangleMake(t_rate_well_rect . x + t_rate_well_rect . width / 2 - t_rate_selector_width / 2 + float((t_rate_well_rect . width / 2 - t_rate_selector_width / 4) * m_player -> getplayrate()) / MAX_RATE, t_y_offset, t_rate_selector_width, t_rate_selector_width);
             }
                 break;
         }
         
-        return MCRectangleMake(0, 0, 0, 0);
+        return OXTRectangleMake(0, 0, 0, 0);
     }
     
     int getraterectpart(int x, int y)
     {
         
-        if (MCU_point_in_rect(getRateBarPartRect(m_rate_rect, kMCPlayerControllerPartRateSelector), x, y))
-            return kMCPlayerControllerPartRateSelector;
+        if (OXTU_point_in_rect(getRateBarPartRect(m_rate_rect, kOXTPlayerControllerPartRateSelector), x, y))
+            return kOXTPlayerControllerPartRateSelector;
         
-        else if (MCU_point_in_rect(getRateBarPartRect(m_rate_rect, kMCPlayerControllerPartRateWell), x, y))
-            return kMCPlayerControllerPartRateWell;
+        else if (OXTU_point_in_rect(getRateBarPartRect(m_rate_rect, kOXTPlayerControllerPartRateWell), x, y))
+            return kOXTPlayerControllerPartRateWell;
         
-        else if (MCU_point_in_rect(m_rate_rect, x, y))
-            return kMCPlayerControllerPartRateBar;
+        else if (OXTU_point_in_rect(m_rate_rect, x, y))
+            return kOXTPlayerControllerPartRateBar;
         
         else
-            return kMCPlayerControllerPartUnknown;
+            return kOXTPlayerControllerPartUnknown;
     }
     
     // Mouse handling methods are similar to the control ones.
@@ -572,27 +572,27 @@ public:
     Boolean mdown(uint2 which)
     {
         int t_part;
-        t_part = getraterectpart(MCInputGetMouseX(), MCInputGetMouseY());
+        t_part = getraterectpart(OXTInputGetMouseX(), OXTInputGetMouseY());
         
         switch(t_part)
         {
-            case kMCPlayerControllerPartRateSelector:
+            case kOXTPlayerControllerPartRateSelector:
             {
                 m_grabbed_part = t_part;
             }
                 break;
                 
-            case kMCPlayerControllerPartRateWell:
-            case kMCPlayerControllerPartRateBar:
+            case kOXTPlayerControllerPartRateWell:
+            case kOXTPlayerControllerPartRateBar:
             {
             
-                MCRectangle t_part_rate_well_rect = getRateBarPartRect(m_rate_rect, kMCPlayerControllerPartRateWell);
+                OXTRectangle t_part_rate_well_rect = getRateBarPartRect(m_rate_rect, kOXTPlayerControllerPartRateWell);
                 real8 t_new_rate;
                 int32_t t_width;
                 
                 t_width = t_part_rate_well_rect . width;
         
-                t_new_rate = MAX_RATE * float((MCInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
+                t_new_rate = MAX_RATE * float((OXTInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
                 
                 m_player -> updateplayrate(t_new_rate);
                 m_player -> setplayrate();
@@ -611,25 +611,25 @@ public:
     {
         // PM-2014-09-30: [[ Bug 13119 ]] Make sure a playRateChanged message is sent when the mouse is up/released, but not when creating the ratepopup
         if (m_grabbed_part != -1)
-            m_player -> timer(MCM_play_rate_changed,nil);
-        m_grabbed_part = kMCPlayerControllerPartUnknown;
+            m_player -> timer(OXTM_play_rate_changed,nil);
+        m_grabbed_part = kOXTPlayerControllerPartUnknown;
         return True;
     }
     
     Boolean mfocus(int2 x, int2 y)
     {
-        MCInputSetMouseLoc(x, y);
+        OXTInputSetMouseLoc(x, y);
         switch(m_grabbed_part)
         {
-            case kMCPlayerControllerPartRateSelector:
+            case kOXTPlayerControllerPartRateSelector:
             {
-                MCRectangle t_part_rate_well_rect = getRateBarPartRect(m_rate_rect, kMCPlayerControllerPartRateWell);
+                OXTRectangle t_part_rate_well_rect = getRateBarPartRect(m_rate_rect, kOXTPlayerControllerPartRateWell);
                 real8 t_new_rate;
                 int32_t t_width;
                 
                 t_width = t_part_rate_well_rect . width;
                 
-                t_new_rate = MAX_RATE * float((MCInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
+                t_new_rate = MAX_RATE * float((OXTInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
                 
                 m_player -> updateplayrate(t_new_rate);
                 m_player -> setplayrate();
@@ -646,7 +646,7 @@ public:
         return True;
     }
     
-    virtual Boolean kdown(MCStringRef p_string, KeySym key)
+    virtual Boolean kdown(OXTStringRef p_string, KeySym key)
     {
         if (key == XK_Escape)
         {
@@ -658,33 +658,33 @@ public:
     
     //////////
     
-    void openpopup(MCPlayer *p_player)
+    void openpopup(OXTPlayer *p_player)
     {
-        MCRectangle t_player_rect;
+        OXTRectangle t_player_rect;
         t_player_rect = p_player -> getactiverect();
         
         // Compute the rect in screen coords.
-        MCRectangle t_rect;
+        OXTRectangle t_rect;
         
-        MCU_set_rect(t_rect, t_player_rect . x + t_player_rect . width - 2 * CONTROLLER_HEIGHT, t_player_rect . y + t_player_rect . height - CONTROLLER_HEIGHT, 2 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
-        t_rect = MCU_recttoroot(p_player -> getstack(), t_rect);
+        OXTU_set_rect(t_rect, t_player_rect . x + t_player_rect . width - 2 * CONTROLLER_HEIGHT, t_player_rect . y + t_player_rect . height - CONTROLLER_HEIGHT, 2 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
+        t_rect = OXTU_recttoroot(p_player -> getstack(), t_rect);
         
         m_player = p_player;
         m_rate_rect = t_rect;
         m_rate_rect . x = m_rate_rect . y = 0;
         
-        MCdispatcher -> addmenu(this);
+        OXTdispatcher -> addmenu(this);
         
         openrect(t_rect, WM_POPUP, NULL, WP_ASRECT, OP_NONE);
     }
     
 private:
-    MCPlayer *m_player;
-    MCRectangle m_rate_rect;
+    OXTPlayer *m_player;
+    OXTRectangle m_rate_rect;
     int m_grabbed_part;
 };
 
-static MCPlayerRatePopup *s_rate_popup = nil;
+static OXTPlayerRatePopup *s_rate_popup = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -693,16 +693,16 @@ static MCPlayerRatePopup *s_rate_popup = nil;
 namespace
 {
 
-class EnginePlayerPopups : public MCPlayerPopups
+class EnginePlayerPopups : public OXTPlayerPopups
 {
 public:
-	void OpenVolume(MCPlayer *p_player) override
+	void OpenVolume(OXTPlayer *p_player) override
 	{
 		if (s_volume_popup == nil)
 		{
-			s_volume_popup = new (nothrow) MCPlayerVolumePopup;
-			s_volume_popup -> setparent(MCdispatcher);
-			MCdispatcher -> add_transient_stack(s_volume_popup);
+			s_volume_popup = new (nothrow) OXTPlayerVolumePopup;
+			s_volume_popup -> setparent(OXTdispatcher);
+			OXTdispatcher -> add_transient_stack(s_volume_popup);
 		}
 
 		s_volume_popup -> openpopup(p_player);
@@ -714,13 +714,13 @@ public:
 			s_volume_popup -> close();
 	}
 
-	void OpenRate(MCPlayer *p_player) override
+	void OpenRate(OXTPlayer *p_player) override
 	{
 		if (s_rate_popup == nil)
 		{
-			s_rate_popup = new (nothrow) MCPlayerRatePopup;
-			s_rate_popup -> setparent(MCdispatcher);
-			MCdispatcher -> add_transient_stack(s_rate_popup);
+			s_rate_popup = new (nothrow) OXTPlayerRatePopup;
+			s_rate_popup -> setparent(OXTdispatcher);
+			OXTdispatcher -> add_transient_stack(s_rate_popup);
 		}
 
 		s_rate_popup -> openpopup(p_player);
@@ -729,10 +729,10 @@ public:
 
 } // namespace
 
-void MCEngineConnectPlayerPopups(void)
+void OXTEngineConnectPlayerPopups(void)
 {
 	static EnginePlayerPopups s_popups;
-	MCPlayerSetPopups(&s_popups);
+	OXTPlayerSetPopups(&s_popups);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

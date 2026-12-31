@@ -31,16 +31,16 @@
 
 #include "mac-internal.h"
 
-extern bool MCImageBitmapToCGImage(MCImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
+extern bool OXTImageBitmapToCGImage(OXTImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
 
-class MCPlatformCursor
+class OXTPlatformCursor
 {
 public:
 	uint32_t references;
 	bool is_standard : 1;
 	union
 	{
-		MCPlatformStandardCursor standard;
+		OXTPlatformStandardCursor standard;
 		NSCursor *custom;
 	};
 };
@@ -123,25 +123,25 @@ static NSImage *CreateNSImageFromCGImage(CGImageRef p_image)
     return t_new_image;
 }
 
-void MCPlatformCreateStandardCursor(MCPlatformStandardCursor p_standard_cursor, MCPlatformCursorRef& r_cursor)
+void OXTPlatformCreateStandardCursor(OXTPlatformStandardCursor p_standard_cursor, OXTPlatformCursorRef& r_cursor)
 {
-	MCPlatformCursorRef t_cursor;
-	/* UNCHECKED */ MCMemoryNew(t_cursor);
+	OXTPlatformCursorRef t_cursor;
+	/* UNCHECKED */ OXTMemoryNew(t_cursor);
 	t_cursor -> references = 1;
 	t_cursor -> is_standard = true;
 	t_cursor -> standard = p_standard_cursor;
 	r_cursor = t_cursor;
 }
 
-void MCPlatformCreateCustomCursor(MCImageBitmap *p_image, MCPoint p_hotspot, MCPlatformCursorRef& r_cursor)
+void OXTPlatformCreateCustomCursor(OXTImageBitmap *p_image, OXTPoint p_hotspot, OXTPlatformCursorRef& r_cursor)
 {
-	MCPlatformCursorRef t_cursor;
-	/* UNCHECKED */ MCMemoryNew(t_cursor);
+	OXTPlatformCursorRef t_cursor;
+	/* UNCHECKED */ OXTMemoryNew(t_cursor);
 	t_cursor -> references = 1;
 	t_cursor -> is_standard = false;
 	
 	CGImageRef t_cg_image;
-	/* UNCHECKED */ MCImageBitmapToCGImage(p_image, true, false, t_cg_image);
+	/* UNCHECKED */ OXTImageBitmapToCGImage(p_image, true, false, t_cg_image);
 	
 	// Convert the CGImage into an NSIMage
 	NSImage *t_cursor_image;
@@ -153,8 +153,8 @@ void MCPlatformCreateCustomCursor(MCImageBitmap *p_image, MCPoint p_hotspot, MCP
 	// MW-2010-10-12: [[ Bug 8994 ]] If the hotspot is outwith the cursor rect, we get a
 	//   duff cursor.
 	NSPoint t_ns_hotspot;
-	t_ns_hotspot . x = MCU_max(0, MCU_min((int32_t)p_image -> width - 1, p_hotspot . x));
-	t_ns_hotspot . y = MCU_max(0, MCU_min((int32_t)p_image -> height - 1, p_hotspot . y));
+	t_ns_hotspot . x = OXTU_max(0, OXTU_min((int32_t)p_image -> width - 1, p_hotspot . x));
+	t_ns_hotspot . y = OXTU_max(0, OXTU_min((int32_t)p_image -> height - 1, p_hotspot . y));
 	
 	NSCursor *t_nscursor = nil;
 	
@@ -167,12 +167,12 @@ void MCPlatformCreateCustomCursor(MCImageBitmap *p_image, MCPoint p_hotspot, MCP
 	r_cursor = t_cursor;
 }
 
-void MCPlatformRetainCursor(MCPlatformCursorRef p_cursor)
+void OXTPlatformRetainCursor(OXTPlatformCursorRef p_cursor)
 {
 	p_cursor -> references += 1;
 }
 
-void MCPlatformReleaseCursor(MCPlatformCursorRef p_cursor)
+void OXTPlatformReleaseCursor(OXTPlatformCursorRef p_cursor)
 {
 	p_cursor -> references -= 1;
 	if (p_cursor -> references > 0)
@@ -181,10 +181,10 @@ void MCPlatformReleaseCursor(MCPlatformCursorRef p_cursor)
 	if (!p_cursor -> is_standard)
 		[p_cursor -> custom release ];
 		
-	MCMemoryDelete(p_cursor);
+	OXTMemoryDelete(p_cursor);
 }
 
-void MCPlatformSetCursor(MCPlatformCursorRef p_cursor)
+void OXTPlatformSetCursor(OXTPlatformCursorRef p_cursor)
 {
 	if (p_cursor -> is_standard)
     {
@@ -197,14 +197,14 @@ void MCPlatformSetCursor(MCPlatformCursorRef p_cursor)
 		switch(p_cursor -> standard)
 		{
         // SN-2015-06-16: [[ Bug 14056 ]] Hidden cursor is part of the cursors
-        case kMCPlatformStandardCursorNone:
+        case kOXTPlatformStandardCursorNone:
             [NSCursor hide];
             s_cursor_is_hidden = true;
             break;
-		case kMCPlatformStandardCursorArrow:
+		case kOXTPlatformStandardCursorArrow:
             [[NSCursor arrowCursor] set];
 			break;
-		case kMCPlatformStandardCursorWatch:
+		case kOXTPlatformStandardCursorWatch:
             if (s_watch_cursor == nil)
             {
                 NSImage *t_image;
@@ -214,10 +214,10 @@ void MCPlatformSetCursor(MCPlatformCursorRef p_cursor)
             }
             [s_watch_cursor set];
 			break;
-		case kMCPlatformStandardCursorCross:
+		case kOXTPlatformStandardCursorCross:
             [[NSCursor crosshairCursor] set];
 			break;
-		case kMCPlatformStandardCursorIBeam:
+		case kOXTPlatformStandardCursorIBeam:
             [[NSCursor IBeamCursor] set];
 			break;
 		default:
@@ -229,7 +229,7 @@ void MCPlatformSetCursor(MCPlatformCursorRef p_cursor)
 		[p_cursor -> custom set];
 }
 
-void MCPlatformHideCursorUntilMouseMoves(void)
+void OXTPlatformHideCursorUntilMouseMoves(void)
 {
     [NSCursor setHiddenUntilMouseMoves: YES];
 }
@@ -240,7 +240,7 @@ void MCPlatformHideCursorUntilMouseMoves(void)
 // draws every cursor larger by the Pointer size of the Accessibility
 // settings, which the image does not show, so that scale is read from the
 // same preference the system reads (1.0 when it was never changed).
-int32_t MCPlatformGetCursorExtentBelowHotSpot(void)
+int32_t OXTPlatformGetCursorExtentBelowHotSpot(void)
 {
     if (s_cursor_is_hidden)
         return 0;
@@ -277,7 +277,7 @@ int32_t MCPlatformGetCursorExtentBelowHotSpot(void)
     return (int32_t)ceil(t_extent * t_scale);
 }
 
-void MCMacPlatformResetCursor(void)
+void OXTMacPlatformResetCursor(void)
 {
     [[NSCursor arrowCursor] set];
 }

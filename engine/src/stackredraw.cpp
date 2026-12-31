@@ -41,110 +41,110 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // How a place on a stack becomes one in its window and on the screen
 
-MCGAffineTransform MCStack::view_getviewtransform(void) const
+OXTGAffineTransform OXTStack::view_getviewtransform(void) const
 {
 	return m_view_transform;
 }
 
-MCRectangle MCStack::view_getstackvisiblerect(void)
+OXTRectangle OXTStack::view_getstackvisiblerect(void)
 {
 	return m_view_stack_visible_rect;
 }
 
-MCGFloat MCStack::view_getbackingscale(void) const
+OXTGFloat OXTStack::view_getbackingscale(void) const
 {
 	return m_view_backing_scale;
 }
 
 // MW-2011-09-12: [[ MacScroll ]] Return the scroll of the stack as currently
 //   applied.
-int32_t MCStack::getscroll(void) const
+int32_t OXTStack::getscroll(void) const
 {
 	return m_scroll;
 }
 
-MCGAffineTransform MCStack::gettransform(void) const
+OXTGAffineTransform OXTStack::gettransform(void) const
 {
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	// IM-2013-10-11: [[ FullscreenMode ]] Add scroll offset to stack transform
-	t_transform = MCGAffineTransformMakeTranslation(0.0, -(MCGFloat)getscroll());
+	t_transform = OXTGAffineTransformMakeTranslation(0.0, -(OXTGFloat)getscroll());
 	
 	return t_transform;
 }
 
-MCGAffineTransform MCStack::getviewtransform(void) const
+OXTGAffineTransform OXTStack::getviewtransform(void) const
 {
-	return MCGAffineTransformConcat(view_getviewtransform(), gettransform());
+	return OXTGAffineTransformConcat(view_getviewtransform(), gettransform());
 }
 
-MCPoint MCStack::stacktowindowloc(const MCPoint &p_stackloc) const
+OXTPoint OXTStack::stacktowindowloc(const OXTPoint &p_stackloc) const
 {
 	// IM-2014-01-07: [[ StackScale ]] Use stack->view transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getviewtransform()));
+	return OXTGPointToOXTPoint(OXTGPointApplyAffineTransform(OXTPointToOXTGPoint(p_stackloc), getviewtransform()));
 }
 
-MCPoint MCStack::windowtostackloc(const MCPoint &p_windowloc) const
+OXTPoint OXTStack::windowtostackloc(const OXTPoint &p_windowloc) const
 {
 	// IM-2014-01-07: [[ StackScale ]] Use view->stack transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getviewtransform())));
+	return OXTGPointToOXTPoint(OXTGPointApplyAffineTransform(OXTPointToOXTGPoint(p_windowloc), OXTGAffineTransformInvert(getviewtransform())));
 }
 
-MCGAffineTransform MCStack::getdevicetransform(void) const
+OXTGAffineTransform OXTStack::getdevicetransform(void) const
 {
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	t_scale = view_getbackingscale();
 	
-	return MCGAffineTransformConcat(MCGAffineTransformMakeScale(t_scale, t_scale), getviewtransform());
+	return OXTGAffineTransformConcat(OXTGAffineTransformMakeScale(t_scale, t_scale), getviewtransform());
 }
 
-MCGFloat MCStack::getdevicescale(void) const
+OXTGFloat OXTStack::getdevicescale(void) const
 {
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = getdevicetransform();
 	
-	return MCMax(fabsf(t_transform.a), fabsf(t_transform.d));
+	return OXTMax(fabsf(t_transform.a), fabsf(t_transform.d));
 }
 
-MCGAffineTransform MCStack::view_getroottransform(void) const
+OXTGAffineTransform OXTStack::view_getroottransform(void) const
 {
-	return MCGAffineTransformMakeTranslation(m_view_rect.x, m_view_rect.y);
+	return OXTGAffineTransformMakeTranslation(m_view_rect.x, m_view_rect.y);
 }
 
-MCGAffineTransform MCStack::getroottransform(void) const
+OXTGAffineTransform OXTStack::getroottransform(void) const
 {
-	return MCGAffineTransformConcat(view_getroottransform(), getviewtransform());
+	return OXTGAffineTransformConcat(view_getroottransform(), getviewtransform());
 }
 
-MCPoint MCStack::globaltostackloc(const MCPoint &p_windowloc) const
+OXTPoint OXTStack::globaltostackloc(const OXTPoint &p_windowloc) const
 {
 	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getroottransform())));
+	return OXTGPointToOXTPoint(OXTGPointApplyAffineTransform(OXTPointToOXTGPoint(p_windowloc), OXTGAffineTransformInvert(getroottransform())));
 }
 
-MCPoint MCStack::stacktogloballoc(const MCPoint &p_stackloc) const
+OXTPoint OXTStack::stacktogloballoc(const OXTPoint &p_stackloc) const
 {
 	// IM-2014-01-07: [[ StackScale ]] Use stack->root transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getroottransform()));
+	return OXTGPointToOXTPoint(OXTGPointApplyAffineTransform(OXTPointToOXTGPoint(p_stackloc), getroottransform()));
 }
 
-MCRectangle MCStack::recttoroot(const MCRectangle& p_rect)
+OXTRectangle OXTStack::recttoroot(const OXTRectangle& p_rect)
 {
 	// IM-2014-01-07: [[ StackScale ]] Use stack->root transform to convert coords
-	return MCRectangleGetTransformedBounds(p_rect, getroottransform());
+	return OXTRectangleGetTransformedBounds(p_rect, getroottransform());
 }
 
 // (util.h)
-MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &orect)
+OXTRectangle OXTU_recttoroot(OXTStack *sptr, const OXTRectangle &orect)
 {
 	return sptr -> recttoroot(orect);
 }
 
-void MCStack::translatecoords(MCStack *dest, int2 &x, int2 &y)
+void OXTStack::translatecoords(OXTStack *dest, int2 &x, int2 &y)
 {
 	// WEBREV
-	// IM-2013-10-09: [[ FullscreenMode ]] Reimplement using MCStack::stacktogloballoc
-	MCPoint t_loc;
-	t_loc = MCPointMake(x, y);
+	// IM-2013-10-09: [[ FullscreenMode ]] Reimplement using OXTStack::stacktogloballoc
+	OXTPoint t_loc;
+	t_loc = OXTPointMake(x, y);
 
 	t_loc = stacktogloballoc(t_loc);
 	t_loc = dest->globaltostackloc(t_loc);
@@ -158,27 +158,27 @@ void MCStack::translatecoords(MCStack *dest, int2 &x, int2 &y)
 // What of a stack, and of its card, must be drawn again
 
 // IM-2013-10-14: [[ FullscreenMode ]] Move update region tracking into view abstraction
-void MCStack::view_dirty_rect(const MCRectangle &p_rect)
+void OXTStack::view_dirty_rect(const OXTRectangle &p_rect)
 {
-    MCRectangle t_visible_rect = MCRectangleGetTransformedBounds(view_getstackvisiblerect(), view_getviewtransform());
-    MCRectangle t_dirty_rect = MCU_intersect_rect(p_rect, t_visible_rect);
+    OXTRectangle t_visible_rect = OXTRectangleGetTransformedBounds(view_getstackvisiblerect(), view_getviewtransform());
+    OXTRectangle t_dirty_rect = OXTU_intersect_rect(p_rect, t_visible_rect);
 
 	if (t_dirty_rect.width == 0 || t_dirty_rect.height == 0)
 		return;
 	
 	// If there is no region yet, make one.
 	if (m_view_update_region == nil)
-		/* UNCHECKED */ MCRegionCreate(m_view_update_region);
+		/* UNCHECKED */ OXTRegionCreate(m_view_update_region);
 	
-	MCRegionIncludeRect(m_view_update_region, t_dirty_rect);
+	OXTRegionIncludeRect(m_view_update_region, t_dirty_rect);
 	
 	// Mark the stack as needing a redraw and schedule an update.
 	m_view_need_redraw = true;
 
-	MCRedrawScheduleUpdateForStack(this);
+	OXTRedrawScheduleUpdateForStack(this);
 }
 
-void MCStack::dirtyrect(const MCRectangle& p_dirty_rect)
+void OXTStack::dirtyrect(const OXTRectangle& p_dirty_rect)
 {
 	// Make sure we are open and visible.
 	if (!opened || !getflag(F_VISIBLE))
@@ -189,41 +189,41 @@ void MCStack::dirtyrect(const MCRectangle& p_dirty_rect)
 		return;
 
 	// IM-2013-12-19: [[ ShowAll ]] clip the transformed dirty rect to the visible viewport
-	MCRectangle t_dirty_rect;
-	t_dirty_rect = MCRectangleGetTransformedBounds(p_dirty_rect, gettransform());
+	OXTRectangle t_dirty_rect;
+	t_dirty_rect = OXTRectangleGetTransformedBounds(p_dirty_rect, gettransform());
 	
-	t_dirty_rect = MCU_intersect_rect(view_getstackvisiblerect(), t_dirty_rect);
+	t_dirty_rect = OXTU_intersect_rect(view_getstackvisiblerect(), t_dirty_rect);
 
 	// Make sure the dirty rect falls within the windowshape bounds.
 	if (m_window_shape != nil)
-		t_dirty_rect = MCU_intersect_rect(MCU_make_rect(0, 0, m_window_shape -> width, m_window_shape -> height), t_dirty_rect);
+		t_dirty_rect = OXTU_intersect_rect(OXTU_make_rect(0, 0, m_window_shape -> width, m_window_shape -> height), t_dirty_rect);
 
-	if (MCU_empty_rect(t_dirty_rect))
+	if (OXTU_empty_rect(t_dirty_rect))
 		return;
 	
-	MCRectangle t_view_rect;
-	t_view_rect = MCRectangleGetTransformedBounds(t_dirty_rect, view_getviewtransform());
+	OXTRectangle t_view_rect;
+	t_view_rect = OXTRectangleGetTransformedBounds(t_dirty_rect, view_getviewtransform());
 	
 	view_dirty_rect(t_view_rect);
 }
 
-void MCStack::view_flushtilecache(void)
+void OXTStack::view_flushtilecache(void)
 {
 	if (m_view_tilecache == nil)
 		return;
 	
-	MCTileCacheFlush(m_view_tilecache);
+	OXTTileCacheFlush(m_view_tilecache);
 }
 
-MCRectangle MCStack::getvisiblerect(void)
+OXTRectangle OXTStack::getvisiblerect(void)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = view_getstackvisiblerect();
 	
-	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(gettransform()));
+	return OXTRectangleGetTransformedBounds(t_rect, OXTGAffineTransformInvert(gettransform()));
 }
 
-void MCStack::dirtyall(void)
+void OXTStack::dirtyall(void)
 {
 	// Make sure we are open and visible.
 	if (!opened || !getflag(F_VISIBLE))
@@ -239,7 +239,7 @@ void MCStack::dirtyall(void)
 
 	// MW-2011-09-21: [[ Layers ]] Make sure all the layers on the current card
 	//   recompute their id's and other attrs.
-	MCObjptr *t_objptr;
+	OXTObjptr *t_objptr;
 	t_objptr = curcard -> getobjptrs();
 	if (t_objptr != nil)
 	{
@@ -263,13 +263,13 @@ void MCStack::dirtyall(void)
     dirtyrect(getvisiblerect());
 }
 
-MCRectangle MCStack::getcardrect() const
+OXTRectangle OXTStack::getcardrect() const
 {
-	MCRectangle t_stackrect;
-	t_stackrect = MCRectangleMake(0, 0, rect.width, rect.height);
+	OXTRectangle t_stackrect;
+	t_stackrect = OXTRectangleMake(0, 0, rect.width, rect.height);
 	
-	MCRectangle t_cardrect;
-	t_cardrect = MCRectangleGetTransformedBounds(t_stackrect, MCGAffineTransformInvert(gettransform()));
+	OXTRectangle t_cardrect;
+	t_cardrect = OXTRectangleGetTransformedBounds(t_stackrect, OXTGAffineTransformInvert(gettransform()));
 	
 	t_cardrect.x = t_cardrect.y = 0;
 	t_cardrect.height += getscroll();
@@ -277,33 +277,33 @@ MCRectangle MCStack::getcardrect() const
 	return t_cardrect;
 }
 
-void MCStack::dirtywindowname(void)
+void OXTStack::dirtywindowname(void)
 {
 	state |= CS_TITLE_CHANGED;
-	MCValueAssign(titlestring, kMCEmptyString);
+	OXTValueAssign(titlestring, kOXTEmptyString);
 
-	MCRedrawScheduleUpdateForStack(this);
+	OXTRedrawScheduleUpdateForStack(this);
 }
 
-void MCCard::layer_dirtyrect(const MCRectangle& p_dirty_rect)
+void OXTCard::layer_dirtyrect(const OXTRectangle& p_dirty_rect)
 {
 	getstack() -> dirtyrect(p_dirty_rect);
 }
 
-void MCCard::dirtyselection(const MCRectangle &p_rect)
+void OXTCard::dirtyselection(const OXTRectangle &p_rect)
 {
-    MCRectangle t_rect = MCU_reduce_rect(p_rect, -(1 + MCsizewidth / 2));
+    OXTRectangle t_rect = OXTU_reduce_rect(p_rect, -(1 + OXTsizewidth / 2));
     
-    MCTileCacheRef t_tilecache = getstack()->view_gettilecache();
+    OXTTileCacheRef t_tilecache = getstack()->view_gettilecache();
     if (t_tilecache != nullptr)
     {
-        MCGAffineTransform t_transform =
+        OXTGAffineTransform t_transform =
                 getstack()->getdevicetransform();
         
-        MCRectangle32 t_device_rect =
-                MCRectangle32GetTransformedBounds(t_rect, t_transform);
+        OXTRectangle32 t_device_rect =
+                OXTRectangle32GetTransformedBounds(t_rect, t_transform);
         
-        MCTileCacheUpdateScenery(t_tilecache, m_fg_layer_id, t_device_rect);
+        OXTTileCacheUpdateScenery(t_tilecache, m_fg_layer_id, t_device_rect);
     }
     
     layer_dirtyrect(t_rect);

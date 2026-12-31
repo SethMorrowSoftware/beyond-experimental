@@ -39,16 +39,16 @@ static HDC s_draw_dc = NULL;
 // of repeated measurements of the same short ASCII text with the same font
 // (e.g. keywords colourised on every line of a large script).  Only used
 // when the device transform is the identity (normal screen rendering).
-struct MCGlyphWidthCacheEntry
+struct OXTGlyphWidthCacheEntry
 {
     HFONT    font;    // font handle used for measurement
     uint32_t length;  // byte-length of text (p_length in bytes)
     uint32_t hash;    // FNV-1a hash of text bytes
-    MCGFloat width;   // cached GetTextExtentPoint32W result
+    OXTGFloat width;   // cached GetTextExtentPoint32W result
 };
 
 static const int kWidthCacheSize = 256;  // must be a power of 2
-static MCGlyphWidthCacheEntry s_width_cache[kWidthCacheSize];  // zero-initialised
+static OXTGlyphWidthCacheEntry s_width_cache[kWidthCacheSize];  // zero-initialised
 
 // Currently selected font in s_measure_dc; NULL means unknown / not selected.
 static HFONT s_measure_dc_font = NULL;
@@ -218,7 +218,7 @@ static bool w32_draw_text_process_opaque_buffer(uint32_t p_fill_color, int32_t p
 	return t_has_transparency;
 }
 
-static bool w32_draw_text_using_mask_to_context_at_device_location(MCGContextRef p_context, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, MCGIntRectangle p_bounds, HDC p_gdicontext, bool p_rtl)
+static bool w32_draw_text_using_mask_to_context_at_device_location(OXTGContextRef p_context, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, OXTGIntRectangle p_bounds, HDC p_gdicontext, bool p_rtl)
 {
 	bool t_success;
 	t_success = true;
@@ -231,7 +231,7 @@ static bool w32_draw_text_using_mask_to_context_at_device_location(MCGContextRef
 	if (t_success)
 	{
 		BITMAPINFO t_bitmapinfo;
-		MCMemoryClear(&t_bitmapinfo, sizeof(BITMAPINFO));
+		OXTMemoryClear(&t_bitmapinfo, sizeof(BITMAPINFO));
 		t_bitmapinfo . bmiHeader . biSize = sizeof(BITMAPINFOHEADER);
 		t_bitmapinfo . bmiHeader . biCompression = BI_RGB;
 		t_bitmapinfo . bmiHeader . biWidth = p_bounds . width;
@@ -276,7 +276,7 @@ static bool w32_draw_text_using_mask_to_context_at_device_location(MCGContextRef
 		t_paint . setStyle(SkPaint::kFill_Style);	
 		t_paint . setAntiAlias(p_context -> state -> should_antialias);
 
-		t_paint.setBlendMode(MCGBlendModeToSkBlendMode(p_context->state->blend_mode));		
+		t_paint.setBlendMode(OXTGBlendModeToSkBlendMode(p_context->state->blend_mode));		
 		
 		t_bitmap . setInfo(SkImageInfo::MakeN32Premul(p_bounds.width, p_bounds.height));
 		t_bitmap . setPixels(t_rgb_data);
@@ -375,9 +375,9 @@ static bool w32_draw_text_using_mask_to_context_at_device_location(MCGContextRef
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCGContextDrawPlatformTextScreen(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, bool p_rtl)
+static void __OXTGContextDrawPlatformTextScreen(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, bool p_rtl)
 {
-    if (!MCGContextIsValid(self))
+    if (!OXTGContextIsValid(self))
 		return;	
 	
 	bool t_success;
@@ -393,7 +393,7 @@ static void __MCGContextDrawPlatformTextScreen(MCGContextRef self, const unichar
 	// MM-2013-12-16: [[ Bug 11564 ]] Take into account any overhang of italic text to prevent clipping.
 	// MM-2014-04-22: [[ Bug 11904 ]] Also take into account any underhang of the first char. Use this to offset
 	//  the x-location we draw at. Also, make sure we measure the correct char - added a fudge on the overhang as a result.
-	MCGFloat t_overhang, t_x_offset;
+	OXTGFloat t_overhang, t_x_offset;
 	if (t_success)
 	{
 		ABCFLOAT t_abc_widths;
@@ -408,26 +408,26 @@ static void __MCGContextDrawPlatformTextScreen(MCGContextRef self, const unichar
 			t_x_offset = 0;
 	}
 	
-	MCGIntRectangle t_text_bounds, t_clipped_bounds;
-	MCGAffineTransform t_transform;
-	MCGPoint t_device_location;
+	OXTGIntRectangle t_text_bounds, t_clipped_bounds;
+	OXTGAffineTransform t_transform;
+	OXTGPoint t_device_location;
 	if (t_success)
 	{	
-		t_transform = MCGContextGetDeviceTransform(self);
-		t_device_location = MCGPointApplyAffineTransform(p_location, t_transform);
+		t_transform = OXTGContextGetDeviceTransform(self);
+		t_device_location = OXTGPointApplyAffineTransform(p_location, t_transform);
 		
-		// MM-2014-04-16: [[ Bug 11964 ]] Use MCGContextMeasurePlatformText to fetch the width of the text.
+		// MM-2014-04-16: [[ Bug 11964 ]] Use OXTGContextMeasurePlatformText to fetch the width of the text.
 		// MM-2014-04-22: [[ Bug 11904 ]] Offset the x value to take into account any underhang of the first char of italic text.
-		MCGRectangle t_float_text_bounds;
+		OXTGRectangle t_float_text_bounds;
 		// AL-2014-07-16: [[ Bug 12488 ]] Fudge the text bounds back by to prevent clipping text
 		t_float_text_bounds . origin . x = t_x_offset - 1;
 		t_float_text_bounds . origin . y = -t_metrics . tmAscent;
-		t_float_text_bounds . size . width = MCGContextMeasurePlatformText(self, p_text, p_length, p_font, t_transform) + t_overhang;
+		t_float_text_bounds . size . width = OXTGContextMeasurePlatformText(self, p_text, p_length, p_font, t_transform) + t_overhang;
 		t_float_text_bounds . size . height = t_metrics . tmAscent + t_metrics . tmDescent;
 		
 		// IM-2013-09-02: [[ RefactorGraphics ]] modff will round to zero rather than
 		// negative infinity (which we need) so calculate manually
-		MCGFloat t_int_x, t_int_y;
+		OXTGFloat t_int_x, t_int_y;
 		t_int_x = floor(t_device_location.x);
 		t_int_y = floor(t_device_location.y);
 		
@@ -440,21 +440,21 @@ static void __MCGContextDrawPlatformTextScreen(MCGContextRef self, const unichar
 		SkISize t_device_size;
 		t_device_size = self->layer->canvas->getDeviceSize();
 		
-		MCGRectangle t_device_bounds;
-		t_device_bounds = MCGRectangleMake(0, 0, t_device_size.width(), t_device_size.height());
+		OXTGRectangle t_device_bounds;
+		t_device_bounds = OXTGRectangleMake(0, 0, t_device_size.width(), t_device_size.height());
 		
-		MCGRectangle t_device_clip;
-		t_device_clip = MCGRectangleIntersection(MCGContextGetDeviceClipBounds(self), t_device_bounds);
+		OXTGRectangle t_device_clip;
+		t_device_clip = OXTGRectangleIntersection(OXTGContextGetDeviceClipBounds(self), t_device_bounds);
 		
 		t_device_clip . origin . x -= t_device_location . x;
 		t_device_clip . origin . y -= t_device_location . y;
 		
-		MCGRectangle t_float_clipped_bounds;
-		t_float_text_bounds = MCGRectangleApplyAffineTransform(t_float_text_bounds, t_transform);		
-		t_float_clipped_bounds = MCGRectangleIntersection(t_float_text_bounds, t_device_clip);
+		OXTGRectangle t_float_clipped_bounds;
+		t_float_text_bounds = OXTGRectangleApplyAffineTransform(t_float_text_bounds, t_transform);		
+		t_float_clipped_bounds = OXTGRectangleIntersection(t_float_text_bounds, t_device_clip);
 		
-		t_text_bounds = MCGRectangleIntegerBounds(t_float_text_bounds);
-		t_clipped_bounds = MCGRectangleIntegerBounds(t_float_clipped_bounds);
+		t_text_bounds = OXTGRectangleIntegerBounds(t_float_text_bounds);
+		t_clipped_bounds = OXTGRectangleIntegerBounds(t_float_clipped_bounds);
 		
 		if (t_clipped_bounds . width == 0 || t_clipped_bounds . height == 0)
 			return;
@@ -479,7 +479,7 @@ static void __MCGContextDrawPlatformTextScreen(MCGContextRef self, const unichar
 	self -> is_valid = t_success;
 }
 
-static bool __MCGContextTracePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont& p_font, MCGPathRef& r_path, bool p_rtl)
+static bool __OXTGContextTracePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont& p_font, OXTGPathRef& r_path, bool p_rtl)
 {
 	// TODO: RTL
     
@@ -521,11 +521,11 @@ static bool __MCGContextTracePlatformText(MCGContextRef self, const unichar_t *p
 			// MW-2013-12-05: [[ Bug 11535 ]] If fixed advance, then make the advance
 			//   width of each char fixed_advance.
 			INT *t_dxs;
-			/* UNCHECKED */ MCMemoryNewArray(p_length / 2, t_dxs);
+			/* UNCHECKED */ OXTMemoryNewArray(p_length / 2, t_dxs);
 			for(uindex_t i = 0; i < p_length / 2; i++)
 				t_dxs[i] = p_font . fixed_advance * 256 / p_font . size;
 			ExtTextOutW(t_gdicontext, 0, 0, 0, NULL, p_text, p_length / 2, t_dxs);
-			MCMemoryDeleteArray(t_dxs);
+			OXTMemoryDeleteArray(t_dxs);
 		}
 		EndPath(t_gdicontext);
 
@@ -538,36 +538,36 @@ static bool __MCGContextTracePlatformText(MCGContextRef self, const unichar_t *p
 		t_types = new (nothrow) BYTE[t_count];
 		GetPath(t_gdicontext, t_points, t_types, t_count);
 
-		MCGPathCreateMutable(r_path);
+		OXTGPathCreateMutable(r_path);
 		for(int i = 0; i < t_count;)
 		{
 			switch(t_types[i] & ~PT_CLOSEFIGURE)
 			{
 			case PT_MOVETO:
-				MCGPathMoveTo(r_path, MCGPointMake(t_points[i] . x * p_font . size / 256.0f, t_points[i] . y * p_font . size / 256.0f));
+				OXTGPathMoveTo(r_path, OXTGPointMake(t_points[i] . x * p_font . size / 256.0f, t_points[i] . y * p_font . size / 256.0f));
 				i += 1;
 				break;
 
 			case PT_LINETO:
-				MCGPathLineTo(r_path, MCGPointMake(t_points[i] . x * p_font . size / 256.0f, t_points[i] . y * p_font . size / 256.0f));
+				OXTGPathLineTo(r_path, OXTGPointMake(t_points[i] . x * p_font . size / 256.0f, t_points[i] . y * p_font . size / 256.0f));
 				if (t_types[i] & PT_CLOSEFIGURE)
-					MCGPathCloseSubpath(r_path);
+					OXTGPathCloseSubpath(r_path);
 				i += 1;
 				break;
 
 			case PT_BEZIERTO:
-				MCGPathCubicTo(r_path,
-								MCGPointMake(t_points[i] . x * p_font . size / 256.0f, t_points[i] . y * p_font . size / 256.0f),
-								MCGPointMake(t_points[i + 1] . x * p_font . size / 256.0f, t_points[i + 1] . y * p_font . size / 256.0f),
-								MCGPointMake(t_points[i + 2] . x * p_font . size / 256.0f, t_points[i + 2] . y * p_font . size / 256.0f));
+				OXTGPathCubicTo(r_path,
+								OXTGPointMake(t_points[i] . x * p_font . size / 256.0f, t_points[i] . y * p_font . size / 256.0f),
+								OXTGPointMake(t_points[i + 1] . x * p_font . size / 256.0f, t_points[i + 1] . y * p_font . size / 256.0f),
+								OXTGPointMake(t_points[i + 2] . x * p_font . size / 256.0f, t_points[i + 2] . y * p_font . size / 256.0f));
 				if (t_types[i] & PT_CLOSEFIGURE)
-					MCGPathCloseSubpath(r_path);
+					OXTGPathCloseSubpath(r_path);
 				i += 3;
 				break;
 			}
 		}
 
-		MCGPathCopyAndRelease(r_path, r_path);
+		OXTGPathCopyAndRelease(r_path, r_path);
 
 		delete t_points;
 		delete t_types;
@@ -580,46 +580,46 @@ static bool __MCGContextTracePlatformText(MCGContextRef self, const unichar_t *p
 }
 
 // MW-2013-11-07: [[ Bug 11393 ]] Render the text using ideal metrics. At the moment
-//   this works by tracing the path at 256px size, converting to a MCGPath (scaled)
+//   this works by tracing the path at 256px size, converting to a OXTGPath (scaled)
 //   then filling as a path. At some point it would be worth upgrading this code path
 //   to use GDI+/DirectWrite (depending on Windows version) as these should give better
 //   quality and performance (particularly for smaller < 15pt text sizes).
-static void __MCGContextDrawPlatformTextIdeal(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, bool p_rtl)
+static void __OXTGContextDrawPlatformTextIdeal(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, bool p_rtl)
 {
-    if (!MCGContextIsValid(self))
+    if (!OXTGContextIsValid(self))
 		return;	
 
-	MCGPathRef t_path;
-	__MCGContextTracePlatformText(self, p_text, p_length, p_font, t_path, p_rtl);
+	OXTGPathRef t_path;
+	__OXTGContextTracePlatformText(self, p_text, p_length, p_font, t_path, p_rtl);
 
-	MCGContextSave(self);
-	MCGContextTranslateCTM(self, p_location . x, p_location . y);
-	MCGContextBeginPath(self);
-	MCGContextAddPath(self, t_path);
-	MCGContextSetShouldAntialias(self, true);
-	MCGContextFill(self);
-	MCGContextRestore(self);
+	OXTGContextSave(self);
+	OXTGContextTranslateCTM(self, p_location . x, p_location . y);
+	OXTGContextBeginPath(self);
+	OXTGContextAddPath(self, t_path);
+	OXTGContextSetShouldAntialias(self, true);
+	OXTGContextFill(self);
+	OXTGContextRestore(self);
 
-	MCGPathRelease(t_path);
+	OXTGPathRelease(t_path);
 }
 
 // MW-2013-11-07: [[ Bug 11393 ]] What codepath we use depends on whether we are
 //   using ideal metrics or not.
-void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont& p_font, bool p_rtl)
+void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont& p_font, bool p_rtl)
 {
 	if (p_font . ideal)
 	{
-		__MCGContextDrawPlatformTextIdeal(self, p_text, p_length, p_location, p_font, p_rtl);
+		__OXTGContextDrawPlatformTextIdeal(self, p_text, p_length, p_location, p_font, p_rtl);
 		return;
 	}
 
-	__MCGContextDrawPlatformTextScreen(self, p_text, p_length, p_location, p_font, p_rtl);
+	__OXTGContextDrawPlatformTextScreen(self, p_text, p_length, p_location, p_font, p_rtl);
 }
 
 //////////
 
 // MM-2014-04-16: [[ Bug 11964 ]] Updated prototype to take transform parameter.
-MCGFloat __MCGContextMeasurePlatformTextScreen(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat __OXTGContextMeasurePlatformTextScreen(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {
 	if (p_length == 0)
 		return 0.0;
@@ -643,7 +643,7 @@ MCGFloat __MCGContextMeasurePlatformTextScreen(MCGContextRef self, const unichar
 			t_hash *= 16777619u;
 		}
 		t_slot = (int)(t_hash & (kWidthCacheSize - 1));
-		const MCGlyphWidthCacheEntry &t_entry = s_width_cache[t_slot];
+		const OXTGlyphWidthCacheEntry &t_entry = s_width_cache[t_slot];
 		if (t_entry.font == p_font.fid &&
 		    t_entry.length == p_length &&
 		    t_entry.hash == t_hash)
@@ -685,11 +685,11 @@ MCGFloat __MCGContextMeasurePlatformTextScreen(MCGContextRef self, const unichar
 		// Fix C: store result in cache for future identical queries.
 		if (t_identity)
 		{
-			MCGlyphWidthCacheEntry &t_entry = s_width_cache[t_slot];
+			OXTGlyphWidthCacheEntry &t_entry = s_width_cache[t_slot];
 			t_entry.font   = p_font.fid;
 			t_entry.length = p_length;
 			t_entry.hash   = t_hash;
-			t_entry.width  = (MCGFloat)t_size.cx;
+			t_entry.width  = (OXTGFloat)t_size.cx;
 		}
 		return t_size.cx;
 	}
@@ -700,7 +700,7 @@ MCGFloat __MCGContextMeasurePlatformTextScreen(MCGContextRef self, const unichar
 // MW-2013-11-07: [[ Bug 11393 ]] Measure the text using 'ideal' metrics these
 //   are essentially the font metrics at 256 pixels high, scaled linearly to
 //   the requested font size.
-MCGFloat __MCGContextMeasurePlatformTextIdeal(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font)
+OXTGFloat __OXTGContextMeasurePlatformTextIdeal(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font)
 {	
 	bool t_success;
 	t_success = true;
@@ -750,17 +750,17 @@ MCGFloat __MCGContextMeasurePlatformTextIdeal(MCGContextRef self, const unichar_
 // MW-2013-11-07: [[ Bug 11393 ]] What codepath we use depends on whether we are
 //   using ideal metrics or not.
 // MM-2014-04-16: [[ Bug 11964 ]] Updated prototype to take transform parameter.
-MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat __OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {
 	if (p_font . ideal)
-		return __MCGContextMeasurePlatformTextIdeal(self, p_text, p_length, p_font);
+		return __OXTGContextMeasurePlatformTextIdeal(self, p_text, p_length, p_font);
 
-	return __MCGContextMeasurePlatformTextScreen(self, p_text, p_length, p_font, p_transform);
+	return __OXTGContextMeasurePlatformTextScreen(self, p_text, p_length, p_font, p_transform);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPlatformInitialize(void)
+void OXTGPlatformInitialize(void)
 {
 	if (s_initialized)
 		return;
@@ -774,7 +774,7 @@ void MCGPlatformInitialize(void)
 	SetGraphicsMode(s_draw_dc, GM_ADVANCED);
 }
 
-void MCGPlatformFinalize(void)
+void OXTGPlatformFinalize(void)
 {
 	if (!s_initialized)
 		return;
@@ -798,7 +798,7 @@ static void __expand_bounds(RECT& r, POINT& p)
         r . bottom = p . y;
 }
 
-bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont& p_font, const MCGAffineTransform& p_transform, MCGRectangle &r_bounds)
+bool OXTGContextMeasurePlatformTextImageBounds(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont& p_font, const OXTGAffineTransform& p_transform, OXTGRectangle &r_bounds)
 {
     bool t_success;
     t_success = true;
@@ -834,11 +834,11 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
             // MW-2013-12-05: [[ Bug 11535 ]] If fixed advance, then make the advance
             //   width of each char fixed_advance.
             INT *t_dxs;
-            /* UNCHECKED */ MCMemoryNewArray(p_length / 2, t_dxs);
+            /* UNCHECKED */ OXTMemoryNewArray(p_length / 2, t_dxs);
             for(uindex_t i = 0; i < p_length / 2; i++)
                 t_dxs[i] = p_font . fixed_advance;
             ExtTextOutW(s_measure_dc, 0, 0, 0, NULL, p_text, p_length / 2, t_dxs);
-            MCMemoryDeleteArray(t_dxs);
+            OXTMemoryDeleteArray(t_dxs);
         }
         EndPath(s_measure_dc);
 
@@ -883,7 +883,7 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
         delete t_points;
         delete t_types;
 
-		r_bounds = MCGRectangleMake(t_bounds.left, t_bounds.top, t_bounds.right - t_bounds.left, t_bounds.bottom - t_bounds.top);
+		r_bounds = OXTGRectangleMake(t_bounds.left, t_bounds.top, t_bounds.right - t_bounds.left, t_bounds.bottom - t_bounds.top);
     }
 
     AbortPath(s_measure_dc);

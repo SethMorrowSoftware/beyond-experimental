@@ -75,7 +75,7 @@
 #define SOMEGRAY 3
 #define DARKGRAY 4
 
-static MCColor controllercolors[] = {
+static OXTColor controllercolors[] = {
     
             {0x2222, 0x2222, 0x2222},         /* dark gray */
             {0xFFFF, 0xFFFF, 0xFFFF},         /* white */
@@ -89,9 +89,9 @@ inline uint64_t _muludiv64(uint64_t p_multiplier, uint64_t p_numerator, uint64_t
 //////////////////////////////////////////////////////////////////////
 
 // Who opens the windows of the controller (player-popups.h)
-static MCPlayerPopups *s_popups = nil;
+static OXTPlayerPopups *s_popups = nil;
 
-void MCPlayerSetPopups(MCPlayerPopups *p_popups)
+void OXTPlayerSetPopups(OXTPlayerPopups *p_popups)
 {
 	s_popups = p_popups;
 }
@@ -105,13 +105,13 @@ void MCPlayerSetPopups(MCPlayerPopups *p_popups)
 #define XANIM_WAIT 10.0
 #define XANIM_COMMAND 1024
 
-MCPlayer::MCPlayer()
+OXTPlayer::OXTPlayer()
 {
 	flags |= F_TRAVERSAL_ON;
 	nextplayer = nil;
     rect.width = rect.height = 128;
-    filename = MCValueRetain(kMCEmptyString);
-    resolved_filename = MCValueRetain(kMCEmptyString);
+    filename = OXTValueRetain(kOXTEmptyString);
+    resolved_filename = OXTValueRetain(kOXTEmptyString);
 	istmpfile = False;
 	scale = 1.0;
 	rate = 1.0;
@@ -119,10 +119,10 @@ MCPlayer::MCPlayer()
 	starttime = endtime = MAXUINT4;
     
 	disposable = istmpfile = False;
-	userCallbackStr = MCValueRetain(kMCEmptyString);
+	userCallbackStr = OXTValueRetain(kOXTEmptyString);
 	formattedwidth = formattedheight = 0;
 	loudness = 100;
-    dontuseqt = MCMultimediaDontUseQT();
+    dontuseqt = OXTMultimediaDontUseQT();
     usingqt = False;
     
     // PM-2014-05-29: [[ Bugfix 12501 ]] Initialize m_callbacks/m_callback_count to prevent a crash when setting callbacks
@@ -131,7 +131,7 @@ MCPlayer::MCPlayer()
     
 	m_platform_player = nil;
     
-    m_grabbed_part = kMCPlayerControllerPartUnknown;
+    m_grabbed_part = kOXTPlayerControllerPartUnknown;
     m_was_paused = True;
     m_inside = False;
     m_show_volume = false;
@@ -147,11 +147,11 @@ MCPlayer::MCPlayer()
     addtoplayers();
 }
 
-MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
+OXTPlayer::OXTPlayer(const OXTPlayer &sref) : OXTControl(sref)
 {
     nextplayer = nil;
-    filename = MCValueRetain(sref.filename);
-    resolved_filename = MCValueRetain(sref.resolved_filename);
+    filename = OXTValueRetain(sref.filename);
+    resolved_filename = OXTValueRetain(sref.resolved_filename);
 	istmpfile = False;
 	scale = 1.0;
 	rate = sref.rate;
@@ -159,7 +159,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
 	starttime = sref.starttime;
 	endtime = sref.endtime;
 	disposable = istmpfile = False;
-	userCallbackStr = MCValueRetain(sref.userCallbackStr);
+	userCallbackStr = OXTValueRetain(sref.userCallbackStr);
 	formattedwidth = formattedheight = 0;
 	loudness = sref.loudness;
     
@@ -172,7 +172,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
 	
 	m_platform_player = nil;
     
-    m_grabbed_part = kMCPlayerControllerPartUnknown;
+    m_grabbed_part = kOXTPlayerControllerPartUnknown;
     m_was_paused = True;
     m_inside = False;
     m_show_volume = false;
@@ -188,38 +188,38 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
     addtoplayers();
 }
 
-MCPlayer::~MCPlayer()
+OXTPlayer::~OXTPlayer()
 {
     removefromplayers();
     
 	if (m_platform_player != nil)
-		MCPlatformPlayerRelease(m_platform_player);
+		OXTPlatformPlayerRelease(m_platform_player);
     
-	MCValueRelease(filename);
-    MCValueRelease(resolved_filename);
-    MCValueRelease(userCallbackStr);
+	OXTValueRelease(filename);
+    OXTValueRelease(resolved_filename);
+    OXTValueRelease(userCallbackStr);
 }
 
-Chunk_term MCPlayer::gettype() const
+Chunk_term OXTPlayer::gettype() const
 {
 	return CT_PLAYER;
 }
 
-const char *MCPlayer::gettypestring()
+const char *OXTPlayer::gettypestring()
 {
-	return MCplayerstring;
+	return OXTplayerstring;
 }
 
-void MCPlayer::open()
+void OXTPlayer::open()
 {
-    MCControl::open();
-    prepare(kMCEmptyString);
+    OXTControl::open();
+    prepare(kOXTEmptyString);
 	attachplayer();
 }
 
-void MCPlayer::close()
+void OXTPlayer::close()
 {
-	MCControl::close();
+	OXTControl::close();
 
     s_popups -> CloseVolume();
 
@@ -233,15 +233,15 @@ void MCPlayer::close()
 
 		if (m_platform_player != nil)
 		{
-			MCPlatformPlayerRelease(m_platform_player);
+			OXTPlatformPlayerRelease(m_platform_player);
 			m_platform_player = nullptr;
 		}
 	}
 }
 
-Boolean MCPlayer::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTPlayer::kdown(OXTStringRef p_string, KeySym key)
 {
-    if ((MCInputGetModifiers() & MS_SHIFT) != 0)
+    if ((OXTInputGetModifiers() & MS_SHIFT) != 0)
         handle_shift_kdown(p_string, key);
     else
         handle_kdown(p_string, key);
@@ -249,39 +249,39 @@ Boolean MCPlayer::kdown(MCStringRef p_string, KeySym key)
     return True;
 }
 
-Boolean MCPlayer::kup(MCStringRef p_string, KeySym key)
+Boolean OXTPlayer::kup(OXTStringRef p_string, KeySym key)
 {
     return False;
 }
 
-Boolean MCPlayer::mfocus(int2 x, int2 y)
+Boolean OXTPlayer::mfocus(int2 x, int2 y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
         || (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
 		return False;
     
     Boolean t_success;
-    t_success = MCControl::mfocus(x, y);
+    t_success = OXTControl::mfocus(x, y);
     if (t_success)
         handle_mfocus(x,y);
     return t_success;
 }
 
-void MCPlayer::munfocus()
+void OXTPlayer::munfocus()
 {
 	getstack()->resetcursor(True);
-	MCControl::munfocus();
+	OXTControl::munfocus();
 }
 
-Boolean MCPlayer::mdown(uint2 which)
+Boolean OXTPlayer::mdown(uint2 which)
 {
     if (state & CS_MFOCUSED || flags & F_DISABLED)
 		return False;
     if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
+		return OXTObject::mdown(which);
 	state |= CS_MFOCUSED;
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-		MCControlGetHost()->SetKeyFocus(getstack(), this);
+		OXTControlGetHost()->SetKeyFocus(getstack(), this);
     
 	switch (which)
 	{
@@ -290,13 +290,13 @@ Boolean MCPlayer::mdown(uint2 which)
 		{
             case T_BROWSE:
                 // PM-2014-07-16: [[ Bug 12817 ]] Create selection when click and drag on the well while shift key is pressed
-                if ((MCInputGetModifiers() & MS_SHIFT) != 0)
+                if ((OXTInputGetModifiers() & MS_SHIFT) != 0)
                     handle_shift_mdown(which);
                 else
                     handle_mdown(which);
                 // Send mouseDown msg after mdown is passed to the controller, to prevent blocking if the mouseDown handler has an 'answer' command
-                message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-                MCscreen -> addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
+                message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
+                OXTscreen -> addtimer(this, OXTM_internal, OXTInterfaceRateSettings() . blink_rate);
                 break;
             case T_POINTER:
             case T_PLAYER:  //when the movie object is in editing mode
@@ -310,22 +310,22 @@ Boolean MCPlayer::mdown(uint2 which)
 		}
             break;
 		case Button2:
-            if (message_with_valueref_args(MCM_mouse_down, MCSTR("2")) == ES_NORMAL)
+            if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("2")) == ES_NORMAL)
                 return True;
             break;
 		case Button3:
-            message_with_valueref_args(MCM_mouse_down, MCSTR("3"));
+            message_with_valueref_args(OXTM_mouse_down, OXTSTR("3"));
             break;
 	}
 	return True;
 }
 
-Boolean MCPlayer::mup(uint2 which, bool p_release) //mouse up
+Boolean OXTPlayer::mup(uint2 which, bool p_release) //mouse up
 {
 	if (!(state & CS_MFOCUSED))
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
+		return OXTObject::mup(which, p_release);
 	state &= ~CS_MFOCUSED;
 	if (state & CS_GRAB)
 	{
@@ -338,11 +338,11 @@ Boolean MCPlayer::mup(uint2 which, bool p_release) //mouse up
             switch (getstack()->gettool(this))
 		{
             case T_BROWSE:
-                if (!p_release && MCU_point_in_rect(rect, mx, my))
-                    message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+                if (!p_release && OXTU_point_in_rect(rect, mx, my))
+                    message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
                 else
-                    message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
-                MCscreen -> cancelmessageobject(this, MCM_internal);
+                    message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
+                OXTscreen -> cancelmessageobject(this, OXTM_internal);
                 handle_mup(which);
                 break;
             case T_PLAYER:
@@ -358,24 +358,24 @@ Boolean MCPlayer::mup(uint2 which, bool p_release) //mouse up
             break;
         case Button2:
         case Button3:
-            if (!p_release && MCU_point_in_rect(rect, mx, my))
-                message_with_args(MCM_mouse_up, which);
+            if (!p_release && OXTU_point_in_rect(rect, mx, my))
+                message_with_args(OXTM_mouse_up, which);
             else
-                message_with_args(MCM_mouse_release, which);
+                message_with_args(OXTM_mouse_release, which);
             break;
 	}
 	return True;
 }
 
-Boolean MCPlayer::doubledown(uint2 which)
+Boolean OXTPlayer::doubledown(uint2 which)
 {
     // PM-2014-08-11: [[ Bug 13063 ]] Treat a doubledown on the controller as a single mdown
-    // PM-2014-10-22: [[ Bug 13752 ]] If on edit mode, treat a doubledown on the controller as a MCControl::doubledown
-    if (hittestcontroller(mx, my) == kMCPlayerControllerPartUnknown || (which == Button1 && getstack() -> gettool(this) == T_POINTER))
-        return MCControl::doubledown(which);
+    // PM-2014-10-22: [[ Bug 13752 ]] If on edit mode, treat a doubledown on the controller as a OXTControl::doubledown
+    if (hittestcontroller(mx, my) == kOXTPlayerControllerPartUnknown || (which == Button1 && getstack() -> gettool(this) == T_POINTER))
+        return OXTControl::doubledown(which);
     if (which == Button1 && getstack() -> gettool(this) == T_BROWSE)
     {
-        if ((MCInputGetModifiers() & MS_SHIFT) != 0)
+        if ((OXTInputGetModifiers() & MS_SHIFT) != 0)
             handle_shift_mdown(which);
         else
             handle_mdown(which);
@@ -383,31 +383,31 @@ Boolean MCPlayer::doubledown(uint2 which)
     return True;
 }
 
-Boolean MCPlayer::doubleup(uint2 which)
+Boolean OXTPlayer::doubleup(uint2 which)
 {
     // PM-2014-08-11: [[ Bug 13063 ]] Treat a doubleup on the controller as a single mup
-    // PM-2014-10-22: [[ Bug 13752 ]] If on edit mode, treat a doubledown on the controller as a MCControl::doubledown
-    if (hittestcontroller(mx, my) == kMCPlayerControllerPartUnknown || (which == Button1 && getstack() -> gettool(this) == T_POINTER))
-        return MCControl::doubleup(which);
+    // PM-2014-10-22: [[ Bug 13752 ]] If on edit mode, treat a doubledown on the controller as a OXTControl::doubledown
+    if (hittestcontroller(mx, my) == kOXTPlayerControllerPartUnknown || (which == Button1 && getstack() -> gettool(this) == T_POINTER))
+        return OXTControl::doubleup(which);
     if (which == Button1 && getstack() -> gettool(this) == T_BROWSE)
         handle_mup(which);
     return True;
 }
 
 
-MCRectangle MCPlayer::GetNativeViewRect(const MCRectangle &p_object_rect)
+OXTRectangle OXTPlayer::GetNativeViewRect(const OXTRectangle &p_object_rect)
 {
 	return getvideorect(p_object_rect);
 }
 
-void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
+void OXTPlayer::timer(OXTNameRef mptr, OXTParameter *params)
 {
-    if (MCNameIsEqualToCaseless(mptr, MCM_play_started))
+    if (OXTNameIsEqualToCaseless(mptr, OXTM_play_started))
     {
         state &= ~CS_PAUSED;
         redrawcontroller();
     }
-    else if (MCNameIsEqualToCaseless(mptr, MCM_play_stopped))
+    else if (OXTNameIsEqualToCaseless(mptr, OXTM_play_stopped))
     {
         state |= CS_PAUSED;
         redrawcontroller();
@@ -420,14 +420,14 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
             return; //obj is already deleted, do not pass msg up.
         }
     }
-    else if (MCNameIsEqualToCaseless(mptr, MCM_play_paused))
+    else if (OXTNameIsEqualToCaseless(mptr, OXTM_play_paused))
     {
         state |= CS_PAUSED;
         redrawcontroller();
         
         m_modify_selection_while_playing = false;
     }
-    else if (MCNameIsEqualToCaseless(mptr, MCM_current_time_changed))
+    else if (OXTNameIsEqualToCaseless(mptr, OXTM_current_time_changed))
     {
         // If params is nil then this did not originate from the player!
         if (params != nil)
@@ -438,41 +438,41 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
             params -> setn_argument(getmoviecurtime());
         }
     }
-    else if (MCNameIsEqualToCaseless(mptr, MCM_internal))
+    else if (OXTNameIsEqualToCaseless(mptr, OXTM_internal))
     {
         handle_mstilldown(Button1);
-        MCscreen -> addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
+        OXTscreen -> addtimer(this, OXTM_internal, OXTInterfaceRateSettings() . blink_rate);
     }
-    MCControl::timer(mptr, params);
+    OXTControl::timer(mptr, params);
 }
 
-void MCPlayer::toolchanged(Tool p_new_tool)
+void OXTPlayer::toolchanged(Tool p_new_tool)
 {
 	if (p_new_tool != T_BROWSE && p_new_tool != T_HELP)
 		playpause(True);
 
-	MCControl::toolchanged(p_new_tool);
+	OXTControl::toolchanged(p_new_tool);
 }
 
 // MW-2011-09-23: Make sure we sync the buffer state at this point, rather than
 //   during drawing.
-void MCPlayer::select(void)
+void OXTPlayer::select(void)
 {
-	MCControl::select();
+	OXTControl::select();
 	syncbuffering(nil);
 }
 
 // MW-2011-09-23: Make sure we sync the buffer state at this point, rather than
 //   during drawing.
-void MCPlayer::deselect(void)
+void OXTPlayer::deselect(void)
 {
-	MCControl::deselect();
+	OXTControl::deselect();
 	syncbuffering(nil);
 }
 
-MCControl *MCPlayer::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCPlayer *newplayer = new (nothrow) MCPlayer(*this);
+	OXTPlayer *newplayer = new (nothrow) OXTPlayer(*this);
 	if (attach)
 		newplayer->attach(p, invisible);
 	return newplayer;
@@ -480,7 +480,7 @@ MCControl *MCPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 
 // MW-2011-09-23: Ensures the buffering state is consistent with current flags
 //   and state.
-void MCPlayer::syncbuffering(MCContext *p_dc)
+void OXTPlayer::syncbuffering(OXTContext *p_dc)
 {
 	bool t_should_buffer;
 	
@@ -491,83 +491,83 @@ void MCPlayer::syncbuffering(MCContext *p_dc)
     t_should_buffer = t_should_buffer || getstack() -> gettool(this) != T_BROWSE;
 	
 	if (m_platform_player != nil)
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyOffscreen, kMCPlatformPropertyTypeBool, &t_should_buffer);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyOffscreen, kOXTPlatformPropertyTypeBool, &t_should_buffer);
 }
 
 // MW-2007-08-14: [[ Bug 1949 ]] On Windows ensure we load and unload QT if not
 //   currently in use.
-bool MCPlayer::getversion(MCStringRef& r_string)
+bool OXTPlayer::getversion(OXTStringRef& r_string)
 {
-    extern void MCQTGetVersion(MCStringRef &r_version);
-    MCQTGetVersion(r_string);
+    extern void OXTQTGetVersion(OXTStringRef &r_version);
+    OXTQTGetVersion(r_string);
     return true;
 }
 
-void MCPlayer::freetmp()
+void OXTPlayer::freetmp()
 {
 	if (istmpfile)
 	{
-		MCS_unlink(filename);
-		MCValueAssign(filename, kMCEmptyString);
+		OXTS_unlink(filename);
+		OXTValueAssign(filename, kOXTEmptyString);
 	}
 }
 
-MCPlayerDuration MCPlayer::getmovieloadedtime()
+OXTPlayerDuration OXTPlayer::getmovieloadedtime()
 {
     // The platform player leaves the value untouched if it can't get it, so start from 0.
-    MCPlayerDuration loadedtime = 0;
+    OXTPlayerDuration loadedtime = 0;
 	if (m_platform_player != nil && hasfilename())
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyLoadedTime, kMCPlatformPropertyTypePlayerDuration, &loadedtime);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyLoadedTime, kOXTPlatformPropertyTypePlayerDuration, &loadedtime);
 	return loadedtime;
 }
 
-MCPlayerDuration MCPlayer::getduration() //get movie duration/length
+OXTPlayerDuration OXTPlayer::getduration() //get movie duration/length
 {
-	MCPlatformPlayerDuration duration = 0;
+	OXTPlatformPlayerDuration duration = 0;
 	if (m_platform_player != nil && hasfilename())
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyDuration, kMCPlatformPropertyTypePlayerDuration, &duration);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyDuration, kOXTPlatformPropertyTypePlayerDuration, &duration);
 	return duration;
 }
 
-MCPlayerDuration MCPlayer::gettimescale() //get moive time scale
+OXTPlayerDuration OXTPlayer::gettimescale() //get moive time scale
 {
-	MCPlatformPlayerDuration timescale = 0;
+	OXTPlatformPlayerDuration timescale = 0;
 	if (m_platform_player != nil && hasfilename())
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyTimescale, kMCPlatformPropertyTypePlayerDuration, &timescale);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyTimescale, kOXTPlatformPropertyTypePlayerDuration, &timescale);
 	return timescale;
 }
 
-MCPlayerDuration MCPlayer::getmoviecurtime()
+OXTPlayerDuration OXTPlayer::getmoviecurtime()
 {
-	MCPlatformPlayerDuration curtime = 0;
+	OXTPlatformPlayerDuration curtime = 0;
 	if (m_platform_player != nil && hasfilename())
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyCurrentTime, kMCPlatformPropertyTypePlayerDuration, &curtime);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyCurrentTime, kOXTPlatformPropertyTypePlayerDuration, &curtime);
 	return curtime;
 }
 
-void MCPlayer::setcurtime(MCPlayerDuration newtime, bool notify)
+void OXTPlayer::setcurtime(OXTPlayerDuration newtime, bool notify)
 {
-    newtime = MCMin(newtime, getduration());
+    newtime = OXTMin(newtime, getduration());
 	lasttime = newtime;
 	if (m_platform_player != nil && hasfilename())
     {
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyCurrentTime, kMCPlatformPropertyTypePlayerDuration, &newtime);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyCurrentTime, kOXTPlatformPropertyTypePlayerDuration, &newtime);
         if (notify)
             currenttimechanged();
     }
 }
 
-void MCPlayer::setselection(bool notify)
+void OXTPlayer::setselection(bool notify)
 {
     if (m_platform_player != nil && hasfilename())
 	{
-        MCPlatformPlayerDuration t_current_start, t_current_finish;
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyStartTime, kMCPlatformPropertyTypePlayerDuration, &t_current_start);
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyFinishTime, kMCPlatformPropertyTypePlayerDuration, &t_current_finish);
+        OXTPlatformPlayerDuration t_current_start, t_current_finish;
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyStartTime, kOXTPlatformPropertyTypePlayerDuration, &t_current_start);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyFinishTime, kOXTPlatformPropertyTypePlayerDuration, &t_current_finish);
         
         if (starttime != t_current_start || endtime != t_current_finish)
         {
-            MCPlatformPlayerDuration t_st, t_et;
+            OXTPlatformPlayerDuration t_st, t_et;
             if (starttime == MAXUINT4 || endtime == MAXUINT4)
                 t_st = t_et = 0;
             else
@@ -579,8 +579,8 @@ void MCPlayer::setselection(bool notify)
             // PM-2014-08-06: [[ Bug 13064 ]] 
             // If we first set StartTime and FinishTime is not set (= 0), then startTime becomes 0 (Since if StartTime > FinishTime then StartTime = FinishTime)
             // For this reason, we first set FinishTime 
-            MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyFinishTime, kMCPlatformPropertyTypePlayerDuration, &t_et);
-            MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyStartTime, kMCPlatformPropertyTypePlayerDuration, &t_st);
+            OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyFinishTime, kOXTPlatformPropertyTypePlayerDuration, &t_et);
+            OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyStartTime, kOXTPlatformPropertyTypePlayerDuration, &t_st);
             
             if (notify)
                 selectionchanged();
@@ -595,22 +595,22 @@ void MCPlayer::setselection(bool notify)
 	}
 }
 
-void MCPlayer::setlooping(Boolean loop)
+void OXTPlayer::setlooping(Boolean loop)
 {
 	if (m_platform_player != nil && hasfilename())
 	{
 		bool t_loop;
 		t_loop = loop;
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyLoop, kMCPlatformPropertyTypeBool, &t_loop);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyLoop, kOXTPlatformPropertyTypeBool, &t_loop);
 	}
 }
 
-void MCPlayer::setdontuseqt(bool noqt)
+void OXTPlayer::setdontuseqt(bool noqt)
 {
 	dontuseqt = noqt;
 }
 
-real8 MCPlayer::getplayrate()
+real8 OXTPlayer::getplayrate()
 {
     if (rate < MIN_RATE)
         return MIN_RATE;
@@ -620,7 +620,7 @@ real8 MCPlayer::getplayrate()
         return rate;
 }
 
-void MCPlayer::updateplayrate(real8 p_rate)
+void OXTPlayer::updateplayrate(real8 p_rate)
 {
     if (p_rate < MIN_RATE)
         rate = MIN_RATE;
@@ -630,82 +630,82 @@ void MCPlayer::updateplayrate(real8 p_rate)
         rate = p_rate;
 }
 
-void MCPlayer::setplayrate()
+void OXTPlayer::setplayrate()
 {
 	if (m_platform_player != nil && hasfilename())
 	{
 		if (rate == 0.0f)
 		{
 			// Setting playrate to 0 should pause the player (if playing)
-			MCPlatformStopPlayer(m_platform_player);
+			OXTPlatformStopPlayer(m_platform_player);
 		}
 		else
 		{
 			// start / resume at the new rate
-			MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &rate);
-			MCPlatformStartPlayer(m_platform_player, rate);
+			OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &rate);
+			OXTPlatformStartPlayer(m_platform_player, rate);
 		}
 	}
     
 	if (rate != 0)
     {
         if (getstate(CS_PAUSED))
-            timer(MCM_play_started, nil);
+            timer(OXTM_play_started, nil);
 		state = state & ~CS_PAUSED;
     }
 	else
     {
         if (!getstate(CS_PAUSED))
-            timer(MCM_play_paused, nil);
+            timer(OXTM_play_paused, nil);
 		state = state | CS_PAUSED;
     }
     
     redrawcontroller();
 }
 
-void MCPlayer::showbadge(Boolean show)
+void OXTPlayer::showbadge(Boolean show)
 {
 #if 0
 	if (m_platform_player != nil)
 	{
 		bool t_show;
 		t_show = show;
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyShowBadge, kMCPlatformPropertyTypeBool, &t_show);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyShowBadge, kOXTPlatformPropertyTypeBool, &t_show);
 	}
 #endif
 }
 
-void MCPlayer::editmovie(Boolean edit)
+void OXTPlayer::editmovie(Boolean edit)
 {
 
 	if (m_platform_player != nil && hasfilename())
 	{
 		bool t_edit;
 		t_edit = edit;
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyShowSelection, kMCPlatformPropertyTypeBool, &t_edit);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyShowSelection, kOXTPlatformPropertyTypeBool, &t_edit);
 	}
 
 }
 
-void MCPlayer::playselection(Boolean play)
+void OXTPlayer::playselection(Boolean play)
 {
 	if (m_platform_player != nil && hasfilename())
 	{
 		bool t_play;
 		t_play = play;
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyOnlyPlaySelection, kMCPlatformPropertyTypeBool, &t_play);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyOnlyPlaySelection, kOXTPlatformPropertyTypeBool, &t_play);
 	}
 }
 
-Boolean MCPlayer::ispaused()
+Boolean OXTPlayer::ispaused()
 {
 	if (m_platform_player != nil && hasfilename())
-		return !MCPlatformPlayerIsPlaying(m_platform_player);
+		return !OXTPlatformPlayerIsPlaying(m_platform_player);
     
     return True;
 }
 
-void MCPlayer::showcontroller(Boolean show)
+void OXTPlayer::showcontroller(Boolean show)
 {
     // The showController property has changed, this means we must do two things - resize
     // the movie rect and then redraw ourselves to make sure we can see the controller.
@@ -713,7 +713,7 @@ void MCPlayer::showcontroller(Boolean show)
     if (m_platform_player != nil)
 	{
         // PM-2014-05-28: [[ Bug 12524 ]] Resize the rect height to avoid stretching of the movie when showing/hiding controller
-        MCRectangle drect;
+        OXTRectangle drect;
         drect = rect;
         
         // MW-2014-07-16: [[ QTSupport ]] We always use our own controller now.
@@ -733,9 +733,9 @@ void MCPlayer::showcontroller(Boolean show)
 
 // What a player of the system tells goes to the player object that has it
 
-static MCPlayer *find_player(MCPlatformPlayerRef p_player)
+static OXTPlayer *find_player(OXTPlatformPlayerRef p_player)
 {
-	for(MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player -> getnextplayer())
+	for(OXTPlayerHandle t_player(OXTPlayer::getplayers()); t_player.IsValid(); t_player = t_player -> getnextplayer())
 	{
 		if (t_player -> getplatformplayer() == p_player)
             return t_player;
@@ -747,23 +747,23 @@ static MCPlayer *find_player(MCPlatformPlayerRef p_player)
 namespace
 {
 
-class EnginePlayerHost : public MCPlatformPlayerHost
+class EnginePlayerHost : public OXTPlatformPlayerHost
 {
 public:
-	void FrameChanged(MCPlatformPlayerRef p_player) override
+	void FrameChanged(OXTPlatformPlayerRef p_player) override
 	{
-		MCPlayer *t_player;
+		OXTPlayer *t_player;
 		t_player = find_player(p_player);
 		if (t_player == nil)
 			return;
 
 		t_player -> layer_redrawall();
-		MCPlatformBreakWait();
+		OXTPlatformBreakWait();
 	}
 
-	void MarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time) override
+	void MarkerChanged(OXTPlatformPlayerRef p_player, OXTPlatformPlayerDuration p_time) override
 	{
-		MCPlayer *t_player;
+		OXTPlayer *t_player;
 		t_player = find_player(p_player);
 		if (t_player == nil)
 			return;
@@ -771,9 +771,9 @@ public:
 		t_player -> markerchanged(p_time);
 	}
 
-	void CurrentTimeChanged(MCPlatformPlayerRef p_player) override
+	void CurrentTimeChanged(OXTPlatformPlayerRef p_player) override
 	{
-		MCPlayer *t_player;
+		OXTPlayer *t_player;
 		t_player = find_player(p_player);
 		if (t_player == nil)
 			return;
@@ -781,29 +781,29 @@ public:
 		t_player -> currenttimechanged();
 	}
 
-	void Finished(MCPlatformPlayerRef p_player) override
+	void Finished(OXTPlatformPlayerRef p_player) override
 	{
-		MCPlayer *t_player;
+		OXTPlayer *t_player;
 		t_player = find_player(p_player);
 		if (t_player == nil)
 			return;
 
 		// PM-2016-01-18: [[ Bug 16737 ]] Make sure controller is updated and playstopped msg is sent immediately
-		MCPlatformBreakWait();
+		OXTPlatformBreakWait();
 
 		t_player -> layer_redrawall();
 		t_player -> moviefinished();
 	}
 
-	void BufferUpdated(MCPlatformPlayerRef p_player) override
+	void BufferUpdated(OXTPlatformPlayerRef p_player) override
 	{
-		MCPlayer *t_player;
+		OXTPlayer *t_player;
 		t_player = find_player(p_player);
 		if (t_player == nil)
 			return;
 
 		// Make sure download progress is updated
-		MCPlatformBreakWait();
+		OXTPlatformBreakWait();
 		t_player -> redrawcontroller();
 		// PM-2014-11-20: [[ Bug 14035 ]] Make sure movie frames are shown
 		t_player -> layer_redrawall();
@@ -811,7 +811,7 @@ public:
 
 	void WaitForEvent(void) override
 	{
-		MCObjectGetHost() -> WaitForPlayers(60.0);
+		OXTObjectGetHost() -> WaitForPlayers(60.0);
 	}
 };
 
@@ -821,7 +821,7 @@ EnginePlayerHost s_player_host;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCPlayer::prepare(MCStringRef options)
+Boolean OXTPlayer::prepare(OXTStringRef options)
 {
 	Boolean ok = False;
     
@@ -833,51 +833,51 @@ Boolean MCPlayer::prepare(MCStringRef options)
     
 	if (m_platform_player == nil)
     {
-        MCPlatformPlayerSetHost(&s_player_host);
-        MCPlatformCreatePlayer(dontuseqt, m_platform_player);
+        OXTPlatformPlayerSetHost(&s_player_host);
+        OXTPlatformCreatePlayer(dontuseqt, m_platform_player);
     }
 
 	if (m_platform_player == nil)
 		return False;
 		
 #if defined(TARGET_PLATFORM_WINDOWS)
-	if (!MCPlatformPlayerSetNativeParentView(m_platform_player, getstack()->getrealwindow()))
+	if (!OXTPlatformPlayerSetNativeParentView(m_platform_player, getstack()->getrealwindow()))
 		return False;
 #endif
 	
     // PM-2015-01-26: [[ Bug 14435 ]] Avoid prepending the defaultFolder or the stack folder
     //  to the filename property. Use resolved_filename to set the "internal" absolute path
-    MCAutoStringRef t_resolved_filename;
+    OXTAutoStringRef t_resolved_filename;
     bool t_path_resolved = false;
     t_path_resolved = resolveplayerfilename(filename, &t_resolved_filename);
     
     if (!t_path_resolved)
-        MCValueAssign(resolved_filename, kMCEmptyString);
+        OXTValueAssign(resolved_filename, kOXTEmptyString);
     else
-        MCValueAssign(resolved_filename, *t_resolved_filename);
+        OXTValueAssign(resolved_filename, *t_resolved_filename);
 
-    if (MCStringBeginsWithCString(resolved_filename, (const char_t*)"https:", kMCStringOptionCompareCaseless)
+    if (OXTStringBeginsWithCString(resolved_filename, (const char_t*)"https:", kOXTStringOptionCompareCaseless)
             // SN-2014-08-14: [[ Bug 13178 ]] Check if the sentence starts with 'http:' instead of 'https'
-            || MCStringBeginsWithCString(resolved_filename, (const char_t*)"http:", kMCStringOptionCompareCaseless)
-            || MCStringBeginsWithCString(resolved_filename, (const char_t*)"ftp:", kMCStringOptionCompareCaseless)
-            || MCStringBeginsWithCString(resolved_filename, (const char_t*)"file:", kMCStringOptionCompareCaseless)
-            || MCStringBeginsWithCString(resolved_filename, (const char_t*)"rtsp:", kMCStringOptionCompareCaseless))
-        MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyURL, kMCPlatformPropertyTypeMCString, &resolved_filename);
+            || OXTStringBeginsWithCString(resolved_filename, (const char_t*)"http:", kOXTStringOptionCompareCaseless)
+            || OXTStringBeginsWithCString(resolved_filename, (const char_t*)"ftp:", kOXTStringOptionCompareCaseless)
+            || OXTStringBeginsWithCString(resolved_filename, (const char_t*)"file:", kOXTStringOptionCompareCaseless)
+            || OXTStringBeginsWithCString(resolved_filename, (const char_t*)"rtsp:", kOXTStringOptionCompareCaseless))
+        OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyURL, kOXTPlatformPropertyTypeOXTString, &resolved_filename);
 	else
-		MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyFilename, kMCPlatformPropertyTypeMCString, &resolved_filename);
+		OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyFilename, kOXTPlatformPropertyTypeOXTString, &resolved_filename);
 	
     if (!hasfilename())
         return True;
     
-	MCRectangle t_movie_rect;
-	MCU_set_rect(t_movie_rect, 0, 0, 0, 0);
-	MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMovieRect, kMCPlatformPropertyTypeRectangle, &t_movie_rect);
+	OXTRectangle t_movie_rect;
+	OXTU_set_rect(t_movie_rect, 0, 0, 0, 0);
+	OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMovieRect, kOXTPlatformPropertyTypeRectangle, &t_movie_rect);
     
     // PM-2014-12-17: [[ Bug 14233 ]] If an invalid filename is used then keep the previous dimensions of the player rect instead of displaying only the controller
     // PM-2014-12-17: [[ Bug 14232 ]] Update the result in case a filename is invalid or the file is corrupted
     if (hasinvalidfilename() || !t_path_resolved)
     {
-        MCScriptResultSet("could not create movie reference");
+        OXTScriptResultSet("could not create movie reference");
         return False;
     }
 	
@@ -890,28 +890,28 @@ Boolean MCPlayer::prepare(MCStringRef options)
     t_play_selection = getflag(F_PLAY_SELECTION);
     t_mirrored = getflag(F_MIRRORED);
 	
-	MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyCurrentTime, kMCPlatformPropertyTypePlayerDuration, &lasttime);
-    MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyLoop, kMCPlatformPropertyTypeBool, &t_looping);
-    MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyShowSelection, kMCPlatformPropertyTypeBool, &t_show_selection);
-    MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMirrored, kMCPlatformPropertyTypeBool, &t_mirrored);
+	OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyCurrentTime, kOXTPlatformPropertyTypePlayerDuration, &lasttime);
+    OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyLoop, kOXTPlatformPropertyTypeBool, &t_looping);
+    OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyShowSelection, kOXTPlatformPropertyTypeBool, &t_show_selection);
+    OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMirrored, kOXTPlatformPropertyTypeBool, &t_mirrored);
     
     // PM-2014-08-06: [[ Bug 13104 ]] When new movie is opened then playRate should be set to 0
     rate = 0.0;
     
 	setselection(false);
-	MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyOnlyPlaySelection, kMCPlatformPropertyTypeBool, &t_play_selection);
+	OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyOnlyPlaySelection, kOXTPlatformPropertyTypeBool, &t_play_selection);
 	SynchronizeUserCallbacks();
 	
 	bool t_offscreen;
 	t_offscreen = getflag(F_ALWAYS_BUFFER);
-	MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyOffscreen, kMCPlatformPropertyTypeBool, &t_offscreen);
+	OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyOffscreen, kOXTPlatformPropertyTypeBool, &t_offscreen);
 	
 	
 	layer_redrawall();
 	
 	setloudness();
 	
-	MCScriptResultClear();
+	OXTScriptResultClear();
 	
 	ok = True;
 	
@@ -923,9 +923,9 @@ Boolean MCPlayer::prepare(MCStringRef options)
 	return ok;
 }
 
-void MCPlayer::DetachPlayers(MCStack* p_stack)
+void OXTPlayer::DetachPlayers(OXTStack* p_stack)
 {
-    for(MCPlayerHandle t_player = players;
+    for(OXTPlayerHandle t_player = players;
         t_player.IsValid();
         t_player = t_player -> getnextplayer())
     {
@@ -934,9 +934,9 @@ void MCPlayer::DetachPlayers(MCStack* p_stack)
     }
 }
 
-void MCPlayer::AttachPlayers(MCStack* p_stack)
+void OXTPlayer::AttachPlayers(OXTStack* p_stack)
 {
-    for(MCPlayerHandle t_player = players;
+    for(OXTPlayerHandle t_player = players;
         t_player.IsValid();
         t_player = t_player -> getnextplayer())
     {
@@ -946,7 +946,7 @@ void MCPlayer::AttachPlayers(MCStack* p_stack)
 }
 
 // PM-2014-10-14: [[ Bug 13569 ]] Make sure changes to player are not visible in preOpenCard
-void MCPlayer::attachplayer()
+void OXTPlayer::attachplayer()
 {
     if (m_platform_player == nil)
         return;
@@ -957,11 +957,11 @@ void MCPlayer::attachplayer()
 	if (getNativeLayer() != nil)
 		return;
 	
-	SetNativeView(MCPlatformPlayerGetNativeView(m_platform_player));
+	SetNativeView(OXTPlatformPlayerGetNativeView(m_platform_player));
 }
 
 // PM-2014-10-14: [[ Bug 13569 ]] Make sure changes to player are not visible in preOpenCard
-void MCPlayer::detachplayer()
+void OXTPlayer::detachplayer()
 {
     if (m_platform_player == nil)
         return;
@@ -969,7 +969,7 @@ void MCPlayer::detachplayer()
 	SetNativeView(nil);
 }
 
-Boolean MCPlayer::playstart(MCStringRef options)
+Boolean OXTPlayer::playstart(OXTStringRef options)
 {
 	if (!prepare(options) || !hasfilename())
 		return False;
@@ -980,7 +980,7 @@ Boolean MCPlayer::playstart(MCStringRef options)
 	return True;
 }
 
-Boolean MCPlayer::playpause(Boolean on)
+Boolean OXTPlayer::playpause(Boolean on)
 {
 	if (!(state & CS_PREPARED))
 		return False;
@@ -998,13 +998,13 @@ Boolean MCPlayer::playpause(Boolean on)
             playselection(getflag(F_PLAY_SELECTION) && !m_modify_selection_while_playing);
             // PM-2014-08-06: [[ Bug 13104 ]] Remember existing playrate when starting player after a pause
             double t_rate = 1.0;
-            MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_rate);
+            OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_rate);
             rate = t_rate;
-			MCPlatformStartPlayer(m_platform_player, rate);
+			OXTPlatformStartPlayer(m_platform_player, rate);
 		}
         else
         {
-			MCPlatformStopPlayer(m_platform_player);
+			OXTPlatformStopPlayer(m_platform_player);
             // PM-2014-08-06: [[ Bug 13104 ]] Make sure playRate is zero when player is paused
             rate = 0.0;
         }
@@ -1014,9 +1014,9 @@ Boolean MCPlayer::playpause(Boolean on)
 	if (ok)
     {
         if (getstate(CS_PAUSED) && !on)
-            timer(MCM_play_started, nil);
+            timer(OXTM_play_started, nil);
         else if (!getstate(CS_PAUSED) && on)
-            timer(MCM_play_paused, nil);
+            timer(OXTM_play_paused, nil);
 		setstate(on, CS_PAUSED);
         
         redrawcontroller();
@@ -1025,26 +1025,26 @@ Boolean MCPlayer::playpause(Boolean on)
 	return ok;
 }
 
-void MCPlayer::playstepforward()
+void OXTPlayer::playstepforward()
 {
 	if (!getstate(CS_PREPARED))
 		return;
     
 	if (m_platform_player != nil)
-		MCPlatformStepPlayer(m_platform_player, 1);
+		OXTPlatformStepPlayer(m_platform_player, 1);
 }
 
 
-void MCPlayer::playstepback()
+void OXTPlayer::playstepback()
 {
 	if (!getstate(CS_PREPARED))
 		return;
 	
 	if (m_platform_player != nil)
-		MCPlatformStepPlayer(m_platform_player, -1);
+		OXTPlatformStepPlayer(m_platform_player, -1);
 }
 
-Boolean MCPlayer::playstop()
+Boolean OXTPlayer::playstop()
 {
 	formattedwidth = formattedheight = 0;
 	if (!getstate(CS_PREPARED))
@@ -1060,7 +1060,7 @@ Boolean MCPlayer::playstop()
     // PM-2014-10-21: [[ Bug 13710 ]] Detach the player only if already attached
 	if (m_platform_player != nil)
 	{
-		MCPlatformStopPlayer(m_platform_player);
+		OXTPlatformStopPlayer(m_platform_player);
 
 		needmessage = getduration() > getmoviecurtime();
 		detachplayer();
@@ -1073,69 +1073,69 @@ Boolean MCPlayer::playstop()
 	if (disposable)
 	{
 		//if (needmessage)
-		//	getcard()->message_with_args(MCM_play_stopped, getname());
+		//	getcard()->message_with_args(OXTM_play_stopped, getname());
 		delete this;
 	}
 	//else
 		//if (needmessage)
-	//		message_with_args(MCM_play_stopped, getname());
+	//		message_with_args(OXTM_play_stopped, getname());
     
 	return True;
 }
 
 
-void MCPlayer::setfilename(MCStringRef vcname,
-                           MCStringRef fname, Boolean istmp)
+void OXTPlayer::setfilename(OXTStringRef vcname,
+                           OXTStringRef fname, Boolean istmp)
 {
 	// AL-2014-05-27: [[ Bug 12517 ]] Incoming strings can be nil
-    MCNewAutoNameRef t_vcname;
+    OXTNewAutoNameRef t_vcname;
     if (vcname != nil)
-        MCNameCreate(vcname, &t_vcname);
+        OXTNameCreate(vcname, &t_vcname);
     else
-        t_vcname = kMCEmptyName;
-	filename = MCValueRetain(fname != nil ? fname : kMCEmptyString);
+        t_vcname = kOXTEmptyName;
+	filename = OXTValueRetain(fname != nil ? fname : kOXTEmptyString);
 	istmpfile = istmp;
 	disposable = True;
 }
 
-void MCPlayer::setvolume(uint2 tloudness)
+void OXTPlayer::setvolume(uint2 tloudness)
 {
 }
 
-MCRectangle MCPlayer::getpreferredrect()
+OXTRectangle OXTPlayer::getpreferredrect()
 {
 	if (!getstate(CS_PREPARED))
 	{
-		MCRectangle t_bounds;
-		MCU_set_rect(t_bounds, 0, 0, formattedwidth, formattedheight);
+		OXTRectangle t_bounds;
+		OXTU_set_rect(t_bounds, 0, 0, formattedwidth, formattedheight);
 		return t_bounds;
 	}
     
-    MCRectangle t_bounds;
-	MCU_set_rect(t_bounds, 0, 0, 0, 0);
+    OXTRectangle t_bounds;
+	OXTU_set_rect(t_bounds, 0, 0, 0, 0);
 	if (m_platform_player != nil)
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMovieRect, kMCPlatformPropertyTypeRectangle, &t_bounds);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMovieRect, kOXTPlatformPropertyTypeRectangle, &t_bounds);
 	
 	// IM-2016-04-22: [[ WindowsPlayer ]] Return player rect required to display video at preferred size
 	return getplayerrectforvideorect(t_bounds);
 }
 
-uint2 MCPlayer::getloudness()
+uint2 OXTPlayer::getloudness()
 {
 	if (getstate(CS_PREPARED))
 		if (m_platform_player != nil)
-			MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyVolume, kMCPlatformPropertyTypeUInt16, &loudness);
+			OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyVolume, kOXTPlatformPropertyTypeUInt16, &loudness);
 	return loudness;
 }
 
-MCColor MCPlayer::getcontrollerfontcolor()
+OXTColor OXTPlayer::getcontrollerfontcolor()
 {
     // Default controller font color (darkgray)
     return controllercolors[0];
 }
 
 // PM-2014-09-16: [[ Bug 12834 ]] Allow setting the color of controller icons (backcolor property of player)
-MCColor MCPlayer::getcontrollericoncolor()
+OXTColor OXTPlayer::getcontrollericoncolor()
 {
     uint2 i;
     if (getcindex(DI_BACK, i))
@@ -1145,100 +1145,100 @@ MCColor MCPlayer::getcontrollericoncolor()
     return controllercolors[1];
 }
 
-// PM-2014-09-16: [[ Bug 13390 ]] use the MCObject colors list since we are using the standard color prop names, so no extra stuff needs to be saved
-MCColor MCPlayer::getcontrollermaincolor()
+// PM-2014-09-16: [[ Bug 13390 ]] use the OXTObject colors list since we are using the standard color prop names, so no extra stuff needs to be saved
+OXTColor OXTPlayer::getcontrollermaincolor()
 {
     uint2 i;
     if (getcindex(DI_HILITE, i))
         return colors[i];
     
     // Default controller played area color (platform default - light blue)
-    return MCInterfaceSystemColorSettings() . hilite_color;
+    return OXTInterfaceSystemColorSettings() . hilite_color;
 }
 
 // PM-2014-09-16: [[ Bug 13391 ]] Changed default forecolor
-MCColor MCPlayer::getcontrollerselectedareacolor()
+OXTColor OXTPlayer::getcontrollerselectedareacolor()
 {
     uint2 i;
     if (getcindex(DI_FORE, i))
         return colors[i];
     
     // Default controller selected area color (platform default - light gray)
-    return MCInterfaceSystemColorSettings() . selection_handle_color;
+    return OXTInterfaceSystemColorSettings() . selection_handle_color;
 }
 
-void MCPlayer::updateloudness(int2 newloudness)
+void OXTPlayer::updateloudness(int2 newloudness)
 {
     loudness = newloudness;
 }
 
-void MCPlayer::setloudness()
+void OXTPlayer::setloudness()
 {
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyVolume, kMCPlatformPropertyTypeUInt16, &loudness);
+			OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyVolume, kOXTPlatformPropertyTypeUInt16, &loudness);
 }
 
-double MCPlayer::getleftbalance()
+double OXTPlayer::getleftbalance()
 {
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyLeftBalance, kMCPlatformPropertyTypeDouble, &m_left_balance);
+			OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyLeftBalance, kOXTPlatformPropertyTypeDouble, &m_left_balance);
 	return m_left_balance;
 }
 
-void MCPlayer::setleftbalance(double p_left_balance)
+void OXTPlayer::setleftbalance(double p_left_balance)
 {
 	m_left_balance = p_left_balance;
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyLeftBalance, kMCPlatformPropertyTypeDouble, &m_left_balance);
+			OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyLeftBalance, kOXTPlatformPropertyTypeDouble, &m_left_balance);
 }
 
-double MCPlayer::getrightbalance()
+double OXTPlayer::getrightbalance()
 {
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyRightBalance, kMCPlatformPropertyTypeDouble, &m_right_balance);
+			OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyRightBalance, kOXTPlatformPropertyTypeDouble, &m_right_balance);
 	return m_right_balance;
 }
 
-void MCPlayer::setrightbalance(double p_right_balance)
+void OXTPlayer::setrightbalance(double p_right_balance)
 {
 	m_right_balance = p_right_balance;
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyRightBalance, kMCPlatformPropertyTypeDouble, &m_right_balance);
+			OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyRightBalance, kOXTPlatformPropertyTypeDouble, &m_right_balance);
 }
 
-double MCPlayer::getaudiopan()
+double OXTPlayer::getaudiopan()
 {
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPan, kMCPlatformPropertyTypeDouble, &m_audio_pan);
+			OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPan, kOXTPlatformPropertyTypeDouble, &m_audio_pan);
 	return m_audio_pan;
 }
 
-void MCPlayer::setaudiopan(double p_pan)
+void OXTPlayer::setaudiopan(double p_pan)
 {
 	m_audio_pan = p_pan;
 	if (state & CS_PREPARED)
 		if (m_platform_player != nil)
-			MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPan, kMCPlatformPropertyTypeDouble, &m_audio_pan);
+			OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPan, kOXTPlatformPropertyTypeDouble, &m_audio_pan);
 }
 
-void MCPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
+void OXTPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
 {
 	if (getstate(CS_PREPARED))
 		if (m_platform_player != nil)
 		{
 			uindex_t t_track_count;
-			MCPlatformCountPlayerTracks(m_platform_player, t_track_count);
+			OXTPlatformCountPlayerTracks(m_platform_player, t_track_count);
 			for(uindex_t i = 0; i < t_track_count; i++)
 			{
 				bool t_enabled;
 				t_enabled = false;
-				MCPlatformSetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyEnabled, kMCPlatformPropertyTypeBool, &t_enabled);
+				OXTPlatformSetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyEnabled, kOXTPlatformPropertyTypeBool, &t_enabled);
 			}
 			
             for (uindex_t i = 0; i < p_count; i++)
@@ -1248,30 +1248,30 @@ void MCPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
 					continue;
 					
                 uindex_t t_index;
-                if (!MCPlatformFindPlayerTrackWithId(m_platform_player, p_tracks_id[i], t_index))
+                if (!OXTPlatformFindPlayerTrackWithId(m_platform_player, p_tracks_id[i], t_index))
                     return;
                 
                 bool t_enabled;
                 t_enabled = true;
-                MCPlatformSetPlayerTrackProperty(m_platform_player, t_index, kMCPlatformPlayerTrackPropertyEnabled, kMCPlatformPropertyTypeBool, &t_enabled);
+                OXTPlatformSetPlayerTrackProperty(m_platform_player, t_index, kOXTPlatformPlayerTrackPropertyEnabled, kOXTPlatformPropertyTypeBool, &t_enabled);
             }
             
-			MCRectangle t_movie_rect;
-			MCU_set_rect(t_movie_rect, 0, 0, 0, 0);
-			MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMovieRect, kMCPlatformPropertyTypeRectangle, &t_movie_rect);
-			MCRectangle trect = resize(t_movie_rect);
+			OXTRectangle t_movie_rect;
+			OXTU_set_rect(t_movie_rect, 0, 0, 0, 0);
+			OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMovieRect, kOXTPlatformPropertyTypeRectangle, &t_movie_rect);
+			OXTRectangle trect = resize(t_movie_rect);
 			if (flags & F_SHOW_BORDER)
-				trect = MCU_reduce_rect(trect, -borderwidth);
+				trect = OXTU_reduce_rect(trect, -borderwidth);
 			setrect(trect);
 		}
 }
 
-MCRectangle MCPlayer::resize(MCRectangle movieRect)
+OXTRectangle OXTPlayer::resize(OXTRectangle movieRect)
 {
-	MCRectangle trect = rect;
+	OXTRectangle trect = rect;
 	
 	// MW-2011-10-24: [[ Bug 9800 ]] Store the current rect for layer notification.
-	MCRectangle t_old_rect;
+	OXTRectangle t_old_rect;
 	t_old_rect = rect;
 	
 	// MW-2011-10-01: [[ Bug 9762 ]] These got inverted sometime.
@@ -1289,16 +1289,16 @@ MCRectangle MCPlayer::resize(MCRectangle movieRect)
 		{
 			// IM-2016-04-22: [[ WindowsPlayer ]] Use convenience method to get required player rect,
 			//   centered on the current rect.
-			trect = MCU_center_rect(trect, getplayerrectforvideorect(movieRect));
+			trect = OXTU_center_rect(trect, getplayerrectforvideorect(movieRect));
 			rect = trect;
 		}
 	}
 	else
 		if (flags & F_SHOW_BORDER)
-			trect = MCU_reduce_rect(trect, borderwidth);
+			trect = OXTU_reduce_rect(trect, borderwidth);
 	
 	// MW-2011-10-24: [[ Bug 9800 ]] If the rect has changed, notify the layer.
-	if (!MCU_equal_rect(rect, t_old_rect))
+	if (!OXTU_equal_rect(rect, t_old_rect))
 	{
 		layer_rectchanged(t_old_rect, true);
 		geometrychanged(rect);
@@ -1308,28 +1308,28 @@ MCRectangle MCPlayer::resize(MCRectangle movieRect)
 }
 
 
-void MCPlayer::setcallbacks(MCStringRef p_callbacks)
+void OXTPlayer::setcallbacks(OXTStringRef p_callbacks)
 {
-    MCValueAssign(userCallbackStr, p_callbacks);
+    OXTValueAssign(userCallbackStr, p_callbacks);
     SynchronizeUserCallbacks();
 }
 
-void MCPlayer::setmoviecontrollerid(integer_t p_id)
+void OXTPlayer::setmoviecontrollerid(integer_t p_id)
 {    
 }
 
-integer_t MCPlayer::getmoviecontrollerid()
+integer_t OXTPlayer::getmoviecontrollerid()
 {
     // COCOA-TODO
     return (integer_t)NULL;
 }
 
-integer_t MCPlayer::getmediatypes()
+integer_t OXTPlayer::getmediatypes()
 {
     if (m_platform_player != nil)
     {
-        MCPlatformPlayerMediaTypes t_types;
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMediaTypes, kMCPlatformPropertyTypePlayerMediaTypes, &t_types);
+        OXTPlatformPlayerMediaTypes t_types;
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMediaTypes, kOXTPlatformPropertyTypePlayerMediaTypes, &t_types);
 
         return t_types;
     }
@@ -1337,133 +1337,133 @@ integer_t MCPlayer::getmediatypes()
     return 0;
 }
 
-uinteger_t MCPlayer::getcurrentnode()
+uinteger_t OXTPlayer::getcurrentnode()
 {
     uint2 i = 0;
     if (m_platform_player != nil)
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRNode, kMCPlatformPropertyTypeUInt16, &i);
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRNode, kOXTPlatformPropertyTypeUInt16, &i);
     return i;
 }
 
-bool MCPlayer::changecurrentnode(uinteger_t p_node_id)
+bool OXTPlayer::changecurrentnode(uinteger_t p_node_id)
 {
     if (m_platform_player != nil)
     {
-        MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRNode, kMCPlatformPropertyTypeUInt16, &p_node_id);
+        OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRNode, kOXTPlatformPropertyTypeUInt16, &p_node_id);
         return true;
     }
     return false;
 }
 
-real8 MCPlayer::getpan()
+real8 OXTPlayer::getpan()
 {
     real8 pan = 0.0;
     if (m_platform_player != nil)
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRPan, kMCPlatformPropertyTypeDouble, &pan);
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRPan, kOXTPlatformPropertyTypeDouble, &pan);
     return pan;
 }
 
-bool MCPlayer::changepan(real8 pan)
+bool OXTPlayer::changepan(real8 pan)
 {
     if (m_platform_player != nil)
-        MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRPan, kMCPlatformPropertyTypeDouble, &pan);
+        OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRPan, kOXTPlatformPropertyTypeDouble, &pan);
     
     return isbuffering();
 }
 
-real8 MCPlayer::gettilt()
+real8 OXTPlayer::gettilt()
 {
     real8 tilt = 0.0;
     if (m_platform_player != nil)
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRTilt, kMCPlatformPropertyTypeDouble, &tilt);
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRTilt, kOXTPlatformPropertyTypeDouble, &tilt);
     return tilt;
 }
 
-bool MCPlayer::changetilt(real8 tilt)
+bool OXTPlayer::changetilt(real8 tilt)
 {
     if (m_platform_player != nil)
-        MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRTilt, kMCPlatformPropertyTypeDouble, &tilt);
+        OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRTilt, kOXTPlatformPropertyTypeDouble, &tilt);
     return isbuffering();
 }
 
-real8 MCPlayer::getzoom()
+real8 OXTPlayer::getzoom()
 {
     real8 zoom = 0.0;
     if (m_platform_player != nil)
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRZoom, kMCPlatformPropertyTypeDouble, &zoom);
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRZoom, kOXTPlatformPropertyTypeDouble, &zoom);
     return zoom;
 }
 
-bool MCPlayer::changezoom(real8 zoom)
+bool OXTPlayer::changezoom(real8 zoom)
 {
     if (m_platform_player != nil)
-        MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRZoom, kMCPlatformPropertyTypeDouble, &zoom);
+        OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRZoom, kOXTPlatformPropertyTypeDouble, &zoom);
     return isbuffering();
 }
 
-void MCPlayer::gettracks(MCStringRef &r_tracks)
+void OXTPlayer::gettracks(OXTStringRef &r_tracks)
 {
     if (getstate(CS_PREPARED) && m_platform_player != nil)
 	{
 		uindex_t t_track_count;
-		MCPlatformCountPlayerTracks(m_platform_player, t_track_count);
-        MCAutoListRef t_tracks_list;
-        /* UNCHECKED */ MCListCreateMutable('\n', &t_tracks_list);
+		OXTPlatformCountPlayerTracks(m_platform_player, t_track_count);
+        OXTAutoListRef t_tracks_list;
+        /* UNCHECKED */ OXTListCreateMutable('\n', &t_tracks_list);
         
         for(uindex_t i = 0; i < t_track_count; i++)
         {
-            MCAutoStringRef t_track;
-            MCAutoStringRef t_name;
+            OXTAutoStringRef t_track;
+            OXTAutoStringRef t_name;
             
             uint32_t t_id;
             uint32_t t_offset, t_duration;
-            MCPlatformGetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyId, kMCPlatformPropertyTypeUInt32, &t_id);
-            MCPlatformGetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyMediaTypeName, kMCPlatformPropertyTypeNativeCString, &(&t_name));
-            MCPlatformGetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyOffset, kMCPlatformPropertyTypeUInt32, &t_offset);
-            MCPlatformGetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyDuration, kMCPlatformPropertyTypeUInt32, &t_duration);
-            /* UNCHECKED */ MCStringFormat(&t_track, "%u,%@,%u,%u", t_id, *t_name, t_offset, t_duration);
-            /* UNCHECKED */ MCListAppend(*t_tracks_list, *t_track);
+            OXTPlatformGetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyId, kOXTPlatformPropertyTypeUInt32, &t_id);
+            OXTPlatformGetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyMediaTypeName, kOXTPlatformPropertyTypeNativeCString, &(&t_name));
+            OXTPlatformGetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyOffset, kOXTPlatformPropertyTypeUInt32, &t_offset);
+            OXTPlatformGetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyDuration, kOXTPlatformPropertyTypeUInt32, &t_duration);
+            /* UNCHECKED */ OXTStringFormat(&t_track, "%u,%@,%u,%u", t_id, *t_name, t_offset, t_duration);
+            /* UNCHECKED */ OXTListAppend(*t_tracks_list, *t_track);
         }
-        /* UNCHECKED */ MCListCopyAsString(*t_tracks_list, r_tracks);
+        /* UNCHECKED */ OXTListCopyAsString(*t_tracks_list, r_tracks);
     }
     // PM-2015-04-22: [[ Bug 15264 ]] In case of invalid/non-existent file, return empty (as in LC 6.7.x)
     else
-        r_tracks = MCValueRetain(kMCEmptyString);
+        r_tracks = OXTValueRetain(kOXTEmptyString);
 }
 
-uinteger_t MCPlayer::gettrackcount()
+uinteger_t OXTPlayer::gettrackcount()
 {
     uint2 i = 0;
     if (m_platform_player != nil)
     {
         uindex_t t_count;
-        MCPlatformCountPlayerTracks(m_platform_player, t_count);
+        OXTPlatformCountPlayerTracks(m_platform_player, t_count);
         i = t_count;
     }
     return i;
 }
 
-void MCPlayer::getnodes(MCStringRef &r_nodes)
+void OXTPlayer::getnodes(OXTStringRef &r_nodes)
 {
-	// COCOA-TODO: MCPlayer::getnodes();
-    r_nodes = MCValueRetain(kMCEmptyString);
+	// COCOA-TODO: OXTPlayer::getnodes();
+    r_nodes = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCPlayer::gethotspots(MCStringRef &r_nodes)
+void OXTPlayer::gethotspots(OXTStringRef &r_nodes)
 {
-	// COCOA-TODO: MCPlayer::gethotspots();
-    r_nodes = MCValueRetain(kMCEmptyString);
+	// COCOA-TODO: OXTPlayer::gethotspots();
+    r_nodes = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCPlayer::getconstraints(MCMultimediaQTVRConstraints &r_constraints)
+void OXTPlayer::getconstraints(OXTMultimediaQTVRConstraints &r_constraints)
 {
     // Not every platform player supports QTVR, so return zeroed constraints if it doesn't.
-    MCMemoryClear(&r_constraints, sizeof(r_constraints));
+    OXTMemoryClear(&r_constraints, sizeof(r_constraints));
     if (m_platform_player != nil)
-        MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyQTVRConstraints, kMCPlatformPropertyTypePlayerQTVRConstraints, (MCPlatformPlayerQTVRConstraints*)&(r_constraints));
+        OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyQTVRConstraints, kOXTPlatformPropertyTypePlayerQTVRConstraints, (OXTPlatformPlayerQTVRConstraints*)&(r_constraints));
 }
 
-void MCPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
+void OXTPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
 {
     uinteger_t *t_track_ids;
     uindex_t t_count;
@@ -1474,18 +1474,18 @@ void MCPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
     if (m_platform_player != nil)
     {
         uindex_t t_track_count;
-        MCPlatformCountPlayerTracks(m_platform_player, t_track_count);
+        OXTPlatformCountPlayerTracks(m_platform_player, t_track_count);
         t_count = 0;
         
         for(uindex_t i = 0; i < t_track_count; i++)
         {
             uint32_t t_id;
             bool t_enabled;
-            MCPlatformGetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyId, kMCPlatformPropertyTypeUInt32, &t_id);
-            MCPlatformGetPlayerTrackProperty(m_platform_player, i, kMCPlatformPlayerTrackPropertyEnabled, kMCPlatformPropertyTypeBool, &t_enabled);
+            OXTPlatformGetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyId, kOXTPlatformPropertyTypeUInt32, &t_id);
+            OXTPlatformGetPlayerTrackProperty(m_platform_player, i, kOXTPlatformPlayerTrackPropertyEnabled, kOXTPlatformPropertyTypeBool, &t_enabled);
             if (t_enabled)
             {
-                MCMemoryReallocate(t_track_ids, ++t_count * sizeof(uinteger_t), t_track_ids);
+                OXTMemoryReallocate(t_track_ids, ++t_count * sizeof(uinteger_t), t_track_ids);
                 t_track_ids[t_count - 1] = t_id;
             }
         }
@@ -1495,50 +1495,50 @@ void MCPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
     r_tracks_id = t_track_ids;
 }
 
-void MCPlayer::updatevisibility()
+void OXTPlayer::updatevisibility()
 {
 }
 
-void MCPlayer::updatetraversal()
+void OXTPlayer::updatetraversal()
 {
     // Does nothing on platform implementation
 }
 
 //
-// End of virtual MCPlayerInterface's functions
+// End of virtual OXTPlayerInterface's functions
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlayer::markerchanged(MCPlatformPlayerDuration p_time)
+void OXTPlayer::markerchanged(OXTPlatformPlayerDuration p_time)
 {
     // Search for the first marker with the given time, and dispatch the message.
     for(uindex_t i = 0; i < m_callback_count; i++)
         if (p_time == m_callbacks[i] . time)
         {
-            MCExecContext ctxt(nil, nil, nil);
+            OXTExecContext ctxt(nil, nil, nil);
             
-            MCParameter *t_param;
-            t_param = new (nothrow) MCParameter;
+            OXTParameter *t_param;
+            t_param = new (nothrow) OXTParameter;
             t_param -> set_argument(ctxt, m_callbacks[i] . parameter);
-            MCscreen -> addmessage(this, m_callbacks[i] . message, 0, t_param);
+            OXTscreen -> addmessage(this, m_callbacks[i] . message, 0, t_param);
             
             // MW-2014-08-25: [[ Bug 13267 ]] Make sure we terminate the current wait so updates and messages get sent.
-            MCPlatformBreakWait();
+            OXTPlatformBreakWait();
         }
 }
 
-void MCPlayer::selectionchanged(void)
+void OXTPlayer::selectionchanged(void)
 {
-    timer(MCM_selection_changed, nil);
+    timer(OXTM_selection_changed, nil);
 }
 
-void MCPlayer::currenttimechanged(void)
+void OXTPlayer::currenttimechanged(void)
 {
     if (m_modify_selection_while_playing)
     {
-        if ((MCInputGetModifiers() & MS_SHIFT) == 0)
+        if ((OXTInputGetModifiers() & MS_SHIFT) == 0)
             playpause(True);
         
-        MCPlayerDuration t_current_time;
+        OXTPlayerDuration t_current_time;
         t_current_time = getmoviecurtime();
         
         if (t_current_time < endtime && t_current_time > starttime)
@@ -1557,25 +1557,25 @@ void MCPlayer::currenttimechanged(void)
     {
         state |= CS_CTC_PENDING;
         
-        MCParameter *t_param;
-        t_param = new (nothrow) MCParameter;
+        OXTParameter *t_param;
+        t_param = new (nothrow) OXTParameter;
         t_param -> setn_argument(getmoviecurtime());
-        MCscreen -> addmessage(this, MCM_current_time_changed, 0, t_param);
+        OXTscreen -> addmessage(this, OXTM_current_time_changed, 0, t_param);
         
         // MW-2014-08-25: [[ Bug 13267 ]] Make sure we terminate the current wait so updates and messages get sent.
-        MCPlatformBreakWait();
+        OXTPlatformBreakWait();
     }
 }
 
-void MCPlayer::moviefinished(void)
+void OXTPlayer::moviefinished(void)
 {
     // PM-2014-08-06: [[ Bug 13104 ]] Set rate to zero when movie finish
     rate = 0.0;
     // PM-2014-12-02: [[ Bug 14141 ]] Delay the playStopped message to prevent IDE hang in case where the player's filename is set in the playStopped message (AVFoundation does not like nested callbacks)
-    MCscreen -> delaymessage(this, MCM_play_stopped);
+    OXTscreen -> delaymessage(this, OXTM_play_stopped);
 }
 
-void MCPlayer::SynchronizeUserCallbacks(void)
+void OXTPlayer::SynchronizeUserCallbacks(void)
 {
     if (m_platform_player == nil)
         return;
@@ -1583,55 +1583,55 @@ void MCPlayer::SynchronizeUserCallbacks(void)
     // Free the existing callback table.
     for(uindex_t i = 0; i < m_callback_count; i++)
     {
-        MCValueRelease(m_callbacks[i] . message);
-        MCValueRelease(m_callbacks[i] . parameter);
+        OXTValueRelease(m_callbacks[i] . message);
+        OXTValueRelease(m_callbacks[i] . parameter);
     }
-    MCMemoryDeleteArray(m_callbacks);
+    OXTMemoryDeleteArray(m_callbacks);
     m_callbacks = nil;
     m_callback_count = 0;
     
     // Now reparse the callback string and build the table.
-    MCAutoStringRef t_callback;
+    OXTAutoStringRef t_callback;
     t_callback = userCallbackStr;
     
     uindex_t t_start_index, t_length;
     
-	if (MCStringIsEmpty(*t_callback))
+	if (OXTStringIsEmpty(*t_callback))
 		t_length = 0;
 	else
-		t_length = MCStringGetLength(*t_callback);
+		t_length = OXTStringGetLength(*t_callback);
 	
     t_start_index = 0;
     
 	while (t_start_index < t_length)
 	{
 		uindex_t t_comma_index, t_callback_index, t_end_index;
-		if (!MCStringFirstIndexOfChar(*t_callback, ',', t_start_index, kMCStringOptionCompareExact, t_comma_index))
+		if (!OXTStringFirstIndexOfChar(*t_callback, ',', t_start_index, kOXTStringOptionCompareExact, t_comma_index))
 		{
             //search ',' as separator
 			return;
 		}
 		
         // AL-2014-07-31: [[ Bug 12936 ]] Callbacks are one per line
-        if (!MCStringFirstIndexOfChar(*t_callback, '\n', t_comma_index + 1, kMCStringOptionCompareExact, t_end_index))
-            t_end_index = MCStringGetLength(*t_callback);
+        if (!OXTStringFirstIndexOfChar(*t_callback, '\n', t_comma_index + 1, kOXTStringOptionCompareExact, t_end_index))
+            t_end_index = OXTStringGetLength(*t_callback);
         
-        /* UNCHECKED */ MCMemoryResizeArray(m_callback_count + 1, m_callbacks, m_callback_count);
+        /* UNCHECKED */ OXTMemoryResizeArray(m_callback_count + 1, m_callbacks, m_callback_count);
         // Converts the first part to a number.
-        MCAutoNumberRef t_time;
+        OXTAutoNumberRef t_time;
         
-        // SN-2014-07-28: [[ Bug 12984 ]] MCNumberParseOffset expects the string to finish after the number
-        MCAutoStringRef t_callback_substring;
-        /* UNCHECKED */ MCStringCopySubstring(*t_callback, MCRangeMakeMinMax(t_start_index, t_comma_index), &t_callback_substring);
+        // SN-2014-07-28: [[ Bug 12984 ]] OXTNumberParseOffset expects the string to finish after the number
+        OXTAutoStringRef t_callback_substring;
+        /* UNCHECKED */ OXTStringCopySubstring(*t_callback, OXTRangeMakeMinMax(t_start_index, t_comma_index), &t_callback_substring);
         
         // SN-2014-07-28: [[ Bug 12984 ]] Mimic the strtol behaviour in case of a parsing failure
-        if (MCNumberParse(*t_callback_substring, &t_time))
-            m_callbacks[m_callback_count - 1] . time = MCNumberFetchAsReal(*t_time);
+        if (OXTNumberParse(*t_callback_substring, &t_time))
+            m_callbacks[m_callback_count - 1] . time = OXTNumberFetchAsReal(*t_time);
         else
             m_callbacks[m_callback_count - 1] . time = 0;
         
         t_callback_index = t_comma_index + 1;
-        while (isspace(MCStringGetCharAtIndex(*t_callback, t_callback_index))) //strip off preceding and trailing blanks
+        while (isspace(OXTStringGetCharAtIndex(*t_callback, t_callback_index))) //strip off preceding and trailing blanks
             ++t_callback_index;
         
         // See whether we can find a parameter for this callback
@@ -1640,26 +1640,26 @@ void MCPlayer::SynchronizeUserCallbacks(void)
         
         while (t_space_index < t_end_index)
         {
-            if (isspace(MCStringGetCharAtIndex(*t_callback, t_space_index)))
+            if (isspace(OXTStringGetCharAtIndex(*t_callback, t_space_index)))
             {
-                MCAutoStringRef t_param;
-                /* UNCHECKED */ MCStringCopySubstring(*t_callback, MCRangeMakeMinMax(t_space_index, t_end_index), &t_param);
-                /* UNCHECKED */ MCNameCreate(*t_param, m_callbacks[m_callback_count - 1] . parameter);
+                OXTAutoStringRef t_param;
+                /* UNCHECKED */ OXTStringCopySubstring(*t_callback, OXTRangeMakeMinMax(t_space_index, t_end_index), &t_param);
+                /* UNCHECKED */ OXTNameCreate(*t_param, m_callbacks[m_callback_count - 1] . parameter);
                 break;
             }
             ++t_space_index;
         }
         
-        MCAutoStringRef t_message;
-        /* UNCHECKED */ MCStringCopySubstring(*t_callback, MCRangeMakeMinMax(t_callback_index, t_space_index), &t_message);
-        /* UNCHECKED */ MCNameCreate(*t_message, m_callbacks[m_callback_count - 1] . message);
+        OXTAutoStringRef t_message;
+        /* UNCHECKED */ OXTStringCopySubstring(*t_callback, OXTRangeMakeMinMax(t_callback_index, t_space_index), &t_message);
+        /* UNCHECKED */ OXTNameCreate(*t_message, m_callbacks[m_callback_count - 1] . message);
         
         // If no parameter is specified, use the time.
         if (m_callbacks[m_callback_count - 1] . parameter == nil)
         {
-            MCAutoStringRef t_param;
-            /* UNCHECKED */ MCStringCopySubstring(*t_callback, MCRangeMakeMinMax(t_start_index, t_comma_index), &t_param);
-            /* UNCHECKED */ MCNameCreate(*t_param, m_callbacks[m_callback_count - 1] . parameter);
+            OXTAutoStringRef t_param;
+            /* UNCHECKED */ OXTStringCopySubstring(*t_callback, OXTRangeMakeMinMax(t_start_index, t_comma_index), &t_param);
+            /* UNCHECKED */ OXTNameCreate(*t_param, m_callbacks[m_callback_count - 1] . parameter);
         }
 		
         // Skip to the next callback, if there is one
@@ -1670,22 +1670,22 @@ void MCPlayer::SynchronizeUserCallbacks(void)
         return;
     
     // Now set the markers in the player so that we get notified.
-    MCPlatformPlayerDurationArray t_markers;
-    /* UNCHECKED */ MCMemoryNewArray(m_callback_count, t_markers . ptr);
+    OXTPlatformPlayerDurationArray t_markers;
+    /* UNCHECKED */ OXTMemoryNewArray(m_callback_count, t_markers . ptr);
     for(uindex_t i = 0; i < m_callback_count; i++)
         t_markers . ptr[i] = m_callbacks[i] . time;
     t_markers . count = m_callback_count;
-    MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMarkers, kMCPlatformPropertyTypePlayerDurationArray, &t_markers);
-    MCMemoryDeleteArray(t_markers . ptr);
+    OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMarkers, kOXTPlatformPropertyTypePlayerDurationArray, &t_markers);
+    OXTMemoryDeleteArray(t_markers . ptr);
 }
 
-Boolean MCPlayer::isbuffering(void)
+Boolean OXTPlayer::isbuffering(void)
 {
 	if (m_platform_player == nil || !hasfilename())
 		return false;
 	
 	bool t_buffering;
-	MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyOffscreen, kMCPlatformPropertyTypeBool, &t_buffering);
+	OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyOffscreen, kOXTPlatformPropertyTypeBool, &t_buffering);
 	
 	return t_buffering;
 }
@@ -1694,9 +1694,9 @@ Boolean MCPlayer::isbuffering(void)
 //  Redraw Management
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTPlayer::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
     
 	if (!p_isolated)
@@ -1719,11 +1719,11 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (OXTThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
     //if (!(state & CS_CLOSING))
-		//prepare(MCnullstring);
+		//prepare(OXTnullstring);
 	
 	if (m_platform_player != nil && hasfilename())
 	{
@@ -1731,48 +1731,48 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
         //syncbuffering(dc);
         
 		bool t_offscreen;
-		MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyOffscreen, kMCPlatformPropertyTypeBool, &t_offscreen);
+		OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyOffscreen, kOXTPlatformPropertyTypeBool, &t_offscreen);
 		
 		if (t_offscreen)
 		{
 			// IM-2016-04-22: [[ WindowsPlayer ]] Get rect in which to display video content.
-			MCRectangle trect;
+			OXTRectangle trect;
 			trect = getvideorect(rect);
 			
-			MCImageDescriptor t_image;
-			MCMemoryClear(&t_image, sizeof(t_image));
-			t_image.filter = kMCGImageFilterNone;
+			OXTImageDescriptor t_image;
+			OXTMemoryClear(&t_image, sizeof(t_image));
+			t_image.filter = kOXTGImageFilterNone;
             
-			MCRectangle t_transformed_rect;
-			t_transformed_rect = MCRectangleGetTransformedBounds(trect, dc->getdevicetransform());
+			OXTRectangle t_transformed_rect;
+			t_transformed_rect = OXTRectangleGetTransformedBounds(trect, dc->getdevicetransform());
 			
-			// IM-2014-05-14: [[ ImageRepUpdate ]] Wrap locked bitmap in MCGImage
-			MCImageBitmap *t_bitmap = nil;
+			// IM-2014-05-14: [[ ImageRepUpdate ]] Wrap locked bitmap in OXTGImage
+			OXTImageBitmap *t_bitmap = nil;
 			
-			if (MCPlatformLockPlayerBitmap(m_platform_player, MCGIntegerSizeMake(t_transformed_rect.width, t_transformed_rect.height), t_bitmap))
+			if (OXTPlatformLockPlayerBitmap(m_platform_player, OXTGIntegerSizeMake(t_transformed_rect.width, t_transformed_rect.height), t_bitmap))
 			{
-				MCGRaster t_raster = MCImageBitmapGetMCGRaster(t_bitmap, true);
+				OXTGRaster t_raster = OXTImageBitmapGetOXTGRaster(t_bitmap, true);
 				
 				// SN-2014-08-25: [[ Bug 13187 ]] We need to copy the raster
 				if (dc -> gettype() == CONTEXT_TYPE_PRINTER)
-					MCGImageCreateWithRaster(t_raster, t_image.image);
+					OXTGImageCreateWithRaster(t_raster, t_image.image);
 				else
-					MCGImageCreateWithRasterNoCopy(t_raster, t_image.image);
+					OXTGImageCreateWithRasterNoCopy(t_raster, t_image.image);
 				
 				if (t_image . image != nil)
 				{
 					// IM-2017-05-11: [[ Bug 18939 ]] Set x/y scales for image, which may be scaled.
-					t_image.x_scale = MCGFloat(MCGImageGetWidth(t_image.image)) / MCGFloat(trect.width);
-					t_image.y_scale = MCGFloat(MCGImageGetHeight(t_image.image)) / MCGFloat(trect.height);
+					t_image.x_scale = OXTGFloat(OXTGImageGetWidth(t_image.image)) / OXTGFloat(trect.width);
+					t_image.y_scale = OXTGFloat(OXTGImageGetHeight(t_image.image)) / OXTGFloat(trect.height);
 					dc -> drawimage(t_image, 0, 0, trect.width, trect.height, trect.x, trect.y);
 				}
 				
-				MCGImageRelease(t_image.image);
-				MCPlatformUnlockPlayerBitmap(m_platform_player, t_bitmap);
+				OXTGImageRelease(t_image.image);
+				OXTPlatformUnlockPlayerBitmap(m_platform_player, t_bitmap);
 			}
 			else
 			{
-				dc->setbackground(MCscreen->zero_pixel);
+				dc->setbackground(OXTscreen->zero_pixel);
 				dc->fillrect(trect);
 			}
 		}
@@ -1799,9 +1799,9 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 }
 
 
-void MCPlayer::drawcontroller(MCDC *dc)
+void OXTPlayer::drawcontroller(OXTDC *dc)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
     
     // Adjust to cover empty pixels
@@ -1814,13 +1814,13 @@ void MCPlayer::drawcontroller(MCDC *dc)
     dc -> save();
     dc -> cliprect(t_rect);
     
-    MCGContextRef t_gcontext = nil;
+    OXTGContextRef t_gcontext = nil;
     dc -> lockgcontext(t_gcontext);
     
     // SN-2014-08-25: [[ Bug 13187 ]] Fill up the controller background color after clipping
-    MCGContextAddRectangle(t_gcontext, MCRectangleToMCGRectangle(t_rect));
-    MCGContextSetFillRGBAColor(t_gcontext, (getcontrollerfontcolor() . red / 255.0) / 257.0, (getcontrollerfontcolor() . green / 255.0) / 257.0, (getcontrollerfontcolor() . blue / 255.0) / 257.0, 1.0f);
-    MCGContextFill(t_gcontext);
+    OXTGContextAddRectangle(t_gcontext, OXTRectangleToOXTGRectangle(t_rect));
+    OXTGContextSetFillRGBAColor(t_gcontext, (getcontrollerfontcolor() . red / 255.0) / 257.0, (getcontrollerfontcolor() . green / 255.0) / 257.0, (getcontrollerfontcolor() . blue / 255.0) / 257.0, 1.0f);
+    OXTGContextFill(t_gcontext);
     
     drawControllerVolumeButton(t_gcontext);
     
@@ -1854,94 +1854,94 @@ void MCPlayer::drawcontroller(MCDC *dc)
     dc -> restore();
 }
 
-void MCPlayer::drawControllerVolumeButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerVolumeButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_volume_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartVolume);
+    OXTRectangle t_volume_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartVolume);
         
     if (m_show_volume)
     {
-        MCGContextAddRectangle(p_gcontext, MCRectangleToMCGRectangle(t_volume_rect));
-        MCGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
-        MCGContextFill(p_gcontext);
+        OXTGContextAddRectangle(p_gcontext, OXTRectangleToOXTGRectangle(t_volume_rect));
+        OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
+        OXTGContextFill(p_gcontext);
     }
     
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
 
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGContextBeginPath(p_gcontext);
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.28 , 0.4));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.28 , 0.6));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.4 , 0.6));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.5 , 0.7));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.5 , 0.3));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.4 , 0.4));
-    MCGContextCloseSubpath(p_gcontext);
-    MCGContextFill(p_gcontext);
+    OXTGContextBeginPath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.28 , 0.4));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.28 , 0.6));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.4 , 0.6));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.5 , 0.7));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.5 , 0.3));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.4 , 0.4));
+    OXTGContextCloseSubpath(p_gcontext);
+    OXTGContextFill(p_gcontext);
     
     if (getloudness() > 30)
     {
-        MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.6 , 0.4));
-        MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.6 , 0.6));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.6 , 0.4));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.6 , 0.6));
     }
     
     if (getloudness() > 60)
     {
-        MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.7 , 0.35));
-        MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.7 , 0.65));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.7 , 0.35));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.7 , 0.65));
     }
     
     if (getloudness() > 95)
     {
-        MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.8 , 0.3));
-        MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_volume_rect, 0.8 , 0.7));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.8 , 0.3));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.8 , 0.7));
     }
     
-    MCGContextSetStrokeRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextSetStrokeRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
 
-    MCGContextSetStrokeWidth(p_gcontext, t_volume_rect . width / 20.0 );
-    MCGContextStroke(p_gcontext);
+    OXTGContextSetStrokeWidth(p_gcontext, t_volume_rect . width / 20.0 );
+    OXTGContextStroke(p_gcontext);
 }
 
-void MCPlayer::drawControllerPlayPauseButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerPlayPauseButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_playpause_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartPlay);
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTRectangle t_playpause_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartPlay);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
     if (ispaused())
     {
-        MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_playpause_rect, 0.35, 0.3));
-        MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_playpause_rect, 0.35, 0.7));
-        MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_playpause_rect, 0.68, 0.5));
-        MCGContextCloseSubpath(p_gcontext);
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.35, 0.3));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.35, 0.7));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.68, 0.5));
+        OXTGContextCloseSubpath(p_gcontext);
     }
     
     else
     {
-        MCGRectangle t_grect1, t_grect2;
+        OXTGRectangle t_grect1, t_grect2;
         
-        t_grect1 = MCGRectangleMake(t_playpause_rect . x + 0.3 * t_playpause_rect . width, t_playpause_rect . y + 0.3 * t_playpause_rect . height, 0.15 * t_playpause_rect . width, 0.4 * t_playpause_rect . height);
-        MCGContextAddRectangle(p_gcontext, t_grect1);
+        t_grect1 = OXTGRectangleMake(t_playpause_rect . x + 0.3 * t_playpause_rect . width, t_playpause_rect . y + 0.3 * t_playpause_rect . height, 0.15 * t_playpause_rect . width, 0.4 * t_playpause_rect . height);
+        OXTGContextAddRectangle(p_gcontext, t_grect1);
         
-        t_grect2 = MCGRectangleMake(t_playpause_rect . x + 0.55 * t_playpause_rect . width, t_playpause_rect . y + 0.3 * t_playpause_rect . height, 0.15 * t_playpause_rect . width, 0.4 * t_playpause_rect . height);
-        MCGContextAddRectangle(p_gcontext, t_grect2);
+        t_grect2 = OXTGRectangleMake(t_playpause_rect . x + 0.55 * t_playpause_rect . width, t_playpause_rect . y + 0.3 * t_playpause_rect . height, 0.15 * t_playpause_rect . width, 0.4 * t_playpause_rect . height);
+        OXTGContextAddRectangle(p_gcontext, t_grect2);
         
     }
     
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
-    MCGContextFill(p_gcontext);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerWellButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerWellButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_drawn_well_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartWell);
-    // Adjust to look prettier. The same settings for y and height should apply to kMCPlayerControllerPartSelectedArea and kMCPlayerControllerPartPlayedArea
+    OXTRectangle t_drawn_well_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartWell);
+    // Adjust to look prettier. The same settings for y and height should apply to kOXTPlayerControllerPartSelectedArea and kOXTPlayerControllerPartPlayedArea
     t_drawn_well_rect . y = t_drawn_well_rect . y + 2 * CONTROLLER_HEIGHT / 5;
     t_drawn_well_rect . height = CONTROLLER_HEIGHT / 5;
     
@@ -1949,23 +1949,23 @@ void MCPlayer::drawControllerWellButton(MCGContextRef p_gcontext)
     t_drawn_well_rect . x += 4;
     t_drawn_well_rect . width -= 10;
     
-    MCGBitmapEffects t_effects = MCGBitmapEffects();
+    OXTGBitmapEffects t_effects = OXTGBitmapEffects();
     t_effects . has_inner_shadow = true;
 
-    MCGShadowEffect t_inner_shadow;
-    t_inner_shadow . color = MCGColorMakeRGBA(56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0);
-    t_inner_shadow . blend_mode = kMCGBlendModeClear;
+    OXTGShadowEffect t_inner_shadow;
+    t_inner_shadow . color = OXTGColorMakeRGBA(56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0);
+    t_inner_shadow . blend_mode = kOXTGBlendModeClear;
     t_inner_shadow . size = 0;
     t_inner_shadow . spread = 0;
     
-    MCGFloat t_x_offset, t_y_offset;
+    OXTGFloat t_x_offset, t_y_offset;
     int t_distance = t_drawn_well_rect . height / 5;
     
     // Make sure we always have an inner shadow
     if (t_distance == 0)
         t_distance = 1;
     
-    MCGraphicsContextAngleAndDistanceToXYOffset(270, t_distance, t_x_offset, t_y_offset);
+    OXTGraphicsContextAngleAndDistanceToXYOffset(270, t_distance, t_x_offset, t_y_offset);
     
     t_inner_shadow . x_offset = t_x_offset;
     t_inner_shadow . y_offset = t_y_offset;
@@ -1973,49 +1973,49 @@ void MCPlayer::drawControllerWellButton(MCGContextRef p_gcontext)
     
     t_effects . inner_shadow = t_inner_shadow;
   
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGContextSetFillRGBAColor(p_gcontext, 0.0f, 0.0f, 0.0f, 1.0f); // BLACK
-    MCGRectangle t_rounded_rect = MCRectangleToMCGRectangle(t_drawn_well_rect);
+    OXTGContextSetFillRGBAColor(p_gcontext, 0.0f, 0.0f, 0.0f, 1.0f); // BLACK
+    OXTGRectangle t_rounded_rect = OXTRectangleToOXTGRectangle(t_drawn_well_rect);
     
-    MCGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, MCGSizeMake(10, 10));
+    OXTGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, OXTGSizeMake(10, 10));
     
-    MCGContextBeginWithEffects(p_gcontext, t_rounded_rect, t_effects);
+    OXTGContextBeginWithEffects(p_gcontext, t_rounded_rect, t_effects);
     
-    MCGContextFill(p_gcontext);
+    OXTGContextFill(p_gcontext);
 
     /////////////////////////////////////////
     /* TODO: Update this ugly way of adding the inner shadow 'manually' */
-    MCRectangle t_shadow = MCRectangleMake(t_drawn_well_rect . x + 1, t_drawn_well_rect . y + t_drawn_well_rect . height - 2, t_drawn_well_rect . width - 2, 2);
+    OXTRectangle t_shadow = OXTRectangleMake(t_drawn_well_rect . x + 1, t_drawn_well_rect . y + t_drawn_well_rect . height - 2, t_drawn_well_rect . width - 2, 2);
     
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
-    MCGRectangle t_shadow_rect = MCRectangleToMCGRectangle(t_shadow);
+    OXTGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
+    OXTGRectangle t_shadow_rect = OXTRectangleToOXTGRectangle(t_shadow);
     
-    MCGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, MCGSizeMake(10, 10));
+    OXTGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, OXTGSizeMake(10, 10));
     
-    MCGContextFill(p_gcontext);
+    OXTGContextFill(p_gcontext);
     ////////////////////////////////////////
     
-    MCGContextEnd(p_gcontext);
+    OXTGContextEnd(p_gcontext);
 }
 
-void MCPlayer::drawControllerThumbButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerThumbButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_drawn_thumb_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartThumb);
+    OXTRectangle t_drawn_thumb_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartThumb);
     // Adjust to look prettier. Note that these adjustments should match hittestcontroller in cases where thumb overlaps with selectionStart/selectionFinish handles
     t_drawn_thumb_rect . y = t_drawn_thumb_rect . y + 2 * CONTROLLER_HEIGHT / 7;
     t_drawn_thumb_rect . height = 3 * CONTROLLER_HEIGHT / 7;
     t_drawn_thumb_rect . width = CONTROLLER_HEIGHT / 3;
        
-    MCAutoMallocPointer<MCGColor> t_colors;
-    MCAutoMallocPointer<MCGFloat> t_stops;
+    OXTAutoMallocPointer<OXTGColor> t_colors;
+    OXTAutoMallocPointer<OXTGFloat> t_stops;
     setRamp(&t_colors, &t_stops);
     
-    MCGAffineTransform t_transform;
+    OXTGAffineTransform t_transform;
     
     float origin_x = t_drawn_thumb_rect.x + t_drawn_thumb_rect.width / 2.0;
 	float origin_y = t_drawn_thumb_rect.y + t_drawn_thumb_rect.height;
@@ -2030,252 +2030,252 @@ void MCPlayer::drawControllerThumbButton(MCGContextRef p_gcontext)
     
     ///////////////////////////////////////////////////////
     
-    MCGContextSetFillGradient(p_gcontext, kMCGGradientFunctionLinear, *t_stops, *t_colors, 3, false, false, 1, t_transform, kMCGImageFilterNone);
+    OXTGContextSetFillGradient(p_gcontext, kOXTGGradientFunctionLinear, *t_stops, *t_colors, 3, false, false, 1, t_transform, kOXTGImageFilterNone);
     
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGContextAddArc(p_gcontext, MCRectangleScalePoints(t_drawn_thumb_rect, 0.5, 0.5), MCGSizeMake(1.2 * t_drawn_thumb_rect . width, 0.8 * t_drawn_thumb_rect . height), 0, 0, 360);
+    OXTGContextAddArc(p_gcontext, OXTRectangleScalePoints(t_drawn_thumb_rect, 0.5, 0.5), OXTGSizeMake(1.2 * t_drawn_thumb_rect . width, 0.8 * t_drawn_thumb_rect . height), 0, 0, 360);
     
-    MCGContextFill(p_gcontext);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerSelectionStartButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerSelectionStartButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_drawn_selection_start_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartSelectionStart);
+    OXTRectangle t_drawn_selection_start_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartSelectionStart);
     
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGContextBeginPath(p_gcontext);
+    OXTGContextBeginPath(p_gcontext);
     
     // PM-2014-07-16: [[ Bug 12816 ]] Change the appearance of selection handles so as not to obscure player thumb
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.05));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.05));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.1));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.5, 0.25));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.1));
-    MCGContextCloseSubpath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.05));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.05));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.1));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.5, 0.25));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.1));
+    OXTGContextCloseSubpath(p_gcontext);
     
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.93));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.93));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.88));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.5, 0.73));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.88));
-    MCGContextCloseSubpath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.93));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.93));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.88));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.5, 0.73));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.88));
+    OXTGContextCloseSubpath(p_gcontext);
 
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
-    MCGContextFill(p_gcontext);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerSelectionFinishButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerSelectionFinishButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_drawn_selection_finish_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartSelectionFinish);
+    OXTRectangle t_drawn_selection_finish_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartSelectionFinish);
     
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGContextBeginPath(p_gcontext);
+    OXTGContextBeginPath(p_gcontext);
     
     // PM-2014-07-16: [[ Bug 12816 ]] Change the appearance of selection handles so as not to obscure player thumb
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.05));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.05));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.1));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.5, 0.25));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.1));
-    MCGContextCloseSubpath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.05));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.05));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.1));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.5, 0.25));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.1));
+    OXTGContextCloseSubpath(p_gcontext);
     
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.93));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.93));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.88));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.5, 0.73));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.88));
-    MCGContextCloseSubpath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.93));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.93));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.88));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.5, 0.73));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.88));
+    OXTGContextCloseSubpath(p_gcontext);
     
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
-    MCGContextFill(p_gcontext);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerScrubForwardButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerScrubForwardButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_scrub_forward_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartScrubForward);
+    OXTRectangle t_scrub_forward_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartScrubForward);
     
     if (m_scrub_forward_is_pressed)
     {
-        MCGContextAddRectangle(p_gcontext, MCRectangleToMCGRectangle(t_scrub_forward_rect));
-        MCGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
-        MCGContextFill(p_gcontext);
+        OXTGContextAddRectangle(p_gcontext, OXTRectangleToOXTGRectangle(t_scrub_forward_rect));
+        OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
+        OXTGContextFill(p_gcontext);
     }
     
-    MCGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    MCGRectangle t_grect;
-    t_grect = MCGRectangleMake(t_scrub_forward_rect . x + 0.3 * t_scrub_forward_rect . width, t_scrub_forward_rect . y + 0.3 * t_scrub_forward_rect . height, 0.15 * t_scrub_forward_rect . width, 0.4 * t_scrub_forward_rect . height);
-    MCGContextBeginPath(p_gcontext);
-    MCGContextAddRectangle(p_gcontext, t_grect);
+    OXTGRectangle t_grect;
+    t_grect = OXTGRectangleMake(t_scrub_forward_rect . x + 0.3 * t_scrub_forward_rect . width, t_scrub_forward_rect . y + 0.3 * t_scrub_forward_rect . height, 0.15 * t_scrub_forward_rect . width, 0.4 * t_scrub_forward_rect . height);
+    OXTGContextBeginPath(p_gcontext);
+    OXTGContextAddRectangle(p_gcontext, t_grect);
     
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_scrub_forward_rect, 0.55, 0.3));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_scrub_forward_rect, 0.55, 0.7));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_scrub_forward_rect, 0.75, 0.5));
-    MCGContextCloseSubpath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.55, 0.3));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.55, 0.7));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.75, 0.5));
+    OXTGContextCloseSubpath(p_gcontext);
     
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
-    MCGContextFill(p_gcontext);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerScrubBackButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerScrubBackButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
-    MCRectangle t_scrub_back_rect = getcontrollerpartrect(t_rect, kMCPlayerControllerPartScrubBack);
+    OXTRectangle t_scrub_back_rect = getcontrollerpartrect(t_rect, kOXTPlayerControllerPartScrubBack);
     
     if (m_scrub_back_is_pressed)
     {
-        MCGContextAddRectangle(p_gcontext, MCRectangleToMCGRectangle(t_scrub_back_rect));
-        MCGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
-        MCGContextFill(p_gcontext);
+        OXTGContextAddRectangle(p_gcontext, OXTRectangleToOXTGRectangle(t_scrub_back_rect));
+        OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
+        OXTGContextFill(p_gcontext);
     }
     
-    MCGContextSetShouldAntialias(p_gcontext, true);
-    MCGContextBeginPath(p_gcontext);
-    MCGContextMoveTo(p_gcontext, MCRectangleScalePoints(t_scrub_back_rect, 0.2, 0.5));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_scrub_back_rect, 0.4, 0.3));
-    MCGContextLineTo(p_gcontext, MCRectangleScalePoints(t_scrub_back_rect, 0.4, 0.7));
+    OXTGContextSetShouldAntialias(p_gcontext, true);
+    OXTGContextBeginPath(p_gcontext);
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.2, 0.5));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.4, 0.3));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.4, 0.7));
     
-    MCGRectangle t_grect;
-    t_grect = MCGRectangleMake(t_scrub_back_rect . x + 0.5 * t_scrub_back_rect . width, t_scrub_back_rect . y + 0.3 * t_scrub_back_rect . height, 0.15 * t_scrub_back_rect . width, 0.4 * t_scrub_back_rect . height);
+    OXTGRectangle t_grect;
+    t_grect = OXTGRectangleMake(t_scrub_back_rect . x + 0.5 * t_scrub_back_rect . width, t_scrub_back_rect . y + 0.3 * t_scrub_back_rect . height, 0.15 * t_scrub_back_rect . width, 0.4 * t_scrub_back_rect . height);
     
-    MCGContextAddRectangle(p_gcontext, t_grect);
-    MCGContextCloseSubpath(p_gcontext);
+    OXTGContextAddRectangle(p_gcontext, t_grect);
+    OXTGContextCloseSubpath(p_gcontext);
     
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
-    MCGContextFill(p_gcontext);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerSelectedAreaButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerSelectedAreaButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_drawn_selected_area;
-    t_drawn_selected_area = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartSelectedArea);
-    // Adjust to look prettier. The same settings for y and height should apply to kMCPlayerControllerPartWell and kMCPlayerControllerPartPlayedArea
+    OXTRectangle t_drawn_selected_area;
+    t_drawn_selected_area = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartSelectedArea);
+    // Adjust to look prettier. The same settings for y and height should apply to kOXTPlayerControllerPartWell and kOXTPlayerControllerPartPlayedArea
     t_drawn_selected_area . y = t_drawn_selected_area . y + 3 * CONTROLLER_HEIGHT / 7;
     t_drawn_selected_area . height = CONTROLLER_HEIGHT / 7;
     
-    MCGContextAddRectangle(p_gcontext, MCRectangleToMCGRectangle(t_drawn_selected_area));
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollerselectedareacolor() . red / 255.0) / 257.0, (getcontrollerselectedareacolor() . green / 255.0) / 257.0, (getcontrollerselectedareacolor() . blue / 255.0) / 257.0, 1.0f);
-    MCGContextFill(p_gcontext);
+    OXTGContextAddRectangle(p_gcontext, OXTRectangleToOXTGRectangle(t_drawn_selected_area));
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollerselectedareacolor() . red / 255.0) / 257.0, (getcontrollerselectedareacolor() . green / 255.0) / 257.0, (getcontrollerselectedareacolor() . blue / 255.0) / 257.0, 1.0f);
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerPlayedAreaButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerPlayedAreaButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_drawn_played_area;
-    t_drawn_played_area = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartPlayedArea);
-    // Adjust to look prettier. The same settings for y and height should apply to kMCPlayerControllerPartWell and kMCPlayerControllerPartSelectedArea
+    OXTRectangle t_drawn_played_area;
+    t_drawn_played_area = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartPlayedArea);
+    // Adjust to look prettier. The same settings for y and height should apply to kOXTPlayerControllerPartWell and kOXTPlayerControllerPartSelectedArea
     t_drawn_played_area . y = t_drawn_played_area . y + 3 * CONTROLLER_HEIGHT / 7;
     t_drawn_played_area . height = CONTROLLER_HEIGHT / 7;
     t_drawn_played_area . x--;
 
-    MCGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
+    OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollermaincolor() . red / 255.0) / 257.0, (getcontrollermaincolor() . green / 255.0) / 257.0, (getcontrollermaincolor() . blue / 255.0) / 257.0, 1.0f);
     
-    MCGRectangle t_rounded_rect = MCRectangleToMCGRectangle(t_drawn_played_area);
-    MCGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, MCGSizeMake(30, 30));    
-    MCGContextFill(p_gcontext);
+    OXTGRectangle t_rounded_rect = OXTRectangleToOXTGRectangle(t_drawn_played_area);
+    OXTGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, OXTGSizeMake(30, 30));    
+    OXTGContextFill(p_gcontext);
 }
 
-void MCPlayer::drawControllerBufferedAreaButton(MCGContextRef p_gcontext)
+void OXTPlayer::drawControllerBufferedAreaButton(OXTGContextRef p_gcontext)
 {
-    MCRectangle t_drawn_buffered_area;
-    t_drawn_buffered_area = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartBuffer);
-    // Adjust to look prettier. The same settings for y and height should apply to kMCPlayerControllerPartWell and kMCPlayerControllerPartSelectedArea
+    OXTRectangle t_drawn_buffered_area;
+    t_drawn_buffered_area = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartBuffer);
+    // Adjust to look prettier. The same settings for y and height should apply to kOXTPlayerControllerPartWell and kOXTPlayerControllerPartSelectedArea
     t_drawn_buffered_area . y = t_drawn_buffered_area . y + 3 * CONTROLLER_HEIGHT / 7;
     t_drawn_buffered_area . height = CONTROLLER_HEIGHT / 7;
     t_drawn_buffered_area . x--;
     
     
-    MCGContextSetFillRGBAColor(p_gcontext, 62 / 257.0, 62 / 257.0, 62 / 257.0, 1.0f); // Some DARK GREY
+    OXTGContextSetFillRGBAColor(p_gcontext, 62 / 257.0, 62 / 257.0, 62 / 257.0, 1.0f); // Some DARK GREY
     
-    MCGRectangle t_rounded_rect = MCRectangleToMCGRectangle(t_drawn_buffered_area);
-    MCGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, MCGSizeMake(30, 30));
-    MCGContextFill(p_gcontext);
+    OXTGRectangle t_rounded_rect = OXTRectangleToOXTGRectangle(t_drawn_buffered_area);
+    OXTGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, OXTGSizeMake(30, 30));
+    OXTGContextFill(p_gcontext);
 }
 
 
-int MCPlayer::hittestcontroller(int x, int y)
+int OXTPlayer::hittestcontroller(int x, int y)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getcontrollerrect();
     
     // PM-2014-07-16 [[ Bug 12816 ]] Handle case where player thumb and selection handles overlap
-    if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartThumb), x, y) && MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartSelectionStart), x, y))
+    if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartThumb), x, y) && OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartSelectionStart), x, y))
     {
-        MCRectangle t_thumb_rect;
-        t_thumb_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartThumb);
+        OXTRectangle t_thumb_rect;
+        t_thumb_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartThumb);
         
         // Look in drawControllerThumbButton and match the dimensions of the drawn thumb rect
-        MCRectangle t_drawn_thumb_rect;
-        t_drawn_thumb_rect = MCRectangleMake(t_thumb_rect . x, t_thumb_rect . y + 2 * CONTROLLER_HEIGHT / 7, CONTROLLER_HEIGHT / 3, 3 * CONTROLLER_HEIGHT / 7);
+        OXTRectangle t_drawn_thumb_rect;
+        t_drawn_thumb_rect = OXTRectangleMake(t_thumb_rect . x, t_thumb_rect . y + 2 * CONTROLLER_HEIGHT / 7, CONTROLLER_HEIGHT / 3, 3 * CONTROLLER_HEIGHT / 7);
         
-        if (MCU_point_in_rect(t_drawn_thumb_rect, x, y))
-            return kMCPlayerControllerPartThumb;
+        if (OXTU_point_in_rect(t_drawn_thumb_rect, x, y))
+            return kOXTPlayerControllerPartThumb;
         else
-            return kMCPlayerControllerPartSelectionStart;
+            return kOXTPlayerControllerPartSelectionStart;
     }
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartThumb), x, y) && MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartSelectionFinish), x, y))
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartThumb), x, y) && OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartSelectionFinish), x, y))
     {
-        MCRectangle t_thumb_rect;
-        t_thumb_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartThumb);
+        OXTRectangle t_thumb_rect;
+        t_thumb_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartThumb);
         
         // Look in drawControllerThumbButton and match the dimensions of the drawn thumb rect
-        MCRectangle t_drawn_thumb_rect;
-        t_drawn_thumb_rect = MCRectangleMake(t_thumb_rect . x, t_thumb_rect . y + 2 * CONTROLLER_HEIGHT / 7, CONTROLLER_HEIGHT / 3, 3 * CONTROLLER_HEIGHT / 7);
+        OXTRectangle t_drawn_thumb_rect;
+        t_drawn_thumb_rect = OXTRectangleMake(t_thumb_rect . x, t_thumb_rect . y + 2 * CONTROLLER_HEIGHT / 7, CONTROLLER_HEIGHT / 3, 3 * CONTROLLER_HEIGHT / 7);
         
-        if (MCU_point_in_rect(t_drawn_thumb_rect, x, y))
-            return kMCPlayerControllerPartThumb;
+        if (OXTU_point_in_rect(t_drawn_thumb_rect, x, y))
+            return kOXTPlayerControllerPartThumb;
         else
-            return kMCPlayerControllerPartSelectionFinish;
+            return kOXTPlayerControllerPartSelectionFinish;
     }
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartPlay), x, y))
-        return kMCPlayerControllerPartPlay;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartPlay), x, y))
+        return kOXTPlayerControllerPartPlay;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartVolume), x, y))
-        return kMCPlayerControllerPartVolume;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartVolume), x, y))
+        return kOXTPlayerControllerPartVolume;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartScrubBack), x, y))
-        return kMCPlayerControllerPartScrubBack;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartScrubBack), x, y))
+        return kOXTPlayerControllerPartScrubBack;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartScrubForward), x, y))
-        return kMCPlayerControllerPartScrubForward;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartScrubForward), x, y))
+        return kOXTPlayerControllerPartScrubForward;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartThumb), x, y))
-        return kMCPlayerControllerPartThumb;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartThumb), x, y))
+        return kOXTPlayerControllerPartThumb;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartSelectionStart), x, y))
-        return kMCPlayerControllerPartSelectionStart;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartSelectionStart), x, y))
+        return kOXTPlayerControllerPartSelectionStart;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartSelectionFinish), x, y))
-        return kMCPlayerControllerPartSelectionFinish;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartSelectionFinish), x, y))
+        return kOXTPlayerControllerPartSelectionFinish;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartWell), x, y))
-        return kMCPlayerControllerPartWell;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartWell), x, y))
+        return kOXTPlayerControllerPartWell;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartVolumeSelector), x, y))
-        return kMCPlayerControllerPartVolumeSelector;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartVolumeSelector), x, y))
+        return kOXTPlayerControllerPartVolumeSelector;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartVolumeWell), x, y))
-        return kMCPlayerControllerPartVolumeWell;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartVolumeWell), x, y))
+        return kOXTPlayerControllerPartVolumeWell;
     
-    else if (MCU_point_in_rect(getcontrollerpartrect(t_rect, kMCPlayerControllerPartVolumeBar), x, y))
-        return kMCPlayerControllerPartVolumeBar;
+    else if (OXTU_point_in_rect(getcontrollerpartrect(t_rect, kOXTPlayerControllerPartVolumeBar), x, y))
+        return kOXTPlayerControllerPartVolumeBar;
     
     else
-        return kMCPlayerControllerPartUnknown;
+        return kOXTPlayerControllerPartUnknown;
 }
 
-void MCPlayer::drawcontrollerbutton(MCDC *dc, const MCRectangle& p_rect)
+void OXTPlayer::drawcontrollerbutton(OXTDC *dc, const OXTRectangle& p_rect)
 {
     dc -> setforeground(dc -> getwhite());
     dc -> fillrect(p_rect, true);
@@ -2286,41 +2286,41 @@ void MCPlayer::drawcontrollerbutton(MCDC *dc, const MCRectangle& p_rect)
     dc -> drawrect(p_rect, true);
 }
 
-MCRectangle MCPlayer::getvideorect(const MCRectangle &p_player_rect)
+OXTRectangle OXTPlayer::getvideorect(const OXTRectangle &p_player_rect)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = p_player_rect;
 	
 	if (getflag(F_SHOW_CONTROLLER))
 		t_rect.height -= CONTROLLER_HEIGHT;
 	
 	if (getflag(F_SHOW_BORDER))
-		t_rect = MCU_reduce_rect(t_rect, borderwidth);
+		t_rect = OXTU_reduce_rect(t_rect, borderwidth);
 	
 	return t_rect;
 }
 
-MCRectangle MCPlayer::getplayerrectforvideorect(const MCRectangle &p_video_rect)
+OXTRectangle OXTPlayer::getplayerrectforvideorect(const OXTRectangle &p_video_rect)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = p_video_rect;
 	
 	if (getflag(F_SHOW_CONTROLLER))
 		t_rect.height += CONTROLLER_HEIGHT;
 	
 	if (getflag(F_SHOW_BORDER))
-		t_rect = MCU_reduce_rect(t_rect, -borderwidth);
+		t_rect = OXTU_reduce_rect(t_rect, -borderwidth);
 	
 	return t_rect;
 }
 
-MCRectangle MCPlayer::getcontrollerrect(void)
+OXTRectangle OXTPlayer::getcontrollerrect(void)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = rect;
     
     if (getflag(F_SHOW_BORDER))
-        t_rect = MCU_reduce_rect(t_rect, borderwidth);
+        t_rect = OXTU_reduce_rect(t_rect, borderwidth);
     
     t_rect . y = t_rect . y + t_rect . height - CONTROLLER_HEIGHT;
     t_rect . height = CONTROLLER_HEIGHT;
@@ -2328,27 +2328,27 @@ MCRectangle MCPlayer::getcontrollerrect(void)
     return t_rect;
 }
 
-MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_part)
+OXTRectangle OXTPlayer::getcontrollerpartrect(const OXTRectangle& p_rect, int p_part)
 {
     switch(p_part)
     {
-        case kMCPlayerControllerPartVolume:
-            return MCRectangleMake(p_rect . x, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
-        case kMCPlayerControllerPartPlay:
-            return MCRectangleMake(p_rect . x + CONTROLLER_HEIGHT, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
+        case kOXTPlayerControllerPartVolume:
+            return OXTRectangleMake(p_rect . x, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
+        case kOXTPlayerControllerPartPlay:
+            return OXTRectangleMake(p_rect . x + CONTROLLER_HEIGHT, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
             
-        case kMCPlayerControllerPartThumb:
+        case kOXTPlayerControllerPartThumb:
         {
             if (m_platform_player == nil)
-                return MCRectangleMake(0, 0, 0, 0);
+                return OXTRectangleMake(0, 0, 0, 0);
             
-            MCPlayerDuration t_current_time, t_duration;
+            OXTPlayerDuration t_current_time, t_duration;
             t_current_time = getmoviecurtime();
             t_duration = getduration();
-			t_current_time = MCMin(t_current_time, t_duration);
+			t_current_time = OXTMin(t_current_time, t_duration);
 			
-            MCRectangle t_well_rect;
-            t_well_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartWell);
+            OXTRectangle t_well_rect;
+            t_well_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartWell);
             
             // The width of the thumb is CONTROLLER_HEIGHT / 2
             int t_active_well_width;
@@ -2359,48 +2359,48 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
                 // PM-2014-08-22 [[ Bug 13257 ]] Make sure t_thumb_left will not overflow
                 t_thumb_left = _muludiv64(t_active_well_width, t_current_time, t_duration);
             
-            return MCRectangleMake(t_well_rect . x + t_thumb_left + CONTROLLER_HEIGHT / 8 - 1, t_well_rect . y, CONTROLLER_HEIGHT / 2, t_well_rect . height);
+            return OXTRectangleMake(t_well_rect . x + t_thumb_left + CONTROLLER_HEIGHT / 8 - 1, t_well_rect . y, CONTROLLER_HEIGHT / 2, t_well_rect . height);
         }
             break;
             
-        case kMCPlayerControllerPartWell:
+        case kOXTPlayerControllerPartWell:
             // PM-2014-07-08: [[ Bug 12763 ]] Make sure controller elememts are not broken when player width becomes too small
             // Now, reducing the player width below a threshold results in gradually removing controller elements from right to left
             // i.e first the scrubBack/scrubForward buttons will be removed, then the well/thumb rects etc. This behaviour is similar to the old player that used QuickTime
             
             if (p_rect . width < 3 * CONTROLLER_HEIGHT)
-                return MCRectangleMake(0,0,0,0);
+                return OXTRectangleMake(0,0,0,0);
         
             // PM-2014-07-17: [[ Bug 12835 ]] Adjustments to prevent selectedArea and playedArea to be drawn without taking into account the width of the well
             if (p_rect . width < PLAYER_MIN_WIDTH)
-                return MCRectangleMake(p_rect . x + 2 * CONTROLLER_HEIGHT, p_rect . y, p_rect . width - 2 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
+                return OXTRectangleMake(p_rect . x + 2 * CONTROLLER_HEIGHT, p_rect . y, p_rect . width - 2 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
             
             // PM-2014-08-06 : [[ Bug 13006 ]] Make controller well slightly wider
-            return MCRectangleMake(p_rect . x + 2 * CONTROLLER_HEIGHT, p_rect . y , p_rect . width - 4 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT );
+            return OXTRectangleMake(p_rect . x + 2 * CONTROLLER_HEIGHT, p_rect . y , p_rect . width - 4 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT );
             
-        case kMCPlayerControllerPartScrubBack:
+        case kOXTPlayerControllerPartScrubBack:
             // PM-2014-07-08: [[ Bug 12763 ]] Make sure controller elememts are not broken when player width becomes too small
             if (p_rect . width < PLAYER_MIN_WIDTH)
-                return MCRectangleMake(0,0,0,0);
+                return OXTRectangleMake(0,0,0,0);
         
-            return MCRectangleMake(p_rect . x + p_rect . width - 2 * CONTROLLER_HEIGHT, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
+            return OXTRectangleMake(p_rect . x + p_rect . width - 2 * CONTROLLER_HEIGHT, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
             
-        case kMCPlayerControllerPartScrubForward:
+        case kOXTPlayerControllerPartScrubForward:
             // PM-2014-07-08: [[ Bug 12763 ]] Make sure controller elememts are not broken when player width becomes too small
             if (p_rect . width < PLAYER_MIN_WIDTH)
-                return MCRectangleMake(0,0,0,0);
+                return OXTRectangleMake(0,0,0,0);
             
-            return MCRectangleMake(p_rect . x + p_rect . width - CONTROLLER_HEIGHT, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
+            return OXTRectangleMake(p_rect . x + p_rect . width - CONTROLLER_HEIGHT, p_rect . y, CONTROLLER_HEIGHT, CONTROLLER_HEIGHT);
             
-        case kMCPlayerControllerPartSelectionStart:
+        case kOXTPlayerControllerPartSelectionStart:
         {
-            MCPlayerDuration t_start_time, t_duration;
+            OXTPlayerDuration t_start_time, t_duration;
             t_start_time = getstarttime();
             t_duration = getduration();
             
-            MCRectangle t_well_rect, t_thumb_rect;
-            t_well_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartWell);
-            t_thumb_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartThumb);
+            OXTRectangle t_well_rect, t_thumb_rect;
+            t_well_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartWell);
+            t_thumb_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartThumb);
             
             int t_active_well_width;
             t_active_well_width = t_well_rect . width - t_thumb_rect . width;
@@ -2410,18 +2410,18 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
                 // PM-2014-08-22 [[ Bug 13257 ]] Make sure t_selection_start_left will not overflow
                 t_selection_start_left = _muludiv64(t_active_well_width, t_start_time, t_duration);
             
-            return MCRectangleMake(t_well_rect . x + t_selection_start_left, t_well_rect . y, SELECTION_RECT_WIDTH, t_well_rect . height);
+            return OXTRectangleMake(t_well_rect . x + t_selection_start_left, t_well_rect . y, SELECTION_RECT_WIDTH, t_well_rect . height);
         }
             
-        case kMCPlayerControllerPartSelectionFinish:
+        case kOXTPlayerControllerPartSelectionFinish:
         {
-            MCPlayerDuration t_finish_time, t_duration;
+            OXTPlayerDuration t_finish_time, t_duration;
             t_finish_time = getendtime();
             t_duration = getduration();
             
-            MCRectangle t_well_rect, t_thumb_rect;
-            t_well_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartWell);
-            t_thumb_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartThumb);
+            OXTRectangle t_well_rect, t_thumb_rect;
+            t_well_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartWell);
+            t_thumb_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartThumb);
             
             int t_active_well_width;
             t_active_well_width = t_well_rect . width - t_thumb_rect . width;;
@@ -2433,33 +2433,33 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
             
             
             // PM-2014-07-09: [[ Bug 12750 ]] Make sure progress thumb and selectionFinish handle light up
-            return MCRectangleMake(t_well_rect . x + t_selection_finish_left, t_well_rect . y , SELECTION_RECT_WIDTH, t_well_rect . height);
+            return OXTRectangleMake(t_well_rect . x + t_selection_finish_left, t_well_rect . y , SELECTION_RECT_WIDTH, t_well_rect . height);
         }
             break;
             
-        case kMCPlayerControllerPartVolumeBar:
-            return MCRectangleMake(p_rect . x , p_rect . y - 3 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT, 3 * CONTROLLER_HEIGHT);
+        case kOXTPlayerControllerPartVolumeBar:
+            return OXTRectangleMake(p_rect . x , p_rect . y - 3 * CONTROLLER_HEIGHT, CONTROLLER_HEIGHT, 3 * CONTROLLER_HEIGHT);
             
-        case kMCPlayerControllerPartVolumeSelector:
+        case kOXTPlayerControllerPartVolumeSelector:
         {
-            MCRectangle t_volume_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeWell);
+            OXTRectangle t_volume_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeWell);
             
             // The width and height of the volumeselector are CONTROLLER_HEIGHT / 2
             int32_t t_actual_height = t_volume_well_rect . height - CONTROLLER_HEIGHT / 2;
             
-            return MCRectangleMake(p_rect . x + CONTROLLER_HEIGHT / 4 , t_volume_well_rect . y + t_volume_well_rect . height - t_actual_height * loudness / 100 - CONTROLLER_HEIGHT / 2, CONTROLLER_HEIGHT / 2, CONTROLLER_HEIGHT / 2 );
+            return OXTRectangleMake(p_rect . x + CONTROLLER_HEIGHT / 4 , t_volume_well_rect . y + t_volume_well_rect . height - t_actual_height * loudness / 100 - CONTROLLER_HEIGHT / 2, CONTROLLER_HEIGHT / 2, CONTROLLER_HEIGHT / 2 );
         }
             break;
-        case kMCPlayerControllerPartSelectedArea:
+        case kOXTPlayerControllerPartSelectedArea:
         {
-            MCPlayerDuration t_start_time, t_finish_time, t_duration;
+            OXTPlayerDuration t_start_time, t_finish_time, t_duration;
             t_start_time = getstarttime();
             t_finish_time = getendtime();
             t_duration = getduration();
             
-            MCRectangle t_well_rect, t_thumb_rect;
-            t_well_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartWell);
-            t_thumb_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartThumb);
+            OXTRectangle t_well_rect, t_thumb_rect;
+            t_well_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartWell);
+            t_thumb_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartThumb);
             
             int t_active_well_width;
             t_active_well_width = t_well_rect . width - t_thumb_rect . width;
@@ -2477,23 +2477,23 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
                 t_selection_finish_left = _muludiv64(t_active_well_width, t_finish_time, t_duration);
             }
             
-            return MCRectangleMake(t_well_rect . x + t_selection_start_left + t_thumb_rect . width / 2, t_well_rect . y, t_selection_finish_left - t_selection_start_left, t_well_rect . height);
+            return OXTRectangleMake(t_well_rect . x + t_selection_start_left + t_thumb_rect . width / 2, t_well_rect . y, t_selection_finish_left - t_selection_start_left, t_well_rect . height);
         }
             break;
             
-        case kMCPlayerControllerPartVolumeArea:
+        case kOXTPlayerControllerPartVolumeArea:
         {
-            MCRectangle t_volume_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeWell);
-            MCRectangle t_volume_selector_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeSelector);
+            OXTRectangle t_volume_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeWell);
+            OXTRectangle t_volume_selector_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeSelector);
             int32_t t_width = t_volume_well_rect . width;
             // Adjust y by 2 pixels
-            return MCRectangleMake(t_volume_well_rect. x , t_volume_selector_rect . y + 2 , t_width, t_volume_well_rect . y + t_volume_well_rect . height - t_volume_selector_rect . y );
+            return OXTRectangleMake(t_volume_well_rect. x , t_volume_selector_rect . y + 2 , t_width, t_volume_well_rect . y + t_volume_well_rect . height - t_volume_selector_rect . y );
         }
             break;
             
-        case kMCPlayerControllerPartPlayedArea:
+        case kOXTPlayerControllerPartPlayedArea:
         {
-            MCPlayerDuration t_start_time, t_current_time, t_finish_time, t_duration;
+            OXTPlayerDuration t_start_time, t_current_time, t_finish_time, t_duration;
             t_duration = getduration();
             
             // PM-2014-07-15 [[ Bug 12818 ]] If the duration of the selection is 0 then the player ignores the selection
@@ -2517,9 +2517,9 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
             if (t_current_time < t_start_time)
                 t_current_time = t_start_time;
             
-            MCRectangle t_well_rect, t_thumb_rect;
-            t_well_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartWell);
-            t_thumb_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartThumb);
+            OXTRectangle t_well_rect, t_thumb_rect;
+            t_well_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartWell);
+            t_thumb_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartThumb);
             
             int t_active_well_width;
             t_active_well_width = t_well_rect . width - t_thumb_rect . width;
@@ -2537,19 +2537,19 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
                 t_current_time_left = _muludiv64(t_active_well_width, t_current_time, t_duration);
             }
             
-            return MCRectangleMake(t_well_rect . x + t_selection_start_left + t_thumb_rect . width / 2, t_well_rect . y, t_current_time_left - t_selection_start_left, t_well_rect . height);
+            return OXTRectangleMake(t_well_rect . x + t_selection_start_left + t_thumb_rect . width / 2, t_well_rect . y, t_current_time_left - t_selection_start_left, t_well_rect . height);
         }
             break;
             
-        case kMCPlayerControllerPartBuffer:
+        case kOXTPlayerControllerPartBuffer:
         {
-            MCPlayerDuration t_loaded_time, t_duration;
+            OXTPlayerDuration t_loaded_time, t_duration;
             t_duration = getduration();
             t_loaded_time = getmovieloadedtime();
             
-            MCRectangle t_well_rect, t_thumb_rect;
-            t_well_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartWell);
-            t_thumb_rect = getcontrollerpartrect(p_rect, kMCPlayerControllerPartThumb);
+            OXTRectangle t_well_rect, t_thumb_rect;
+            t_well_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartWell);
+            t_thumb_rect = getcontrollerpartrect(p_rect, kOXTPlayerControllerPartThumb);
             
             int t_active_well_width;
             t_active_well_width = t_well_rect . width - t_thumb_rect . width;
@@ -2564,28 +2564,28 @@ MCRectangle MCPlayer::getcontrollerpartrect(const MCRectangle& p_rect, int p_par
                 t_loaded_time_left = _muludiv64(t_active_well_width, t_loaded_time, t_duration);
             }
             
-            return MCRectangleMake(t_well_rect . x + t_thumb_rect . width / 2, t_well_rect . y, t_loaded_time_left, t_well_rect . height);
+            return OXTRectangleMake(t_well_rect . x + t_thumb_rect . width / 2, t_well_rect . y, t_loaded_time_left, t_well_rect . height);
         }
             break;
             
-        case kMCPlayerControllerPartVolumeWell:
+        case kOXTPlayerControllerPartVolumeWell:
         {
-            MCRectangle t_volume_bar_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeBar);
+            OXTRectangle t_volume_bar_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeBar);
             int32_t t_width = CONTROLLER_HEIGHT / 4;
             
             int32_t t_x_offset = (t_volume_bar_rect . width - t_width) / 2;
             
-            return MCRectangleMake(t_volume_bar_rect . x + t_x_offset, t_volume_bar_rect . y + t_x_offset, t_width, t_volume_bar_rect . height - 2 * t_x_offset);
+            return OXTRectangleMake(t_volume_bar_rect . x + t_x_offset, t_volume_bar_rect . y + t_x_offset, t_width, t_volume_bar_rect . height - 2 * t_x_offset);
         }
             break;
         default:
             break;
     }
     
-    return MCRectangleMake(0, 0, 0, 0);
+    return OXTRectangleMake(0, 0, 0, 0);
 }
 
-void MCPlayer::redrawcontroller(void)
+void OXTPlayer::redrawcontroller(void)
 {
     if (!getflag(F_SHOW_CONTROLLER))
         return;
@@ -2593,7 +2593,7 @@ void MCPlayer::redrawcontroller(void)
     layer_redrawrect(getcontrollerrect());
 }
 
-void MCPlayer::handle_mdown(int p_which)
+void OXTPlayer::handle_mdown(int p_which)
 {
     if (!getflag(F_SHOW_CONTROLLER))
         return;
@@ -2605,7 +2605,7 @@ void MCPlayer::handle_mdown(int p_which)
     
     switch(t_part)
     {
-        case kMCPlayerControllerPartPlay:
+        case kOXTPlayerControllerPartPlay:
         {
             // MW-2014-07-18: [[ Bug 12825 ]] When play button clicked, previous behavior was to
             //   force rate to 1.0.
@@ -2619,12 +2619,12 @@ void MCPlayer::handle_mdown(int p_which)
             {
                 playstart(nil);
             }
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartPlay));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartPlay));
 
             break;
         }
             
-        case kMCPlayerControllerPartVolume:
+        case kOXTPlayerControllerPartVolume:
         {
             if (!m_show_volume)
                 m_show_volume = true;
@@ -2634,28 +2634,28 @@ void MCPlayer::handle_mdown(int p_which)
             if (m_show_volume)
                 s_popups -> OpenVolume(this);
             
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeBar));
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolume));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeBar));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolume));
             layer_redrawall();
         }
             break;
             
-        case kMCPlayerControllerPartVolumeSelector:
+        case kOXTPlayerControllerPartVolumeSelector:
         {
             m_grabbed_part = t_part;
         }
             break;
             
-        case kMCPlayerControllerPartVolumeWell:
-        case kMCPlayerControllerPartVolumeBar:
+        case kOXTPlayerControllerPartVolumeWell:
+        case kOXTPlayerControllerPartVolumeBar:
         {
             if (!m_show_volume)
                 return;
-            MCRectangle t_volume_well;
-            t_volume_well = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeWell);
+            OXTRectangle t_volume_well;
+            t_volume_well = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeWell);
             int32_t t_new_volume, t_height;
             
-            t_height = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeWell) . height;
+            t_height = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeWell) . height;
             t_new_volume = (t_volume_well . y + t_volume_well . height - my) * 100 / (t_height);
             
             if (t_new_volume < 0)
@@ -2671,16 +2671,16 @@ void MCPlayer::handle_mdown(int p_which)
             break;
             
             
-        case kMCPlayerControllerPartWell:
+        case kOXTPlayerControllerPartWell:
         {
             // MW-2014-07-22: [[ Bug 12871 ]] If we click in the well without shift and there
             //   is a selection, the selection is removed.
             endtime = starttime;
             setselection(true);
             
-            MCRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartWell);
+            OXTRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartWell);
             
-            MCPlayerDuration t_new_time, t_duration;
+            OXTPlayerDuration t_new_time, t_duration;
             t_duration = getduration();
             
             // PM-2014-08-22 [[ Bug 13257 ]] Make sure t_new_time will not overflow
@@ -2693,24 +2693,24 @@ void MCPlayer::handle_mdown(int p_which)
             setcurtime(t_new_time, true);
             
             layer_redrawall();
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartThumb));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartThumb));
         }
             break;
-        case kMCPlayerControllerPartScrubBack:
+        case kOXTPlayerControllerPartScrubBack:
             
             push_current_rate();
 
             // PM-2014-08-12: [[ Bug 13120 ]] Cmd + click on scrub buttons starts playing in the appropriate direction
-            if (hasfilename() && (MCInputGetModifiers() & MS_CONTROL) != 0)
+            if (hasfilename() && (OXTInputGetModifiers() & MS_CONTROL) != 0)
             {
                 double t_rate;
                 t_rate = -1.0;
-                MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_rate);
+                OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_rate);
                 break;
             }
             
             // PM-2014-08-12: [[ Bug 13120 ]] Option (alt) + click on the scrub buttons takes to beginning / end
-            if (hasfilename() && (MCInputGetModifiers() & MS_ALT) != 0)
+            if (hasfilename() && (OXTInputGetModifiers() & MS_ALT) != 0)
             {
                 uint32_t t_zero_time;
                 t_zero_time = 0;
@@ -2730,26 +2730,26 @@ void MCPlayer::handle_mdown(int p_which)
                 playpause(!ispaused());
             }
             m_grabbed_part = t_part;
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartScrubBack));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartScrubBack));
             break;
             
-        case kMCPlayerControllerPartScrubForward:
+        case kOXTPlayerControllerPartScrubForward:
             
             push_current_rate();
 
             // PM-2014-08-12: [[ Bug 13120 ]] Cmd + click on scrub buttons starts playing in the appropriate direction
-            if (hasfilename() && (MCInputGetModifiers() & MS_CONTROL) != 0)
+            if (hasfilename() && (OXTInputGetModifiers() & MS_CONTROL) != 0)
             {
                 double t_rate;
                 t_rate = 1.0;
-                MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_rate);
+                OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_rate);
                 break;
             }
             
             // PM-2014-08-12: [[ Bug 13120 ]] Option (alt) + click on the scrub buttons takes to beginning / end
-            if (hasfilename() && (MCInputGetModifiers() & MS_ALT) != 0)
+            if (hasfilename() && (OXTInputGetModifiers() & MS_ALT) != 0)
             {
-                MCPlayerDuration t_duration;
+                OXTPlayerDuration t_duration;
                 t_duration = getduration();
                 setcurtime(t_duration, true);
                 break;
@@ -2767,12 +2767,12 @@ void MCPlayer::handle_mdown(int p_which)
                 playpause(!ispaused());
             }
             m_grabbed_part = t_part;
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartScrubForward));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartScrubForward));
             break;
             
-        case kMCPlayerControllerPartSelectionStart:
-        case kMCPlayerControllerPartSelectionFinish:
-        case kMCPlayerControllerPartThumb:
+        case kOXTPlayerControllerPartSelectionStart:
+        case kOXTPlayerControllerPartSelectionFinish:
+        case kOXTPlayerControllerPartThumb:
             m_grabbed_part = t_part;
             break;
             
@@ -2781,37 +2781,37 @@ void MCPlayer::handle_mdown(int p_which)
     }
 }
 
-void MCPlayer::push_current_rate()
+void OXTPlayer::push_current_rate()
 {
     // get current rate
     double t_old_rate = 1.0;
-    MCPlatformGetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_old_rate);
+    OXTPlatformGetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_old_rate);
     m_rate_before_scrub_buttons_pressed = t_old_rate;
 }
 
-void MCPlayer::pop_current_rate()
+void OXTPlayer::pop_current_rate()
 {
     // get current rate
     double t_old_rate = m_rate_before_scrub_buttons_pressed;
-    MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_old_rate);
+    OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_old_rate);
 }
 
-void MCPlayer::handle_mfocus(int x, int y)
+void OXTPlayer::handle_mfocus(int x, int y)
 {
     if (state & CS_MFOCUSED)
     {
         switch(m_grabbed_part)
         {
-            case kMCPlayerControllerPartVolumeSelector:
+            case kOXTPlayerControllerPartVolumeSelector:
             {
-                MCRectangle t_volume_well, t_volume_bar;
-                t_volume_well = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeWell);
-                t_volume_bar = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeBar);
+                OXTRectangle t_volume_well, t_volume_bar;
+                t_volume_well = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeWell);
+                t_volume_bar = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeBar);
                 
                 int32_t t_new_volume, t_height, t_offset;
                 t_offset = t_volume_well . y - t_volume_bar . y;
                 
-                t_height = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartVolumeWell) . height;
+                t_height = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartVolumeWell) . height;
                 
                 t_new_volume = (getcontrollerrect() . y - t_offset - y ) * 100 / (t_height);
                 
@@ -2827,14 +2827,14 @@ void MCPlayer::handle_mfocus(int x, int y)
             }
                 break;
                 
-            case kMCPlayerControllerPartThumb:
+            case kOXTPlayerControllerPartThumb:
             {
-                MCRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartWell);
+                OXTRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartWell);
                 
-                MCPlayerDuration t_new_time, t_duration;
+                OXTPlayerDuration t_new_time, t_duration;
                 t_duration = getduration();
                 
-				x = MCClamp(x, t_part_well_rect.x, t_part_well_rect.x + t_part_well_rect.width);
+				x = OXTClamp(x, t_part_well_rect.x, t_part_well_rect.x + t_part_well_rect.width);
                 
                 // PM-2014-08-22 [[ Bug 13257 ]] Make sure t_new_time will not overflow
                 t_new_time = _muludiv64(t_duration, x - t_part_well_rect . x, t_part_well_rect . width);
@@ -2842,37 +2842,37 @@ void MCPlayer::handle_mfocus(int x, int y)
                 setcurtime(t_new_time, true);
                 
                 layer_redrawall();
-                layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartThumb));
+                layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartThumb));
             }
                 break;
                 
                 
-            case kMCPlayerControllerPartSelectionStart:
+            case kOXTPlayerControllerPartSelectionStart:
             {
-                MCRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartWell);
-                MCPlayerDuration t_new_start_time, t_duration;
+                OXTRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartWell);
+                OXTPlayerDuration t_new_start_time, t_duration;
                 t_duration = getduration();
                 
-				x = MCClamp(x, t_part_well_rect.x, t_part_well_rect.x + t_part_well_rect.width);
+				x = OXTClamp(x, t_part_well_rect.x, t_part_well_rect.x + t_part_well_rect.width);
                 
                 // PM-2014-08-22 [[ Bug 13257 ]] Make sure t_new_start_time will not overflow
                 t_new_start_time = _muludiv64(t_duration, x - t_part_well_rect . x, t_part_well_rect . width);
                 
-				starttime = MCMin(MCMin(t_new_start_time, endtime), t_duration);
+				starttime = OXTMin(OXTMin(t_new_start_time, endtime), t_duration);
                 
                 setselection(true);
                 
             }
                 break;
                 
-            case kMCPlayerControllerPartSelectionFinish:
+            case kOXTPlayerControllerPartSelectionFinish:
             {
-                MCRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartWell);
+                OXTRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartWell);
                 
-                MCPlayerDuration t_new_finish_time, t_duration;
+                OXTPlayerDuration t_new_finish_time, t_duration;
                 t_duration = getduration();
                 
-				x = MCClamp(x, t_part_well_rect.x, t_part_well_rect.x + t_part_well_rect.width);
+				x = OXTClamp(x, t_part_well_rect.x, t_part_well_rect.x + t_part_well_rect.width);
 
 				// PM-2014-08-22 [[ Bug 13257 ]] Make sure t_new_finish_time will not overflow
                 t_new_finish_time = _muludiv64(t_duration, x - t_part_well_rect . x, t_part_well_rect . width);
@@ -2880,16 +2880,16 @@ void MCPlayer::handle_mfocus(int x, int y)
                 if (t_new_finish_time <= starttime)
                     t_new_finish_time = starttime;
                 
-				endtime = MCMin(t_new_finish_time, t_duration);
+				endtime = OXTMin(t_new_finish_time, t_duration);
                 
                 setselection(true);
                 
             }
                 break;
                 
-            case kMCPlayerControllerPartScrubBack:
-            case kMCPlayerControllerPartScrubForward:
-                if (MCU_point_in_rect(getcontrollerpartrect(getcontrollerrect(), m_grabbed_part), x, y))
+            case kOXTPlayerControllerPartScrubBack:
+            case kOXTPlayerControllerPartScrubForward:
+                if (OXTU_point_in_rect(getcontrollerpartrect(getcontrollerrect(), m_grabbed_part), x, y))
                 {
                     m_inside = True;
                 }
@@ -2905,11 +2905,11 @@ void MCPlayer::handle_mfocus(int x, int y)
     
 }
 
-void MCPlayer::handle_mstilldown(int p_which)
+void OXTPlayer::handle_mstilldown(int p_which)
 {
     switch (m_grabbed_part)
     {
-        case kMCPlayerControllerPartScrubForward:
+        case kOXTPlayerControllerPartScrubForward:
         {
 	    double t_rate;
             if (m_inside)
@@ -2920,11 +2920,11 @@ void MCPlayer::handle_mstilldown(int p_which)
                 t_rate = 0.0;
             
             if (hasfilename())
-                MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_rate);
+                OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_rate);
         }
             break;
             
-        case kMCPlayerControllerPartScrubBack:
+        case kOXTPlayerControllerPartScrubBack:
         {
 	    double t_rate;
             if (m_inside)
@@ -2935,7 +2935,7 @@ void MCPlayer::handle_mstilldown(int p_which)
                 t_rate = 0.0;
             
             if (hasfilename())
-                MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyPlayRate, kMCPlatformPropertyTypeDouble, &t_rate);
+                OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyPlayRate, kOXTPlatformPropertyTypeDouble, &t_rate);
         }
             break;
             
@@ -2945,26 +2945,26 @@ void MCPlayer::handle_mstilldown(int p_which)
     
 }
 
-void MCPlayer::handle_mup(int p_which)
+void OXTPlayer::handle_mup(int p_which)
 {
     switch (m_grabbed_part)
     {
-        case kMCPlayerControllerPartScrubBack:
+        case kOXTPlayerControllerPartScrubBack:
             pop_current_rate();
             m_scrub_back_is_pressed = false;
             playpause(m_was_paused);
             layer_redrawall();
             break;
             
-        case kMCPlayerControllerPartScrubForward:
+        case kOXTPlayerControllerPartScrubForward:
             pop_current_rate();
             m_scrub_forward_is_pressed = false;
             playpause(m_was_paused);
             layer_redrawall();
             break;
          
-        case kMCPlayerControllerPartSelectionStart:
-        case kMCPlayerControllerPartSelectionFinish:
+        case kOXTPlayerControllerPartSelectionStart:
+        case kOXTPlayerControllerPartSelectionFinish:
             setselection(true);
             layer_redrawrect(getcontrollerrect());
             break;
@@ -2974,10 +2974,10 @@ void MCPlayer::handle_mup(int p_which)
             break;
     }
     
-    m_grabbed_part = kMCPlayerControllerPartUnknown;
+    m_grabbed_part = kOXTPlayerControllerPartUnknown;
 }
 
-void MCPlayer::popup_closed(void)
+void OXTPlayer::popup_closed(void)
 {
     if (!m_show_volume)
         return;
@@ -2987,7 +2987,7 @@ void MCPlayer::popup_closed(void)
 }
 
 // PM-2014-07-16: [[ Bug 12817 ]] Create selection when click and drag on the well while shift key is pressed
-void MCPlayer::handle_shift_mdown(int p_which)
+void OXTPlayer::handle_shift_mdown(int p_which)
 {
     if (!getflag(F_SHOW_CONTROLLER))
         return;
@@ -2997,8 +2997,8 @@ void MCPlayer::handle_shift_mdown(int p_which)
     
     switch(t_part)
     {
-        case kMCPlayerControllerPartThumb:
-        case kMCPlayerControllerPartWell:
+        case kOXTPlayerControllerPartThumb:
+        case kOXTPlayerControllerPartWell:
         {
             // PM-2014-09-30: [[ Bug 13540 ]] shift+clicking on controller well/thumb/play button does something only if showSelection is true
             if (!getflag(F_SHOW_SELECTION))
@@ -3008,10 +3008,10 @@ void MCPlayer::handle_shift_mdown(int p_which)
             }
                 
             
-            MCRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartWell);
-            MCRectangle t_part_thumb_rect = getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartThumb);
+            OXTRectangle t_part_well_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartWell);
+            OXTRectangle t_part_thumb_rect = getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartThumb);
             
-            MCPlayerDuration t_new_time, t_old_time, t_duration, t_old_start, t_old_end;;
+            OXTPlayerDuration t_new_time, t_old_time, t_duration, t_old_start, t_old_end;;
             t_old_time = getmoviecurtime();
             t_duration = getduration();
             
@@ -3029,14 +3029,14 @@ void MCPlayer::handle_shift_mdown(int p_which)
             // PM-2014-09-10: [[ Bug 13389 ]]
             // If click on the left half of the thumb, adjust starttime
             // If click on the right half of the thumb, adjust endtime
-            if (t_part == kMCPlayerControllerPartThumb)
+            if (t_part == kOXTPlayerControllerPartThumb)
             {
                 if (mx < t_part_thumb_rect.x + t_part_thumb_rect . width / 2)
                 {
                     if (starttime == endtime)
                         endtime = t_old_time;
                     
-                    m_grabbed_part = kMCPlayerControllerPartSelectionStart;
+                    m_grabbed_part = kOXTPlayerControllerPartSelectionStart;
 
                 }
                 else
@@ -3044,11 +3044,11 @@ void MCPlayer::handle_shift_mdown(int p_which)
                     if (starttime == endtime)
                         starttime = t_old_time;
                     
-                    m_grabbed_part = kMCPlayerControllerPartSelectionFinish;
+                    m_grabbed_part = kOXTPlayerControllerPartSelectionFinish;
                 }
             }
 
-            else if (t_part == kMCPlayerControllerPartWell)
+            else if (t_part == kOXTPlayerControllerPartWell)
             {
                 // If click before current starttime, adjust that.
                 // If click after current endtime, adjust that.
@@ -3063,7 +3063,7 @@ void MCPlayer::handle_shift_mdown(int p_which)
                         endtime = t_old_time;
                     
                     starttime = t_new_time;
-                    m_grabbed_part = kMCPlayerControllerPartSelectionStart;
+                    m_grabbed_part = kOXTPlayerControllerPartSelectionStart;
                 }
                 else
                 {
@@ -3074,7 +3074,7 @@ void MCPlayer::handle_shift_mdown(int p_which)
                         starttime = t_old_time;
                     
                     endtime = t_new_time;
-                    m_grabbed_part = kMCPlayerControllerPartSelectionFinish;
+                    m_grabbed_part = kOXTPlayerControllerPartSelectionFinish;
                 }
             }
             
@@ -3085,7 +3085,7 @@ void MCPlayer::handle_shift_mdown(int p_which)
         }
             break;
             
-        case kMCPlayerControllerPartPlay:
+        case kOXTPlayerControllerPartPlay:
             // PM-2014-09-30: [[ Bug 13540 ]] shift+clicking on controller well/thumb/play button does something only if showSelection is true
             if (!getflag(F_SHOW_SELECTION))
             {
@@ -3097,14 +3097,14 @@ void MCPlayer::handle_shift_mdown(int p_which)
             break;
           
         // PM-2014-09-01: [[ Bug 13119 ]] Shift + click on scrub buttons creates a playrate scrollbar
-        case kMCPlayerControllerPartScrubBack:
-        case kMCPlayerControllerPartScrubForward:
+        case kOXTPlayerControllerPartScrubBack:
+        case kOXTPlayerControllerPartScrubForward:
         {
             
             s_popups -> OpenRate(this);
             
             
-            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartRateBar));
+            layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartRateBar));
             layer_redrawall();
         }
             break;
@@ -3115,7 +3115,7 @@ void MCPlayer::handle_shift_mdown(int p_which)
 
 }
 
-Boolean MCPlayer::handle_kdown(MCStringRef p_string, KeySym key)
+Boolean OXTPlayer::handle_kdown(OXTStringRef p_string, KeySym key)
 {
     if (state & CS_PREPARED)
     {
@@ -3156,14 +3156,14 @@ Boolean MCPlayer::handle_kdown(MCStringRef p_string, KeySym key)
         layer_redrawrect(getcontrollerrect());
     }
 	if (!(state & CS_NO_MESSAGES))
-		if (MCObject::kdown(p_string, key))
+		if (OXTObject::kdown(p_string, key))
 			return True;
     
 	return False;
 }
 
 // PM-2014-09-05: [[ Bug 13342 ]] Shift and spacebar creates selection
-Boolean MCPlayer::handle_shift_kdown(MCStringRef p_string, KeySym key)
+Boolean OXTPlayer::handle_shift_kdown(OXTStringRef p_string, KeySym key)
 {
     if (state & CS_PREPARED)
     {
@@ -3183,12 +3183,12 @@ Boolean MCPlayer::handle_shift_kdown(MCStringRef p_string, KeySym key)
     return True;
 }
 
-void MCPlayer::shift_play()
+void OXTPlayer::shift_play()
 {
     m_modify_selection_while_playing = true;
     
     // PM-2014-08-05: [[ Bug 13063 ]] Make sure shift + play sets the starttime to the currenttime if there is previously no selection
-    MCPlayerDuration t_old_time;
+    OXTPlayerDuration t_old_time;
     t_old_time = getmoviecurtime();
     
     // If there was previously no selection, then take it to be currenttime, currenttime.
@@ -3210,7 +3210,7 @@ void MCPlayer::shift_play()
         {
             playstart(nil);
         }
-        layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kMCPlayerControllerPartPlay));
+        layer_redrawrect(getcontrollerpartrect(getcontrollerrect(), kOXTPlayerControllerPartPlay));
         
         if (ispaused())
             endtime = getmoviecurtime();
@@ -3219,12 +3219,12 @@ void MCPlayer::shift_play()
 
 }
 
-void MCPlayer::setmirrored(bool p_mirrored)
+void OXTPlayer::setmirrored(bool p_mirrored)
 {
     if (m_platform_player != nil && hasfilename())
     {
         bool t_mirrored;
         t_mirrored = p_mirrored;
-        MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMirrored, kMCPlatformPropertyTypeBool, &t_mirrored);
+        OXTPlatformSetPlayerProperty(m_platform_player, kOXTPlatformPlayerPropertyMirrored, kOXTPlatformPropertyTypeBool, &t_mirrored);
     }
 }

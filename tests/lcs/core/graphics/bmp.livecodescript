@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- BMP pictures, which the import command, a file and the text of an image
--- can give the engine (engine/src/ibmp.cpp, MCBitmapImageLoader): of 1, 4
+-- can give the engine (engine/src/ibmp.cpp, OXTBitmapImageLoader): of 1, 4
 -- and 8 bits a pixel, with a table of colours, and of 16, 24 and 32, with
 -- the colours in the pixels; run length encoded, or with the header saying
 -- which bits are which colour's; from the bottom row up, or from the top

@@ -53,15 +53,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 static Boolean dragclick;
 
-extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
-extern bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
-extern bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
-extern bool MCLinuxWindowManagerIsWlroots(void);
+extern void OXTLinuxSetPalettesOwner(OXTStack *p_owner);
+extern bool OXTLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
+extern bool OXTLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
+extern bool OXTLinuxWindowManagerIsWlroots(void);
 
 // The X input focus window (XGetInputFocus), or one of its ancestors, is a
 // window GDK knows: a window of this process. An ancestor counts because a
 // native layer embeds the window of another X connection in a stack (the
-// browser widget's CEF window, MCNativeLayerX11): with the focus in that
+// browser widget's CEF window, OXTNativeLayerX11): with the focus in that
 // window the application still has the focus. The windows are walked with an
 // X error trap: the focus window can go away while this runs.
 static bool focus_window_is_ours(GdkDisplay *p_display, x11::Window p_window)
@@ -106,7 +106,7 @@ static bool focus_window_is_elsewhere(GdkDisplay *p_display, x11::Window p_root,
 {
     if (p_window != PointerRoot)
         return true;
-    if (!MCLinuxWindowManagerIsWlroots())
+    if (!OXTLinuxWindowManagerIsWlroots())
         return false;
     
     x11::Window t_root, t_window;
@@ -132,7 +132,7 @@ static bool drag_event_filter_fn(GdkEvent *p_event, void*)
 
 // Deals with what has come, one event after another, and with what comes meanwhile.
 // Whether there was something that a wait for messages ends with
-Boolean MCScreenDC::handle(Boolean& r_abort)
+Boolean OXTScreenDC::handle(Boolean& r_abort)
 {
     r_abort = False;
     bool t_handled = false;
@@ -146,7 +146,7 @@ Boolean MCScreenDC::handle(Boolean& r_abort)
         // Get the next event from the queue. Note that GDK requires these to be
         // disposed of after handling
         GdkEvent *t_event = gdk_event_copy(pendingevents->event);
-        MCEventnode *tptr = (MCEventnode *)pendingevents->remove(pendingevents);
+        OXTEventnode *tptr = (OXTEventnode *)pendingevents->remove(pendingevents);
         delete tptr;
         
         if (HandleEvent(t_event, r_abort))
@@ -160,12 +160,12 @@ Boolean MCScreenDC::handle(Boolean& r_abort)
     return t_handled;
 }
 
-bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
+bool OXTScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
 {
     switch (x_event->type)
     {
         case GDK_DELETE:
-            MCdispatcher->wclose(x_event->any.window);
+            OXTdispatcher->wclose(x_event->any.window);
             return false;
         
         case GDK_EXPOSE:
@@ -178,14 +178,14 @@ bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
         case GDK_FOCUS_CHANGE:
             // OXT-Beyond: under labwc the keyboard goes to a palette and back to raise
             // it: no script hears of that (lnxmisc.cpp)
-            if (MCLinuxFocusEventIsForRaise(x_event->focus_change.window, x_event->focus_change.in))
+            if (OXTLinuxFocusEventIsForRaise(x_event->focus_change.window, x_event->focus_change.in))
             {
                 if (x_event->focus_change.in)
-                    MCLinuxSetPalettesOwner(MCdispatcher->findstackd(x_event->focus_change.window));
+                    OXTLinuxSetPalettesOwner(OXTdispatcher->findstackd(x_event->focus_change.window));
             }
             else if (!x_event->focus_change.in &&
-                     MCdispatcher->findstackd(x_event->focus_change.window) != NULL &&
-                     MCLinuxDialogKeepKeyboard(x_event->focus_change.window))
+                     OXTdispatcher->findstackd(x_event->focus_change.window) != NULL &&
+                     OXTLinuxDialogKeepKeyboard(x_event->focus_change.window))
             {
                 // OXT-Beyond: a dialog of the IDE's docked menu bar gets the keyboard
                 // back from there under GNOME (lnxmisc.cpp). It has not lost it as far
@@ -231,10 +231,10 @@ bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
             return true;
         
         case GDK_MAP:
-            if (MCdispatcher->findstackd(x_event->any.window) != NULL)
+            if (OXTdispatcher->findstackd(x_event->any.window) != NULL)
             {
-                extern void MCLinuxWindowHasCome(GdkWindow *p_window);
-                MCLinuxWindowHasCome(x_event->any.window);
+                extern void OXTLinuxWindowHasCome(GdkWindow *p_window);
+                OXTLinuxWindowHasCome(x_event->any.window);
             }
             return false;
 
@@ -275,7 +275,7 @@ bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
+void OXTScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
 {
     // If we do not currently have focus, we can now assume that we do.
     if (!m_application_has_focus)
@@ -286,21 +286,21 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
             hidebackdrop(false);
             raisestacks(p_event.window);
         }
-        if (MCDefaultStackGet() != nil)
-            MCDefaultStackGet()->getcard()->message(MCM_resume);
+        if (OXTDefaultStackGet() != nil)
+            OXTDefaultStackGet()->getcard()->message(OXTM_resume);
         
-        MCOpenStacksSetActive(true);
+        OXTOpenStacksSetActive(true);
     }
     
-    if (p_event.window != MCDebugger::GetWindow())
-        MCdispatcher->wkfocus(p_event.window);
+    if (p_event.window != OXTDebugger::GetWindow())
+        OXTdispatcher->wkfocus(p_event.window);
     
     // OXT-Beyond: under labwc the palettes follow the stack that was clicked
     // (lnxmisc.cpp)
-    MCLinuxSetPalettesOwner(MCdispatcher->findstackd(p_event.window));
+    OXTLinuxSetPalettesOwner(OXTdispatcher->findstackd(p_event.window));
     
     // OXT-Beyond: the window manager put the keyboard in the backdrop
-    // (MCLinuxGetFocusOfBackdrop says when): it goes on to the stack it belongs in.
+    // (OXTLinuxGetFocusOfBackdrop says when): it goes on to the stack it belongs in.
     // That stack is given the keyboard focus at once, as if the window manager
     // had done it: a window manager may not hand the X focus on (Mutter and
     // xfwm4 keep it in a backdrop that was clicked), and the keys the backdrop
@@ -309,17 +309,17 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
     // finds it focused already (kfocus).
     if (backdrop != DNULL && p_event.window == backdrop)
     {
-        Window t_target = MCLinuxGetFocusOfBackdrop();
+        Window t_target = OXTLinuxGetFocusOfBackdrop();
         if (t_target != nil)
         {
             setinputfocus(t_target);
-            if (t_target != MCDebugger::GetWindow())
-                MCdispatcher->wkfocus(t_target);
+            if (t_target != OXTDebugger::GetWindow())
+                OXTdispatcher->wkfocus(t_target);
         }
     }
 }
 
-void MCScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
+void OXTScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
 {
     // Was it to another window of ours or to a different application?
     if (m_application_has_focus)
@@ -338,23 +338,23 @@ void MCScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
             // still there then, in front of that program. (It closes with no menuPick, as on
             // the web when the page loses the keyboard)
             if (focus_window_is_elsewhere(dpy, x11::gdk_x11_drawable_get_xid(getroot()), t_focus_window))
-                MCdispatcher->closemenus();
+                OXTdispatcher->closemenus();
             
             hidebackdrop(true);
-            if (MCDefaultStackGet() != nil)
-                MCDefaultStackGet()->getcard()->message(MCM_suspend);
+            if (OXTDefaultStackGet() != nil)
+                OXTDefaultStackGet()->getcard()->message(OXTM_suspend);
             
-            MCOpenStacksSetActive(false);
+            OXTOpenStacksSetActive(false);
         }
     }
     
-    if (p_event.window != MCDebugger::GetWindow())
-        MCdispatcher->wkunfocus(p_event.window);
+    if (p_event.window != OXTDebugger::GetWindow())
+        OXTdispatcher->wkunfocus(p_event.window);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
+void OXTScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
 {
     // We also want the key symbol for non-character keys etc
     uint32_t t_keysym = translatekeysym(p_event.keyval, p_event.hardware_keycode);
@@ -363,21 +363,21 @@ void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
     setmods(p_event.state, t_keysym, 0, False);
     
     // Check for the interrupt command
-    if (p_event.type == GDK_KEY_PRESS && MCInputGetModifiers() & MS_CONTROL)
+    if (p_event.type == GDK_KEY_PRESS && OXTInputGetModifiers() & MS_CONTROL)
     {
         if (t_keysym == XK_Break || t_keysym == '.')
         {
-            if (MCEngineInterruptScript())
+            if (OXTEngineInterruptScript())
                 x_abort = True;
         }
     }
     
-    if (p_event.window == MCDebugger::GetWindow())
+    if (p_event.window == OXTDebugger::GetWindow())
         return;
     
     // Let the IME have the key event first. No further processing of the event if
     // the IME ate it
-    if (MCField::getactive() != nil && m_im_context != nil && gtk_im_context_filter_keypress(m_im_context, &p_event))
+    if (OXTField::getactive() != nil && m_im_context != nil && gtk_im_context_filter_keypress(m_im_context, &p_event))
         return;
     
     // Convert the key event into a Unicode character
@@ -385,11 +385,11 @@ void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
     // (GDK 3 has one for Tab, Return, Escape and the like too: as with GDK 2, none)
     if (t_codepoint < 0x20 || t_codepoint == 0x7F)
         t_codepoint = 0;
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
     if (t_codepoint != 0)
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)&t_codepoint, sizeof(t_codepoint), kMCStringEncodingUTF32, false, &t_text);
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)&t_codepoint, sizeof(t_codepoint), kOXTStringEncodingUTF32, false, &t_text);
     else
-        t_text = MCValueRetain(kMCEmptyString);
+        t_text = OXTValueRetain(kOXTEmptyString);
     
     // OXT-Beyond: a key the backdrop got (the window manager left the keyboard in
     // it, or took no focus given back) goes to the stack the keyboard belongs in, as
@@ -397,58 +397,58 @@ void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
     Window t_window = p_event.window;
     if (backdrop != DNULL && t_window == backdrop)
     {
-        Window t_target = MCLinuxGetFocusOfBackdrop();
+        Window t_target = OXTLinuxGetFocusOfBackdrop();
         if (t_target != nil)
             t_window = t_target;
     }
     
-    MCInputSetEventTime(p_event.time);
+    OXTInputSetEventTime(p_event.time);
     if (p_event.type == GDK_KEY_PRESS)
-        MCdispatcher->wkdown(t_window, *t_text, t_keysym);
+        OXTdispatcher->wkdown(t_window, *t_text, t_keysym);
     else
-        MCdispatcher->wkup(t_window, *t_text, t_keysym);
+        OXTdispatcher->wkup(t_window, *t_text, t_keysym);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::HandleCrossing(const GdkEventCrossing& p_event)
+void OXTScreenDC::HandleCrossing(const GdkEventCrossing& p_event)
 {
     if (p_event.type == GDK_LEAVE_NOTIFY)
     {
         // The mouse is not within any of our stacks
-        MCInputSetMouseStack(nil);
-        if (p_event.window != MCDebugger::GetWindow())
-            MCdispatcher->wmunfocus(p_event.window);
+        OXTInputSetMouseStack(nil);
+        if (p_event.window != OXTDebugger::GetWindow())
+            OXTdispatcher->wmunfocus(p_event.window);
         return;
     }
     
     // Update which stack currently contains the mouse
-    MCInputSetMouseStack(MCdispatcher->findstackd(p_event.window));
-    if (MCInputGetMouseStack() == nil)
+    OXTInputSetMouseStack(OXTdispatcher->findstackd(p_event.window));
+    if (OXTInputGetMouseStack() == nil)
         return;
     
-    MCInputGetMouseStack()->resetcursor(True);
-    if (p_event.window == MCDebugger::GetWindow())
+    OXTInputGetMouseStack()->resetcursor(True);
+    if (p_event.window == OXTDebugger::GetWindow())
         return;
     
     // Send a window focus event
-    MCdispatcher->enter(p_event.window);
+    OXTdispatcher->enter(p_event.window);
     // OXT-Beyond: [[ HiDPI ]] in logical coords
-    MCPoint t_crossing_loc;
-    t_crossing_loc = screentologicalpoint(MCPointMake(p_event.x, p_event.y));
-    MCdispatcher->wmfocus(p_event.window, t_crossing_loc.x, t_crossing_loc.y);
+    OXTPoint t_crossing_loc;
+    t_crossing_loc = screentologicalpoint(OXTPointMake(p_event.x, p_event.y));
+    OXTdispatcher->wmfocus(p_event.window, t_crossing_loc.x, t_crossing_loc.y);
 }
 
 // IM-2013-08-12: [[ ResIndependence ]] Scale mouse coords to user space
 // OXT-Beyond: [[ HiDPI ]] and from the screen's pixels to logical coords
-static MCPoint mouse_loc(gdouble p_x, gdouble p_y)
+static OXTPoint mouse_loc(gdouble p_x, gdouble p_y)
 {
-    MCGFloat t_scale;
-    t_scale = MCResGetPixelScale() * MCLinuxGetLogicalToScreenScale();
-    return MCPointMake(p_x / t_scale, p_y / t_scale);
+    OXTGFloat t_scale;
+    t_scale = OXTResGetPixelScale() * OXTLinuxGetLogicalToScreenScale();
+    return OXTPointMake(p_x / t_scale, p_y / t_scale);
 }
 
-void MCScreenDC::HandleMotion(GdkEvent *&x_event)
+void OXTScreenDC::HandleMotion(GdkEvent *&x_event)
 {
     // Get the most up-to-date motion event
     GdkEvent *t_new_event;
@@ -463,38 +463,38 @@ void MCScreenDC::HandleMotion(GdkEvent *&x_event)
     // Update the modifier keys flags
     setmods(t_event.state, 0, 0, False);
     
-    MCPoint t_mouseloc;
+    OXTPoint t_mouseloc;
     t_mouseloc = mouse_loc(t_event.x, t_event.y);
     
-    MCStack *t_mousestack;
-    t_mousestack = MCdispatcher->findstackd(t_event.window);
+    OXTStack *t_mousestack;
+    t_mousestack = OXTdispatcher->findstackd(t_event.window);
     
     // In certain types of modal loops (e.g. drag-and-drop) we may be receiving
     // events from other windows - in that case, the window won't be found and some
     // massaging is required
-    if (t_mousestack == NULL && MCInputGetMouseStack())
+    if (t_mousestack == NULL && OXTInputGetMouseStack())
     {
         // Retain the current mouse stack and adjust the coordinates to be relative
         // to it
-        t_mousestack = MCInputGetMouseStack();
+        t_mousestack = OXTInputGetMouseStack();
         gint ox, oy;
-        gdk_window_get_origin(MCInputGetMouseStack()->getwindow(), &ox, &oy);
+        gdk_window_get_origin(OXTInputGetMouseStack()->getwindow(), &ox, &oy);
         t_mouseloc = mouse_loc(t_event.x_root - ox, t_event.y_root - oy);
     }
     
-    // IM-2013-10-09: [[ FullscreenMode ]] Update mouseloc with MCscreen getters & setters
-    MCscreen->setmouseloc(t_mousestack, t_mouseloc);
+    // IM-2013-10-09: [[ FullscreenMode ]] Update mouseloc with OXTscreen getters & setters
+    OXTscreen->setmouseloc(t_mousestack, t_mouseloc);
     
     // If this is a motion hint event, request the rest
     if (t_event.is_hint)
         gdk_event_request_motions(&t_event);
     
     // Detect if we should start a drag
-    if (!dragclick && (MCU_abs(MCInputGetMouseX() - MCInputGetClickX()) > 4 || MCU_abs(MCInputGetMouseY() - MCInputGetClickY()) > 4) && MCInputGetButtons() != 0)
+    if (!dragclick && (OXTU_abs(OXTInputGetMouseX() - OXTInputGetClickX()) > 4 || OXTU_abs(OXTInputGetMouseY() - OXTInputGetClickY()) > 4) && OXTInputGetButtons() != 0)
     {
         last_window = t_event.window;
         dragclick = true;
-        MCdispatcher->wmdrag(last_window);
+        OXTdispatcher->wmdrag(last_window);
         
         // OXT-Beyond: when nothing took what was dragged, the last
         // stack of ours that it was over still has to hear that the
@@ -508,56 +508,56 @@ void MCScreenDC::HandleMotion(GdkEvent *&x_event)
         }
     }
     
-    if (t_event.window != MCDebugger::GetWindow())
+    if (t_event.window != OXTDebugger::GetWindow())
     {
-        MCInputSetEventTime(t_event.time);
-        MCdispatcher->wmfocus(t_event.window, t_mouseloc.x, t_mouseloc.y);
+        OXTInputSetEventTime(t_event.time);
+        OXTdispatcher->wmfocus(t_event.window, t_mouseloc.x, t_mouseloc.y);
     }
 }
 
-void MCScreenDC::HandleScroll(const GdkEventScroll& p_event)
+void OXTScreenDC::HandleScroll(const GdkEventScroll& p_event)
 {
     // We're not dragging
     dragclick = false;
     
     setmods(p_event.state, 0, 0, False);
     
-    MCPoint t_clickloc;
+    OXTPoint t_clickloc;
     t_clickloc = mouse_loc(p_event.x, p_event.y);
     
-    // IM-2013-10-09: [[ FullscreenMode ]] Update mouseloc and clickloc with MCscreen getters & setters
-    MCscreen->setmouseloc(MCdispatcher->findstackd(p_event.window), t_clickloc);
-    MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
+    // IM-2013-10-09: [[ FullscreenMode ]] Update mouseloc and clickloc with OXTscreen getters & setters
+    OXTscreen->setmouseloc(OXTdispatcher->findstackd(p_event.window), t_clickloc);
+    OXTscreen->setclickloc(OXTInputGetMouseStack(), t_clickloc);
     
-    if (p_event.window == MCDebugger::GetWindow())
+    if (p_event.window == OXTDebugger::GetWindow())
         return;
     
-    MCInputSetEventTime(p_event.time);
-    if (MCInputGetMouseStack() == nil)
+    OXTInputSetEventTime(p_event.time);
+    if (OXTInputGetMouseStack() == nil)
         return;
     
     // Find the object that should receive the scroll
-    MCObject *t_target = MCInputGetMouseStack()->getcard()->getmfocused();
+    OXTObject *t_target = OXTInputGetMouseStack()->getcard()->getmfocused();
     if (t_target == NULL)
-        t_target = MCInputGetMouseStack()->getcard();
+        t_target = OXTInputGetMouseStack()->getcard();
     
     switch (p_event.direction)
     {
         // GDK events are named for the 'natural scrolling' version and interpreted according to system settings
         case GDK_SCROLL_UP:
-            t_target->kdown(kMCEmptyString, XK_WheelDown);
+            t_target->kdown(kOXTEmptyString, XK_WheelDown);
             break;
         
         case GDK_SCROLL_DOWN:
-            t_target->kdown(kMCEmptyString, XK_WheelUp);
+            t_target->kdown(kOXTEmptyString, XK_WheelUp);
             break;
         
         case GDK_SCROLL_LEFT:
-            t_target->kdown(kMCEmptyString, XK_WheelRight);
+            t_target->kdown(kOXTEmptyString, XK_WheelRight);
             break;
         
         case GDK_SCROLL_RIGHT:
-            t_target->kdown(kMCEmptyString, XK_WheelLeft);
+            t_target->kdown(kOXTEmptyString, XK_WheelLeft);
             break;
         
         default:
@@ -572,7 +572,7 @@ static bool is_double_click(uint32_t p_count)
     return p_count != 0 && p_count % 2 == 0;
 }
 
-void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
+void OXTScreenDC::HandleButtonPress(const GdkEventButton& p_event)
 {
     // We're not dragging
     dragclick = false;
@@ -580,28 +580,28 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     // Update the mouse button status
     setmods(p_event.state, 0, p_event.button, False);
     
-    MCPoint t_clickloc;
+    OXTPoint t_clickloc;
     t_clickloc = mouse_loc(p_event.x, p_event.y);
     
-    // IM-2013-10-09: [[ FullscreenMode ]] Update mouseloc with MCscreen getters & setters
+    // IM-2013-10-09: [[ FullscreenMode ]] Update mouseloc with OXTscreen getters & setters
     // FG-2014-09-22: [[ Bugfix 13225 ]] Update the mouse position before the click
-    MCStack *t_mousestack;
-    t_mousestack = MCdispatcher->findstackd(p_event.window);
-    MCscreen->setmouseloc(t_mousestack, t_clickloc);
+    OXTStack *t_mousestack;
+    t_mousestack = OXTdispatcher->findstackd(p_event.window);
+    OXTscreen->setmouseloc(t_mousestack, t_clickloc);
     
-    // IM-2013-10-09: [[ FullscreenMode ]] Update clicklock with MCscreen getters & setters
-    MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
+    // IM-2013-10-09: [[ FullscreenMode ]] Update clicklock with OXTscreen getters & setters
+    OXTscreen->setclickloc(OXTInputGetMouseStack(), t_clickloc);
     
-    if (p_event.window == MCDebugger::GetWindow())
+    if (p_event.window == OXTDebugger::GetWindow())
         return;
     
-    MCInputSetEventTime(p_event.time);
+    OXTInputSetEventTime(p_event.time);
     
     // Whether it is one of a double click. (The place is in the window: a second click
     // into another window there, which the first one opened, belongs to the first.)
     uint32_t t_count;
-    t_count = m_clicks.Press(p_event.button, t_clickloc, p_event.time, MCInterfacePointerSettings() . double_time, MCInterfacePointerSettings() . double_delta);
-    MCInputSetTripleClick(t_count > 2);
+    t_count = m_clicks.Press(p_event.button, t_clickloc, p_event.time, OXTInterfacePointerSettings() . double_time, OXTInterfacePointerSettings() . double_delta);
+    OXTInputSetTripleClick(t_count > 2);
     
     // A click into a stack while the keyboard focus is in a window a native layer
     // embeds in a stack (the browser widget's CEF window, which takes the focus when
@@ -626,18 +626,18 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     
     // Was the click on the background window?
     if (backdrop != DNULL && p_event.window == backdrop)
-        MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_down_in_backdrop, p_event.button);
+        OXTDefaultStackGet()->getcard()->message_with_args(OXTM_mouse_down_in_backdrop, p_event.button);
     else if (is_double_click(t_count))
-        MCdispatcher->wdoubledown(p_event.window, p_event.button);
+        OXTdispatcher->wdoubledown(p_event.window, p_event.button);
     else
     {
         if (t_count == 1)
-            MCdispatcher->wmfocus(p_event.window, t_clickloc.x, t_clickloc.y);
-        MCdispatcher->wmdown(p_event.window, p_event.button);
+            OXTdispatcher->wmfocus(p_event.window, t_clickloc.x, t_clickloc.y);
+        OXTdispatcher->wmdown(p_event.window, p_event.button);
     }
 }
 
-void MCScreenDC::HandleButtonRelease(const GdkEventButton& p_event)
+void OXTScreenDC::HandleButtonRelease(const GdkEventButton& p_event)
 {
     // No longer in a drag-and-drop situation
     dragclick = false;
@@ -648,24 +648,24 @@ void MCScreenDC::HandleButtonRelease(const GdkEventButton& p_event)
     if (backdrop != DNULL && p_event.window == backdrop)
     {
         // Don't send mouse events to the backdrop
-        MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_up_in_backdrop, p_event.button);
+        OXTDefaultStackGet()->getcard()->message_with_args(OXTM_mouse_up_in_backdrop, p_event.button);
     }
-    else if (p_event.window != MCDebugger::GetWindow())
+    else if (p_event.window != OXTDebugger::GetWindow())
     {
-        MCInputSetEventTime(p_event.time);
+        OXTInputSetEventTime(p_event.time);
         if (is_double_click(m_clicks.GetCountOf(p_event.button)))
-            MCdispatcher->wdoubleup(p_event.window, p_event.button);
+            OXTdispatcher->wdoubleup(p_event.window, p_event.button);
         else
-            MCdispatcher->wmup(p_event.window, p_event.button);
+            OXTdispatcher->wmup(p_event.window, p_event.button);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::HandleWindowState(const GdkEventWindowState& p_event)
+void OXTScreenDC::HandleWindowState(const GdkEventWindowState& p_event)
 {
-    MCInputSetEventTime(GDK_CURRENT_TIME);
-    MCStack *t_target = MCdispatcher->findstackd(p_event.window);
+    OXTInputSetEventTime(GDK_CURRENT_TIME);
+    OXTStack *t_target = OXTdispatcher->findstackd(p_event.window);
     if (t_target == NULL || (p_event.changed_mask & GDK_WINDOW_STATE_ICONIFIED) == 0)
         return;
     
@@ -677,16 +677,16 @@ void MCScreenDC::HandleWindowState(const GdkEventWindowState& p_event)
 }
 
 // Window geometry has changed. We may need to handle window geometry limits ourselves
-void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
+void OXTScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
 {
-    MCStack *t_stack = MCdispatcher->findstackd(p_event.window);
+    OXTStack *t_stack = OXTdispatcher->findstackd(p_event.window);
     if (t_stack == nil)
         return;
     
     // OXT-Beyond: what the window manager says can be older than what it
     // was asked for last. The stack keeps its rect then
-    MCRectangle t_screen_rect, t_rect;
-    if (!MCLinuxWindowConfigured(p_event.window, MCRectangleMake(p_event.x, p_event.y, p_event.width, p_event.height), t_screen_rect))
+    OXTRectangle t_screen_rect, t_rect;
+    if (!OXTLinuxWindowConfigured(p_event.window, OXTRectangleMake(p_event.x, p_event.y, p_event.width, p_event.height), t_screen_rect))
         return;
     t_rect = screentologicalrect(t_screen_rect);
     
@@ -707,7 +707,7 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
     // window was open. The window keeps the size the stack has.
     if (!t_stack->getflag(F_RESIZABLE))
     {
-        MCdispatcher->wreshape(p_event.window, &t_rect);
+        OXTdispatcher->wreshape(p_event.window, &t_rect);
         return;
     }
     
@@ -722,13 +722,13 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
     
     // OXT-Beyond: [[ HiDPI ]] The limits are in logical coords, the
     // window's size in the screen's pixels.
-    MCGFloat t_scale;
-    t_scale = MCLinuxGetLogicalToScreenScale();
+    OXTGFloat t_scale;
+    t_scale = OXTLinuxGetLogicalToScreenScale();
     if (t_scale != 1.0)
     {
-        MCRectangle t_minrect, t_maxrect;
-        t_minrect = logicaltoscreenrect(MCRectangleMake(0, 0, t_stack->getminwidth(), t_stack->getminheight()));
-        t_maxrect = logicaltoscreenrect(MCRectangleMake(0, 0, t_stack->getmaxwidth(), t_stack->getmaxheight()));
+        OXTRectangle t_minrect, t_maxrect;
+        t_minrect = logicaltoscreenrect(OXTRectangleMake(0, 0, t_stack->getminwidth(), t_stack->getminheight()));
+        t_maxrect = logicaltoscreenrect(OXTRectangleMake(0, 0, t_stack->getmaxwidth(), t_stack->getmaxheight()));
         t_geom.min_width = t_minrect.width;
         t_geom.min_height = t_minrect.height;
         t_geom.max_width = t_maxrect.width;
@@ -744,21 +744,21 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
         gdk_window_resize(p_event.window, t_new_width, t_new_height);
     }
     
-    MCdispatcher->wreshape(p_event.window, &t_rect);
+    OXTdispatcher->wreshape(p_event.window, &t_rect);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::HandleSelectionClear(const GdkEventSelection& p_event)
+void OXTScreenDC::HandleSelectionClear(const GdkEventSelection& p_event)
 {
     // Tell the appropriate clipboard that it lost ownership
-    MCLinuxRawClipboard* t_clipboard = NULL;
+    OXTLinuxRawClipboard* t_clipboard = NULL;
     if (p_event.selection == GDK_SELECTION_PRIMARY)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
+        t_clipboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event.selection == GDK_SELECTION_CLIPBOARD)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
-    else if (p_event.selection == MCLinuxGetDragSelection())
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
+        t_clipboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemClipboard()->GetRawClipboard());
+    else if (p_event.selection == OXTLinuxGetDragSelection())
+        t_clipboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemDragboard()->GetRawClipboard());
     if (t_clipboard)
         t_clipboard->LostSelection();
     
@@ -766,10 +766,10 @@ void MCScreenDC::HandleSelectionClear(const GdkEventSelection& p_event)
     // of what is selected here. When it copied something, the text
     // that was selected in a field no longer was.
     if (p_event.selection == GDK_SELECTION_PRIMARY &&
-        p_event.time != MCInputGetEventTime())
+        p_event.time != OXTInputGetEventTime())
     {
         // Clear the active selection
-        MCField *t_field = MCField::getactive();
+        OXTField *t_field = OXTField::getactive();
         if (t_field != nil)
             t_field->unselect(False, False);
     }
@@ -777,22 +777,22 @@ void MCScreenDC::HandleSelectionClear(const GdkEventSelection& p_event)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCExposeEventFilter(GdkEvent *e, void *)
+static bool OXTExposeEventFilter(GdkEvent *e, void *)
 {
     return e->type == GDK_EXPOSE || e->type == GDK_DAMAGE;
 }
 
-bool MCLinuxRegionToMCGRegion(GdkRegion*, MCGRegionRef&);
+bool OXTLinuxRegionToOXTGRegion(GdkRegion*, OXTGRegionRef&);
 
-void MCScreenDC::expose()
+void OXTScreenDC::expose()
 {
 	GdkEvent *event;
 
     while (true)
     {
-        MCGRegionRef t_dirty;
-        MCStack *t_stack;
-        if (GetFilteredEvent(&MCExposeEventFilter, event, NULL))
+        OXTGRegionRef t_dirty;
+        OXTStack *t_stack;
+        if (GetFilteredEvent(&OXTExposeEventFilter, event, NULL))
         {
             GdkEventExpose *eevent = (GdkEventExpose*)event;
             
@@ -800,9 +800,9 @@ void MCScreenDC::expose()
             // last thing to hold its window: those of the desktop's dialogs come here too
             // (gdk_event_fn), and are drawn by nobody once the dialog is closed. An app
             // could crash after it.
-            t_stack = MCdispatcher -> findstackd(eevent->window);
+            t_stack = OXTdispatcher -> findstackd(eevent->window);
             
-            MCLinuxRegionToMCGRegion(eevent->region, t_dirty);
+            OXTLinuxRegionToOXTGRegion(eevent->region, t_dirty);
             
             gdk_event_free(event);
         }
@@ -810,13 +810,13 @@ void MCScreenDC::expose()
             break;
         
 		if (t_stack != nil)
-			t_stack -> onexpose((MCRegionRef)t_dirty);
+			t_stack -> onexpose((OXTRegionRef)t_dirty);
         
-		MCGRegionDestroy(t_dirty);
+		OXTGRegionDestroy(t_dirty);
     }
 }
 
-static bool MCFocusOutFilter(GdkEvent *e, void *)
+static bool OXTFocusOutFilter(GdkEvent *e, void *)
 {
     if (e->type != GDK_FOCUS_CHANGE)
         return false;
@@ -827,13 +827,13 @@ static bool MCFocusOutFilter(GdkEvent *e, void *)
     return true;
 }
 
-void MCScreenDC::waitfocus()
+void OXTScreenDC::waitfocus()
 {
 	GdkEvent *e;
     gdk_display_sync(dpy);
-    if (GetFilteredEvent(&MCFocusOutFilter, e, NULL))
+    if (GetFilteredEvent(&OXTFocusOutFilter, e, NULL))
     {
-        MCdispatcher->wkunfocus(((GdkEventFocus*)e)->window);
+        OXTdispatcher->wkunfocus(((GdkEventFocus*)e)->window);
         gdk_event_free(e);
     }
 }

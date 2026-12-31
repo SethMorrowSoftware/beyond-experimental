@@ -48,7 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "scrolbar.h"
 #include "paragraf.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "variable.h"
 #include "scrollmessages.h"
 
@@ -65,12 +65,12 @@ template<typename T> struct PodFieldPropType
     typedef T return_type;
     typedef T arg_type;
 
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, void (X::*getter)(MCExecContext& ctxt, T&), T& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, void (X::*getter)(OXTExecContext& ctxt, T&), T& r_value)
     {
         (sptr ->* getter)(ctxt, r_value);
     }
 
-    template<typename X> static void setter(MCExecContext &ctxt, X *sptr, void (X::*p_setter)(MCExecContext& ctxt, T), T p_value)
+    template<typename X> static void setter(OXTExecContext &ctxt, X *sptr, void (X::*p_setter)(OXTExecContext& ctxt, T), T p_value)
     {
         (sptr ->* p_setter)(ctxt, p_value);
     }
@@ -118,12 +118,12 @@ template<typename T> struct PodFieldArrayPropType
     typedef T return_type;
     typedef T arg_type;
     
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, MCNameRef index, void (X::*getter)(MCExecContext& ctxt, MCNameRef, T&), T& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, OXTNameRef index, void (X::*getter)(OXTExecContext& ctxt, OXTNameRef, T&), T& r_value)
     {
         (sptr ->* getter)(ctxt, index, r_value);
     }
     
-    template<typename X> static void setter(MCExecContext &ctxt, X *sptr, MCNameRef index, void (X::*p_setter)(MCExecContext& ctxt, MCNameRef, T), T p_value)
+    template<typename X> static void setter(OXTExecContext &ctxt, X *sptr, OXTNameRef index, void (X::*p_setter)(OXTExecContext& ctxt, OXTNameRef, T), T p_value)
     {
         (sptr ->* p_setter)(ctxt, index, p_value);
     }
@@ -165,40 +165,40 @@ template<typename T> struct PodFieldArrayPropType
 };
 
 template <>
-struct PodFieldPropType<MCInterfaceNamedColor>
+struct PodFieldPropType<OXTInterfaceNamedColor>
 {
-    typedef MCInterfaceNamedColor value_type;
-    typedef MCInterfaceNamedColor stack_type;
-    typedef MCInterfaceNamedColor return_type;
-    typedef const MCInterfaceNamedColor& arg_type;
+    typedef OXTInterfaceNamedColor value_type;
+    typedef OXTInterfaceNamedColor stack_type;
+    typedef OXTInterfaceNamedColor return_type;
+    typedef const OXTInterfaceNamedColor& arg_type;
 
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, void (X::*p_getter)(MCExecContext& ctxt, return_type&), return_type& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, void (X::*p_getter)(OXTExecContext& ctxt, return_type&), return_type& r_value)
     {
         (sptr ->* p_getter)(ctxt, r_value);
     }
 
-    template<typename X> static void setter(MCExecContext &ctxt, X *sptr, void (X::*p_setter)(MCExecContext& ctxt, arg_type), arg_type p_value)
+    template<typename X> static void setter(OXTExecContext &ctxt, X *sptr, void (X::*p_setter)(OXTExecContext& ctxt, arg_type), arg_type p_value)
     {
         (sptr ->* p_setter)(ctxt, p_value);
     }
 
-    static void init(MCInterfaceNamedColor& self)
+    static void init(OXTInterfaceNamedColor& self)
     {
-        self . name = MCValueRetain(kMCEmptyString);
+        self . name = OXTValueRetain(kOXTEmptyString);
         self . color . red = 0;
         self . color . green = 0;
         self . color . blue = 0;
     }
 
-    static void input(MCInterfaceNamedColor p_value, MCInterfaceNamedColor& r_value)
+    static void input(OXTInterfaceNamedColor p_value, OXTInterfaceNamedColor& r_value)
     {
         assign(r_value, p_value);
     }
 
-    static bool equal(MCInterfaceNamedColor a, MCInterfaceNamedColor b)
+    static bool equal(OXTInterfaceNamedColor a, OXTInterfaceNamedColor b)
     {
         if (a . name != nil && b . name != nil)
-            return MCStringIsEqualTo(a . name, b . name, kMCCompareExact);
+            return OXTStringIsEqualTo(a . name, b . name, kOXTCompareExact);
         // SN-2014-11-03: [[ Bug 13925 ]] It's false if one has a name, and not the other.
         else if (a . name != nil || b . name != nil)
             return false;
@@ -208,10 +208,10 @@ struct PodFieldPropType<MCInterfaceNamedColor>
                     && a . color . green == b . color . green);
     }
 
-    static void assign(MCInterfaceNamedColor& x, MCInterfaceNamedColor y)
+    static void assign(OXTInterfaceNamedColor& x, OXTInterfaceNamedColor y)
     {
         if (y . name != nil)
-            x . name = MCValueRetain(y . name);
+            x . name = OXTValueRetain(y . name);
         else
         {
             x . color = y . color;
@@ -219,7 +219,7 @@ struct PodFieldPropType<MCInterfaceNamedColor>
         }
     }
 
-    static void output(MCInterfaceNamedColor p_value, MCInterfaceNamedColor& r_value)
+    static void output(OXTInterfaceNamedColor p_value, OXTInterfaceNamedColor& r_value)
     {
         if (p_value . name != nil)
             r_value . name = p_value . name;
@@ -236,31 +236,31 @@ struct PodFieldPropType<MCInterfaceNamedColor>
         return false;
     }
     
-    static bool is_set(MCInterfaceNamedColor p_value)
+    static bool is_set(OXTInterfaceNamedColor p_value)
     {
-        return p_value . name == nil || !MCStringIsEmpty(p_value . name);
+        return p_value . name == nil || !OXTStringIsEmpty(p_value . name);
     }
 };
 
 template <>
-struct PodFieldPropType<MCInterfaceTextStyle>
+struct PodFieldPropType<OXTInterfaceTextStyle>
 {
-    typedef MCInterfaceTextStyle value_type;
-    typedef MCInterfaceTextStyle stack_type;
-    typedef MCInterfaceTextStyle return_type;
-    typedef const MCInterfaceTextStyle& arg_type;
+    typedef OXTInterfaceTextStyle value_type;
+    typedef OXTInterfaceTextStyle stack_type;
+    typedef OXTInterfaceTextStyle return_type;
+    typedef const OXTInterfaceTextStyle& arg_type;
 
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, void (X::*p_getter)(MCExecContext& ctxt, return_type&), return_type& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, void (X::*p_getter)(OXTExecContext& ctxt, return_type&), return_type& r_value)
     {
         (sptr ->* p_getter)(ctxt, r_value);
     }
 
-    template<typename X> static void setter(MCExecContext &ctxt, X *sptr, void (X::*p_setter)(MCExecContext& ctxt, arg_type), arg_type p_value)
+    template<typename X> static void setter(OXTExecContext &ctxt, X *sptr, void (X::*p_setter)(OXTExecContext& ctxt, arg_type), arg_type p_value)
     {
         (sptr ->* p_setter)(ctxt, p_value);
     }
 
-    static void init(MCInterfaceTextStyle& self)
+    static void init(OXTInterfaceTextStyle& self)
     {
         self . style = 0;
     }
@@ -290,34 +290,34 @@ struct PodFieldPropType<MCInterfaceTextStyle>
         return true;
     }
     
-    static bool is_set(MCInterfaceTextStyle p_style)
+    static bool is_set(OXTInterfaceTextStyle p_style)
     {
         return p_style . style != 0;
     }
 };
 
 template <>
-struct PodFieldPropType<MCInterfaceFieldTabAlignments>
+struct PodFieldPropType<OXTInterfaceFieldTabAlignments>
 {
-    typedef MCInterfaceFieldTabAlignments value_type;
+    typedef OXTInterfaceFieldTabAlignments value_type;
     struct stack_type
     {
-        MCInterfaceFieldTabAlignments alignments;
+        OXTInterfaceFieldTabAlignments alignments;
         ~stack_type()
         {
             if (alignments.m_alignments != nil)
-                MCMemoryDeallocate(alignments.m_alignments);
+                OXTMemoryDeallocate(alignments.m_alignments);
         }
     };
-    typedef MCInterfaceFieldTabAlignments return_type;
-    typedef const MCInterfaceFieldTabAlignments& arg_type;
+    typedef OXTInterfaceFieldTabAlignments return_type;
+    typedef const OXTInterfaceFieldTabAlignments& arg_type;
     
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, void (X::*p_getter)(MCExecContext& ctxt, return_type&), stack_type& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, void (X::*p_getter)(OXTExecContext& ctxt, return_type&), stack_type& r_value)
     {
         (sptr ->* p_getter)(ctxt, r_value.alignments);
     }
     
-    template<typename X> static void setter(MCExecContext &ctxt, X *sptr, void (X::*p_setter)(MCExecContext& ctxt, arg_type), arg_type p_value)
+    template<typename X> static void setter(OXTExecContext &ctxt, X *sptr, void (X::*p_setter)(OXTExecContext& ctxt, arg_type), arg_type p_value)
     {
         (sptr ->* p_setter)(ctxt, p_value);
     }
@@ -336,7 +336,7 @@ struct PodFieldPropType<MCInterfaceFieldTabAlignments>
     static bool equal(const stack_type& a, const stack_type& b)
     {
         return (a.alignments.m_count == b.alignments.m_count
-                && MCMemoryCompare(a.alignments.m_alignments, b.alignments.m_alignments, a.alignments.m_count * sizeof(intenum_t)) == 0);
+                && OXTMemoryCompare(a.alignments.m_alignments, b.alignments.m_alignments, a.alignments.m_count * sizeof(intenum_t)) == 0);
     }
     
     //static void assign(stack_type& x, stack_type y)
@@ -369,23 +369,23 @@ template<typename T> struct VectorFieldPropType
         vector_t<T> list;
         ~stack_type()
         {
-            // OXT-Beyond: the getters make the list with MCAutoArray (the C
-            //   heap), so it is freed with MCMemoryDeleteArray, not delete.
+            // OXT-Beyond: the getters make the list with OXTAutoArray (the C
+            //   heap), so it is freed with OXTMemoryDeleteArray, not delete.
             if (list.elements != nil)
-                MCMemoryDeleteArray(list.elements);
+                OXTMemoryDeleteArray(list.elements);
         }
     };
     typedef vector_t<T> return_type;
     typedef const vector_t<T>& arg_type;
     
     // SN-2014-07-25: [[ Bug 12945 ]] While fixing, let's avoid a copy of the ExecContext
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, void (X::*p_getter)(MCExecContext& ctxt, return_type&), stack_type& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, void (X::*p_getter)(OXTExecContext& ctxt, return_type&), stack_type& r_value)
     {
         (sptr ->* p_getter)(ctxt, r_value . list);
     }
     
     // SN-2014-07-25: [[ Bug 12945 ]] While fixing, let's avoid a copy of the ExecContext
-    template <typename X> static void setter(MCExecContext& ctxt, X *sptr, void (X::*p_setter)(MCExecContext& ctxt, arg_type), arg_type p_value)
+    template <typename X> static void setter(OXTExecContext& ctxt, X *sptr, void (X::*p_setter)(OXTExecContext& ctxt, arg_type), arg_type p_value)
     {
         (sptr ->* p_setter)(ctxt, p_value);
     }
@@ -445,13 +445,13 @@ template<typename T> struct OptionalFieldPropType
     typedef typename T::return_type *return_type;
     typedef typename T::value_type *arg_type;
 
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, void (X::*getter)(MCExecContext& ctxt, typename T::value_type*&), stack_type& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, void (X::*getter)(OXTExecContext& ctxt, typename T::value_type*&), stack_type& r_value)
     {
         r_value . value_ptr = &r_value . value;
         (sptr ->* getter)(ctxt, r_value . value_ptr);
     }
 
-    template<typename X> static void setter(MCExecContext& ctxt, X *sptr, void (X::*p_setter)(MCExecContext&, arg_type), arg_type p_value)
+    template<typename X> static void setter(OXTExecContext& ctxt, X *sptr, void (X::*p_setter)(OXTExecContext&, arg_type), arg_type p_value)
     {
         (sptr ->* p_setter)(ctxt, p_value);
     }
@@ -506,13 +506,13 @@ template<typename T> struct OptionalFieldArrayPropType
     typedef typename T::return_type *return_type;
     typedef typename T::value_type *arg_type;
     
-    template<typename X> static void getter(MCExecContext& ctxt, X *sptr, MCNameRef index, void (X::*getter)(MCExecContext& ctxt, MCNameRef index, typename T::value_type*&), stack_type& r_value)
+    template<typename X> static void getter(OXTExecContext& ctxt, X *sptr, OXTNameRef index, void (X::*getter)(OXTExecContext& ctxt, OXTNameRef index, typename T::value_type*&), stack_type& r_value)
     {
         r_value . value_ptr = &r_value . value;
         (sptr ->* getter)(ctxt, index, r_value . value_ptr);
     }
     
-    template<typename X> static void setter(MCExecContext& ctxt, X *sptr, MCNameRef index, void (X::*p_setter)(MCExecContext&, MCNameRef, arg_type), arg_type p_value)
+    template<typename X> static void setter(OXTExecContext& ctxt, X *sptr, OXTNameRef index, void (X::*p_setter)(OXTExecContext&, OXTNameRef, arg_type), arg_type p_value)
     {
         (sptr ->* p_setter)(ctxt, index, p_value);
     }
@@ -556,13 +556,13 @@ template<typename T> struct OptionalFieldArrayPropType
     }
 };
 
-template<typename T> void GetParagraphPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, uint32_t p_part_id, findex_t si, findex_t ei, void (MCParagraph::*p_getter)(MCExecContext& ctxt, typename T::return_type&), bool& r_mixed, typename T::return_type& r_value)
+template<typename T> void GetParagraphPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, uint32_t p_part_id, findex_t si, findex_t ei, void (OXTParagraph::*p_getter)(OXTExecContext& ctxt, typename T::return_type&), bool& r_mixed, typename T::return_type& r_value)
 {
-    MCParagraph *t_paragraph;
+    OXTParagraph *t_paragraph;
     t_paragraph = p_field -> resolveparagraphs(p_part_id);
 
     findex_t t_line_index;
-    MCParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
+    OXTParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
 
     typename T::stack_type t_value;
 
@@ -594,13 +594,13 @@ template<typename T> void GetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
     T::output(t_value, r_value);
 }
 
-template<typename T> void GetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, uint32_t p_part_id, findex_t si, findex_t ei, void (MCBlock::*p_getter)(MCExecContext& ctxt, typename T::return_type&), bool is_effective, typename T::value_type parent_value, bool& r_mixed, typename T::return_type& r_value)
+template<typename T> void GetCharPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, uint32_t p_part_id, findex_t si, findex_t ei, void (OXTBlock::*p_getter)(OXTExecContext& ctxt, typename T::return_type&), bool is_effective, typename T::value_type parent_value, bool& r_mixed, typename T::return_type& r_value)
 {
-    MCParagraph *t_paragraph;
+    OXTParagraph *t_paragraph;
     t_paragraph = p_field -> resolveparagraphs(p_part_id);
     
     findex_t t_line_index;
-    MCParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
+    OXTParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
     
     bool t_first;
     t_first = true;
@@ -624,8 +624,8 @@ template<typename T> void GetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
     
     do
     {
-        MCBlock *t_firstblock;
-        MCBlock *t_block;
+        OXTBlock *t_firstblock;
+        OXTBlock *t_block;
         
         t_firstblock = sptr -> getblocks();
         t_block = sptr -> indextoblock(si, False);
@@ -705,13 +705,13 @@ template<typename T> void GetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
         T::output(t_default_value, r_value);
 }
 
-template<typename T> void GetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, uint32_t p_part_id, findex_t si, findex_t ei, MCNameRef p_index, void (MCBlock::*p_getter)(MCExecContext& ctxt, MCNameRef index, typename T::return_type&), bool is_effective, typename T::value_type parent_value, bool& r_mixed, typename T::return_type& r_value)
+template<typename T> void GetArrayCharPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, uint32_t p_part_id, findex_t si, findex_t ei, OXTNameRef p_index, void (OXTBlock::*p_getter)(OXTExecContext& ctxt, OXTNameRef index, typename T::return_type&), bool is_effective, typename T::value_type parent_value, bool& r_mixed, typename T::return_type& r_value)
 {
-    MCParagraph *t_paragraph;
+    OXTParagraph *t_paragraph;
     t_paragraph = p_field -> resolveparagraphs(p_part_id);
     
     findex_t t_line_index;
-    MCParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
+    OXTParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
     
     bool t_first;
     t_first = true;
@@ -733,8 +733,8 @@ template<typename T> void GetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
     
     do
     {
-        MCBlock *t_firstblock;
-        MCBlock *t_block;
+        OXTBlock *t_firstblock;
+        OXTBlock *t_block;
         
         t_firstblock = sptr -> getblocks();
         t_block = sptr -> indextoblock(si, False);
@@ -811,14 +811,14 @@ template<typename T> void GetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
 
 
 // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored
-struct MCFieldLayoutSettings
+struct OXTFieldLayoutSettings
 {
     uint32_t savex;
     uint32_t savey;
     findex_t ssi;
     findex_t sei;
     // OXT-Beyond: where the paragraphs are, in card coords, and how high
-    //  they are together (it was an MCRectangle, too small for a long text)
+    //  they are together (it was an OXTRectangle, too small for a long text)
     int32_t redraw_top;
     int32_t redraw_height;
     bool redraw_field;
@@ -826,17 +826,17 @@ struct MCFieldLayoutSettings
 
     bool need_layout;
     bool all;
-    MCField* field;
+    OXTField* field;
 };
 
-typedef struct MCFieldLayoutSettings MCFieldLayoutSettings;
+typedef struct OXTFieldLayoutSettings OXTFieldLayoutSettings;
 
 // SN-2014-11-04: [[ Bug 13934 ]] Stores all the needed settings and data and return
 //  the first paragraph to be used.
 //  This should be called before any change is brought to the field.
-MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_id, findex_t &si, findex_t &ei, MCFieldLayoutSettings &r_layout_settings)
+OXTParagraph* PrepareLayoutSettings(bool all, OXTField *p_field, uint32_t p_part_id, findex_t &si, findex_t &ei, OXTFieldLayoutSettings &r_layout_settings)
 {
-    MCFieldLayoutSettings t_layout_settings;
+    OXTFieldLayoutSettings t_layout_settings;
 
     t_layout_settings . savex = p_field -> textx;
     t_layout_settings . savey = p_field -> texty;
@@ -849,7 +849,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
     t_layout_settings . all = all;
     t_layout_settings . field = p_field;
 
-    MCParagraph *t_top_paragraph;
+    OXTParagraph *t_top_paragraph;
 
     t_top_paragraph = p_field -> resolveparagraphs(p_part_id);
 
@@ -864,7 +864,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
         t_layout_settings . need_layout = false;
 
     // Get the first paragraph having the indices.
-    MCParagraph* t_pgptr;
+    OXTParagraph* t_pgptr;
     t_pgptr = p_field -> indextoparagraph(t_top_paragraph, si, ei);
 
     // MW-2008-07-09: [[ Bug 6353 ]] Improvements in 2.9 meant that the field was
@@ -877,7 +877,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
         if (all)
         {
             // Same as this?
-            if (MCField::getactive() == p_field)
+            if (OXTField::getactive() == p_field)
             {
                 p_field -> selectedmark(False, t_layout_settings . ssi, t_layout_settings . sei, False);
                 p_field -> unselect(False, True);
@@ -901,7 +901,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
 // SN-2014-11-04: [[ Bug 13934 ]] Update the area of the field to redraw,
 //  depending on the paragraph settings.
 // SN-2014-12-18: [[ Bug 14161 ]] Add a parameter to force the re-layout of a paragraph
-void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_settings, bool p_force)
+void LayoutParagraph(OXTParagraph* p_paragraph, OXTFieldLayoutSettings &x_layout_settings, bool p_force)
 {
     // AL-2014-07-14: [[ Bug 12789 ]] Defragging can cause paragraph to need layout, do make sure we relayout
     //  if it did. Otherwise setting properties that avoid relayout can cause crashes.
@@ -913,7 +913,7 @@ void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_s
         //  then redraw the whole field.
         // OXT-Beyond: nor is the paragraph alone enough when its height changes,
         //  since what comes after it moves
-        MCField *t_field;
+        OXTField *t_field;
         t_field = x_layout_settings . field;
         uint2 t_old_height, t_new_height;
         t_old_height = p_paragraph -> getheight(t_field -> fixedheight);
@@ -933,7 +933,7 @@ void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_s
             if (t_new_height != t_old_height || t_new_width > t_field -> textwidth)
             {
                 t_field -> textheight = t_field -> textheight + t_new_height - t_old_height;
-                t_field -> textwidth = MCU_max(t_field -> textwidth, t_new_width);
+                t_field -> textwidth = OXTU_max(t_field -> textwidth, t_new_width);
                 x_layout_settings . text_size_changed = true;
             }
         }
@@ -947,14 +947,14 @@ void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_s
 
 // SN-2014-11-04: [[ Bug 13934 ]] Called once the field has been updated,
 //  to ask for the appropriate area of the field to be redrawn.
-void FinishLayout(MCFieldLayoutSettings &x_layout_settings)
+void FinishLayout(OXTFieldLayoutSettings &x_layout_settings)
 {
     if (x_layout_settings . need_layout)
     {
         if (x_layout_settings . all)
         {
             x_layout_settings . field -> Relayout(false, x_layout_settings .savex - x_layout_settings . field -> textx, x_layout_settings . savey - x_layout_settings . field -> texty);
-            if (MCField::getactive() == x_layout_settings . field)
+            if (OXTField::getactive() == x_layout_settings . field)
                 x_layout_settings . field -> seltext(x_layout_settings . ssi, x_layout_settings . sei, False);
         }
         else
@@ -976,13 +976,13 @@ void FinishLayout(MCFieldLayoutSettings &x_layout_settings)
     }
 }
 
-template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, bool all, uint32_t p_part_id, findex_t si, findex_t ei, void (MCParagraph::*p_setter)(MCExecContext&, typename T::arg_type), typename T::arg_type p_value)
+template<typename T> void SetParagraphPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, bool all, uint32_t p_part_id, findex_t si, findex_t ei, void (OXTParagraph::*p_setter)(OXTExecContext&, typename T::arg_type), typename T::arg_type p_value)
 {
     // AL-2014-09-01: [[ Bug 13316 ]] Setting of line chunk props should cycle through paragraphs
     // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
-    MCScrollMessagesWait t_wait;
-    MCFieldLayoutSettings t_layout_settings;
-    MCParagraph *sptr;
+    OXTScrollMessagesWait t_wait;
+    OXTFieldLayoutSettings t_layout_settings;
+    OXTParagraph *sptr;
 
     sptr = PrepareLayoutSettings(all, p_field, p_part_id, si, ei, t_layout_settings);
     
@@ -999,7 +999,7 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
         // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
         // SN-2014-12-18: [[ Bug 14161 ]] Forces the re-layout of this paragraph which has been changed
         // SN-2015-01-22: [[ Bug 14428 ]] Ensure that the field is open, before forcing a re-layout
-        //  (MCParagraph::lines is NULL otherwise, and crashes in MCParagraph::countlines).
+        //  (OXTParagraph::lines is NULL otherwise, and crashes in OXTParagraph::countlines).
         LayoutParagraph(sptr, t_layout_settings, sptr -> getopened());
         
         // OXT-Beyond: a value that is refused, such as a listDepth of 20, ended
@@ -1020,9 +1020,9 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
 
 // SN-28-11-13: Added specific function for the IDE which needs
 // to set the property to a char chunk in a given paragraph.
-template<typename T> void SetCharPropOfCharChunkOfParagraph(MCExecContext& ctxt, MCParagraph *p_paragraph, findex_t si, findex_t ei, void (MCBlock::*p_setter)(MCExecContext&, typename T::arg_type), typename T::arg_type p_value)
+template<typename T> void SetCharPropOfCharChunkOfParagraph(OXTExecContext& ctxt, OXTParagraph *p_paragraph, findex_t si, findex_t ei, void (OXTBlock::*p_setter)(OXTExecContext&, typename T::arg_type), typename T::arg_type p_value)
 {
-    MCField *t_field;
+    OXTField *t_field;
     t_field = p_paragraph -> getparent();
 
     // Sanity check for lengths
@@ -1041,14 +1041,14 @@ template<typename T> void SetCharPropOfCharChunkOfParagraph(MCExecContext& ctxt,
     t_blocks_changed = false;
 
     p_paragraph -> defrag();
-    MCBlock *bptr = p_paragraph -> indextoblock(si, False);
+    OXTBlock *bptr = p_paragraph -> indextoblock(si, False);
     findex_t t_block_index, t_block_length;
     do
     {
         bptr->GetRange(t_block_index, t_block_length);
         if (t_block_index < si)
         {
-            MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+            OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
             bptr->append(tbptr);
             bptr->SetRange(t_block_index, si - t_block_index);
             tbptr->SetRange(si, t_block_length - (si - t_block_index));
@@ -1060,7 +1060,7 @@ template<typename T> void SetCharPropOfCharChunkOfParagraph(MCExecContext& ctxt,
             bptr->close();
         if (t_block_index + t_block_length > ei)
         {
-            MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+            OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
             // MW-2012-02-14: [[ FontRefs ]] If the block is open, pass in the parent's
             //   fontref so it can compute its.
             if (p_paragraph -> getopened())
@@ -1089,19 +1089,19 @@ template<typename T> void SetCharPropOfCharChunkOfParagraph(MCExecContext& ctxt,
         p_paragraph -> layoutchanged();
 }
 
-template<typename T> void SetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, bool all, uint32_t p_part_id, findex_t si, findex_t ei, void (MCBlock::*p_setter)(MCExecContext&, typename T::arg_type), typename T::arg_type p_value)
+template<typename T> void SetCharPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, bool all, uint32_t p_part_id, findex_t si, findex_t ei, void (OXTBlock::*p_setter)(OXTExecContext&, typename T::arg_type), typename T::arg_type p_value)
 {
     if (p_field -> getflag(F_SHARED_TEXT))
         p_part_id = 0;
 
     // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
-    MCScrollMessagesWait t_wait;
-    MCFieldLayoutSettings t_layout_settings;
-    MCParagraph *pgptr;
+    OXTScrollMessagesWait t_wait;
+    OXTFieldLayoutSettings t_layout_settings;
+    OXTParagraph *pgptr;
 
     pgptr = PrepareLayoutSettings(all, p_field, p_part_id, si, ei, t_layout_settings);
 
-    MCParagraph *t_first_pgptr;
+    OXTParagraph *t_first_pgptr;
     t_first_pgptr = pgptr;
     
     do
@@ -1111,23 +1111,23 @@ template<typename T> void SetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
         {
             pgptr->setparent(p_field);
 
-            // MCParagraph scope
+            // OXTParagraph scope
             {
                 findex_t t_ei;
-                t_ei = MCU_min(ei, pgptr -> gettextlength());
+                t_ei = OXTU_min(ei, pgptr -> gettextlength());
                 bool t_blocks_changed;
                 bool t_need_layout;
                 t_blocks_changed = false;
 
                 pgptr -> defrag();
-                MCBlock *bptr = pgptr -> indextoblock(si, False);
+                OXTBlock *bptr = pgptr -> indextoblock(si, False);
                 findex_t t_block_index, t_block_length;
                 do
                 {
                     bptr->GetRange(t_block_index, t_block_length);
                     if (t_block_index < si)
                     {
-                        MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+                        OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
                         bptr->append(tbptr);
                         bptr->SetRange(t_block_index, si - t_block_index);
                         tbptr->SetRange(si, t_block_length - (si - t_block_index));
@@ -1139,7 +1139,7 @@ template<typename T> void SetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
                         bptr->close();
                     if (t_block_index + t_block_length > t_ei)
                     {
-                        MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+                        OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
                         // MW-2012-02-14: [[ FontRefs ]] If the block is open, pass in the parent's
                         //   fontref so it can compute its.
                         if (pgptr -> getopened())
@@ -1175,14 +1175,14 @@ template<typename T> void SetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
                 if (t_need_layout || t_blocks_changed)
                     pgptr -> layoutchanged();
             }
-            // end of MCParagraph scope
+            // end of OXTParagraph scope
 
             // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
             // SN-2014-12-18: [[ Bug 14161 ]] Add a parameter to force the re-layout of a paragraph
             LayoutParagraph(pgptr, t_layout_settings, false);
         }
 
-        si = MCU_max(0, si - t_pg_length);
+        si = OXTU_max(0, si - t_pg_length);
         ei -= t_pg_length;
         pgptr = pgptr->next();
 
@@ -1201,19 +1201,19 @@ template<typename T> void SetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
     FinishLayout(t_layout_settings);
 }
 
-template<typename T> void SetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, bool all, uint32_t p_part_id, findex_t si, findex_t ei, MCNameRef p_index, void (MCBlock::*p_setter)(MCExecContext&, MCNameRef, typename T::arg_type), typename T::arg_type p_value)
+template<typename T> void SetArrayCharPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, bool all, uint32_t p_part_id, findex_t si, findex_t ei, OXTNameRef p_index, void (OXTBlock::*p_setter)(OXTExecContext&, OXTNameRef, typename T::arg_type), typename T::arg_type p_value)
 {
     if (p_field -> getflag(F_SHARED_TEXT))
         p_part_id = 0;
 
     // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
-    MCScrollMessagesWait t_wait;
-    MCFieldLayoutSettings t_layout_settings;
-    MCParagraph *pgptr;
+    OXTScrollMessagesWait t_wait;
+    OXTFieldLayoutSettings t_layout_settings;
+    OXTParagraph *pgptr;
 
     pgptr = PrepareLayoutSettings(all, p_field, p_part_id, si, ei, t_layout_settings);
     
-    MCParagraph *t_first_pgptr;
+    OXTParagraph *t_first_pgptr;
     t_first_pgptr = pgptr;
     
     do
@@ -1223,23 +1223,23 @@ template<typename T> void SetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
         {
             pgptr->setparent(p_field);
             
-            // MCParagraph scope
+            // OXTParagraph scope
             {
                 findex_t t_ei;
-                t_ei = MCU_min(ei, pgptr -> gettextlength());
+                t_ei = OXTU_min(ei, pgptr -> gettextlength());
                 bool t_blocks_changed;
                 bool t_need_layout;
                 t_blocks_changed = false;
                 
                 pgptr -> defrag();
-                MCBlock *bptr = pgptr -> indextoblock(si, False);
+                OXTBlock *bptr = pgptr -> indextoblock(si, False);
                 findex_t t_block_index, t_block_length;
                 do
                 {
                     bptr->GetRange(t_block_index, t_block_length);
                     if (t_block_index < si)
                     {
-                        MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+                        OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
                         bptr->append(tbptr);
                         bptr->SetRange(t_block_index, si - t_block_index);
                         tbptr->SetRange(si, t_block_length - (si - t_block_index));
@@ -1251,7 +1251,7 @@ template<typename T> void SetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
                         bptr->close();
                     if (t_block_index + t_block_length > t_ei)
                     {
-                        MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+                        OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
                         // MW-2012-02-14: [[ FontRefs ]] If the block is open, pass in the parent's
                         //   fontref so it can compute its.
                         if (pgptr -> getopened())
@@ -1287,14 +1287,14 @@ template<typename T> void SetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
                 if (t_need_layout || t_blocks_changed)
                     pgptr -> layoutchanged();
             }
-            // end of MCParagraph scope
+            // end of OXTParagraph scope
 
             // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
             // SN-2014-12-18: [[ Bug 14161 ]] Add a parameter to force the re-layout of a paragraph
             LayoutParagraph(pgptr, t_layout_settings, false);
         }
         
-        si = MCU_max(0, si - t_pg_length);
+        si = OXTU_max(0, si - t_pg_length);
         ei -= t_pg_length;
         pgptr = pgptr->next();
         
@@ -1315,7 +1315,7 @@ template<typename T> void SetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
 
 //////////
 
-template<typename T, int Min, int Max> static void setparagraphattr_int(MCParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, T *p_value)
+template<typename T, int Min, int Max> static void setparagraphattr_int(OXTParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, T *p_value)
 {
     if (p_value == nil)
     {
@@ -1328,10 +1328,10 @@ template<typename T, int Min, int Max> static void setparagraphattr_int(MCParagr
     else
     {
         T t_clamped_field;
-        t_clamped_field = MCMin(MCMax((int)*p_value, Min), Max);
+        t_clamped_field = OXTMin(OXTMax((int)*p_value, Min), Max);
 
         if (attrs == nil)
-            attrs = new (nothrow) MCParagraphAttrs;
+            attrs = new (nothrow) OXTParagraphAttrs;
 
         attrs -> flags |= p_flag;
         ((T *)((char *)attrs + p_field_offset))[0] = t_clamped_field;
@@ -1340,27 +1340,27 @@ template<typename T, int Min, int Max> static void setparagraphattr_int(MCParagr
 
 // AL-2014-09-30: [[ Bug 13559 ]] Make sure these functions use the correct type for the template
 //  otherwise dereferencing and setting can overwrite other parapraph attrs.
-static void setparagraphattr_uint8(MCParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, uinteger_t *p_value)
+static void setparagraphattr_uint8(OXTParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, uinteger_t *p_value)
 {
     setparagraphattr_int<uint8_t, 0, 255>(attrs, p_flag, p_field_offset, (uint8_t *)p_value);
 }
 
-static void setparagraphattr_int16(MCParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, integer_t *p_value)
+static void setparagraphattr_int16(OXTParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, integer_t *p_value)
 {
     setparagraphattr_int<int16_t, INT16_MIN, INT16_MAX>(attrs, p_flag, p_field_offset, (int16_t *)p_value);
 }
 
-static void setparagraphattr_uint16(MCParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, uinteger_t *p_value)
+static void setparagraphattr_uint16(OXTParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, uinteger_t *p_value)
 {
     setparagraphattr_int<uint16_t, 0, UINT16_MAX>(attrs, p_flag, p_field_offset, (uint16_t *)p_value);
 }
 
-static void setparagraphattr_color(MCParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, const MCInterfaceNamedColor& p_color)
+static void setparagraphattr_color(OXTParagraphAttrs*& attrs, uint32_t p_flag, size_t p_field_offset, const OXTInterfaceNamedColor& p_color)
 {
-    MCColor t_color;
+    OXTColor t_color;
     if (p_color . name != nil) // name no null: must interpret the string
     {
-        if (MCStringIsEmpty(p_color . name)) // Empty color name: no color set
+        if (OXTStringIsEmpty(p_color . name)) // Empty color name: no color set
         {
             if (attrs != nil)
             {
@@ -1370,19 +1370,19 @@ static void setparagraphattr_color(MCParagraphAttrs*& attrs, uint32_t p_flag, si
             return;
         }
 
-        MCscreen -> parsecolor(p_color . name, t_color, nil);
+        OXTscreen -> parsecolor(p_color . name, t_color, nil);
     }
-    else // name null: must interpret the MCColor
+    else // name null: must interpret the OXTColor
         t_color = p_color . color;
 
     if (attrs == nil)
-        attrs = new (nothrow) MCParagraphAttrs;
+        attrs = new (nothrow) OXTParagraphAttrs;
 
     attrs -> flags |= p_flag;
-    ((uint32_t *)((char *)attrs + p_field_offset))[0] = MCColorGetPixel(t_color);
+    ((uint32_t *)((char *)attrs + p_field_offset))[0] = OXTColorGetPixel(t_color);
 }
 
-static void setparagraphattr_bool(MCParagraphAttrs*& attrs, uint32_t p_flag, bool *p_value, bool &r_new_value)
+static void setparagraphattr_bool(OXTParagraphAttrs*& attrs, uint32_t p_flag, bool *p_value, bool &r_new_value)
 {
     if (p_value == nil)
     {
@@ -1395,7 +1395,7 @@ static void setparagraphattr_bool(MCParagraphAttrs*& attrs, uint32_t p_flag, boo
     else
     {
         if (attrs == nil)
-            attrs = new (nothrow) MCParagraphAttrs;
+            attrs = new (nothrow) OXTParagraphAttrs;
 
         attrs -> flags |= p_flag;
         r_new_value = *p_value;
@@ -1404,25 +1404,25 @@ static void setparagraphattr_bool(MCParagraphAttrs*& attrs, uint32_t p_flag, boo
 
 //////////
 
-void MCField::GetTextAlignOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t*& r_value)
+void OXTField::GetTextAlignOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<intenum_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetTextAlign, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<intenum_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetTextAlign, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveTextAlignOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value)
+void OXTField::GetEffectiveTextAlignOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<intenum_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveTextAlign, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<intenum_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveTextAlign, r_mixed, r_value);
 }
 
-void MCField::SetTextAlignOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t* value)
+void OXTField::SetTextAlignOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t* value)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<intenum_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetTextAlign, value);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<intenum_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetTextAlign, value);
 }
 
-void MCField::GetTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
     // OXT-Beyond: in a HyperCard stack, text with no size of its own gives
-    //   the field's (MCObject::GetTextHeight)
+    //   the field's (OXTObject::GetTextHeight)
     if (ctxt . IsHyperTalkCompatible())
     {
         uinteger_t t_size;
@@ -1431,14 +1431,14 @@ void MCField::GetTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, in
             *r_value = t_size;
         return;
     }
-    GetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextSize, false, 0, r_mixed, r_value);
+    GetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextSize, false, 0, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
+void OXTField::GetEffectiveTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
     uinteger_t t_size;
     uinteger_t *t_size_ptr = &t_size;
-    GetCharPropOfCharChunk<OptionalFieldPropType<PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextSize, false, 0, r_mixed, t_size_ptr);
+    GetCharPropOfCharChunk<OptionalFieldPropType<PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextSize, false, 0, r_mixed, t_size_ptr);
 
     if (r_mixed)
         return;
@@ -1449,12 +1449,12 @@ void MCField::GetEffectiveTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_pa
         r_value = t_size;
 }
 
-void MCField::SetTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t* p_value)
+void OXTField::SetTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t* p_value)
 {
-    SetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCBlock::SetTextSize, p_value);
+    SetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTBlock::SetTextSize, p_value);
 }
 
-void MCField::GetTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value)
+void OXTField::GetTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value)
 {
     if (exportastext(p_part_id, p_start, p_finish, r_value))
         return;
@@ -1462,32 +1462,32 @@ void MCField::GetTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_
     ctxt . Throw();
 }
 
-void MCField::SetTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef value)
+void OXTField::SetTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef value)
 {
     settextindex(p_part_id, p_start, p_finish, value, false);
 }
 
-void MCField::GetUnicodeTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef& r_value)
+void OXTField::GetUnicodeTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef& r_value)
 {
-    MCAutoStringRef t_value;
+    OXTAutoStringRef t_value;
     if (exportastext(p_part_id, p_start, p_finish, &t_value) &&
-        MCStringEncode(*t_value, kMCStringEncodingUTF16, false, r_value))
+        OXTStringEncode(*t_value, kOXTStringEncodingUTF16, false, r_value))
         return;
 
     ctxt . Throw();
 }
 
-void MCField::SetUnicodeTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef r_value)
+void OXTField::SetUnicodeTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef r_value)
 {
-    MCAutoStringRef t_string;
-	if (MCStringDecode(r_value, kMCStringEncodingUTF16, false, &t_string) &&
+    OXTAutoStringRef t_string;
+	if (OXTStringDecode(r_value, kOXTStringEncodingUTF16, false, &t_string) &&
 		settextindex(p_part_id, p_start, p_finish, *t_string, false))
 		return;
 	
 	ctxt . Throw();
 }
 
-void MCField::GetPlainTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value)
+void OXTField::GetPlainTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value)
 {
     if (exportasplaintext(p_part_id, p_start, p_finish, r_value))
         return;
@@ -1495,18 +1495,18 @@ void MCField::GetPlainTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, i
     ctxt . Throw();
 }
 
-void MCField::GetUnicodePlainTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef& r_value)
+void OXTField::GetUnicodePlainTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef& r_value)
 {
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
     GetPlainTextOfCharChunk(ctxt, p_part_id, p_start, p_finish, &t_text);
     if (!ctxt . HasError() &&
-        MCStringEncode(*t_text, kMCStringEncodingUTF16, false, r_value))
+        OXTStringEncode(*t_text, kOXTStringEncodingUTF16, false, r_value))
         return;
 
     ctxt . Throw();
 }
 
-void MCField::GetFormattedTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value)
+void OXTField::GetFormattedTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value)
 {
     if (exportasformattedtext(p_part_id, p_start, p_finish, r_value))
         return;
@@ -1514,17 +1514,17 @@ void MCField::GetFormattedTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
     ctxt . Throw();
 }
 
-void MCField::GetUnicodeFormattedTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef& r_value)
+void OXTField::GetUnicodeFormattedTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef& r_value)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (exportasformattedtext(p_part_id, p_start, p_finish, &t_string)
-            && MCStringEncode(*t_string, kMCStringEncodingUTF16, false, r_value))
+            && OXTStringEncode(*t_string, kOXTStringEncodingUTF16, false, r_value))
         return;
 
     ctxt . Throw();
 }
 
-void MCField::GetRtfTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value)
+void OXTField::GetRtfTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value)
 {
     if (exportasrtftext(p_part_id, p_start, p_finish, r_value))
         return;
@@ -1532,7 +1532,7 @@ void MCField::GetRtfTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int
     ctxt . Throw();
 }
 
-void MCField::SetRtfTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef value)
+void OXTField::SetRtfTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef value)
 {
     state |= CS_NO_FILE; // prevent interactions while downloading images
 
@@ -1542,8 +1542,8 @@ void MCField::SetRtfTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int
 }
 
 // OXT-Beyond: the markdownText of a chunk, from HyperXTalk (Emily-Elizabeth
-//   Howard, commit 6d114085), called from MCChunk::getsetmarkdowntext
-void MCField::GetMarkdownTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value)
+//   Howard, commit 6d114085), called from OXTChunk::getsetmarkdowntext
+void OXTField::GetMarkdownTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value)
 {
     if (exportasmarkdowntext(p_part_id, p_start, p_finish, r_value))
         return;
@@ -1551,30 +1551,30 @@ void MCField::GetMarkdownTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id
     ctxt . Throw();
 }
 
-void MCField::SetMarkdownTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef p_value)
+void OXTField::SetMarkdownTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef p_value)
 {
     state |= CS_NO_FILE;
     setparagraphs(importmarkdowntext(p_value), p_part_id, p_start, p_finish);
     state &= ~CS_NO_FILE;
 }
 
-void MCField::GetHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCValueRef& r_value)
+void OXTField::GetHtmlTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTValueRef& r_value)
 {
-    if (exportashtmltext(p_part_id, p_start, p_finish, false, (MCDataRef&)r_value))
+    if (exportashtmltext(p_part_id, p_start, p_finish, false, (OXTDataRef&)r_value))
         return;
 
     ctxt . Throw();
 }
 
-void MCField::GetEffectiveHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCValueRef& r_value)
+void OXTField::GetEffectiveHtmlTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTValueRef& r_value)
 {
-    if (exportashtmltext(p_part_id, p_start, p_finish, true, (MCDataRef&)r_value))
+    if (exportashtmltext(p_part_id, p_start, p_finish, true, (OXTDataRef&)r_value))
         return;
 
     ctxt . Throw();
 }
 
-void MCField::SetHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCValueRef value)
+void OXTField::SetHtmlTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTValueRef value)
 {
     if (state & CS_NO_FILE)
     {
@@ -1588,7 +1588,7 @@ void MCField::SetHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, in
     state &= ~CS_NO_FILE;
 }
 
-void MCField::GetStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value)
+void OXTField::GetStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value)
 {
     if (exportasstyledtext(p_part_id, p_start, p_finish, false, false, r_value))
         return;
@@ -1596,7 +1596,7 @@ void MCField::GetStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, 
     ctxt . Throw();
 }
 
-void MCField::GetEffectiveStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value)
+void OXTField::GetEffectiveStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value)
 {
     if (exportasstyledtext(p_part_id, p_start, p_finish, false, true, r_value))
         return;
@@ -1604,20 +1604,20 @@ void MCField::GetEffectiveStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_
     ctxt . Throw();
 }
 
-void MCField::SetStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef value)
+void OXTField::SetStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef value)
 {
     state |= CS_NO_FILE; // prevent interactions while downloading images
-    MCParagraph *stpgptr = styledtexttoparagraphs(value);
+    OXTParagraph *stpgptr = styledtexttoparagraphs(value);
 
     if (stpgptr == nil)
-        stpgptr = texttoparagraphs(kMCEmptyString);
+        stpgptr = texttoparagraphs(kOXTEmptyString);
         
     setparagraphs(stpgptr, p_part_id, p_start, p_finish);
     
     state &= ~CS_NO_FILE;
 }
 
-void MCField::GetFormattedStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value)
+void OXTField::GetFormattedStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value)
 {
     if (exportasstyledtext(p_part_id, p_start, p_finish, true, false, r_value))
         return;
@@ -1625,7 +1625,7 @@ void MCField::GetFormattedStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_
     ctxt . Throw();
 }
 
-void MCField::GetEffectiveFormattedStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value)
+void OXTField::GetEffectiveFormattedStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value)
 {
     if (exportasstyledtext(p_part_id, p_start, p_finish, true, true, r_value))
         return;
@@ -1637,7 +1637,7 @@ void MCField::GetEffectiveFormattedStyledTextOfCharChunk(MCExecContext& ctxt, ui
 //////////
 
 // AL-2014-05-27: [[ Bug 12511 ]] charIndex is a char chunk property
-void MCField::GetCharIndexOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value)
+void OXTField::GetCharIndexOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value)
 {
     findex_t t_char_index = si;
     unresolvechars(p_part_id, t_char_index, t_char_index);
@@ -1645,7 +1645,7 @@ void MCField::GetCharIndexOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, i
     r_value = t_char_index + 1;
 }
 
-void MCField::GetLineIndexOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value)
+void OXTField::GetLineIndexOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value)
 {
     findex_t t_value;
     findex_t t_si = si;
@@ -1658,20 +1658,20 @@ void MCField::GetLineIndexOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, i
 //   on the card. nil if it has none: the field is not open, or it has a text of
 //   its own on each card and this one is of a card that is not shown. Only the
 //   shown one is laid out in lines. What a script gets is the same for both.
-static MCParagraph *MCFieldParagraphWithLines(MCField *p_field, uint32_t p_part_id, int32_t& x_si, int32_t& x_ei)
+static OXTParagraph *OXTFieldParagraphWithLines(OXTField *p_field, uint32_t p_part_id, int32_t& x_si, int32_t& x_ei)
 {
     if (p_field -> getopened() == 0)
         return nil;
-    MCParagraph *t_paragraph;
+    OXTParagraph *t_paragraph;
     t_paragraph = p_field -> indextoparagraph(p_field -> resolveparagraphs(p_part_id), x_si, x_ei, nil);
     if (t_paragraph -> getlines() == nil)
         return nil;
     return t_paragraph;
 }
 
-void MCField::GetFormattedTopOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
+void OXTField::GetFormattedTopOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
 {
-    MCParagraph *sptr = MCFieldParagraphWithLines(this, p_part_id, si, ei);
+    OXTParagraph *sptr = OXTFieldParagraphWithLines(this, p_part_id, si, ei);
     if (sptr != nil)
     {
         coord_t x, y;
@@ -1683,14 +1683,14 @@ void MCField::GetFormattedTopOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id
 }
 
 // OXT-Beyond: the y, in card coordinates, of the baseline of the first line of
-//   the chunk: the line its text sits on, as drawn (MCParagraph::indextobaseline).
+//   the chunk: the line its text sits on, as drawn (OXTParagraph::indextobaseline).
 //   Asked for by neville (openxtalk.org p=27108): a script that lines text up
 //   with other objects needs the baseline, which differs by platform because
 //   each platform's fonts report different ascents. 0 for a field that is not
 //   open, as the formattedTop gives.
-void MCField::GetFormattedBaselineOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
+void OXTField::GetFormattedBaselineOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
 {
-    MCParagraph *sptr = MCFieldParagraphWithLines(this, p_part_id, si, ei);
+    OXTParagraph *sptr = OXTFieldParagraphWithLines(this, p_part_id, si, ei);
     if (sptr != nil)
     {
         coord_t t_baseline;
@@ -1701,13 +1701,13 @@ void MCField::GetFormattedBaselineOfCharChunk(MCExecContext& ctxt, uint32_t p_pa
         r_value = 0;
 }
 
-void MCField::GetFormattedLeftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
+void OXTField::GetFormattedLeftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
 {
     // MW-2005-07-16: [[Bug 2938]] We must check to see if the field is open, if not we cannot do this.
     if (opened)
     {
-        MCParagraph *pgptr = resolveparagraphs(p_part_id);
-        MCParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
+        OXTParagraph *pgptr = resolveparagraphs(p_part_id);
+        OXTParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
         coord_t minx, maxx;
 
         // MW-2008-07-08: [[ Bug 6331 ]] the formattedWidth can return gibberish for empty lines.
@@ -1736,12 +1736,12 @@ void MCField::GetFormattedLeftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
         r_value = 0;
 }
 
-void MCField::GetFormattedWidthOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
+void OXTField::GetFormattedWidthOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
 {
     if (opened)
     {
-        MCParagraph *pgptr = resolveparagraphs(p_part_id);
-        MCParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
+        OXTParagraph *pgptr = resolveparagraphs(p_part_id);
+        OXTParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
         coord_t minx, maxx;
 
         // MW-2008-07-08: [[ Bug 6331 ]] the formattedWidth can return gibberish for empty lines.
@@ -1769,14 +1769,14 @@ void MCField::GetFormattedWidthOfCharChunk(MCExecContext& ctxt, uint32_t p_part_
         r_value = 0;
 }
 
-void MCField::GetFormattedHeightOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
+void OXTField::GetFormattedHeightOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
 {
     // MW-2005-07-16: [[Bug 2938]] We must check to see if the field is open, if not we cannot do this.
-    MCParagraph *sptr = MCFieldParagraphWithLines(this, p_part_id, si, ei);
+    OXTParagraph *sptr = OXTFieldParagraphWithLines(this, p_part_id, si, ei);
     if (sptr != nil)
     {
         coord_t x, y;
-        MCParagraph *pgptr = resolveparagraphs(p_part_id);
+        OXTParagraph *pgptr = resolveparagraphs(p_part_id);
         sptr->indextoloc(si, fixedheight, x, y);
         int4 maxy = 0;
         do
@@ -1796,14 +1796,14 @@ void MCField::GetFormattedHeightOfCharChunk(MCExecContext& ctxt, uint32_t p_part
         r_value = 0;
 }
 
-void MCField::GetFormattedRectOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCRectangle32& r_value)
+void OXTField::GetFormattedRectOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTRectangle32& r_value)
 {
     // MW-2005-07-16: [[Bug 2938]] We must check to see if the field is open, if not we cannot do this.
-    MCParagraph *sptr = MCFieldParagraphWithLines(this, p_part_id, si, ei);
+    OXTParagraph *sptr = OXTFieldParagraphWithLines(this, p_part_id, si, ei);
     if (sptr != nil)
     {
         coord_t x, y;
-        MCParagraph *pgptr = resolveparagraphs(p_part_id);
+        OXTParagraph *pgptr = resolveparagraphs(p_part_id);
         sptr->indextoloc(si, fixedheight, x, y);
         // MW-2012-01-25: [[ FieldMetrics ]] Compute the yoffset in card-coords.
         coord_t yoffset = getcontenty() + paragraphtoy(sptr);
@@ -1833,87 +1833,87 @@ void MCField::GetFormattedRectOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
         r_value . y = y + yoffset;
     }
     else
-        r_value = MCRectangle32{};
+        r_value = OXTRectangle32{};
 }
 
 
 //////////
 
-void MCField::GetLinkTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value)
+void OXTField::GetLinkTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value)
 {
     bool t_mixed;
-    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, si, &MCBlock::GetLinkText, false, (MCStringRef)nil, t_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, p_part_id, si, si, &OXTBlock::GetLinkText, false, (OXTStringRef)nil, t_mixed, r_value);
 }
 
-void MCField::SetLinkTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value)
+void OXTField::SetLinkTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value)
 {
-    SetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetLinktext, value);
+    SetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetLinktext, value);
 }
 
-void MCField::GetMetadataOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value)
+void OXTField::GetMetadataOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value)
 {
     bool t_mixed;
-    MCAutoStringRef t_metadata;
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetMetadata, t_mixed, &t_metadata);
+    OXTAutoStringRef t_metadata;
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetMetadata, t_mixed, &t_metadata);
 
     if (*t_metadata == nil)
-        r_value = MCValueRetain(kMCEmptyString);
+        r_value = OXTValueRetain(kOXTEmptyString);
     else
-        r_value = MCValueRetain(*t_metadata);
+        r_value = OXTValueRetain(*t_metadata);
 }
 
-void MCField::SetMetadataOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value)
+void OXTField::SetMetadataOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value)
 {
-    SetParagraphPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, false, p_part_id, si, ei, &MCParagraph::SetMetadata, value);
+    SetParagraphPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, false, p_part_id, si, ei, &OXTParagraph::SetMetadata, value);
 }
 
-void MCField::GetMetadataOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value)
-{
-    bool t_mixed;
-    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, si, &MCBlock::GetMetadata, false, (MCStringRef)nil, t_mixed, r_value);
-}
-
-void MCField::SetMetadataOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value)
-{
-    SetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetMetadata, value);
-}
-
-void MCField::GetImageSourceOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value)
+void OXTField::GetMetadataOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value)
 {
     bool t_mixed;
-    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, si, &MCBlock::GetImageSource, false, (MCStringRef)nil, t_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, p_part_id, si, si, &OXTBlock::GetMetadata, false, (OXTStringRef)nil, t_mixed, r_value);
 }
 
-void MCField::SetImageSourceOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value)
+void OXTField::SetMetadataOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value)
+{
+    SetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetMetadata, value);
+}
+
+void OXTField::GetImageSourceOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value)
+{
+    bool t_mixed;
+    GetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, p_part_id, si, si, &OXTBlock::GetImageSource, false, (OXTStringRef)nil, t_mixed, r_value);
+}
+
+void OXTField::SetImageSourceOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value)
 {
     if (si == ei)
         return;
 
-    SetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, true, p_part_id, si, ei, &MCBlock::SetImageSource, value);
+    SetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, true, p_part_id, si, ei, &OXTBlock::SetImageSource, value);
 }
 
-void MCField::GetVisitedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_value)
+void OXTField::GetVisitedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_value)
 {
     bool t_mixed;
-    GetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetVisited, false, false, t_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetVisited, false, false, t_mixed, r_value);
 }
 
 // PM-2015-07-06: [[ Bug 15577 ]] Allow setting of the "visited" property of a block
-void MCField::SetVisitedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_value)
+void OXTField::SetVisitedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_value)
 {
-    SetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetVisited,p_value);
+    SetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetVisited,p_value);
 }
 
-void MCField::GetEncodingOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, intenum_t& r_encoding)
+void OXTField::GetEncodingOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, intenum_t& r_encoding)
 {
-    MCAutoStringRef t_value;
+    OXTAutoStringRef t_value;
     if (!exportastext(p_part_id, p_start, p_finish, &t_value))
     {
         ctxt.Throw();
         return;
     }
      
-    if (MCStringCanBeNative(*t_value))
+    if (OXTStringCanBeNative(*t_value))
     {
         r_encoding = 0;
     }
@@ -1923,17 +1923,17 @@ void MCField::GetEncodingOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, in
     }
 }
 
-void MCField::GetFlaggedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
+void OXTField::GetFlaggedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
 {
-    GetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetFlagged, false, false, r_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetFlagged, false, false, r_mixed, r_value);
 }
 
-void MCField::SetFlaggedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool value)
+void OXTField::SetFlaggedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool value)
 {
-    SetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetFlagged, value);
+    SetCharPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetFlagged, value);
 }
 
-void MCField::GetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCInterfaceFieldRanges& r_value)
+void OXTField::GetFlaggedRangesOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTInterfaceFieldRanges& r_value)
 {
     // OXT-Beyond: the ranges are counted in chars from the first one of the
     //   chunk, as in LiveCode 6. Since LiveCode 7 they were too small by the
@@ -1948,17 +1948,17 @@ void MCField::GetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
     findex_t t_paragraph_offset;
     t_paragraph_offset = si;
 
-    MCParagraph *pgptr = resolveparagraphs(p_part_id);
-    MCParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
+    OXTParagraph *pgptr = resolveparagraphs(p_part_id);
+    OXTParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
     t_paragraph_offset -= si;
 
-    MCAutoArray<MCInterfaceFieldRange> t_ranges;
+    OXTAutoArray<OXTInterfaceFieldRange> t_ranges;
 
     do
     {
-        if (si < MCMin(ei, sptr -> gettextlength()))
+        if (si < OXTMin(ei, sptr -> gettextlength()))
         {
-            MCInterfaceFieldRanges t_paragraphRanges;
+            OXTInterfaceFieldRanges t_paragraphRanges;
             // PM-2016-01-08: [[ Bug 16666 ]] Update the offset to be relative to the beginning of the text
             sptr -> getflaggedranges(p_part_id, si, ei, t_paragraph_offset, t_paragraphRanges);
 
@@ -1968,7 +1968,7 @@ void MCField::GetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
                 t_paragraphRanges . ranges[i] . end -= t_char_offset;
                 t_ranges . Push(t_paragraphRanges . ranges[i]);
             }
-            MCMemoryDeleteArray(t_paragraphRanges . ranges);
+            OXTMemoryDeleteArray(t_paragraphRanges . ranges);
         }
 
         t_paragraph_offset += sptr -> gettextlengthcr();
@@ -1982,7 +1982,7 @@ void MCField::GetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
     t_ranges . Take(r_value . ranges, r_value . count);
 }
 
-void MCField::SetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceFieldRanges& value)
+void OXTField::SetFlaggedRangesOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceFieldRanges& value)
 {
     // OXT-Beyond: this is what LiveCode 6 did, and what SetFlaggedRanges does
     //   for a whole field. Since LiveCode 7 it went through the blocks of the
@@ -2010,8 +2010,8 @@ void MCField::SetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
         t_range_end = INT32_MAX;
         resolvechars(p_part_id, t_range_start, t_range_end, t_offset + value . ranges[i] . start - 1, value . ranges[i] . end - value . ranges[i] . start + 1);
 
-        t_range_start = MCU_max(si, t_range_start);
-        t_range_end = MCU_min(ei, t_range_end);
+        t_range_start = OXTU_max(si, t_range_start);
+        t_range_end = OXTU_min(ei, t_range_end);
         if (t_range_start < t_range_end)
             SetFlaggedOfCharChunk(ctxt, p_part_id, t_range_start, t_range_end, true);
     }
@@ -2021,137 +2021,137 @@ void MCField::SetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
 // Paragraph list properties
 //////////
 
-void MCField::GetListStyleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value)
+void OXTField::GetListStyleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<intenum_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetListStyle, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<intenum_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetListStyle, r_mixed, r_value);
 }
 
-void MCField::SetListStyleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t value)
+void OXTField::SetListStyleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t value)
 {
-    SetParagraphPropOfCharChunk< PodFieldPropType<intenum_t> >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetListStyle, value);
+    SetParagraphPropOfCharChunk< PodFieldPropType<intenum_t> >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetListStyle, value);
 }
 
-void MCField::GetListDepthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetListDepthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetListDepth, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetListDepth, r_mixed, r_value);
 }
 
-void MCField::SetListDepthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value)
+void OXTField::SetListDepthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetListDepth, value);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetListDepth, value);
 }
 
-void MCField::GetListIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
+void OXTField::GetListIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetListIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetListIndent, r_mixed, r_value);
 }
 
-void MCField::SetListIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *value)
+void OXTField::SetListIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *value)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetListIndent, value);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetListIndent, value);
 }
 
-void MCField::GetListIndexOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetListIndexOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetListIndex, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetListIndex, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveListIndexOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
+void OXTField::GetEffectiveListIndexOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveListIndex, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveListIndex, r_mixed, r_value);
 }
-void MCField::SetListIndexOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value)
+void OXTField::SetListIndexOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetListIndex, value);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetListIndex, value);
 }
 
 //////////
 // Paragraph indent properties
 //////////
 
-void MCField::GetFirstIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
+void OXTField::GetFirstIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetFirstIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetFirstIndent, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveFirstIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
+void OXTField::GetEffectiveFirstIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<integer_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveFirstIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<integer_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveFirstIndent, r_mixed, r_value);
 }
 
-void MCField::SetFirstIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent)
+void OXTField::SetFirstIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetFirstIndent, p_indent);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetFirstIndent, p_indent);
 }
 
-void MCField::GetLeftIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
+void OXTField::GetLeftIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetLeftIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetLeftIndent, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveLeftIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
+void OXTField::GetEffectiveLeftIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<integer_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveLeftIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<integer_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveLeftIndent, r_mixed, r_value);
 }
 
-void MCField::SetLeftIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent)
+void OXTField::SetLeftIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetLeftIndent, p_indent);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetLeftIndent, p_indent);
 }
 
-void MCField::GetRightIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
+void OXTField::GetRightIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetRightIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetRightIndent, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveRightIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
+void OXTField::GetEffectiveRightIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<integer_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveRightIndent, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<integer_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveRightIndent, r_mixed, r_value);
 }
 
-void MCField::SetRightIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent)
+void OXTField::SetRightIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetRightIndent, p_indent);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetRightIndent, p_indent);
 }
 
-void MCField::GetSpaceAboveOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetSpaceAboveOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetSpaceAbove, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetSpaceAbove, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveSpaceAboveOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
+void OXTField::GetEffectiveSpaceAboveOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveSpaceAbove, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveSpaceAbove, r_mixed, r_value);
 }
 
-void MCField::SetSpaceAboveOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space)
+void OXTField::SetSpaceAboveOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetSpaceAbove, p_space);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetSpaceAbove, p_space);
 }
 
-void MCField::GetSpaceBelowOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetSpaceBelow, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetSpaceBelow, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveSpaceBelowOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
+void OXTField::GetEffectiveSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveSpaceBelow, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveSpaceBelow, r_mixed, r_value);
 }
 
-void MCField::SetSpaceBelowOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space)
+void OXTField::SetSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetSpaceBelow, p_space);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetSpaceBelow, p_space);
 }
 
 //////////
 // Paragraph tabs Properties
 //////////
 
-void MCField::GetTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
+void OXTField::GetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
     vector_t<uinteger_t> t_vector;
-    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetTabStops, r_mixed, t_vector);
+    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetTabStops, r_mixed, t_vector);
 
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
     //  as it will be uninitialised.
@@ -2162,10 +2162,10 @@ void MCField::GetTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, in
     }
 }
 
-void MCField::GetEffectiveTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
+void OXTField::GetEffectiveTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
     vector_t<uinteger_t> t_vector;
-    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveTabStops, r_mixed, t_vector);
+    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveTabStops, r_mixed, t_vector);
     
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
     //  as it will be uninitialised.
@@ -2176,19 +2176,19 @@ void MCField::GetEffectiveTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_pa
     }
 }
 
-void MCField::SetTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values)
+void OXTField::SetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values)
 {
     vector_t<uinteger_t> t_vector;
     t_vector . count = count;
     t_vector . elements = values;
 
-    SetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetTabStops, t_vector);
+    SetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetTabStops, t_vector);
 }
 
-void MCField::GetTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
+void OXTField::GetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
     vector_t<uinteger_t> t_vector;
-    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetTabWidths, r_mixed, t_vector);
+    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetTabWidths, r_mixed, t_vector);
     
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
     //  as it will be uninitialised.
@@ -2199,10 +2199,10 @@ void MCField::GetTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, i
     }
 }
 
-void MCField::GetEffectiveTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
+void OXTField::GetEffectiveTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
     vector_t<uinteger_t> t_vector;
-    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveTabWidths, r_mixed, t_vector);
+    GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveTabWidths, r_mixed, t_vector);
     
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
     //  as it will be uninitialised.
@@ -2213,178 +2213,178 @@ void MCField::GetEffectiveTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_p
     }
 }
 
-void MCField::SetTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values)
+void OXTField::SetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values)
 {
     vector_t<uinteger_t> t_vector;
     t_vector . count = count;
     t_vector . elements = values;
 
-    SetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetTabWidths, t_vector);
+    SetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetTabWidths, t_vector);
 }
 
-void MCField::GetTabAlignmentsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceFieldTabAlignments &r_values)
+void OXTField::GetTabAlignmentsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceFieldTabAlignments &r_values)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceFieldTabAlignments> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetTabAlignments, r_mixed, r_values);
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceFieldTabAlignments> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetTabAlignments, r_mixed, r_values);
 }
 
-void MCField::SetTabAlignmentsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceFieldTabAlignments &p_values)
+void OXTField::SetTabAlignmentsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceFieldTabAlignments &p_values)
 {
-    SetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceFieldTabAlignments> >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetTabAlignments, p_values);
+    SetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceFieldTabAlignments> >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetTabAlignments, p_values);
 }
 
-void MCField::GetEffectiveTabAlignmentsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceFieldTabAlignments &r_values)
+void OXTField::GetEffectiveTabAlignmentsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceFieldTabAlignments &r_values)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceFieldTabAlignments> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveTabAlignments, r_mixed, r_values);
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceFieldTabAlignments> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveTabAlignments, r_mixed, r_values);
 }
 
 //////////
 // Paragraph border properties
 //////////
 
-void MCField::GetBorderWidthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetBorderWidthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetBorderWidth, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetBorderWidth, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveBorderWidthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
+void OXTField::GetEffectiveBorderWidthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveBorderWidth, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveBorderWidth, r_mixed, r_value);
 }
 
-void MCField::SetBorderWidthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_width)
+void OXTField::SetBorderWidthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_width)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetBorderWidth, p_width);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetBorderWidth, p_width);
 }
 
 //////////
 // Paragraph color properties
 //////////
 
-void MCField::GetBackColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetBackColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetBackColor, r_mixed, r_color);
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetBackColor, r_mixed, r_color);
 }
 
-void MCField::GetEffectiveBackColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetEffectiveBackColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveBackColor, r_mixed, r_color);
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveBackColor, r_mixed, r_color);
 }
 
-void MCField::SetBackColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& p_color)
+void OXTField::SetBackColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& p_color)
 {
-    SetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, false, p_part_id, si, ei, &MCParagraph::SetBackColor, p_color);
+    SetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, false, p_part_id, si, ei, &OXTParagraph::SetBackColor, p_color);
 
     // AL-2014-11-18: [[ Bug 14049 ]] Redraw without relayout after changing paragraph color
-    MCObject::Redraw();
+    OXTObject::Redraw();
 }
 
-void MCField::GetBorderColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetBorderColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetBorderColor, r_mixed, r_color);
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetBorderColor, r_mixed, r_color);
 }
 
-void MCField::GetEffectiveBorderColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetEffectiveBorderColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveBorderColor, r_mixed, r_color);
+    GetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveBorderColor, r_mixed, r_color);
 }
 
-void MCField::SetBorderColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& p_color)
+void OXTField::SetBorderColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& p_color)
 {
-    SetParagraphPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetBorderColor, p_color);
+    SetParagraphPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetBorderColor, p_color);
 }
 
 //////////
 // Paragraph grid properties
 //////////
 
-void MCField::GetHGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
+void OXTField::GetHGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetHGrid, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetHGrid, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveHGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
+void OXTField::GetEffectiveHGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveHGrid, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveHGrid, r_mixed, r_value);
 }
 
-void MCField::SetHGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_hgrid)
+void OXTField::SetHGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_hgrid)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetHGrid, p_has_hgrid);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetHGrid, p_has_hgrid);
 }
 
-void MCField::GetVGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
+void OXTField::GetVGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetVGrid, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetVGrid, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveVGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value)
+void OXTField::GetEffectiveVGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveVGrid, r_mixed, value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveVGrid, r_mixed, value);
 }
 
-void MCField::SetVGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_vgrid)
+void OXTField::SetVGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_vgrid)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetVGrid, p_has_vgrid);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetVGrid, p_has_vgrid);
 }
 
-void MCField::GetDontWrapOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
+void OXTField::GetDontWrapOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetDontWrap, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetDontWrap, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveDontWrapOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value)
+void OXTField::GetEffectiveDontWrapOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveDontWrap, r_mixed, value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveDontWrap, r_mixed, value);
 }
 
-void MCField::SetDontWrapOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_dont_wrap)
+void OXTField::SetDontWrapOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_dont_wrap)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetDontWrap, p_has_dont_wrap);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<bool> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetDontWrap, p_has_dont_wrap);
 }
 
 //////////
 // Paragraph padding properties
 //////////
 
-void MCField::GetPaddingOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
+void OXTField::GetPaddingOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value)
 {
-    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetPadding, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetPadding, r_mixed, r_value);
 }
 
-void MCField::GetEffectivePaddingOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
+void OXTField::GetEffectivePaddingOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectivePadding, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectivePadding, r_mixed, r_value);
 }
 
-void MCField::SetPaddingOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_padding)
+void OXTField::SetPaddingOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_padding)
 {
-    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetPadding, p_padding);
+    SetParagraphPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<uinteger_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetPadding, p_padding);
 }
 
 //////////
 // Paragraph invisible properties
 //////////
 
-void MCField::GetInvisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
+void OXTField::GetInvisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
 {
-    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &MCParagraph::GetEffectiveInvisible, r_mixed, r_value);
+    GetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveInvisible, r_mixed, r_value);
 }
 
-void MCField::SetInvisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_invisible)
+void OXTField::SetInvisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_invisible)
 {
-    SetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, true, p_part_id, si, ei, &MCParagraph::SetInvisible, p_invisible);
+    SetParagraphPropOfCharChunk< PodFieldPropType<bool> >(ctxt, this, true, p_part_id, si, ei, &OXTParagraph::SetInvisible, p_invisible);
 }
 
 //////////
 // AB : 2017-06-07 Fix bug 18407
 //////////
 
-void MCField::GetVisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
+void OXTField::GetVisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
 {
     GetInvisibleOfLineChunk(ctxt, p_part_id, si, ei, r_mixed, r_value);
     r_value = !r_value;
 }
-void MCField::SetVisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_visible)
+void OXTField::SetVisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_visible)
 {
     SetInvisibleOfLineChunk(ctxt, p_part_id, si, ei, !p_visible);
 }
@@ -2393,78 +2393,78 @@ void MCField::SetVisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int
 // Block color properties
 //////////
 
-void MCField::GetForeColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetForeColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetForeColor, false, r_color, r_mixed, r_color);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetForeColor, false, r_color, r_mixed, r_color);
 }
 
-void MCField::GetEffectiveForeColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetEffectiveForeColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    MCInterfaceNamedColor t_default_color;
+    OXTInterfaceNamedColor t_default_color;
     GetEffectiveForeColor(ctxt, t_default_color);
     
     // OXT-Beyond: a run on a colour of its own or its paragraph's has the
-    // words drawn on it (MCBlock::GetEffectiveForeColor); before, its own
-    // colour or the field's (MCBlock::GetForeColor)
-    GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetEffectiveForeColor, true, t_default_color, r_mixed, r_color);
+    // words drawn on it (OXTBlock::GetEffectiveForeColor); before, its own
+    // colour or the field's (OXTBlock::GetForeColor)
+    GetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetEffectiveForeColor, true, t_default_color, r_mixed, r_color);
 
     if (r_mixed)
     {
-        MCInterfaceNamedColorFree(ctxt, t_default_color);
+        OXTInterfaceNamedColorFree(ctxt, t_default_color);
         return;
     }
 }
 
-void MCField::SetForeColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& color)
+void OXTField::SetForeColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& color)
 {
-    SetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetForeColor, color);
+    SetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetForeColor, color);
     
     // AL-2014-08-04: [[ Bug 13076 ]] Redraw without relayout after changing block color
-    MCObject::Redraw();
+    OXTObject::Redraw();
 }
 
-void MCField::GetBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetBackColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetBackColor, false, r_color, r_mixed, r_color);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetBackColor, false, r_color, r_mixed, r_color);
 }
 
-void MCField::GetEffectiveBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color)
+void OXTField::GetEffectiveBackColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color)
 {
-    MCInterfaceNamedColor t_default_color;
+    OXTInterfaceNamedColor t_default_color;
     GetEffectiveBackColor(ctxt, t_default_color);
     
-    GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetBackColor, true, t_default_color, r_mixed, r_color);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetBackColor, true, t_default_color, r_mixed, r_color);
 
     // (r_color has no value when the colors differ)
     if (r_mixed)
     {
-        MCInterfaceNamedColorFree(ctxt, t_default_color);
+        OXTInterfaceNamedColorFree(ctxt, t_default_color);
         return;
     }
 }
 
-void MCField::SetBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& color)
+void OXTField::SetBackColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& color)
 {
-    SetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetBackColor, color);
+    SetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetBackColor, color);
     
     // AL-2014-08-04: [[ Bug 13076 ]] Redraw without relayout after changing block color
-    MCObject::Redraw();
+    OXTObject::Redraw();
 }
 
 //////////
 // Block text properties
 //////////
 
-void MCField::GetTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCStringRef& r_value)
+void OXTField::GetTextFontOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTStringRef& r_value)
 {
-    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextFont, false, (MCStringRef)nil, r_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextFont, false, (OXTStringRef)nil, r_mixed, r_value);
     // OXT-Beyond: in a HyperCard stack, text with no font of its own gives
-    //   the field's (MCObject::GetTextHeight)
+    //   the field's (OXTObject::GetTextHeight)
     if (!r_mixed && r_value == nil && !ctxt . HasError() && ctxt . IsHyperTalkCompatible())
         GetEffectiveTextFont(ctxt, r_value);
 }
 
-void MCField::GetEffectiveTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCStringRef& r_value)
+void OXTField::GetEffectiveTextFontOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTStringRef& r_value)
 {
     // OXT-Beyond: the chunk's own font where its text has one, else the
     //   field's effective textFont (LiveCode bug 22103). Before, the chunk's
@@ -2472,61 +2472,61 @@ void MCField::GetEffectiveTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_pa
     //   field's. Read as GetEffectiveTextSizeOfCharChunk does: not
     //   effective, so "mixed" is answered for exactly the chunks it was
     //   before (a run with a font beside one with none stays mixed).
-    MCAutoStringRef t_value;
-    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextFont, false, (MCStringRef)nil, r_mixed, &t_value);
+    OXTAutoStringRef t_value;
+    GetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextFont, false, (OXTStringRef)nil, r_mixed, &t_value);
 
     if (r_mixed || ctxt . HasError())
         return;
 
     if (*t_value != nil)
-        r_value = MCValueRetain(*t_value);
+        r_value = OXTValueRetain(*t_value);
     else
         GetEffectiveTextFont(ctxt, r_value);
 }
 
-void MCField::SetTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef p_value)
+void OXTField::SetTextFontOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef p_value)
 {
-    SetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, true, p_part_id, si, ei, &MCBlock::SetTextFont, p_value);
+    SetCharPropOfCharChunk< PodFieldPropType<OXTStringRef> >(ctxt, this, true, p_part_id, si, ei, &OXTBlock::SetTextFont, p_value);
 }
 
-void MCField::GetTextStyleOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceTextStyle& r_value)
+void OXTField::GetTextStyleOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceTextStyle& r_value)
 {
     // OXT-Beyond: in a HyperCard stack, text with no style of its own gives
-    //   the field's (MCObject::GetTextHeight)
+    //   the field's (OXTObject::GetTextHeight)
     if (ctxt . IsHyperTalkCompatible())
     {
         GetEffectiveTextStyleOfCharChunk(ctxt, p_part_id, si, ei, r_mixed, r_value);
         return;
     }
-    GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceTextStyle> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextStyle, false, r_value, r_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceTextStyle> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextStyle, false, r_value, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveTextStyleOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceTextStyle& r_value)
+void OXTField::GetEffectiveTextStyleOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceTextStyle& r_value)
 {
-    MCInterfaceTextStyle t_value;
+    OXTInterfaceTextStyle t_value;
     GetEffectiveTextStyle(ctxt, t_value);
-    GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceTextStyle> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextStyle, true, t_value, r_mixed, r_value);
+    GetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceTextStyle> >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextStyle, true, t_value, r_mixed, r_value);
 
     if (r_mixed)
         return;
 }
 
-void MCField::SetTextStyleOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceTextStyle& p_value)
+void OXTField::SetTextStyleOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceTextStyle& p_value)
 {
     // AL-2014-09-22: [[ Bug 11817 ]] Don't necessarily recompute the whole field when changing text styles
-    SetCharPropOfCharChunk< PodFieldPropType<MCInterfaceTextStyle> >(ctxt, this, false, p_part_id, si, ei, &MCBlock::SetTextStyle, p_value);
+    SetCharPropOfCharChunk< PodFieldPropType<OXTInterfaceTextStyle> >(ctxt, this, false, p_part_id, si, ei, &OXTBlock::SetTextStyle, p_value);
 }
 
-void MCField::GetTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
+void OXTField::GetTextShiftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value)
 {
-    GetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextShift, false, 0, r_mixed, r_value);
+    GetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextShift, false, 0, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
+void OXTField::GetEffectiveTextShiftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value)
 {
     integer_t t_value = 0;
     integer_t *t_value_ptr = &t_value;
-    GetCharPropOfCharChunk< OptionalFieldPropType<PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextShift, true, 0, r_mixed, t_value_ptr);
+    GetCharPropOfCharChunk< OptionalFieldPropType<PodFieldPropType<integer_t> > >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextShift, true, 0, r_mixed, t_value_ptr);
 
     if (r_mixed)
         return;
@@ -2534,29 +2534,29 @@ void MCField::GetEffectiveTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_p
     r_value = t_value;
 }
 
-void MCField::SetTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t* p_value)
+void OXTField::SetTextShiftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t* p_value)
 {
-    SetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &MCBlock::SetTextShift, p_value);
+    SetCharPropOfCharChunk< OptionalFieldPropType< PodFieldPropType<integer_t> > >(ctxt, this, true, p_part_id, si, ei, &OXTBlock::SetTextShift, p_value);
 }
 
-void MCField::GetTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
+void OXTField::GetTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXTNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value)
 {
-    GetArrayCharPropOfCharChunk< OptionalFieldArrayPropType< PodFieldArrayPropType<bool> > >(ctxt, this, p_part_id, si, ei, p_index, &MCBlock::GetTextStyleElement, false, false, r_mixed, r_value);
+    GetArrayCharPropOfCharChunk< OptionalFieldArrayPropType< PodFieldArrayPropType<bool> > >(ctxt, this, p_part_id, si, ei, p_index, &OXTBlock::GetTextStyleElement, false, false, r_mixed, r_value);
 }
 
-void MCField::GetEffectiveTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
+void OXTField::GetEffectiveTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXTNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value)
 {
     // SN-2015-03-25: [[ Bug 15030 ]] Initialise t_value_ptr to a value, since
-    //  it will be dereferenced in MCBlock::GetTextStyleElement
+    //  it will be dereferenced in OXTBlock::GetTextStyleElement
     bool t_default, t_value;
     bool *t_value_ptr = &t_value;
     GetTextStyleElement(ctxt, p_index, t_default);
-    GetArrayCharPropOfCharChunk< OptionalFieldArrayPropType< PodFieldArrayPropType<bool> > >(ctxt, this, p_part_id, si, ei, p_index, &MCBlock::GetTextStyleElement, true, t_default, r_mixed, t_value_ptr);
+    GetArrayCharPropOfCharChunk< OptionalFieldArrayPropType< PodFieldArrayPropType<bool> > >(ctxt, this, p_part_id, si, ei, p_index, &OXTBlock::GetTextStyleElement, true, t_default, r_mixed, t_value_ptr);
     
     r_value = *t_value_ptr;
 }
 
-void MCField::SetTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_value)
+void OXTField::SetTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXTNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_value)
 {
     bool t_value;
     if (p_value == nil)
@@ -2565,20 +2565,20 @@ void MCField::SetTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_in
         t_value = *p_value;
     
     // AL-2014-09-22: [[ Bug 11817 ]] Don't necessarily recompute the whole field when changing text styles
-    SetArrayCharPropOfCharChunk< PodFieldArrayPropType<bool> >(ctxt, this, false, p_part_id, si, ei, p_index, &MCBlock::SetTextStyleElement, t_value);
+    SetArrayCharPropOfCharChunk< PodFieldArrayPropType<bool> >(ctxt, this, false, p_part_id, si, ei, p_index, &OXTBlock::SetTextStyleElement, t_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCParagraph::GetEncoding(MCExecContext &ctxt, intenum_t &r_encoding)
+void OXTParagraph::GetEncoding(OXTExecContext &ctxt, intenum_t &r_encoding)
 {
-    if (MCStringIsNative(*m_text))
+    if (OXTStringIsNative(*m_text))
         r_encoding = 0; // nativestring
     else
         r_encoding = 1; // unicode
 }
 
-void MCParagraph::GetTextAlign(MCExecContext& ctxt, intenum_t*& r_value)
+void OXTParagraph::GetTextAlign(OXTExecContext& ctxt, intenum_t*& r_value)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_TEXT_ALIGN) == 0)
         r_value = nil;
@@ -2587,20 +2587,20 @@ void MCParagraph::GetTextAlign(MCExecContext& ctxt, intenum_t*& r_value)
         *r_value = gettextalign() << F_ALIGNMENT_SHIFT;
 }
 
-void MCParagraph::GetEffectiveTextAlign(MCExecContext& ctxt, intenum_t& r_value)
+void OXTParagraph::GetEffectiveTextAlign(OXTExecContext& ctxt, intenum_t& r_value)
 {
     // SN-2014-07-28: [[ Bug 12925 ]] The output value needs to be translated as well
     r_value = gettextalign() << F_ALIGNMENT_SHIFT;
 }
 
-void MCParagraph::SetTextAlign(MCExecContext& ctxt, intenum_t* p_value)
+void OXTParagraph::SetTextAlign(OXTExecContext& ctxt, intenum_t* p_value)
 {
     if (p_value == nil)
     {
         if (attrs != nil)
         {
             attrs -> flags &= ~PA_HAS_TEXT_ALIGN;
-            attrs -> text_align = kMCParagraphTextAlignLeft;
+            attrs -> text_align = kOXTParagraphTextAlignLeft;
         }
     }
     else
@@ -2610,23 +2610,23 @@ void MCParagraph::SetTextAlign(MCExecContext& ctxt, intenum_t* p_value)
         t_value = *p_value >> F_ALIGNMENT_SHIFT;
         
         if (attrs == nil)
-            attrs = new (nothrow) MCParagraphAttrs;
+            attrs = new (nothrow) OXTParagraphAttrs;
         attrs -> flags |= PA_HAS_TEXT_ALIGN;
         attrs -> text_align = t_value;
     }
 }
 
-void MCParagraph::GetListStyle(MCExecContext& ctxt, intenum_t& r_style)
+void OXTParagraph::GetListStyle(OXTExecContext& ctxt, intenum_t& r_style)
 {
     r_style = getliststyle();
 }
 
-void MCParagraph::SetListStyle(MCExecContext& ctxt, intenum_t p_style)
+void OXTParagraph::SetListStyle(OXTExecContext& ctxt, intenum_t p_style)
 {
     setliststyle(p_style);
 }
 
-void MCParagraph::GetListDepth(MCExecContext& ctxt, uinteger_t*& r_depth)
+void OXTParagraph::GetListDepth(OXTExecContext& ctxt, uinteger_t*& r_depth)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_LIST_STYLE) == 0)
         r_depth = nil;
@@ -2635,12 +2635,12 @@ void MCParagraph::GetListDepth(MCExecContext& ctxt, uinteger_t*& r_depth)
         *r_depth = getlistdepth() + 1;
 }
 
-void MCParagraph::GetEffectiveListDepth(MCExecContext& ctxt, uinteger_t& r_depth)
+void OXTParagraph::GetEffectiveListDepth(OXTExecContext& ctxt, uinteger_t& r_depth)
 {
     r_depth = getlistdepth();
 }
 
-void MCParagraph::SetListDepth(MCExecContext& ctxt, uinteger_t* p_depth)
+void OXTParagraph::SetListDepth(OXTExecContext& ctxt, uinteger_t* p_depth)
 {
     uinteger_t t_depth;
 
@@ -2657,18 +2657,18 @@ void MCParagraph::SetListDepth(MCExecContext& ctxt, uinteger_t* p_depth)
     }
 
     if (attrs == nil)
-        attrs = new (nothrow) MCParagraphAttrs;
+        attrs = new (nothrow) OXTParagraphAttrs;
 
     if ((attrs -> flags & PA_HAS_LIST_STYLE) == 0)
     {
         attrs -> flags |= PA_HAS_LIST_STYLE;
-        attrs -> list_style = kMCParagraphListStyleDisc;
+        attrs -> list_style = kOXTParagraphListStyleDisc;
     }
 
     attrs -> list_depth = t_depth - 1;
 }
 
-void MCParagraph::GetListIndent(MCExecContext& ctxt, integer_t*& r_indent)
+void OXTParagraph::GetListIndent(OXTExecContext& ctxt, integer_t*& r_indent)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_LIST_INDENT) == 0)
         r_indent = nil;
@@ -2676,14 +2676,14 @@ void MCParagraph::GetListIndent(MCExecContext& ctxt, integer_t*& r_indent)
         *r_indent = getlistindent();
 }
 
-void MCParagraph::GetEffectiveListIndent(MCExecContext& ctxt, integer_t &r_indent)
+void OXTParagraph::GetEffectiveListIndent(OXTExecContext& ctxt, integer_t &r_indent)
 {
     r_indent = getlistindent();
 }
 
-void MCParagraph::SetListIndent(MCExecContext& ctxt, integer_t* p_indent)
+void OXTParagraph::SetListIndent(OXTExecContext& ctxt, integer_t* p_indent)
 {
-    setparagraphattr_int16(attrs, PA_HAS_LIST_INDENT, offsetof(MCParagraphAttrs, first_indent), p_indent);
+    setparagraphattr_int16(attrs, PA_HAS_LIST_INDENT, offsetof(OXTParagraphAttrs, first_indent), p_indent);
 
     if (attrs != nil && (attrs -> flags & PA_HAS_LIST_INDENT) != 0)
     {
@@ -2692,13 +2692,13 @@ void MCParagraph::SetListIndent(MCExecContext& ctxt, integer_t* p_indent)
         if ((attrs -> flags & PA_HAS_LIST_STYLE) == 0)
         {
             attrs -> flags |= PA_HAS_LIST_STYLE;
-            attrs -> list_style = kMCParagraphListStyleDisc;
+            attrs -> list_style = kOXTParagraphListStyleDisc;
             attrs -> list_depth = 0;
         }
     }
 }
 
-void MCParagraph::GetListIndex(MCExecContext& ctxt, uinteger_t*& r_list_index)
+void OXTParagraph::GetListIndex(OXTExecContext& ctxt, uinteger_t*& r_list_index)
 {
     if (attrs == nil || !(attrs -> flags & PA_HAS_LIST_INDEX))
         r_list_index = nil;
@@ -2706,17 +2706,17 @@ void MCParagraph::GetListIndex(MCExecContext& ctxt, uinteger_t*& r_list_index)
         *r_list_index = getlistindex();
 }
 
-void MCParagraph::GetEffectiveListIndex(MCExecContext& ctxt, uinteger_t& r_list_index)
+void OXTParagraph::GetEffectiveListIndex(OXTExecContext& ctxt, uinteger_t& r_list_index)
 {
     r_list_index = getlistindex();
 }
 
-void MCParagraph::SetListIndex(MCExecContext& ctxt, uinteger_t *p_list_index)
+void OXTParagraph::SetListIndex(OXTExecContext& ctxt, uinteger_t *p_list_index)
 {
-    setparagraphattr_int<uinteger_t, 1, 65535>(attrs, PA_HAS_LIST_INDEX, offsetof(MCParagraphAttrs, list_index), p_list_index);
+    setparagraphattr_int<uinteger_t, 1, 65535>(attrs, PA_HAS_LIST_INDEX, offsetof(OXTParagraphAttrs, list_index), p_list_index);
 }
 
-void MCParagraph::GetFirstIndent(MCExecContext& ctxt, integer_t*& r_indent)
+void OXTParagraph::GetFirstIndent(OXTExecContext& ctxt, integer_t*& r_indent)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_FIRST_INDENT) == 0)
         r_indent = nil;
@@ -2724,17 +2724,17 @@ void MCParagraph::GetFirstIndent(MCExecContext& ctxt, integer_t*& r_indent)
         *r_indent = getfirstindent();
 }
 
-void MCParagraph::GetEffectiveFirstIndent(MCExecContext& ctxt, integer_t& r_indent)
+void OXTParagraph::GetEffectiveFirstIndent(OXTExecContext& ctxt, integer_t& r_indent)
 {
     r_indent = getfirstindent();
 }
 
-void MCParagraph::SetFirstIndent(MCExecContext& ctxt, integer_t *p_indent)
+void OXTParagraph::SetFirstIndent(OXTExecContext& ctxt, integer_t *p_indent)
 {
-    setparagraphattr_int16(attrs, PA_HAS_FIRST_INDENT, offsetof(MCParagraphAttrs, first_indent), p_indent);
+    setparagraphattr_int16(attrs, PA_HAS_FIRST_INDENT, offsetof(OXTParagraphAttrs, first_indent), p_indent);
 }
 
-void MCParagraph::GetLeftIndent(MCExecContext& ctxt, integer_t*& r_indent)
+void OXTParagraph::GetLeftIndent(OXTExecContext& ctxt, integer_t*& r_indent)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_LEFT_INDENT) == 0)
         r_indent = nil;
@@ -2742,17 +2742,17 @@ void MCParagraph::GetLeftIndent(MCExecContext& ctxt, integer_t*& r_indent)
         *r_indent = getleftindent();
 }
 
-void MCParagraph::GetEffectiveLeftIndent(MCExecContext& ctxt, integer_t& r_indent)
+void OXTParagraph::GetEffectiveLeftIndent(OXTExecContext& ctxt, integer_t& r_indent)
 {
     r_indent = getleftindent();
 }
 
-void MCParagraph::SetLeftIndent(MCExecContext& ctxt, integer_t *p_indent)
+void OXTParagraph::SetLeftIndent(OXTExecContext& ctxt, integer_t *p_indent)
 {
-    setparagraphattr_int16(attrs, PA_HAS_LEFT_INDENT, offsetof(MCParagraphAttrs, left_indent), p_indent);
+    setparagraphattr_int16(attrs, PA_HAS_LEFT_INDENT, offsetof(OXTParagraphAttrs, left_indent), p_indent);
 }
 
-void MCParagraph::GetRightIndent(MCExecContext& ctxt, integer_t*& r_indent)
+void OXTParagraph::GetRightIndent(OXTExecContext& ctxt, integer_t*& r_indent)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_RIGHT_INDENT) == 0)
         r_indent = nil;
@@ -2760,17 +2760,17 @@ void MCParagraph::GetRightIndent(MCExecContext& ctxt, integer_t*& r_indent)
         *r_indent = getrightindent();
 }
 
-void MCParagraph::GetEffectiveRightIndent(MCExecContext& ctxt, integer_t& r_indent)
+void OXTParagraph::GetEffectiveRightIndent(OXTExecContext& ctxt, integer_t& r_indent)
 {
     r_indent = getrightindent();
 }
 
-void MCParagraph::SetRightIndent(MCExecContext& ctxt, integer_t *p_indent)
+void OXTParagraph::SetRightIndent(OXTExecContext& ctxt, integer_t *p_indent)
 {
-    setparagraphattr_int16(attrs, PA_HAS_RIGHT_INDENT, offsetof(MCParagraphAttrs, right_indent), p_indent);
+    setparagraphattr_int16(attrs, PA_HAS_RIGHT_INDENT, offsetof(OXTParagraphAttrs, right_indent), p_indent);
 }
 
-void MCParagraph::GetSpaceAbove(MCExecContext& ctxt, uinteger_t*& r_space)
+void OXTParagraph::GetSpaceAbove(OXTExecContext& ctxt, uinteger_t*& r_space)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_SPACE_ABOVE) == 0)
         r_space = nil;
@@ -2778,17 +2778,17 @@ void MCParagraph::GetSpaceAbove(MCExecContext& ctxt, uinteger_t*& r_space)
         *r_space = (uinteger_t)getspaceabove();
 }
 
-void MCParagraph::GetEffectiveSpaceAbove(MCExecContext& ctxt, uinteger_t& r_space)
+void OXTParagraph::GetEffectiveSpaceAbove(OXTExecContext& ctxt, uinteger_t& r_space)
 {
     r_space = (uinteger_t)getspaceabove();
 }
 
-void MCParagraph::SetSpaceAbove(MCExecContext& ctxt, uinteger_t *p_space)
+void OXTParagraph::SetSpaceAbove(OXTExecContext& ctxt, uinteger_t *p_space)
 {
-    setparagraphattr_uint16(attrs, PA_HAS_SPACE_ABOVE, offsetof(MCParagraphAttrs, space_above), p_space);
+    setparagraphattr_uint16(attrs, PA_HAS_SPACE_ABOVE, offsetof(OXTParagraphAttrs, space_above), p_space);
 }
 
-void MCParagraph::GetSpaceBelow(MCExecContext& ctxt, uinteger_t *&r_space)
+void OXTParagraph::GetSpaceBelow(OXTExecContext& ctxt, uinteger_t *&r_space)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_SPACE_BELOW) == 0)
         r_space = nil;
@@ -2796,29 +2796,29 @@ void MCParagraph::GetSpaceBelow(MCExecContext& ctxt, uinteger_t *&r_space)
         *r_space = (uinteger_t)getspacebelow();
 }
 
-void MCParagraph::GetEffectiveSpaceBelow(MCExecContext& ctxt, uinteger_t& r_space)
+void OXTParagraph::GetEffectiveSpaceBelow(OXTExecContext& ctxt, uinteger_t& r_space)
 {
     r_space = (uinteger_t)getspacebelow();
 }
 
-void MCParagraph::SetSpaceBelow(MCExecContext& ctxt, uinteger_t *p_space)
+void OXTParagraph::SetSpaceBelow(OXTExecContext& ctxt, uinteger_t *p_space)
 {
-    setparagraphattr_uint16(attrs, PA_HAS_SPACE_BELOW, offsetof(MCParagraphAttrs, space_below), p_space);
+    setparagraphattr_uint16(attrs, PA_HAS_SPACE_BELOW, offsetof(OXTParagraphAttrs, space_below), p_space);
 }
 
-void MCParagraph::DoSetTabStops(MCExecContext &ctxt, bool p_is_relative, const vector_t<uinteger_t>& p_tabs)
+void OXTParagraph::DoSetTabStops(OXTExecContext &ctxt, bool p_is_relative, const vector_t<uinteger_t>& p_tabs)
 {
     uint2 *t_new_tabs = nil;
     uindex_t t_new_count = 0;
     
-    MCInterfaceTabStopsParse(ctxt, p_is_relative, p_tabs . elements, p_tabs . count, t_new_tabs, t_new_count);
+    OXTInterfaceTabStopsParse(ctxt, p_is_relative, p_tabs . elements, p_tabs . count, t_new_tabs, t_new_count);
 
-    // OXT-Beyond: a paragraph's tab stops are C heap memory (MCAutoArray made
-    //   these), so they are freed with MCMemoryDeleteArray, not delete.
+    // OXT-Beyond: a paragraph's tab stops are C heap memory (OXTAutoArray made
+    //   these), so they are freed with OXTMemoryDeleteArray, not delete.
     if (attrs == nil)
-        attrs = new (nothrow) MCParagraphAttrs;
+        attrs = new (nothrow) OXTParagraphAttrs;
     else
-        MCMemoryDeleteArray(attrs -> tabs);
+        OXTMemoryDeleteArray(attrs -> tabs);
 
     if (t_new_tabs != nil)
     {
@@ -2834,11 +2834,11 @@ void MCParagraph::DoSetTabStops(MCExecContext &ctxt, bool p_is_relative, const v
     }
 }
 
-void MCParagraph::DoGetTabStops(MCExecContext &ctxt, bool p_is_relative, vector_t<uinteger_t>& r_tabs)
+void OXTParagraph::DoGetTabStops(OXTExecContext &ctxt, bool p_is_relative, vector_t<uinteger_t>& r_tabs)
 {
     uint16_t t_count;
     uint16_t *t_tabs;
-    MCAutoArray<uinteger_t> t_tabs_formatted;
+    OXTAutoArray<uinteger_t> t_tabs_formatted;
     Boolean t_fixed;
 
     gettabs(t_tabs, t_count, t_fixed);
@@ -2863,7 +2863,7 @@ void MCParagraph::DoGetTabStops(MCExecContext &ctxt, bool p_is_relative, vector_
     t_tabs_formatted . Take(r_tabs . elements, r_tabs . count);
 }
 
-void MCParagraph::GetTabStops(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
+void OXTParagraph::GetTabStops(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_TABS) == 0)
     {
@@ -2874,17 +2874,17 @@ void MCParagraph::GetTabStops(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
         DoGetTabStops(ctxt, false, r_tabs);
 }
 
-void MCParagraph::GetEffectiveTabStops(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
+void OXTParagraph::GetEffectiveTabStops(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
 {
     DoGetTabStops(ctxt, false, r_tabs);
 }
 
-void MCParagraph::SetTabStops(MCExecContext& ctxt, const vector_t<uinteger_t>& p_tabs)
+void OXTParagraph::SetTabStops(OXTExecContext& ctxt, const vector_t<uinteger_t>& p_tabs)
 {
     DoSetTabStops(ctxt, false, p_tabs);
 }
 
-void MCParagraph::GetTabWidths(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
+void OXTParagraph::GetTabWidths(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_TABS) == 0)
     {
@@ -2895,17 +2895,17 @@ void MCParagraph::GetTabWidths(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs
         DoGetTabStops(ctxt, true, r_tabs);
 }
 
-void MCParagraph::GetEffectiveTabWidths(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
+void OXTParagraph::GetEffectiveTabWidths(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs)
 {
     DoGetTabStops(ctxt, true, r_tabs);
 }
 
-void MCParagraph::SetTabWidths(MCExecContext& ctxt, const vector_t<uinteger_t>& p_tabs)
+void OXTParagraph::SetTabWidths(OXTExecContext& ctxt, const vector_t<uinteger_t>& p_tabs)
 {
     DoSetTabStops(ctxt, true, p_tabs);
 }
 
-void MCParagraph::GetTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlignments& r_alignments)
+void OXTParagraph::GetTabAlignments(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments& r_alignments)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_TAB_ALIGNMENTS) == 0)
     {
@@ -2918,11 +2918,11 @@ void MCParagraph::GetTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlign
     }
 }
 
-void MCParagraph::GetEffectiveTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlignments& r_alignments)
+void OXTParagraph::GetEffectiveTabAlignments(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments& r_alignments)
 {
     if (attrs != nil && (attrs -> flags & PA_HAS_TAB_ALIGNMENTS))
     {
-        MCMemoryAllocateCopy(attrs -> alignments, attrs -> alignments_count * sizeof(intenum_t), r_alignments . m_alignments);
+        OXTMemoryAllocateCopy(attrs -> alignments, attrs -> alignments_count * sizeof(intenum_t), r_alignments . m_alignments);
         r_alignments . m_count = attrs -> alignments_count;
     }
     else
@@ -2931,16 +2931,16 @@ void MCParagraph::GetEffectiveTabAlignments(MCExecContext& ctxt, MCInterfaceFiel
     }
 }
 
-void MCParagraph::SetTabAlignments(MCExecContext& ctxt, const MCInterfaceFieldTabAlignments& p_alignments)
+void OXTParagraph::SetTabAlignments(OXTExecContext& ctxt, const OXTInterfaceFieldTabAlignments& p_alignments)
 {
-    // OXT-Beyond: the alignments are C heap memory (MCMemoryAllocateCopy made
-    //   them), so they are freed with MCMemoryDeallocate, not delete.
+    // OXT-Beyond: the alignments are C heap memory (OXTMemoryAllocateCopy made
+    //   them), so they are freed with OXTMemoryDeallocate, not delete.
     if (attrs == nil)
-        attrs = new (nothrow) MCParagraphAttrs;
+        attrs = new (nothrow) OXTParagraphAttrs;
     else
-        MCMemoryDeallocate(attrs -> alignments);
+        OXTMemoryDeallocate(attrs -> alignments);
     
-    MCMemoryAllocateCopy(p_alignments . m_alignments, p_alignments . m_count * sizeof(intenum_t), attrs -> alignments);
+    OXTMemoryAllocateCopy(p_alignments . m_alignments, p_alignments . m_count * sizeof(intenum_t), attrs -> alignments);
     attrs -> alignments_count = p_alignments . m_count;
     
     if (attrs -> alignments != nil)
@@ -2949,61 +2949,61 @@ void MCParagraph::SetTabAlignments(MCExecContext& ctxt, const MCInterfaceFieldTa
         attrs -> flags &= ~PA_HAS_TAB_ALIGNMENTS;
 }
 
-void MCParagraph::GetBackColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color)
+void OXTParagraph::GetBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_BACKGROUND_COLOR) == 0)
-        r_color . name = MCValueRetain(kMCEmptyString);
+        r_color . name = OXTValueRetain(kOXTEmptyString);
     else
     {
-        MCColor t_color;
-		MCColorSetPixel(t_color, attrs -> background_color);
+        OXTColor t_color;
+		OXTColorSetPixel(t_color, attrs -> background_color);
         get_interface_color(t_color, nil, r_color);
     }
 }
 
-void MCParagraph::GetEffectiveBackColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color)
+void OXTParagraph::GetEffectiveBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color)
 {
     if (attrs != nil && (attrs -> flags & PA_HAS_BACKGROUND_COLOR) != 0)
     {
-        MCColor t_color;
-		MCColorSetPixel(t_color, attrs -> background_color);
+        OXTColor t_color;
+		OXTColorSetPixel(t_color, attrs -> background_color);
         get_interface_color(t_color, nil, r_color);
     }
 }
 
-void MCParagraph::SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTParagraph::SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-    setparagraphattr_color(attrs, PA_HAS_BACKGROUND_COLOR, offsetof(MCParagraphAttrs, background_color), p_color);
+    setparagraphattr_color(attrs, PA_HAS_BACKGROUND_COLOR, offsetof(OXTParagraphAttrs, background_color), p_color);
 }
 
-void MCParagraph::GetBorderColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color)
+void OXTParagraph::GetBorderColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_BORDER_COLOR) == 0)
-        r_color . name = MCValueRetain(kMCEmptyString); // an empty name is an empty MCInterfaceNamedColor
+        r_color . name = OXTValueRetain(kOXTEmptyString); // an empty name is an empty OXTInterfaceNamedColor
     else
     {
-        MCColor t_color;
-		MCColorSetPixel(t_color, attrs -> border_color);
+        OXTColor t_color;
+		OXTColorSetPixel(t_color, attrs -> border_color);
         get_interface_color(t_color, nil, r_color);
     }
 }
 
-void MCParagraph::GetEffectiveBorderColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTParagraph::GetEffectiveBorderColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
     if (attrs != nil && (attrs -> flags & PA_HAS_BORDER_COLOR) != 0)
     {
-        MCColor t_color;
-		MCColorSetPixel(t_color, attrs -> border_color);
+        OXTColor t_color;
+		OXTColorSetPixel(t_color, attrs -> border_color);
         get_interface_color(t_color, nil, r_color);
     }
 }
 
-void MCParagraph::SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_color)
+void OXTParagraph::SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor &p_color)
 {
-    setparagraphattr_color(attrs, PA_HAS_BORDER_COLOR, offsetof(MCParagraphAttrs, border_color), p_color);
+    setparagraphattr_color(attrs, PA_HAS_BORDER_COLOR, offsetof(OXTParagraphAttrs, border_color), p_color);
 }
 
-void MCParagraph::GetBorderWidth(MCExecContext& ctxt, uinteger_t*& r_width)
+void OXTParagraph::GetBorderWidth(OXTExecContext& ctxt, uinteger_t*& r_width)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_BORDER_WIDTH) == 0)
         r_width = nil;
@@ -3011,17 +3011,17 @@ void MCParagraph::GetBorderWidth(MCExecContext& ctxt, uinteger_t*& r_width)
         *r_width = getborderwidth();
 }
 
-void MCParagraph::GetEffectiveBorderWidth(MCExecContext& ctxt, uinteger_t& r_width)
+void OXTParagraph::GetEffectiveBorderWidth(OXTExecContext& ctxt, uinteger_t& r_width)
 {
     r_width = getborderwidth();
 }
 
-void MCParagraph::SetBorderWidth(MCExecContext& ctxt, uinteger_t* p_width)
+void OXTParagraph::SetBorderWidth(OXTExecContext& ctxt, uinteger_t* p_width)
 {
-    setparagraphattr_uint8(attrs, PA_HAS_BORDER_WIDTH, offsetof(MCParagraphAttrs, border_width), p_width);
+    setparagraphattr_uint8(attrs, PA_HAS_BORDER_WIDTH, offsetof(OXTParagraphAttrs, border_width), p_width);
 }
 
-void MCParagraph::GetPadding(MCExecContext& ctxt, uinteger_t*& r_padding)
+void OXTParagraph::GetPadding(OXTExecContext& ctxt, uinteger_t*& r_padding)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_PADDING) == 0)
         r_padding = nil;
@@ -3029,17 +3029,17 @@ void MCParagraph::GetPadding(MCExecContext& ctxt, uinteger_t*& r_padding)
         *r_padding = getpadding();
 }
 
-void MCParagraph::GetEffectivePadding(MCExecContext& ctxt, uinteger_t& r_padding)
+void OXTParagraph::GetEffectivePadding(OXTExecContext& ctxt, uinteger_t& r_padding)
 {
     r_padding = getpadding();
 }
 
-void MCParagraph::SetPadding(MCExecContext& ctxt, uinteger_t* p_padding)
+void OXTParagraph::SetPadding(OXTExecContext& ctxt, uinteger_t* p_padding)
 {
-    setparagraphattr_uint8(attrs, PA_HAS_PADDING, offsetof(MCParagraphAttrs, padding), p_padding);
+    setparagraphattr_uint8(attrs, PA_HAS_PADDING, offsetof(OXTParagraphAttrs, padding), p_padding);
 }
 
-void MCParagraph::GetHGrid(MCExecContext& ctxt, bool*& r_has_hgrid)
+void OXTParagraph::GetHGrid(OXTExecContext& ctxt, bool*& r_has_hgrid)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_HGRID) == 0)
         r_has_hgrid = nil;
@@ -3047,12 +3047,12 @@ void MCParagraph::GetHGrid(MCExecContext& ctxt, bool*& r_has_hgrid)
         *r_has_hgrid = gethgrid();
 }
 
-void MCParagraph::GetEffectiveHGrid(MCExecContext& ctxt, bool& r_has_hgrid)
+void OXTParagraph::GetEffectiveHGrid(OXTExecContext& ctxt, bool& r_has_hgrid)
 {
     r_has_hgrid = gethgrid();
 }
 
-void MCParagraph::SetHGrid(MCExecContext& ctxt, bool* p_has_hgrid)
+void OXTParagraph::SetHGrid(OXTExecContext& ctxt, bool* p_has_hgrid)
 {
     bool t_new_value;
     setparagraphattr_bool(attrs, PA_HAS_HGRID, p_has_hgrid, t_new_value);
@@ -3061,7 +3061,7 @@ void MCParagraph::SetHGrid(MCExecContext& ctxt, bool* p_has_hgrid)
         attrs -> hgrid = t_new_value;
 }
 
-void MCParagraph::GetVGrid(MCExecContext& ctxt, bool*& r_has_vgrid)
+void OXTParagraph::GetVGrid(OXTExecContext& ctxt, bool*& r_has_vgrid)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_VGRID) == 0)
         r_has_vgrid = nil;
@@ -3069,12 +3069,12 @@ void MCParagraph::GetVGrid(MCExecContext& ctxt, bool*& r_has_vgrid)
         *r_has_vgrid = getvgrid();
 }
 
-void MCParagraph::GetEffectiveVGrid(MCExecContext& ctxt, bool& r_has_vgrid)
+void OXTParagraph::GetEffectiveVGrid(OXTExecContext& ctxt, bool& r_has_vgrid)
 {
     r_has_vgrid = getvgrid();
 }
 
-void MCParagraph::SetVGrid(MCExecContext& ctxt, bool* p_has_vrid)
+void OXTParagraph::SetVGrid(OXTExecContext& ctxt, bool* p_has_vrid)
 {
     bool t_new_value;
     setparagraphattr_bool(attrs, PA_HAS_VGRID, p_has_vrid, t_new_value);
@@ -3083,7 +3083,7 @@ void MCParagraph::SetVGrid(MCExecContext& ctxt, bool* p_has_vrid)
         attrs -> vgrid = t_new_value;
 }
 
-void MCParagraph::GetDontWrap(MCExecContext& ctxt, bool*& r_dont_wrap)
+void OXTParagraph::GetDontWrap(OXTExecContext& ctxt, bool*& r_dont_wrap)
 {
     if (attrs == nil || (attrs -> flags & PA_HAS_DONT_WRAP) == 0)
         r_dont_wrap = nil;
@@ -3091,12 +3091,12 @@ void MCParagraph::GetDontWrap(MCExecContext& ctxt, bool*& r_dont_wrap)
         *r_dont_wrap = getdontwrap();
 }
 
-void MCParagraph::GetEffectiveDontWrap(MCExecContext& ctxt, bool& r_dont_wrap)
+void OXTParagraph::GetEffectiveDontWrap(OXTExecContext& ctxt, bool& r_dont_wrap)
 {
     r_dont_wrap = getdontwrap();
 }
 
-void MCParagraph::SetDontWrap(MCExecContext& ctxt, bool* p_dont_wrap)
+void OXTParagraph::SetDontWrap(OXTExecContext& ctxt, bool* p_dont_wrap)
 {
     bool t_new_value;
     setparagraphattr_bool(attrs, PA_HAS_DONT_WRAP, p_dont_wrap, t_new_value);
@@ -3105,7 +3105,7 @@ void MCParagraph::SetDontWrap(MCExecContext& ctxt, bool* p_dont_wrap)
         attrs -> dont_wrap = t_new_value;
 }
 
-void MCParagraph::GetInvisible(MCExecContext &ctxt, bool *&r_invisible)
+void OXTParagraph::GetInvisible(OXTExecContext &ctxt, bool *&r_invisible)
 {
     if (attrs == nil)
         r_invisible = nil;
@@ -3113,7 +3113,7 @@ void MCParagraph::GetInvisible(MCExecContext &ctxt, bool *&r_invisible)
         *r_invisible = attrs -> hidden;
 }
 
-void MCParagraph::GetEffectiveInvisible(MCExecContext &ctxt, bool &r_invisible)
+void OXTParagraph::GetEffectiveInvisible(OXTExecContext &ctxt, bool &r_invisible)
 {
     r_invisible = (attrs != nil) ? attrs -> hidden : false;
 }
@@ -3121,7 +3121,7 @@ void MCParagraph::GetEffectiveInvisible(MCExecContext &ctxt, bool &r_invisible)
 // MW-2012-03-05: [[ HiddenText ]] Set the 'hidden' property. Notice that if the
 //   setting becomes false, we unset the 'has_hidden' flag thus allowing the attrs
 //   to be freed if its the only setting.
-void MCParagraph::SetInvisible(MCExecContext &ctxt, bool p_invisible)
+void OXTParagraph::SetInvisible(OXTExecContext &ctxt, bool p_invisible)
 {
     bool t_new_value;
     setparagraphattr_bool(attrs, PA_HAS_HIDDEN, &p_invisible, t_new_value);
@@ -3134,47 +3134,47 @@ void MCParagraph::SetInvisible(MCExecContext &ctxt, bool p_invisible)
     }
 }
 
-void MCParagraph::GetMetadata(MCExecContext& ctxt, MCStringRef &r_metadata)
+void OXTParagraph::GetMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata)
 {
-    r_metadata = MCValueRetain(getmetadata());
+    r_metadata = OXTValueRetain(getmetadata());
 }
 
-void MCParagraph::GetEffectiveMetadata(MCExecContext& ctxt, MCStringRef &r_metadata)
+void OXTParagraph::GetEffectiveMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata)
 {
-    r_metadata = MCValueRetain(getmetadata());
+    r_metadata = OXTValueRetain(getmetadata());
 }
 
 // MW-2012-11-13: [[ ParaMetadata ]] Set the metadata attribute.
-void MCParagraph::SetMetadata(MCExecContext& ctxt, MCStringRef p_metadata)
+void OXTParagraph::SetMetadata(OXTExecContext& ctxt, OXTStringRef p_metadata)
 {
     if (p_metadata == nil)
     {
         if (attrs != nil)
         {
             attrs -> flags &= ~PA_HAS_METADATA;
-            MCValueRelease(attrs -> metadata);
+            OXTValueRelease(attrs -> metadata);
             attrs -> metadata = nil;
         }
     }
     else
     {
         if (attrs == nil)
-            attrs = new (nothrow) MCParagraphAttrs;
+            attrs = new (nothrow) OXTParagraphAttrs;
 
         attrs -> flags |= PA_HAS_METADATA;
-        MCValueInter(p_metadata, attrs -> metadata);
+        OXTValueInter(p_metadata, attrs -> metadata);
     }
 }
 
 // SN-28-11-13: The IDE needs to set char chunk properties for a specific paragraph
-void MCParagraph::SetForeColorOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, const MCInterfaceNamedColor &p_color)
+void OXTParagraph::SetForeColorOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, const OXTInterfaceNamedColor &p_color)
 {
-    SetCharPropOfCharChunkOfParagraph<PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, si, ei, &MCBlock::SetForeColor, p_color);
+    SetCharPropOfCharChunkOfParagraph<PodFieldPropType<OXTInterfaceNamedColor> >(ctxt, this, si, ei, &OXTBlock::SetForeColor, p_color);
 }
 
-void MCParagraph::SetTextStyleOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, const MCInterfaceTextStyle &p_text)
+void OXTParagraph::SetTextStyleOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, const OXTInterfaceTextStyle &p_text)
 {
-    SetCharPropOfCharChunkOfParagraph<PodFieldPropType<MCInterfaceTextStyle> >(ctxt, this, si, ei, &MCBlock::SetTextStyle, p_text);
+    SetCharPropOfCharChunkOfParagraph<PodFieldPropType<OXTInterfaceTextStyle> >(ctxt, this, si, ei, &OXTBlock::SetTextStyle, p_text);
 }
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
@@ -3183,9 +3183,9 @@ void MCParagraph::SetTextStyleOfCharChunk(MCExecContext &ctxt, findex_t si, find
 // Combined IDE setter: sets both foreground colour and text style in a single
 // defrag + indextoblock + block-traversal pass, avoiding the overhead of two
 // separate calls with their duplicate block-list walks.
-void MCParagraph::SetForeColorAndTextStyleOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, const MCInterfaceNamedColor &p_color, const MCInterfaceTextStyle &p_style)
+void OXTParagraph::SetForeColorAndTextStyleOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, const OXTInterfaceNamedColor &p_color, const OXTInterfaceTextStyle &p_style)
 {
-    MCField *t_field;
+    OXTField *t_field;
     t_field = getparent();
 
     uindex_t t_para_len;
@@ -3199,14 +3199,14 @@ void MCParagraph::SetForeColorAndTextStyleOfCharChunk(MCExecContext &ctxt, finde
     t_blocks_changed = false;
 
     defrag();
-    MCBlock *bptr = indextoblock(si, False);
+    OXTBlock *bptr = indextoblock(si, False);
     findex_t t_block_index, t_block_length;
     do
     {
         bptr->GetRange(t_block_index, t_block_length);
         if (t_block_index < si)
         {
-            MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+            OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
             bptr->append(tbptr);
             bptr->SetRange(t_block_index, si - t_block_index);
             tbptr->SetRange(si, t_block_length - (si - t_block_index));
@@ -3218,7 +3218,7 @@ void MCParagraph::SetForeColorAndTextStyleOfCharChunk(MCExecContext &ctxt, finde
             bptr->close();
         if (t_block_index + t_block_length > ei)
         {
-            MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+            OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
             if (getopened())
                 tbptr->open(t_field->getfontref());
             bptr->append(tbptr);
@@ -3246,102 +3246,102 @@ void MCParagraph::SetForeColorAndTextStyleOfCharChunk(MCExecContext &ctxt, finde
 }
 
 #endif /* OXT-TOM */
-void MCParagraph::SetTextFontOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, MCStringRef p_fontname)
+void OXTParagraph::SetTextFontOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, OXTStringRef p_fontname)
 {
-    SetCharPropOfCharChunkOfParagraph<PodFieldPropType<MCStringRef> >(ctxt, this, si, ei, &MCBlock::SetTextFont, p_fontname);
+    SetCharPropOfCharChunkOfParagraph<PodFieldPropType<OXTStringRef> >(ctxt, this, si, ei, &OXTBlock::SetTextFont, p_fontname);
 }
 
-void MCParagraph::SetTextSizeOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, uinteger_t *p_size)
+void OXTParagraph::SetTextSizeOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, uinteger_t *p_size)
 {
-    SetCharPropOfCharChunkOfParagraph<OptionalFieldPropType<PodFieldPropType<uinteger_t> > >(ctxt, this, si, ei, &MCBlock::SetTextSize, p_size);
+    SetCharPropOfCharChunkOfParagraph<OptionalFieldPropType<PodFieldPropType<uinteger_t> > >(ctxt, this, si, ei, &OXTBlock::SetTextSize, p_size);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCBlock::GetLinkText(MCExecContext& ctxt, MCStringRef& r_linktext)
+void OXTBlock::GetLinkText(OXTExecContext& ctxt, OXTStringRef& r_linktext)
 {
     if (getlinktext())
-        r_linktext = MCValueRetain(getlinktext());
+        r_linktext = OXTValueRetain(getlinktext());
     else
-        r_linktext = MCValueRetain(kMCEmptyString);
+        r_linktext = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCBlock::SetLinktext(MCExecContext& ctxt, MCStringRef p_linktext)
+void OXTBlock::SetLinktext(OXTExecContext& ctxt, OXTStringRef p_linktext)
 {
     if (flags & F_HAS_LINK)
     {
-        MCValueRelease(atts -> linktext);
+        OXTValueRelease(atts -> linktext);
         atts -> linktext = nil;
     }
 
-    if (MCStringIsEmpty(p_linktext))
+    if (OXTStringIsEmpty(p_linktext))
         flags &= ~F_HAS_LINK;
     else
     {
         if (atts == nil)
             atts = new (nothrow) Blockatts;
 
-        /* UNCHECKED */ MCValueInter(p_linktext, atts -> linktext);
+        /* UNCHECKED */ OXTValueInter(p_linktext, atts -> linktext);
 
         flags |= F_HAS_LINK;
     }
 }
 
-void MCBlock::GetMetadata(MCExecContext& ctxt, MCStringRef& r_metadata)
+void OXTBlock::GetMetadata(OXTExecContext& ctxt, OXTStringRef& r_metadata)
 {
-    r_metadata = MCValueRetain(getmetadata());
+    r_metadata = OXTValueRetain(getmetadata());
 }
 
-void MCBlock::SetMetadata(MCExecContext& ctxt, MCStringRef p_metadata)
+void OXTBlock::SetMetadata(OXTExecContext& ctxt, OXTStringRef p_metadata)
 {
     // MW-2012-01-06: [[ Block Metadata ]] Handle setting/unsetting the metadata
     //   property.
     if (flags & F_HAS_METADATA)
     {
-        MCValueRelease(atts -> metadata);
+        OXTValueRelease(atts -> metadata);
         atts -> metadata = nil;
     }
 
-    if (MCStringIsEmpty(p_metadata))
+    if (OXTStringIsEmpty(p_metadata))
         flags &= ~F_HAS_METADATA;
     else
     {
         if (atts == nil)
             atts = new (nothrow) Blockatts;
 
-        /* UNCHECKED */ MCValueInter((MCStringRef)p_metadata, atts -> metadata);
+        /* UNCHECKED */ OXTValueInter((OXTStringRef)p_metadata, atts -> metadata);
 
         flags |= F_HAS_METADATA;
     }
 }
 
-void MCBlock::GetImageSource(MCExecContext& ctxt, MCStringRef& r_image_source)
+void OXTBlock::GetImageSource(OXTExecContext& ctxt, OXTStringRef& r_image_source)
 {
     if (getimagesource())
-        r_image_source = MCValueRetain(getimagesource());
+        r_image_source = OXTValueRetain(getimagesource());
     else
-        r_image_source = MCValueRetain(kMCEmptyString);
+        r_image_source = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCBlock::SetImageSource(MCExecContext& ctxt, MCStringRef p_image_source)
+void OXTBlock::SetImageSource(OXTExecContext& ctxt, OXTStringRef p_image_source)
 {
     if (flags & F_HAS_IMAGE)
     {
         if (opened)
             closeimage();
 
-        MCValueRelease(atts -> imagesource);
+        OXTValueRelease(atts -> imagesource);
         atts -> imagesource = nil;
     }
 
-    if (MCStringIsEmpty(p_image_source))
+    if (OXTStringIsEmpty(p_image_source))
         flags &= ~F_HAS_IMAGE;
     else
     {
         if (atts == NULL)
             atts = new (nothrow) Blockatts;
 
-        /* UNCHECKED */ MCValueInter(p_image_source, atts -> imagesource);
+        /* UNCHECKED */ OXTValueInter(p_image_source, atts -> imagesource);
 
         atts->image = NULL;
         flags |= F_HAS_IMAGE;
@@ -3350,12 +3350,12 @@ void MCBlock::SetImageSource(MCExecContext& ctxt, MCStringRef p_image_source)
         openimage();
 }
 
-void MCBlock::GetVisited(MCExecContext& ctxt, bool& r_value)
+void OXTBlock::GetVisited(OXTExecContext& ctxt, bool& r_value)
 {
     r_value = getvisited() == True;
 }
 
-void MCBlock::SetVisited(MCExecContext& ctxt, bool p_value)
+void OXTBlock::SetVisited(OXTExecContext& ctxt, bool p_value)
 {
     if (p_value)
 		setvisited();
@@ -3363,12 +3363,12 @@ void MCBlock::SetVisited(MCExecContext& ctxt, bool p_value)
 		clearvisited();
 }
 
-void MCBlock::GetFlagged(MCExecContext& ctxt, bool &r_value)
+void OXTBlock::GetFlagged(OXTExecContext& ctxt, bool &r_value)
 {
     r_value = getflagged();
 }
 
-void MCBlock::SetFlagged(MCExecContext& ctxt, bool p_value)
+void OXTBlock::SetFlagged(OXTExecContext& ctxt, bool p_value)
 {
     // MW-2012-01-26: [[ FlaggedField ]] Set the appropriate flag.
     if (p_value)
@@ -3377,24 +3377,24 @@ void MCBlock::SetFlagged(MCExecContext& ctxt, bool p_value)
         flags &= ~F_FLAGGED;
 }
 
-void MCBlock::GetTextFont(MCExecContext& ctxt, MCStringRef &r_fontname)
+void OXTBlock::GetTextFont(OXTExecContext& ctxt, OXTStringRef &r_fontname)
 {
     // Note: gettextfont does not do a ValueRetain
-    MCNameRef t_fontname;
+    OXTNameRef t_fontname;
     if (!gettextfont(t_fontname))
         r_fontname = nil;
     else
-        r_fontname = MCValueRetain(MCNameGetString(t_fontname));
+        r_fontname = OXTValueRetain(OXTNameGetString(t_fontname));
 }
 
-void MCBlock::SetTextFont(MCExecContext& ctxt, MCStringRef p_fontname)
+void OXTBlock::SetTextFont(OXTExecContext& ctxt, OXTStringRef p_fontname)
 {
-    if (p_fontname == nil || MCStringIsEmpty(p_fontname))
+    if (p_fontname == nil || OXTStringIsEmpty(p_fontname))
     {
         flags &= ~F_HAS_FNAME;
         if (atts != nil)
         {
-            MCValueRelease(atts -> fontname);
+            OXTValueRelease(atts -> fontname);
             atts -> fontname = nil;
         }
     }
@@ -3404,11 +3404,11 @@ void MCBlock::SetTextFont(MCExecContext& ctxt, MCStringRef p_fontname)
             atts = new (nothrow) Blockatts;
         
         flags |= F_HAS_FNAME;
-        /* UNCHECKED */ MCNameCreate(p_fontname, atts -> fontname);
+        /* UNCHECKED */ OXTNameCreate(p_fontname, atts -> fontname);
     }
 }
 
-void MCBlock::GetTextSize(MCExecContext& ctxt, uinteger_t*& r_size)
+void OXTBlock::GetTextSize(OXTExecContext& ctxt, uinteger_t*& r_size)
 {
     uint2 t_size;
     if (!gettextsize(t_size))
@@ -3417,7 +3417,7 @@ void MCBlock::GetTextSize(MCExecContext& ctxt, uinteger_t*& r_size)
         *r_size = t_size;
 }
 
-void MCBlock::SetTextSize(MCExecContext& ctxt, uinteger_t* p_size)
+void OXTBlock::SetTextSize(OXTExecContext& ctxt, uinteger_t* p_size)
 {
     if (p_size == nil)
         flags &= ~F_HAS_FSIZE;
@@ -3430,14 +3430,14 @@ void MCBlock::SetTextSize(MCExecContext& ctxt, uinteger_t* p_size)
     }
 }
 
-void MCBlock::GetTextStyle(MCExecContext& ctxt, MCInterfaceTextStyle& r_style)
+void OXTBlock::GetTextStyle(OXTExecContext& ctxt, OXTInterfaceTextStyle& r_style)
 {
     if (!gettextstyle(r_style . style))
         // Set the style to unset
         r_style . style = 0;
 }
 
-void MCBlock::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style)
+void OXTBlock::SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style)
 {
     if (p_style . style == 0)
         flags &= ~F_HAS_FSTYLE;
@@ -3450,7 +3450,7 @@ void MCBlock::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_st
     }
 }
 
-void MCBlock::GetTextShift(MCExecContext& ctxt, integer_t*& r_shift)
+void OXTBlock::GetTextShift(OXTExecContext& ctxt, integer_t*& r_shift)
 {
     int2 t_shift;
     if (getshift(t_shift) != True)
@@ -3459,7 +3459,7 @@ void MCBlock::GetTextShift(MCExecContext& ctxt, integer_t*& r_shift)
         *r_shift = t_shift;
 }
 
-void MCBlock::SetTextShift(MCExecContext& ctxt, integer_t* p_shift)
+void OXTBlock::SetTextShift(OXTExecContext& ctxt, integer_t* p_shift)
 {
     if (p_shift == nil)
         flags &= ~F_HAS_SHIFT;
@@ -3472,57 +3472,57 @@ void MCBlock::SetTextShift(MCExecContext& ctxt, integer_t* p_shift)
     }
 }
 
-void MCBlock::GetForeColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color)
+void OXTBlock::GetForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color)
 {
-    const MCColor *t_color_ptr;
+    const OXTColor *t_color_ptr;
     if (getcolor(t_color_ptr))
         get_interface_color(*t_color_ptr, nil, r_color);
     else
-        r_color . name = MCValueRetain(kMCEmptyString);
+        r_color . name = OXTValueRetain(kOXTEmptyString);
 }
 
 // OXT-Beyond: the colour a run's words are drawn in, for the effective
-// foregroundColor of a chunk (MCField::GetEffectiveForeColorOfCharChunk):
+// foregroundColor of a chunk (OXTField::GetEffectiveForeColorOfCharChunk):
 // its own colour; else, when the run is on a backgroundColor of its own or
 // its paragraph's, the field's effective foregroundColor on that colour,
-// as MCBlock::draw and MCParagraph::draw draw it (getlegacywords: in the
+// as OXTBlock::draw and OXTParagraph::draw draw it (getlegacywords: in the
 // dark appearance, words that take the theme's colour are black on a light
 // one); else unset, which the caller takes as the field's effective
 // foregroundColor, as before. Declared in LiveCode Community and not
 // defined there
-void MCBlock::GetEffectiveForeColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color)
+void OXTBlock::GetEffectiveForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color)
 {
-    const MCColor *t_color_ptr;
+    const OXTColor *t_color_ptr;
     if (getcolor(t_color_ptr))
     {
         get_interface_color(*t_color_ptr, nil, r_color);
         return;
     }
 
-    MCColor t_back;
-    const MCColor *t_back_ptr;
+    OXTColor t_back;
+    const OXTColor *t_back_ptr;
     if (!getbackcolor(t_back_ptr))
     {
         if (!parent -> getownbackcolor(t_back))
         {
-            r_color . name = MCValueRetain(kMCEmptyString);
+            r_color . name = OXTValueRetain(kOXTEmptyString);
             return;
         }
         t_back_ptr = &t_back;
     }
 
-    MCField *t_field = parent -> getparent();
-    const MCColor *t_old_words_back = t_field -> setwordsback(t_back_ptr);
+    OXTField *t_field = parent -> getparent();
+    const OXTColor *t_old_words_back = t_field -> setwordsback(t_back_ptr);
     t_field -> GetEffectiveForeColor(ctxt, r_color);
     t_field -> setwordsback(t_old_words_back);
 }
 
-void MCBlock::SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTBlock::SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-    MCColor t_color;
+    OXTColor t_color;
     if (p_color . name != nil)
     {
-        if (MCStringIsEmpty(p_color . name)) // no color set
+        if (OXTStringIsEmpty(p_color . name)) // no color set
         {
             if (flags & F_HAS_COLOR)
             {
@@ -3531,7 +3531,7 @@ void MCBlock::SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_c
             }
             return;
         }
-        MCscreen -> parsecolor(p_color . name, t_color, nil);
+        OXTscreen -> parsecolor(p_color . name, t_color, nil);
     }
     else
         t_color = p_color . color;
@@ -3539,26 +3539,26 @@ void MCBlock::SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_c
     setcolor(&t_color);
 }
 
-void MCBlock::GetBackColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color)
+void OXTBlock::GetBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color)
 {
-    const MCColor *t_color_ptr;
+    const OXTColor *t_color_ptr;
     if (getbackcolor(t_color_ptr))
         get_interface_color(*t_color_ptr, nil, r_color);
     else
-        r_color . name = MCValueRetain(kMCEmptyString);
+        r_color . name = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCBlock::SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_color)
+void OXTBlock::SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor &p_color)
 {
-    MCColor t_color;
+    OXTColor t_color;
     if (p_color . name != nil)
     {
-        if (MCStringIsEmpty(p_color . name)) // no color set
+        if (OXTStringIsEmpty(p_color . name)) // no color set
         {
             setbackcolor(nil);
             return;
         }
-        MCscreen -> parsecolor(p_color . name, t_color, nil);
+        OXTscreen -> parsecolor(p_color . name, t_color, nil);
     }
     else
         t_color = p_color . color;
@@ -3566,14 +3566,14 @@ void MCBlock::SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_c
     setbackcolor(&t_color);
 }
 
-void MCBlock::GetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool*& r_value)
+void OXTBlock::GetTextStyleElement(OXTExecContext& ctxt, OXTNameRef p_index, bool*& r_value)
 {
     Font_textstyle t_text_style;
-    if (MCF_parsetextstyle(MCNameGetString(p_index), t_text_style) == ES_NORMAL)
+    if (OXTF_parsetextstyle(OXTNameGetString(p_index), t_text_style) == ES_NORMAL)
     {
         uint2 t_cur_styles;
         if (gettextstyle(t_cur_styles))
-            *r_value = MCF_istextstyleset(t_cur_styles, t_text_style);
+            *r_value = OXTF_istextstyleset(t_cur_styles, t_text_style);
         else
             r_value = nil;
         
@@ -3582,10 +3582,10 @@ void MCBlock::GetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool*&
     ctxt . Throw();
 }
 
-void MCBlock::SetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool p_setting)
+void OXTBlock::SetTextStyleElement(OXTExecContext& ctxt, OXTNameRef p_index, bool p_setting)
 {
     Font_textstyle t_text_style;
-    if (MCF_parsetextstyle(MCNameGetString(p_index), t_text_style) == ES_NORMAL)
+    if (OXTF_parsetextstyle(OXTNameGetString(p_index), t_text_style) == ES_NORMAL)
     {
         if (atts == NULL)
             atts = new (nothrow) Blockatts;
@@ -3595,7 +3595,7 @@ void MCBlock::SetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool p
             atts -> fontstyle = parent -> getparent() -> gettextstyle();
         
         flags |= F_HAS_FSTYLE;
-        MCF_changetextstyle(atts -> fontstyle, t_text_style, p_setting);
+        OXTF_changetextstyle(atts -> fontstyle, t_text_style, p_setting);
         return;
     }
     ctxt . Throw();
@@ -3605,14 +3605,14 @@ void MCBlock::SetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool p
 
 /*
 
-template<typename T> void GetOptionalParagraphPropOfCharChunk(MCExecContext& ctxt, MCField *p_field, uint32_t p_part_id, uint32_t si, uint32_t ei, void (MCParagraph::*p_getter)(MCExecContext& ctxt, T*&), bool& r_mixed, T*& r_value)
+template<typename T> void GetOptionalParagraphPropOfCharChunk(OXTExecContext& ctxt, OXTField *p_field, uint32_t p_part_id, uint32_t si, uint32_t ei, void (OXTParagraph::*p_getter)(OXTExecContext& ctxt, T*&), bool& r_mixed, T*& r_value)
 {
-    MCParagraph *t_paragraph;
+    OXTParagraph *t_paragraph;
     t_paragraph = p_field -> resolveparagraphs(p_part_id);
 
     int4 t_line_index, t_char_index;
     t_char_index = si;
-    MCParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
+    OXTParagraph *sptr = p_field -> indextoparagraph(t_paragraph, si, ei, &t_line_index);
 
     T t_value;
     T *t_value_ptr;
@@ -3660,7 +3660,7 @@ template<typename T> void GetOptionalParagraphPropOfCharChunk(MCExecContext& ctx
     };
     typedef intenum_t *return_type;
 
-    void getter(MCExecContext& ctxt, MCParagraph *sptr, void (MCParagraph::*getter)(MCExecContext& ctxt, intenum_t*&), stack_type& r_value)
+    void getter(OXTExecContext& ctxt, OXTParagraph *sptr, void (OXTParagraph::*getter)(OXTExecContext& ctxt, intenum_t*&), stack_type& r_value)
     {
         r_value . value_ptr = &r_value . value;
         sptr -> getter(ctxt, r_value . value_ptr);
@@ -3688,27 +3688,27 @@ template<typename T> void GetOptionalParagraphPropOfCharChunk(MCExecContext& ctx
 
 // SN-2014-09-02: [[ Bug 13314 ]] Resolving the chars of a field should also take in account the changes brought
 // to the marked text (chiefly being chunk delimiters added).
-void MCExecResolveCharsOfObject(MCExecContext& ctxt, MCObject *p_object, uint32_t p_part, const MCMarkedText& p_mark, int32_t& r_start, int32_t& r_finish)
+void OXTExecResolveCharsOfObject(OXTExecContext& ctxt, OXTObject *p_object, uint32_t p_part, const OXTMarkedText& p_mark, int32_t& r_start, int32_t& r_finish)
 {
     r_start = p_mark . start;
     r_finish = p_mark . finish;
     
-    // MCMarkedText::changed is only accessed by Interface / Variable-setting function.
+    // OXTMarkedText::changed is only accessed by Interface / Variable-setting function.
     // Putting the replacement of the field content should not interleave with another
     if (p_object -> gettype() == CT_FIELD && p_mark.changed != 0)
     {
-        MCAutoStringRef t_mark_as_string;
+        OXTAutoStringRef t_mark_as_string;
         if (!ctxt . ConvertToString(p_mark . text, &t_mark_as_string))
             ctxt . Throw();
         else
         {
             // We only want to append the forced delimiters added, not to reset the whole field's string
             // which leads to a loss of all the blocks.
-            MCAutoStringRef t_forced_delimiters;
-            /* UNCHECKED */ MCStringCopySubstring(*t_mark_as_string, MCRangeMake(MCStringGetLength(*t_mark_as_string) - p_mark . changed, p_mark . changed), &t_forced_delimiters);
+            OXTAutoStringRef t_forced_delimiters;
+            /* UNCHECKED */ OXTStringCopySubstring(*t_mark_as_string, OXTRangeMake(OXTStringGetLength(*t_mark_as_string) - p_mark . changed, p_mark . changed), &t_forced_delimiters);
             
             // INT32_MAX is PARAGRAPH_MAX_LEN (asking settextindex to append to the field)
-            static_cast<MCField *>(p_object) -> settextindex(p_part, INT32_MAX, INT32_MAX, *t_forced_delimiters, false);
+            static_cast<OXTField *>(p_object) -> settextindex(p_part, INT32_MAX, INT32_MAX, *t_forced_delimiters, false);
         }
     }
     

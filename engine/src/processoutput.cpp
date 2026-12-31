@@ -21,17 +21,17 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCProcessOutput::MCProcessOutput(void)
+OXTProcessOutput::OXTProcessOutput(void)
 	: m_bytes(nullptr), m_length(0), m_capacity(0)
 {
 }
 
-MCProcessOutput::~MCProcessOutput(void)
+OXTProcessOutput::~OXTProcessOutput(void)
 {
 	free(m_bytes);
 }
 
-char *MCProcessOutput::MakeRoom(size_t p_count)
+char *OXTProcessOutput::MakeRoom(size_t p_count)
 {
 	// The engine counts bytes in 32 bits
 	if (p_count > UINT32_MAX - m_length)
@@ -54,7 +54,7 @@ char *MCProcessOutput::MakeRoom(size_t p_count)
 	return m_bytes + m_length;
 }
 
-char *MCProcessOutput::Take(size_t& r_length)
+char *OXTProcessOutput::Take(size_t& r_length)
 {
 	char *t_bytes = (char *)realloc(m_bytes, m_length > 0 ? m_length : 1);
 	if (t_bytes == nullptr)

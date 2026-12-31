@@ -32,7 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class TestHost : public MCFieldHost
+class TestHost : public OXTFieldHost
 {
 public:
 	int pastes = 0;
@@ -41,48 +41,48 @@ public:
 	int input_methods = 0;
 	bool input_method = false;
 	int cleared = 0;
-	MCStack *stack = nil;
-	MCCard *card = nil;
+	OXTStack *stack = nil;
+	OXTCard *card = nil;
 
 	void Paste(void) override
 	{
 		pastes += 1;
 	}
 
-	void KeepImage(MCImage *p_image, MCField *p_field) override
+	void KeepImage(OXTImage *p_image, OXTField *p_field) override
 	{
 	}
 
-	void DrawImage(MCImage *p_image, MCDC *p_dc, int2 p_x, int2 p_y) override
+	void DrawImage(OXTImage *p_image, OXTDC *p_dc, int2 p_x, int2 p_y) override
 	{
 	}
 
-	void SetCursor(MCStack *p_stack, MCCursorRef p_cursor) override
+	void SetCursor(OXTStack *p_stack, OXTCursorRef p_cursor) override
 	{
 		stack = p_stack;
 	}
 
-	void SetIBeam(MCStack *p_stack, bool p_over_text) override
+	void SetIBeam(OXTStack *p_stack, bool p_over_text) override
 	{
 		beams += 1;
 		stack = p_stack;
 		beam = p_over_text;
 	}
 
-	void SetInputMethod(MCStack *p_stack, bool p_active) override
+	void SetInputMethod(OXTStack *p_stack, bool p_active) override
 	{
 		input_methods += 1;
 		stack = p_stack;
 		input_method = p_active;
 	}
 
-	void ClearInputMethod(MCStack *p_stack) override
+	void ClearInputMethod(OXTStack *p_stack) override
 	{
 		cleared += 1;
 		stack = p_stack;
 	}
 
-	void ClearKeyFocus(MCCard *p_card) override
+	void ClearKeyFocus(OXTCard *p_card) override
 	{
 		card = p_card;
 	}
@@ -95,42 +95,42 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		// (no script is told of what is made here)
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		m_stack = make_stack();
-		m_stack -> setparent(MCdispatcher);
+		m_stack -> setparent(OXTdispatcher);
 		m_stack -> setname_cstring("Host");
 		m_stack -> appendcard(make_card(m_stack, "a"));
-		MCdispatcher -> appendstack(m_stack);
-		m_field = new MCField;
+		OXTdispatcher -> appendstack(m_stack);
+		m_field = new OXTField;
 		m_field -> setparent(m_stack -> getcards());
 		m_field -> setid(1001);
 		m_stack -> appendcontrol(m_field);
 		m_stack -> getcards() -> newcontrol(m_field, False);
-		MCFieldSetHost(&m_host);
+		OXTFieldSetHost(&m_host);
 	}
 
 	void TearDown() override
 	{
-		MCEngineConnectFields();
+		OXTEngineConnectFields();
 		EngineWithObjects::TearDown();
 	}
 
 	TestHost m_host;
-	MCStack *m_stack = nil;
-	MCField *m_field = nil;
+	OXTStack *m_stack = nil;
+	OXTField *m_field = nil;
 };
 
 }
 
 TEST_F(field_host, the_keys_that_paste_leave_it_to_the_engine)
 {
-	m_field -> fpaste(FT_PASTE, kMCEmptyString, 0);
+	m_field -> fpaste(FT_PASTE, kOXTEmptyString, 0);
 	EXPECT_EQ(1, m_host . pastes);
 }
 
 TEST_F(field_host, a_field_that_is_locked_while_it_has_the_keyboard_needs_no_input_method)
 {
-	MCExecContext ctxt(m_field, nil, nil);
+	OXTExecContext ctxt(m_field, nil, nil);
 
 	// Not one without the keyboard
 	m_field -> SetLockText(ctxt, true);
@@ -153,7 +153,7 @@ TEST_F(field_host, a_field_that_is_locked_while_it_has_the_keyboard_needs_no_inp
 
 TEST_F(field_host, a_field_that_is_out_of_the_tab_order_gives_the_keyboard_up)
 {
-	MCExecContext ctxt(m_field, nil, nil);
+	OXTExecContext ctxt(m_field, nil, nil);
 	m_field -> setstate(True, CS_KFOCUSED);
 	m_field -> SetTraversalOn(ctxt, false);
 	EXPECT_EQ(m_stack -> getcards(), m_host . card);
@@ -166,7 +166,7 @@ TEST_F(field_host, a_field_that_is_out_of_the_tab_order_gives_the_keyboard_up)
 
 TEST_F(field_host, the_beam_goes_when_the_text_can_no_longer_be_edited)
 {
-	MCExecContext ctxt(m_field, nil, nil);
+	OXTExecContext ctxt(m_field, nil, nil);
 	m_field -> setstate(True, CS_IBEAM);
 	m_field -> SetLockText(ctxt, true);
 	EXPECT_EQ(1, m_host . beams);

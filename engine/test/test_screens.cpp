@@ -30,32 +30,32 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // The list of the computer's screens (screens.cpp), and when it is asked for anew
-// (MCUIDC::getdisplays)
+// (OXTUIDC::getdisplays)
 
 namespace
 {
 
-MCRectangle rect(int2 p_x, int2 p_y, uint2 p_width, uint2 p_height)
+OXTRectangle rect(int2 p_x, int2 p_y, uint2 p_width, uint2 p_height)
 {
-	return MCU_make_rect(p_x, p_y, p_width, p_height);
+	return OXTU_make_rect(p_x, p_y, p_width, p_height);
 }
 
 // A screen with a bar of 40 at its bottom
-void add(MCDisplayList& x_list, const MCRectangle& p_viewport, MCGFloat p_scale = 1.0, bool p_is_main = false)
+void add(OXTDisplayList& x_list, const OXTRectangle& p_viewport, OXTGFloat p_scale = 1.0, bool p_is_main = false)
 {
-	MCRectangle t_workarea = p_viewport;
+	OXTRectangle t_workarea = p_viewport;
 	t_workarea . height -= 40;
 	x_list . add(p_viewport, t_workarea, p_scale, p_is_main);
 }
 
 // The number of the screen that p_rect is on
-int nearest(const MCDisplayList& p_list, const MCRectangle& p_rect)
+int nearest(const OXTDisplayList& p_list, const OXTRectangle& p_rect)
 {
-	MCDisplay t_display;
+	OXTDisplay t_display;
 	return p_list . get_nearest(p_rect, t_display) ? int(t_display . index) : -1;
 }
 
-std::string text(const MCRectangle& p_rect)
+std::string text(const OXTRectangle& p_rect)
 {
 	return std::to_string(p_rect . x) + "," + std::to_string(p_rect . y) + " " + std::to_string(p_rect . width) + "x" + std::to_string(p_rect . height);
 }
@@ -64,7 +64,7 @@ std::string text(const MCRectangle& p_rect)
 
 TEST(screens, main_one_comes_first)
 {
-	MCDisplayList t_list;
+	OXTDisplayList t_list;
 	add(t_list, rect(-1280, 0, 1280, 1024));
 	add(t_list, rect(0, 0, 1920, 1080), 2.0, true);
 	add(t_list, rect(1920, 0, 800, 600));
@@ -72,7 +72,7 @@ TEST(screens, main_one_comes_first)
 	ASSERT_EQ(3u, t_list . get_count());
 	EXPECT_EQ("0,0 1920x1080", text(t_list[0] . viewport));
 	EXPECT_EQ("0,0 1920x1040", text(t_list[0] . workarea));
-	EXPECT_EQ(MCGFloat(2.0), t_list[0] . pixel_scale);
+	EXPECT_EQ(OXTGFloat(2.0), t_list[0] . pixel_scale);
 	EXPECT_EQ("-1280,0 1280x1024", text(t_list[1] . viewport));
 	EXPECT_EQ("1920,0 800x600", text(t_list[2] . viewport));
 	for (uindex_t i = 0; i < 3; i++)
@@ -86,20 +86,20 @@ TEST(screens, main_one_comes_first)
 TEST(screens, without_one_everything_is_empty)
 // An engine without windows (-ui, the server) has no screen
 {
-	MCDisplayList t_list;
+	OXTDisplayList t_list;
 	EXPECT_EQ("0,0 0x0", text(t_list . get_main() . viewport));
 	EXPECT_EQ("0,0 0x0", text(t_list . get_main() . workarea));
-	EXPECT_EQ(MCGFloat(1.0), t_list . get_main() . pixel_scale);
-	EXPECT_EQ(MCGFloat(1.0), t_list . get_largest_scale());
+	EXPECT_EQ(OXTGFloat(1.0), t_list . get_main() . pixel_scale);
+	EXPECT_EQ(OXTGFloat(1.0), t_list . get_largest_scale());
 	EXPECT_EQ("0,0 0x0", text(t_list . get_bounds()));
 
-	MCDisplay t_display;
+	OXTDisplay t_display;
 	EXPECT_FALSE(t_list . get_nearest(rect(0, 0, 100, 100), t_display));
 }
 
 TEST(screens, a_rect_is_on_the_screen_that_has_the_most_of_it)
 {
-	MCDisplayList t_list;
+	OXTDisplayList t_list;
 	add(t_list, rect(0, 0, 1280, 1024));
 	add(t_list, rect(1280, 0, 1920, 1080));
 
@@ -120,7 +120,7 @@ TEST(screens, a_rect_on_no_screen_is_nearest_to_one)
 // By the middles: what a minimized window on Windows has (-32000), a stack that was on a
 // screen that is gone, and one under the system's own bars
 {
-	MCDisplayList t_list;
+	OXTDisplayList t_list;
 	add(t_list, rect(0, 0, 1280, 1024));
 	add(t_list, rect(1280, 0, 1920, 1080));
 
@@ -139,22 +139,22 @@ TEST(screens, a_rect_on_no_screen_is_nearest_to_one)
 
 TEST(screens, the_largest_scale)
 {
-	MCDisplayList t_list;
+	OXTDisplayList t_list;
 	add(t_list, rect(0, 0, 1280, 1024), 1.0);
-	EXPECT_EQ(MCGFloat(1.0), t_list . get_largest_scale());
+	EXPECT_EQ(OXTGFloat(1.0), t_list . get_largest_scale());
 	add(t_list, rect(1280, 0, 1280, 1024), 2.0);
 	add(t_list, rect(2560, 0, 1280, 1024), 1.5);
-	EXPECT_EQ(MCGFloat(2.0), t_list . get_largest_scale());
+	EXPECT_EQ(OXTGFloat(2.0), t_list . get_largest_scale());
 
 	// One can be less than 1 (a web page that is zoomed out)
-	MCDisplayList t_page;
+	OXTDisplayList t_page;
 	add(t_page, rect(0, 0, 1280, 1024), 0.5);
-	EXPECT_EQ(MCGFloat(0.5), t_page . get_largest_scale());
+	EXPECT_EQ(OXTGFloat(0.5), t_page . get_largest_scale());
 }
 
 TEST(screens, all_of_them_in_one_rect)
 {
-	MCDisplayList t_list;
+	OXTDisplayList t_list;
 	add(t_list, rect(0, 0, 1280, 1024));
 	EXPECT_EQ("0,0 1280x1024", text(t_list . get_bounds()));
 	add(t_list, rect(-1920, -56, 1920, 1080));
@@ -163,7 +163,7 @@ TEST(screens, all_of_them_in_one_rect)
 
 TEST(screens, two_lists_are_the_same_when_all_screens_are)
 {
-	MCDisplayList t_one, t_two;
+	OXTDisplayList t_one, t_two;
 	EXPECT_TRUE(t_one == t_two);
 	add(t_one, rect(0, 0, 1280, 1024));
 	EXPECT_FALSE(t_one == t_two);
@@ -176,7 +176,7 @@ TEST(screens, two_lists_are_the_same_when_all_screens_are)
 	EXPECT_TRUE(t_one != t_two);
 
 	// The bar of the system alone went to another edge
-	MCDisplayList t_bottom, t_top;
+	OXTDisplayList t_bottom, t_top;
 	t_bottom . add(rect(0, 0, 1280, 1024), rect(0, 0, 1280, 984), 1.0);
 	t_top . add(rect(0, 0, 1280, 1024), rect(0, 40, 1280, 984), 1.0);
 	EXPECT_TRUE(t_bottom != t_top);
@@ -188,16 +188,16 @@ namespace
 {
 
 // A system with screens that a test sets, and that says or doesn't say when they change
-class Screens : public MCUIDC
+class Screens : public OXTUIDC
 {
 public:
-	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 	{
 		m_asked += 1;
 		EXPECT_EQ(0u, x_displays . get_count());
 		if (m_width == 0)
 			return false;
-		MCRectangle t_viewport = rect(0, 0, m_width, 1024);
+		OXTRectangle t_viewport = rect(0, 0, m_width, 1024);
 		x_displays . add(t_viewport, p_effective ? rect(0, 0, m_width, 500) : t_viewport, 1.0);
 		return true;
 	}
@@ -243,7 +243,7 @@ TEST(screens, are_asked_for_each_time_where_nothing_says_that_they_change)
 
 	// A screen that was asked for stays what it was: the list is another one with the next
 	// question
-	MCDisplay t_display;
+	OXTDisplay t_display;
 	ASSERT_TRUE(t_screens . getnearestdisplay(rect(0, 0, 10, 10), t_display));
 	t_screens . m_width = 640;
 	EXPECT_EQ(640, t_screens . getdisplays() . get_main() . viewport . width);
@@ -268,7 +268,7 @@ TEST(screens, a_system_that_had_none_is_asked_again)
 	Screens t_screens;
 	t_screens . m_width = 0;
 	EXPECT_EQ(0u, t_screens . getdisplays() . get_count());
-	MCDisplay t_display;
+	OXTDisplay t_display;
 	EXPECT_FALSE(t_screens . getnearestdisplay(rect(0, 0, 10, 10), t_display));
 	t_screens . m_width = 1280;
 	EXPECT_EQ(1u, t_screens . getdisplays() . get_count());

@@ -32,19 +32,19 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCImageGetCGColorSpace(CGColorSpaceRef &r_colorspace);
-extern CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
+extern bool OXTImageGetCGColorSpace(CGColorSpaceRef &r_colorspace);
+extern CGBitmapInfo OXTGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace)
+bool OXTMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace)
 {
-	return MCImageGetCGColorSpace(r_colorspace);
+	return OXTImageGetCGColorSpace(r_colorspace);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCPlatformColorTransform
+struct OXTPlatformColorTransform
 {
 	uint32_t references;
 	CGColorSpaceRef colorspace;
@@ -52,7 +52,7 @@ struct MCPlatformColorTransform
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline void MCColorMatrix3x3GetElements(const MCColorMatrix3x3 &p_matrix, CGFloat r_values[9])
+inline void OXTColorMatrix3x3GetElements(const OXTColorMatrix3x3 &p_matrix, CGFloat r_values[9])
 {
     r_values[0] = p_matrix.m[0][0];
     r_values[1] = p_matrix.m[1][0];
@@ -67,7 +67,7 @@ inline void MCColorMatrix3x3GetElements(const MCColorMatrix3x3 &p_matrix, CGFloa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformCreateColorTransform(const MCColorSpaceInfo& p_info, MCPlatformColorTransformRef& r_transform)
+void OXTPlatformCreateColorTransform(const OXTColorSpaceInfo& p_info, OXTPlatformColorTransformRef& r_transform)
 {
 	bool t_success;
 	t_success = true;
@@ -78,7 +78,7 @@ void MCPlatformCreateColorTransform(const MCColorSpaceInfo& p_info, MCPlatformCo
 	bool t_is_cmyk;
 	t_is_cmyk = false;
 	
-	if (p_info . type == kMCColorSpaceEmbedded)
+	if (p_info . type == kOXTColorSpaceEmbedded)
 	{
 		// Create colorspace using ICC data
 		CFDataRef t_data;
@@ -92,22 +92,22 @@ void MCPlatformCreateColorTransform(const MCColorSpaceInfo& p_info, MCPlatformCo
 		if (t_data != nil)
 			CFRelease(t_data);
 	}
-	else if (p_info . type == kMCColorSpaceStandardRGB)
+	else if (p_info . type == kOXTColorSpaceStandardRGB)
 		// Create sRGB colorspace
 		t_success = nil != (t_colorspace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB));
-	else if (p_info . type == kMCColorSpaceCalibratedRGB)
+	else if (p_info . type == kOXTColorSpaceCalibratedRGB)
 	{
 		// Create calibrated RGB colorspace, converting linear xy coords to CIE XYZ transform
 		t_success = p_info.calibrated.gamma != 0;
 		
-		MCColorVector3 t_XYZ_white;
-		MCColorMatrix3x3 t_XYZ_matrix;
+		OXTColorVector3 t_XYZ_white;
+		OXTColorMatrix3x3 t_XYZ_matrix;
 		
 		if (t_success)
-			t_success = MCColorTransformLinearRGBToXYZ(MCColorVector2Make(p_info.calibrated.white_x, p_info.calibrated.white_y),
-													   MCColorVector2Make(p_info.calibrated.red_x, p_info.calibrated.red_y),
-													   MCColorVector2Make(p_info.calibrated.green_x, p_info.calibrated.green_y),
-													   MCColorVector2Make(p_info.calibrated.blue_x, p_info.calibrated.blue_y),
+			t_success = OXTColorTransformLinearRGBToXYZ(OXTColorVector2Make(p_info.calibrated.white_x, p_info.calibrated.white_y),
+													   OXTColorVector2Make(p_info.calibrated.red_x, p_info.calibrated.red_y),
+													   OXTColorVector2Make(p_info.calibrated.green_x, p_info.calibrated.green_y),
+													   OXTColorVector2Make(p_info.calibrated.blue_x, p_info.calibrated.blue_y),
 													   t_XYZ_white, t_XYZ_matrix);
 		
 		if (t_success)
@@ -118,7 +118,7 @@ void MCPlatformCreateColorTransform(const MCColorSpaceInfo& p_info, MCPlatformCo
 			t_white[2] = t_XYZ_white.z;
 			
 			CGFloat t_matrix[9];
-			MCColorMatrix3x3GetElements(t_XYZ_matrix, t_matrix);
+			OXTColorMatrix3x3GetElements(t_XYZ_matrix, t_matrix);
 			
 			CGFloat t_gamma[3];
 			t_gamma[0] = t_gamma[1] = t_gamma[2] = 1.0 / p_info.calibrated.gamma;
@@ -128,10 +128,10 @@ void MCPlatformCreateColorTransform(const MCColorSpaceInfo& p_info, MCPlatformCo
 	else
 		t_success = false;
 	
-	MCPlatformColorTransform *t_colorxform;
+	OXTPlatformColorTransform *t_colorxform;
 	t_colorxform = nil;
 	if (t_success)
-		t_success = MCMemoryNew(t_colorxform);
+		t_success = OXTMemoryNew(t_colorxform);
 	
 	if (t_success)
 	{
@@ -148,7 +148,7 @@ void MCPlatformCreateColorTransform(const MCColorSpaceInfo& p_info, MCPlatformCo
 	r_transform = t_colorxform;
 }
 
-void MCPlatformRetainColorTransform(MCPlatformColorTransformRef p_transform)
+void OXTPlatformRetainColorTransform(OXTPlatformColorTransformRef p_transform)
 {
 	if (p_transform == nil)
 		return;
@@ -156,7 +156,7 @@ void MCPlatformRetainColorTransform(MCPlatformColorTransformRef p_transform)
 	p_transform -> references += 1;
 }
 
-void MCPlatformReleaseColorTransform(MCPlatformColorTransformRef p_transform)
+void OXTPlatformReleaseColorTransform(OXTPlatformColorTransformRef p_transform)
 {
 	if (p_transform == nil)
 		return;
@@ -167,11 +167,11 @@ void MCPlatformReleaseColorTransform(MCPlatformColorTransformRef p_transform)
 		if (p_transform -> colorspace != nil)
 			CFRelease(p_transform->colorspace);
 		
-		MCMemoryDelete(p_transform);
+		OXTMemoryDelete(p_transform);
 	}
 }
 
-bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCImageBitmap *p_image)
+bool OXTPlatformApplyColorTransform(OXTPlatformColorTransformRef p_transform, OXTImageBitmap *p_image)
 {
 	if (p_transform == nil)
 		return false;
@@ -187,7 +187,7 @@ bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCIm
 	
 	// IM-2014-10-01: [[ Bug 13208 ]] draw output to temporary buffer
 	if (t_success)
-		t_success = MCMemoryAllocate(p_image->stride * p_image->height, t_buffer);
+		t_success = OXTMemoryAllocate(p_image->stride * p_image->height, t_buffer);
 	
 	if (t_success)
 		t_success = nil != (t_data = CFDataCreateWithBytesNoCopy(kCFAllocatorDefault, (UInt8*)p_image->data, p_image->stride * p_image->height, kCFAllocatorNull));
@@ -213,7 +213,7 @@ bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCIm
 	// macOS's sips writes, or Display P3) gave a colour cast, and a CMYK
 	// JPEG with a profile came out with red and blue exchanged. Ask for the
 	// native layout instead, as the tile cache does.
-	t_dst_bm_info = MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, false);
+	t_dst_bm_info = OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, false);
 	
 	if (t_success)
 	{
@@ -230,7 +230,7 @@ bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCIm
 	t_dst_colorspace = nil;
 	
 	if (t_success)
-		t_success = MCImageGetCGColorSpace(t_dst_colorspace);
+		t_success = OXTImageGetCGColorSpace(t_dst_colorspace);
 	
 	CGContextRef t_context;
 	t_context = nil;
@@ -277,7 +277,7 @@ bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCIm
 			
 			for (uint32_t x = 0; x < p_image->width; x++)
 			{
-				*t_dst_pixels = MCGPixelSetNativeAlpha(*t_src_pixels++, MCGPixelGetNativeAlpha(*t_dst_pixels));
+				*t_dst_pixels = OXTGPixelSetNativeAlpha(*t_src_pixels++, OXTGPixelGetNativeAlpha(*t_dst_pixels));
 				t_dst_pixels++;
 			}
 			
@@ -287,19 +287,19 @@ bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCIm
 	}
 	
 	if (t_buffer != nil)
-		MCMemoryDeallocate(t_buffer);
+		OXTMemoryDeallocate(t_buffer);
 	
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPlatformInitializeColorTransform(void)
+bool OXTPlatformInitializeColorTransform(void)
 {
 	return true;
 }
 
-void MCPlatformFinalizeColorTransform(void)
+void OXTPlatformFinalizeColorTransform(void)
 {
 }
 

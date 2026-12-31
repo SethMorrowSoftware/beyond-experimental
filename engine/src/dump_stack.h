@@ -20,17 +20,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "internal.h"
 
-class MCInternalDumpStack : public MCStatement
+class OXTInternalDumpStack : public OXTStatement
 {
 public:
-	MCInternalDumpStack(void);
-	~MCInternalDumpStack(void);
+	OXTInternalDumpStack(void);
+	~OXTInternalDumpStack(void);
 
-	Parse_stat parse(MCScriptPoint& sp);
-	void exec_ctxt(MCExecContext &ctxt);
+	Parse_stat parse(OXTScriptPoint& sp);
+	void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCExpression *m_path_expr;
+	OXTExpression *m_path_expr;
 };
 
 #endif

@@ -34,12 +34,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCSystemListProcessesCallback)(void *context, uint32_t id, MCStringRef path, MCStringRef description);
-typedef bool (*MCSystemListProcessModulesCallback)(void *context, MCStringRef path);
+typedef bool (*OXTSystemListProcessesCallback)(void *context, uint32_t id, OXTStringRef path, OXTStringRef description);
+typedef bool (*OXTSystemListProcessModulesCallback)(void *context, OXTStringRef path);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool WindowsGetModuleFileNameEx(HANDLE p_process, HMODULE p_module, MCStringRef& r_path)
+static bool WindowsGetModuleFileNameEx(HANDLE p_process, HMODULE p_module, OXTStringRef& r_path)
 {
 	bool t_success;
 	t_success = true;
@@ -54,10 +54,10 @@ static bool WindowsGetModuleFileNameEx(HANDLE p_process, HMODULE p_module, MCStr
 	while(t_success)
 	{
 		t_path_length += 256;
-		MCMemoryDeleteArray(t_path);
+		OXTMemoryDeleteArray(t_path);
 
 		if (t_success)
-			t_success = MCMemoryNewArray(t_path_length, t_path);
+			t_success = OXTMemoryNewArray(t_path_length, t_path);
 
 		DWORD t_result;
 		t_result = 0;
@@ -77,19 +77,19 @@ static bool WindowsGetModuleFileNameEx(HANDLE p_process, HMODULE p_module, MCStr
 	}
 
 	if (t_success)
-		t_success = MCStringCreateWithWString(t_path, r_path);
+		t_success = OXTStringCreateWithWString(t_path, r_path);
 	
-	MCMemoryDeleteArray(t_path);
+	OXTMemoryDeleteArray(t_path);
 
 	return t_success;
 }
 
-static bool WindowsGetModuleDescription(MCStringRef p_path, MCStringRef& r_description)
+static bool WindowsGetModuleDescription(OXTStringRef p_path, OXTStringRef& r_description)
 {
 	bool t_success;
 	t_success = true;
 
-    MCAutoStringRefAsWString t_path;
+    OXTAutoStringRefAsWString t_path;
     /* UNCHECKED */ t_path.Lock(p_path);
     
 	DWORD t_size;
@@ -104,7 +104,7 @@ static bool WindowsGetModuleDescription(MCStringRef p_path, MCStringRef& r_descr
 	void *t_data;
 	t_data = nil;
 	if (t_success)
-		t_success = MCMemoryAllocate(t_size, t_data);
+		t_success = OXTMemoryAllocate(t_size, t_data);
 
 	if (t_success &&
 		!GetFileVersionInfoW(*t_path, 0, t_size, t_data))
@@ -119,20 +119,20 @@ static bool WindowsGetModuleDescription(MCStringRef p_path, MCStringRef& r_descr
 		t_success = false;
 
     if (t_success)
-        t_success = MCStringCreateWithWString(t_desc, r_description);
+        t_success = OXTStringCreateWithWString(t_desc, r_description);
     
-	MCMemoryDeallocate(t_data);
+	OXTMemoryDeallocate(t_data);
 	
     // Make sure a description gets set
     if (!t_success)
-        r_description = MCValueRetain(kMCEmptyString);
+        r_description = OXTValueRetain(kOXTEmptyString);
     
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_context)
+bool OXTSystemListProcesses(OXTSystemListProcessesCallback p_callback, void* p_context)
 {
 	bool t_success;
 	t_success = true;
@@ -144,7 +144,7 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 	while(t_success)
 	{
 		if (t_success)
-			t_success = MCMemoryResizeArray(t_process_count + 1024, t_process_ids, t_process_count);
+			t_success = OXTMemoryResizeArray(t_process_count + 1024, t_process_ids, t_process_count);
 
 		DWORD t_bytes_used;
 		if (t_success &&
@@ -168,10 +168,10 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 			DWORD t_bytes_used;
 			if (EnumProcessModules(t_process, &t_module, sizeof(HMODULE), &t_bytes_used))
 			{
-				MCAutoStringRef t_process_path;
+				OXTAutoStringRef t_process_path;
 				if (WindowsGetModuleFileNameEx(t_process, t_module, &t_process_path))
 				{
-					MCAutoStringRef t_process_description;
+					OXTAutoStringRef t_process_description;
 					WindowsGetModuleDescription(*t_process_path, &t_process_description);
 
 					t_success = p_callback(p_context, t_process_ids[i], *t_process_path, *t_process_description);
@@ -182,14 +182,14 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 		}
 	}
 
-	MCMemoryDeleteArray(t_process_ids);
+	OXTMemoryDeleteArray(t_process_ids);
 
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModulesCallback p_callback, void *p_context)
+bool OXTSystemListProcessModules(uint32_t p_process_id, OXTSystemListProcessModulesCallback p_callback, void *p_context)
 {
 	bool t_success;
 	t_success = true;
@@ -210,7 +210,7 @@ bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModule
 	while(t_success)
 	{
 		if (t_success)
-			t_success = MCMemoryResizeArray(t_module_count + 1024, t_modules, t_module_count);
+			t_success = OXTMemoryResizeArray(t_module_count + 1024, t_modules, t_module_count);
 
 		DWORD t_bytes_used;
 		if (t_success &&
@@ -226,14 +226,14 @@ bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModule
 
 	for(uint32_t i = 0; i < t_module_count && t_success; i++)
 	{
-		MCAutoStringRef t_module_path;
+		OXTAutoStringRef t_module_path;
 		if (WindowsGetModuleFileNameEx(t_process, t_modules[i], &t_module_path))
 		{
 			t_success = p_callback(p_context, *t_module_path);
 		}
 	}
 
-	MCMemoryDeleteArray(t_modules);
+	OXTMemoryDeleteArray(t_modules);
 
 	if (t_process != nil)
 		CloseHandle(t_process);
@@ -243,14 +243,14 @@ bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModule
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemCanDeleteKey(MCStringRef p_key)
+bool OXTSystemCanDeleteKey(OXTStringRef p_key)
 {
 	HKEY t_key;
-	if (MCStringBeginsWithCString(p_key, (const char_t*)"HKCU\\", kMCCompareCaseless))
+	if (OXTStringBeginsWithCString(p_key, (const char_t*)"HKCU\\", kOXTCompareCaseless))
 		t_key = HKEY_CURRENT_USER;
-	else if (MCStringBeginsWithCString(p_key, (const char_t*)"HKCR\\", kMCCompareCaseless))
+	else if (OXTStringBeginsWithCString(p_key, (const char_t*)"HKCR\\", kOXTCompareCaseless))
 		t_key = HKEY_CLASSES_ROOT;
-	else if (MCStringBeginsWithCString(p_key, (const char_t*)"HKLM\\", kMCCompareCaseless))
+	else if (OXTStringBeginsWithCString(p_key, (const char_t*)"HKLM\\", kOXTCompareCaseless))
 		t_key = HKEY_LOCAL_MACHINE;
 	else
 		return false;
@@ -258,7 +258,7 @@ bool MCSystemCanDeleteKey(MCStringRef p_key)
 	HKEY t_subkey;
 	t_subkey = nil;
 
-    MCAutoStringRefAsWString t_key_wstr;
+    OXTAutoStringRefAsWString t_key_wstr;
     /* UNCHECKED */ t_key_wstr.Lock(p_key);
     
 	LONG t_result;
@@ -273,9 +273,9 @@ bool MCSystemCanDeleteKey(MCStringRef p_key)
 	return false;
 }
 
-bool MCSystemCanDeleteFile(MCStringRef p_file)
+bool OXTSystemCanDeleteFile(OXTStringRef p_file)
 {
-	MCAutoStringRefAsWString t_file_wstr;
+	OXTAutoStringRefAsWString t_file_wstr;
     /* UNCHECKED */ t_file_wstr.Lock(p_file);
     
     HANDLE t_file;
@@ -292,11 +292,11 @@ bool MCSystemCanDeleteFile(MCStringRef p_file)
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2011-03-16: Added prototype but not yet implemented.
-void MCSystemRequestUserAttention(void)
+void OXTSystemRequestUserAttention(void)
 {
 }
 
-void MCSystemCancelRequestUserAttention(void)
+void OXTSystemCancelRequestUserAttention(void)
 {
 }
 
@@ -322,17 +322,17 @@ typedef struct _NOTIFYICONDATA500W {
 } NOTIFYICONDATA500W, *PNOTIFYICONDATA500W;
 
 // MM-2011-03-24: Added.  Displays a balloon popup above the taskbar icon containing the given message and title.
-void MCSystemBalloonNotification(MCStringRef p_title, MCStringRef p_message)
+void OXTSystemBalloonNotification(OXTStringRef p_title, OXTStringRef p_message)
 {
 	// Shell_NotifyIconA uses the cbSize of the struct passed to determine what fields have been set
 	// allowing us to use the extended NOTIFYICONDATA500A struct with the extra fields for balloons.
 	NOTIFYICONDATA500W t_nidata;
-	MCMemoryClear(&t_nidata, sizeof(NOTIFYICONDATA500W));
+	OXTMemoryClear(&t_nidata, sizeof(NOTIFYICONDATA500W));
 	t_nidata . cbSize = sizeof(NOTIFYICONDATA500W);
 
 	// Fecth the window handle that we have bound the taskbar icon to.
 	// Only one task bar icon has been created within this window hanlde, with ID 1.
-	t_nidata . hWnd = ((MCScreenDC *)MCscreen) -> getinvisiblewindow();
+	t_nidata . hWnd = ((OXTScreenDC *)OXTscreen) -> getinvisiblewindow();
 	t_nidata . uID = 1;
 
 	// The NIF_INFO flag determines that the popup should be a balloon rather than a tooltip.
@@ -340,20 +340,20 @@ void MCSystemBalloonNotification(MCStringRef p_title, MCStringRef p_message)
 	t_nidata . uFlags = NIF_INFO;
 	t_nidata . dwInfoFlags = NIIF_INFO;
 
-    MCAutoStringRefAsWString t_title, t_message;
+    OXTAutoStringRefAsWString t_title, t_message;
     
 	// We can specify the title (appears in bold next to the icon) and the body of the balloon.
 	if (p_title != nil)
     {
         t_title . Lock(p_title);
-		MCMemoryCopy(t_nidata . szInfoTitle, *t_title, 63 * sizeof(WCHAR));
+		OXTMemoryCopy(t_nidata . szInfoTitle, *t_title, 63 * sizeof(WCHAR));
     }
 	else
 		t_nidata . szInfoTitle[0] = '\0';
 	if (p_message != nil)
     {
         t_message . Lock(p_message);
-		MCMemoryCopy(t_nidata . szInfo, *t_message, 255 * sizeof(WCHAR));
+		OXTMemoryCopy(t_nidata . szInfo, *t_message, 255 * sizeof(WCHAR));
     }
 	else
 		t_nidata . szInfo[0] = '\0';
@@ -366,6 +366,6 @@ void MCSystemBalloonNotification(MCStringRef p_title, MCStringRef p_message)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCModeSetupCrashReporting(void)
+void OXTModeSetupCrashReporting(void)
 {
 }

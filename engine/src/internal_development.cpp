@@ -95,18 +95,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCInternalBreak: public MCStatement
+class OXTInternalBreak: public OXTStatement
 {
 public:
-	MCInternalBreak(void) {}
-	~MCInternalBreak(void) {}
+	OXTInternalBreak(void) {}
+	~OXTInternalBreak(void) {}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		return PS_NORMAL;
 	}
 
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
 	{
 #if defined(WIN32) && defined(_DEBUG)
 		_CrtDbgBreak();
@@ -114,20 +114,20 @@ public:
 	}
 };
 
-class MCInternalCall: public MCStatement
+class OXTInternalCall: public OXTStatement
 {
 public:
-	MCInternalCall(void)
+	OXTInternalCall(void)
 	{
 		m_noun = nil;
 	}
 
-	~MCInternalCall(void)
+	~OXTInternalCall(void)
 	{
 		delete m_noun;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		if (sp . parseexp(False, True, &m_noun) != PS_NORMAL)
 		{
@@ -138,32 +138,32 @@ public:
 		return PS_NORMAL;
 	}
 
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
     {
 	}
 
 private:
-	MCExpression *m_noun;
+	OXTExpression *m_noun;
 };
 
-class MCInternalBsDiff: public MCStatement
+class OXTInternalBsDiff: public OXTStatement
 {
 public:
-	MCInternalBsDiff(void)
+	OXTInternalBsDiff(void)
 	{
 		m_old_file = nil;
 		m_new_file = nil;
 		m_patch_file = nil;
 	}
 
-	~MCInternalBsDiff(void)
+	~OXTInternalBsDiff(void)
 	{
 		delete m_old_file;
 		delete m_new_file;
 		delete m_patch_file;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 
@@ -181,20 +181,20 @@ public:
 		return PS_NORMAL;
 	}
 
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
     {
 		bool t_success;
 		t_success = true;
 
-		MCAutoStringRef t_old_filename;
+		OXTAutoStringRef t_old_filename;
         if (!ctxt . EvalExprAsStringRef(m_old_file, EE_INTERNAL_BSDIFF_BADOLD, &t_old_filename))
             return;
 
-		MCAutoStringRef t_new_filename;
+		OXTAutoStringRef t_new_filename;
         if (!ctxt . EvalExprAsStringRef(m_new_file, EE_INTERNAL_BSDIFF_BADNEW, &t_new_filename))
             return;
 
-		MCAutoStringRef t_patch_filename;
+		OXTAutoStringRef t_patch_filename;
         if (!ctxt . EvalExprAsStringRef(m_patch_file, EE_INTERNAL_BSDIFF_BADPATCH, &t_patch_filename))
             return;
 
@@ -202,7 +202,7 @@ public:
 		t_old_handle = nil;
 		if (t_success)
 		{
-			t_old_handle = MCS_open(*t_old_filename, kMCOpenFileModeRead, False, False, 0);
+			t_old_handle = OXTS_open(*t_old_filename, kOXTOpenFileModeRead, False, False, 0);
 			if (t_old_handle == nil)
 				t_success = false;
 		}
@@ -211,7 +211,7 @@ public:
 		t_new_handle = nil;
 		if (t_success)
 		{
-			t_new_handle = MCS_open(*t_new_filename, kMCOpenFileModeRead, False, False, 0);
+			t_new_handle = OXTS_open(*t_new_filename, kOXTOpenFileModeRead, False, False, 0);
 			if (t_new_handle == nil)
 				t_success = false;
 		}
@@ -220,7 +220,7 @@ public:
 		t_patch_handle = nil;
 		if (t_success)
 		{
-			t_patch_handle = MCS_open(*t_patch_filename, kMCOpenFileModeWrite, False, False, 0);
+			t_patch_handle = OXTS_open(*t_patch_filename, kOXTOpenFileModeWrite, False, False, 0);
 			if (t_patch_handle == nil)
 				t_success = false;
 		}
@@ -232,7 +232,7 @@ public:
 			t_new_stream . handle = t_new_handle;
 			t_old_stream . handle = t_old_handle;
 			t_patch_stream . handle = t_patch_handle;
-			t_success = MCBsDiffBuild(&t_old_stream, &t_new_stream, &t_patch_stream);
+			t_success = OXTBsDiffBuild(&t_old_stream, &t_new_stream, &t_patch_stream);
 		}
 
 		if (t_success)
@@ -241,21 +241,21 @@ public:
             ctxt . SetTheResultToCString("patch building failed");
 
 		if (t_patch_handle != nil)
-			MCS_close(t_patch_handle);
+			OXTS_close(t_patch_handle);
 		if (t_new_handle != nil)
-			MCS_close(t_new_handle);
+			OXTS_close(t_new_handle);
 		if (t_old_handle != nil)
-            MCS_close(t_old_handle);
+            OXTS_close(t_old_handle);
 	}
 
 private:
-	struct InputStream: public MCBsDiffInputStream
+	struct InputStream: public OXTBsDiffInputStream
 	{
 		IO_handle handle;
 
 		bool Measure(uint32_t& r_size)
 		{
-			r_size = (uint32_t)MCS_fsize(handle);
+			r_size = (uint32_t)OXTS_fsize(handle);
 			return true;
 		}
 
@@ -271,13 +271,13 @@ private:
 		}
 	};
 
-	struct OutputStream: public MCBsDiffOutputStream
+	struct OutputStream: public OXTBsDiffOutputStream
 	{
 		IO_handle handle;
 
 		bool Rewind(void)
 		{
-			return MCS_seek_set(handle, 0) == IO_NORMAL;
+			return OXTS_seek_set(handle, 0) == IO_NORMAL;
 		}
 
 		bool WriteBytes(const void *buffer, uint32_t count)
@@ -291,27 +291,27 @@ private:
 		}
 	};
 
-	MCExpression *m_old_file;
-	MCExpression *m_new_file;
-	MCExpression *m_patch_file;
+	OXTExpression *m_old_file;
+	OXTExpression *m_new_file;
+	OXTExpression *m_patch_file;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCInternalBootstrap: public MCStatement
+class OXTInternalBootstrap: public OXTStatement
 {
 public:
-	MCInternalBootstrap(void)
+	OXTInternalBootstrap(void)
 	{
 		m_stackfile = nil;
 	}
 
-	~MCInternalBootstrap(void)
+	~OXTInternalBootstrap(void)
 	{
 		delete m_stackfile;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		if (sp . parseexp(False, True, &m_stackfile) != PS_NORMAL)
 		{
@@ -322,34 +322,34 @@ public:
 		return PS_NORMAL;
 	}
 
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
     {
-        MCNewAutoNameRef t_name;
+        OXTNewAutoNameRef t_name;
         if (!ctxt . EvalExprAsNameRef(m_stackfile, EE_INTERNAL_BOOTSTRAP_BADSTACK, &t_name))
             return;
 
-        MCStack *t_new_home;
-		t_new_home = MCdispatcher -> findstackname(*t_name);
+        OXTStack *t_new_home;
+		t_new_home = OXTdispatcher -> findstackname(*t_name);
 
 		if (t_new_home == nil &&
-			MCdispatcher -> loadfile(MCNameGetString(*t_name), t_new_home) != IO_NORMAL)
+			OXTdispatcher -> loadfile(OXTNameGetString(*t_name), t_new_home) != IO_NORMAL)
         {
             ctxt . Throw();
             return;
         }
 
-		MCdispatcher -> changehome(t_new_home);	
+		OXTdispatcher -> changehome(t_new_home);	
 
-		MCDefaultStackSetForGood(t_new_home);
-		MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
-		MCDefaultStackGet() -> getcard() -> message(MCM_start_up);
-		MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
-		if (!MCEngineIsQuitting())
+		OXTDefaultStackSetForGood(t_new_home);
+		OXTDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+		OXTDefaultStackGet() -> getcard() -> message(OXTM_start_up);
+		OXTDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
+		if (!OXTEngineIsQuitting())
             t_new_home -> open();
 	}
 
 private:
-	MCExpression *m_stackfile;
+	OXTExpression *m_stackfile;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -357,32 +357,32 @@ private:
 
 #ifdef FEATURE_PROPERTY_LISTENER
 
-struct MCObjectListenerTarget
+struct OXTObjectListenerTarget
 {
-	MCObjectHandle target;
-	MCObjectListenerTarget *next;
+	OXTObjectHandle target;
+	OXTObjectListenerTarget *next;
 };
 
-struct MCObjectListener
+struct OXTObjectListener
 {
-	MCObjectHandle object;
-	MCObjectListenerTarget *targets;
-	MCObjectListener *next;
+	OXTObjectHandle object;
+	OXTObjectListenerTarget *targets;
+	OXTObjectListener *next;
 	double last_update_time;
 };
 
-static MCObjectListener *s_object_listeners = nil;
+static OXTObjectListener *s_object_listeners = nil;
 static bool s_listeners_locked = false;
 
 // MM-2012-11-06: Allow the throttling of the propertyChanged message to be set by the user (minimum number of milliseconds between messages).
 static uint32_t s_listener_throttle_time = 250;
 
-uint32_t MCInternalObjectListenerGetThrottleTime(void)
+uint32_t OXTInternalObjectListenerGetThrottleTime(void)
 {
 	return s_listener_throttle_time;
 }
 
-void MCInternalObjectListenerSetThrottleTime(uint32_t p_time)
+void OXTInternalObjectListenerSetThrottleTime(uint32_t p_time)
 {
 	s_listener_throttle_time = p_time;
 }
@@ -392,26 +392,26 @@ static void prune_object_listeners()
     if (s_listeners_locked)
         return;
     
-    MCObjectListener *t_listener;
+    OXTObjectListener *t_listener;
     t_listener = s_object_listeners;
     
-    MCObjectListener *t_prev_listener;
+    OXTObjectListener *t_prev_listener;
     t_prev_listener = nil;
     
-    MCObjectListener *t_next_listener;
+    OXTObjectListener *t_next_listener;
     t_next_listener = nil;
 
     while (t_listener != nil)
     {
         t_next_listener = t_listener -> next;
         
-        MCObjectListenerTarget *t_target;
+        OXTObjectListenerTarget *t_target;
         t_target = t_listener -> targets;
         
-        MCObjectListenerTarget *t_prev_target;
+        OXTObjectListenerTarget *t_prev_target;
         t_prev_target = nil;
         
-        MCObjectListenerTarget *t_next_target;
+        OXTObjectListenerTarget *t_next_target;
         t_next_target = nil;
         
         bool t_listener_exists;
@@ -435,7 +435,7 @@ static void prune_object_listeners()
                 else
                     t_listener -> targets = t_next_target;
                 
-                MCMemoryDestroy(t_target);
+                OXTMemoryDestroy(t_target);
             }
             else
             {
@@ -456,7 +456,7 @@ static void prune_object_listeners()
             else
                 s_object_listeners = t_next_listener;
             
-            MCMemoryDestroy(t_listener);
+            OXTMemoryDestroy(t_listener);
         }
         else
         {
@@ -467,9 +467,9 @@ static void prune_object_listeners()
     }
 }
 
-void MCInternalObjectListenerMessagePendingListeners(void)
+void OXTInternalObjectListenerMessagePendingListeners(void)
 {
-	if (MCObject::takeanypropertieschanged())
+	if (OXTObject::takeanypropertieschanged())
 	{
         // Lock the listener list, so that no items are removed as a result
         // of propertyChenged messages in the IDE. If an object is unlistened
@@ -480,7 +480,7 @@ void MCInternalObjectListenerMessagePendingListeners(void)
         bool t_changed;
         t_changed = false;
         
-		MCObjectListener *t_listener;
+		OXTObjectListener *t_listener;
 		t_listener = s_object_listeners;
 		while(t_listener != nil)
 		{
@@ -492,16 +492,16 @@ void MCInternalObjectListenerMessagePendingListeners(void)
 			{
 				uint8_t t_properties_changed;
 				t_properties_changed = t_listener -> object -> propertieschanged();
-				if (t_properties_changed != kMCPropertyChangedMessageTypeNone)
+				if (t_properties_changed != kOXTPropertyChangedMessageTypeNone)
                 {
-                    MCExecContext ctxt(nil, nil, nil);
-					MCAutoStringRef t_string;
+                    OXTExecContext ctxt(nil, nil, nil);
+					OXTAutoStringRef t_string;
 					t_listener -> object -> getstringprop(ctxt, 0, P_LONG_ID, False, &t_string);
-					MCObjectListenerTarget *t_target;
+					OXTObjectListenerTarget *t_target;
 					t_target = nil;
 					
 					double t_new_time;
-					t_new_time = MCS_time();
+					t_new_time = OXTS_time();
 					if (t_listener -> last_update_time + s_listener_throttle_time / 1000.0 < t_new_time)
 					{
 						t_listener -> last_update_time = t_new_time;
@@ -509,7 +509,7 @@ void MCInternalObjectListenerMessagePendingListeners(void)
                         
 						while (t_target != nil)
 						{
-                            MCObjectHandle t_obj = t_target -> target;
+                            OXTObjectHandle t_obj = t_target -> target;
                             
                             bool t_target_exists;
                             t_target_exists = t_obj.IsValid();
@@ -517,41 +517,41 @@ void MCInternalObjectListenerMessagePendingListeners(void)
                             // Make sure the target object still exists and is still
                             // being listened to before sending any messages.
                             if (t_target_exists
-                                && t_properties_changed & kMCPropertyChangedMessageTypePropertyChanged)
+                                && t_properties_changed & kOXTPropertyChangedMessageTypePropertyChanged)
                             {
-                                t_obj -> message_with_valueref_args(MCM_property_changed, *t_string);
+                                t_obj -> message_with_valueref_args(OXTM_property_changed, *t_string);
                                 t_obj = t_target -> target;
                                 t_target_exists = t_obj.IsValid();
                             }
                             
                             if (t_target_exists
-                                && t_properties_changed & kMCPropertyChangedMessageTypeResizeControlStarted)
+                                && t_properties_changed & kOXTPropertyChangedMessageTypeResizeControlStarted)
                             {
-                                t_obj -> message_with_valueref_args(MCM_resize_control_started, *t_string);
+                                t_obj -> message_with_valueref_args(OXTM_resize_control_started, *t_string);
                                 t_obj = t_target -> target;
                                 t_target_exists = t_obj.IsValid();
                             }
                                 
                             if (t_target_exists
-                                && t_properties_changed & kMCPropertyChangedMessageTypeResizeControlEnded)
+                                && t_properties_changed & kOXTPropertyChangedMessageTypeResizeControlEnded)
                             {
-                                t_obj -> message_with_valueref_args(MCM_resize_control_ended, *t_string);
+                                t_obj -> message_with_valueref_args(OXTM_resize_control_ended, *t_string);
                                 t_obj = t_target -> target;
                                 t_target_exists = t_obj.IsValid();
                             }
                                 
                             if (t_target_exists
-                                && t_properties_changed & kMCPropertyChangedMessageTypeGradientEditStarted)
+                                && t_properties_changed & kOXTPropertyChangedMessageTypeGradientEditStarted)
                             {
-                                t_obj -> message_with_valueref_args(MCM_gradient_edit_started, *t_string);
+                                t_obj -> message_with_valueref_args(OXTM_gradient_edit_started, *t_string);
                                 t_obj = t_target -> target;
                                 t_target_exists = t_obj.IsValid();
                             }
                                 
                             if (t_target_exists
-                                && t_properties_changed & kMCPropertyChangedMessageTypeGradientEditEnded)
+                                && t_properties_changed & kOXTPropertyChangedMessageTypeGradientEditEnded)
                             {
-                                t_obj -> message_with_valueref_args(MCM_gradient_edit_ended, *t_string);
+                                t_obj -> message_with_valueref_args(OXTM_gradient_edit_ended, *t_string);
                                 t_obj = t_target -> target;
                                 t_target_exists = t_obj.IsValid();
                             }
@@ -578,27 +578,27 @@ void MCInternalObjectListenerMessagePendingListeners(void)
 	}
 }
 
-void MCInternalObjectListenerGetListeners(MCExecContext& ctxt, MCStringRef*& r_listeners, uindex_t& r_count)
+void OXTInternalObjectListenerGetListeners(OXTExecContext& ctxt, OXTStringRef*& r_listeners, uindex_t& r_count)
 {
     prune_object_listeners();
 	
-    MCObjectHandle t_current_object;
+    OXTObjectHandle t_current_object;
 	t_current_object = ctxt . GetObject() -> GetHandle();
 	
-	MCObjectListener *t_listener;
+	OXTObjectListener *t_listener;
 	t_listener = s_object_listeners;
     
-    MCAutoArray<MCStringRef> t_listeners;
+    OXTAutoArray<OXTStringRef> t_listeners;
 	while(t_listener != nil)
 	{
-        MCStringRef t_string;
+        OXTStringRef t_string;
 
-        MCObjectListenerTarget *t_target;
+        OXTObjectListenerTarget *t_target;
         t_target = nil;
         
         if (t_listener -> object . IsValid())
         {
-            MCAutoValueRef t_long_id;
+            OXTAutoValueRef t_long_id;
             t_listener -> object -> names(P_LONG_ID, &t_long_id);
         
             for (t_target = t_listener -> targets; t_target != nil; t_target = t_target -> next)
@@ -617,21 +617,21 @@ void MCInternalObjectListenerGetListeners(MCExecContext& ctxt, MCStringRef*& r_l
 }
 
 
-class MCInternalObjectListen: public MCStatement
+class OXTInternalObjectListen: public OXTStatement
 {
 public:
-	MCInternalObjectListen(void)
+	OXTInternalObjectListen(void)
 	{
 		m_object = nil;
 	}
 	
-	~MCInternalObjectListen(void)
+	~OXTInternalObjectListen(void)
 	{
 		if (m_object != nil)
 			delete m_object;
 	}
 	
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 		if (sp . skip_token(SP_FACTOR, TT_TO, PT_TO) != PS_NORMAL)
@@ -639,7 +639,7 @@ public:
 			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}				
-		m_object = new (nothrow) MCChunk(False);
+		m_object = new (nothrow) OXTChunk(False);
 		if (m_object -> parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_OBJECT_NAME);
@@ -648,9 +648,9 @@ public:
 		return PS_NORMAL;		
 	}
 	
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
     {
-		MCObject *t_object;
+		OXTObject *t_object;
 		uint4 parid;
         if (!m_object -> getobj(ctxt, t_object, parid, True))
 		{
@@ -658,10 +658,10 @@ public:
             return;
 		}		
 		
-		MCObjectListener *t_listener;
+		OXTObjectListener *t_listener;
 		t_listener = nil;
 		
-		MCObjectHandle t_object_handle;
+		OXTObjectHandle t_object_handle;
 		t_object_handle = t_object -> GetHandle();
 		
 		for (t_listener = s_object_listeners; t_listener != nil; t_listener = t_listener -> next)
@@ -672,7 +672,7 @@ public:
 			
 		if (t_listener == nil)
 		{
-			if (!MCMemoryCreate(t_listener))
+			if (!OXTMemoryCreate(t_listener))
 			{
                 ctxt . LegacyThrow(EE_NO_MEMORY);
                 return;
@@ -685,10 +685,10 @@ public:
 			s_object_listeners = t_listener;			
 		}
 		
-		MCObjectListenerTarget *t_target;
+		OXTObjectListenerTarget *t_target;
 		t_target = nil;
 		
-		MCObjectHandle t_target_object;
+		OXTObjectHandle t_target_object;
         t_target_object = ctxt . GetHandleOfCaller();
 		
 		for (t_target = t_listener -> targets; t_target != nil; t_target = t_target -> next)
@@ -699,7 +699,7 @@ public:
 		
 		if (t_target == nil)
 		{
-			if (!MCMemoryCreate(t_target))
+			if (!OXTMemoryCreate(t_target))
 			{
                 ctxt . LegacyThrow(EE_NO_MEMORY);
                 return;
@@ -711,24 +711,24 @@ public:
 	}
 	
 private:
-	MCChunk *m_object;
+	OXTChunk *m_object;
 };
 
-class MCInternalObjectUnListen: public MCStatement
+class OXTInternalObjectUnListen: public OXTStatement
 {
 public:
-	MCInternalObjectUnListen(void)
+	OXTInternalObjectUnListen(void)
 	{
 		m_object = nil;
 	}
 	
-	~MCInternalObjectUnListen(void)
+	~OXTInternalObjectUnListen(void)
 	{
 		if (m_object != nil)
 			delete m_object;
 	}
 	
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		initpoint(sp);
 		if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_LISTENER) != PS_NORMAL)
@@ -741,7 +741,7 @@ public:
 			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}
-		m_object = new (nothrow) MCChunk(False);
+		m_object = new (nothrow) OXTChunk(False);
 		if (m_object -> parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_OBJECT_NAME);
@@ -750,9 +750,9 @@ public:
 		return PS_NORMAL;
 	}
 	
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
 	{
-		MCObject *t_object;
+		OXTObject *t_object;
 		uint4 parid;
         if (!m_object -> getobj(ctxt, t_object, parid, True))
         {
@@ -761,10 +761,10 @@ public:
             return;
         }
 		
-		MCObjectListener *t_listener;
+		OXTObjectListener *t_listener;
 		t_listener = nil;
 		
-		MCObjectHandle t_object_handle;
+		OXTObjectHandle t_object_handle;
 		t_object_handle = t_object -> GetHandle();
 		
 		for (t_listener = s_object_listeners; t_listener != nil; t_listener = t_listener -> next)
@@ -775,10 +775,10 @@ public:
 		
 		if (t_listener != nil)
 		{
-			MCObjectListenerTarget *t_target;
+			OXTObjectListenerTarget *t_target;
 			t_target = nil;
 			
-			MCObjectHandle t_target_object;
+			OXTObjectHandle t_target_object;
             t_target_object = ctxt . GetHandleOfCaller();
 			
             bool t_changed;
@@ -799,7 +799,7 @@ public:
 	}
 	
 private:
-	MCChunk *m_object;
+	OXTChunk *m_object;
 };
 
 #endif
@@ -809,26 +809,26 @@ private:
 #if defined(__EMSCRIPTEN__)
 // OXT-Beyond: the web IDE's engine; a web page cannot list the browsers
 // installed on the computer, so _internal list browsers answers empty
-static bool MCS_get_browsers(MCStringRef &r_browsers)
+static bool OXTS_get_browsers(OXTStringRef &r_browsers)
 {
 	return false;
 }
 #else
-extern bool MCS_get_browsers(MCStringRef &r_browsers);
+extern bool OXTS_get_browsers(OXTStringRef &r_browsers);
 #endif
 
-class MCInternalListBrowsers: public MCStatement
+class OXTInternalListBrowsers: public OXTStatement
 {
 public:
-    Parse_stat parse(MCScriptPoint& sp)
+    Parse_stat parse(OXTScriptPoint& sp)
     {
         return PS_NORMAL;
     }
 
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
     {
-        MCAutoStringRef t_browsers;
-        if (MCS_get_browsers(&t_browsers))
+        OXTAutoStringRef t_browsers;
+        if (OXTS_get_browsers(&t_browsers))
             ctxt.SetTheResultToValue(*t_browsers);
         else
             ctxt.SetTheResultToEmpty();
@@ -837,50 +837,50 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<class T> inline MCStatement *class_factory(void)
+template<class T> inline OXTStatement *class_factory(void)
 {
 	return new T;
 }
 
-MCInternalVerbInfo MCinternalverbs[] =
+OXTInternalVerbInfo OXTinternalverbs[] =
 {
-	{ "break", nil, class_factory<MCInternalBreak> },
-    { "call", nil, class_factory<MCInternalCall> },
-	{ "deploy", nil, class_factory<MCIdeDeploy> },
-	{ "sign", nil, class_factory<MCIdeSign> },
-	{ "diet", nil, class_factory<MCIdeDiet> },
-	{ "extract", nil, class_factory<MCIdeExtract> },
-	{ "script", "flush", class_factory<MCIdeScriptFlush> },
-	{ "script", "colorize", class_factory<MCIdeScriptColourize> },
-	{ "script", "configure", class_factory<MCIdeScriptConfigure> },
-	{ "script", "describe", class_factory<MCIdeScriptDescribe> },
-	{ "script", "replace", class_factory<MCIdeScriptReplace> },
-	{ "script", "strip", class_factory<MCIdeScriptStrip> },
-	{ "script", "tokenize", class_factory<MCIdeScriptTokenize> },
-	{ "script", "classify", class_factory<MCIdeScriptClassify> },
-	{ "bsdiff", nil, class_factory<MCInternalBsDiff> },
-	{ "dmg", "dump", class_factory<MCIdeDmgDump> },
-	{ "dmg", "build", class_factory<MCIdeDmgBuild> },
-	{ "bootstrap", nil, class_factory<MCInternalBootstrap> },
+	{ "break", nil, class_factory<OXTInternalBreak> },
+    { "call", nil, class_factory<OXTInternalCall> },
+	{ "deploy", nil, class_factory<OXTIdeDeploy> },
+	{ "sign", nil, class_factory<OXTIdeSign> },
+	{ "diet", nil, class_factory<OXTIdeDiet> },
+	{ "extract", nil, class_factory<OXTIdeExtract> },
+	{ "script", "flush", class_factory<OXTIdeScriptFlush> },
+	{ "script", "colorize", class_factory<OXTIdeScriptColourize> },
+	{ "script", "configure", class_factory<OXTIdeScriptConfigure> },
+	{ "script", "describe", class_factory<OXTIdeScriptDescribe> },
+	{ "script", "replace", class_factory<OXTIdeScriptReplace> },
+	{ "script", "strip", class_factory<OXTIdeScriptStrip> },
+	{ "script", "tokenize", class_factory<OXTIdeScriptTokenize> },
+	{ "script", "classify", class_factory<OXTIdeScriptClassify> },
+	{ "bsdiff", nil, class_factory<OXTInternalBsDiff> },
+	{ "dmg", "dump", class_factory<OXTIdeDmgDump> },
+	{ "dmg", "build", class_factory<OXTIdeDmgBuild> },
+	{ "bootstrap", nil, class_factory<OXTInternalBootstrap> },
 #ifdef FEATURE_PROPERTY_LISTENER
-	{ "listen", nil, class_factory<MCInternalObjectListen> },
-	{ "cancel", nil, class_factory<MCInternalObjectUnListen> },
+	{ "listen", nil, class_factory<OXTInternalObjectListen> },
+	{ "cancel", nil, class_factory<OXTInternalObjectUnListen> },
 #endif
-	{ "syntax", "tokenize", class_factory<MCIdeSyntaxTokenize> },
-	{ "syntax", "recognize", class_factory<MCIdeSyntaxRecognize> },
-	{ "filter", "controls", class_factory<MCIdeFilterControls> },
+	{ "syntax", "tokenize", class_factory<OXTIdeSyntaxTokenize> },
+	{ "syntax", "recognize", class_factory<OXTIdeSyntaxRecognize> },
+	{ "filter", "controls", class_factory<OXTIdeFilterControls> },
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-    { "list", "browsers", class_factory<MCInternalListBrowsers> },
+    { "list", "browsers", class_factory<OXTInternalListBrowsers> },
 
-	{ "build", "MacARM", class_factory<MCInternalBuildMacARM> },
-	{ "dump", "stack", class_factory<MCInternalDumpStack> },
+	{ "build", "MacARM", class_factory<OXTInternalBuildMacARM> },
+	{ "dump", "stack", class_factory<OXTInternalDumpStack> },
 #else /* OXT-TOM: Windows */
-    { "list", "browsers", class_factory<MCInternalListBrowsers> },
+    { "list", "browsers", class_factory<OXTInternalListBrowsers> },
 #endif /* OXT-TOM */
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-	{ "respring", nil, class_factory<MCInternalRespring> },
+	{ "respring", nil, class_factory<OXTInternalRespring> },
 #else /* OXT-TOM: Windows */
-	{ "respring", nil, class_factory<MCInternalRespring> },
+	{ "respring", nil, class_factory<OXTInternalRespring> },
 
 #endif /* OXT-TOM */
 	{ nil, nil, nil }

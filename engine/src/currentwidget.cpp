@@ -37,30 +37,30 @@
 // The widget whose code runs, if one does: a library's code can be called by it, and so can a
 // script. And the object that an extension's code is for: that widget, or the current card.
 
-static MCWidgetRef s_current_widget = nil;
+static OXTWidgetRef s_current_widget = nil;
 
-MCWidgetBase *MCWidgetAsBase(MCWidgetRef self)
+OXTWidgetBase *OXTWidgetAsBase(OXTWidgetRef self)
 {
-    MCAssert(self != nil);
-    return (MCWidgetBase *)MCValueGetExtraBytesPtr(self);
+    OXTAssert(self != nil);
+    return (OXTWidgetBase *)OXTValueGetExtraBytesPtr(self);
 }
 
-MCWidgetRef MCWidgetGetCurrent(void)
+OXTWidgetRef OXTWidgetGetCurrent(void)
 {
     return s_current_widget;
 }
 
-void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
+void *OXTWidgetEnter(OXTScriptInstanceRef p_instance, void *p_host_ptr)
 {
     void *t_cookie = s_current_widget;
     
-    auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
+    auto t_widget = static_cast<OXTWidgetRef>(p_host_ptr);
     
 	// Make sure the host object's script depth is incremented and
 	// decremented appropriately. This prevents script from deleting
 	// a widget which has its LCB code on the stack (just as it would if
 	// it had its LCS code on the stack).
-    MCWidget *t_host = MCWidgetAsBase(t_widget)->GetHost();
+    OXTWidget *t_host = OXTWidgetAsBase(t_widget)->GetHost();
     if (t_host != nullptr)
         t_host->lockforexecution();
     
@@ -70,40 +70,40 @@ void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
     return t_cookie;
 }
 
-void MCWidgetLeave(MCScriptInstanceRef p_instance, void *p_host_ptr, void *p_cookie)
+void OXTWidgetLeave(OXTScriptInstanceRef p_instance, void *p_host_ptr, void *p_cookie)
 {
-    auto t_old_widget = static_cast<MCWidgetRef>(p_cookie);
+    auto t_old_widget = static_cast<OXTWidgetRef>(p_cookie);
     s_current_widget = t_old_widget;
 
-    auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
+    auto t_widget = static_cast<OXTWidgetRef>(p_host_ptr);
     
-    MCWidget *t_host = MCWidgetAsBase(t_widget)->GetHost();
+    OXTWidget *t_host = OXTWidgetAsBase(t_widget)->GetHost();
     if (t_host != nullptr)
         t_host->unlockforexecution();
 }
 
-MCWidget *MCWidgetGetHost(MCWidgetRef self)
+OXTWidget *OXTWidgetGetHost(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> GetHost();
+    return OXTWidgetAsBase(self) -> GetHost();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCObject* MCEngineCurrentContextObject(void)
+OXTObject* OXTEngineCurrentContextObject(void)
 {
-    MCObject *t_object = nullptr;
-    if (MCWidgetGetCurrent())
+    OXTObject *t_object = nullptr;
+    if (OXTWidgetGetCurrent())
     {
-        t_object = MCWidgetGetHost(MCWidgetGetCurrent());
+        t_object = OXTWidgetGetHost(OXTWidgetGetCurrent());
     }
-    else if (MCDefaultStackGet() != nil)
+    else if (OXTDefaultStackGet() != nil)
     {
-        t_object = MCDefaultStackGet()->getcurcard();
+        t_object = OXTDefaultStackGet()->getcurcard();
     }
     
     if (t_object == nullptr)
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("no default stack"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("no default stack"), nil);
         return nullptr;
     }
     

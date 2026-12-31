@@ -25,125 +25,125 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCListCreateMutable(char_t p_delimiter, MCListRef& r_list)
+bool OXTListCreateMutable(char_t p_delimiter, OXTListRef& r_list)
 {
-	__MCList *self;
-	if (!__MCValueCreate(kMCValueTypeCodeList, self))
+	__OXTList *self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeList, self))
 		return false;
 
-	if (!MCStringCreateWithNativeChars((const char_t *)&p_delimiter, 1, self -> delimiter))
+	if (!OXTStringCreateWithNativeChars((const char_t *)&p_delimiter, 1, self -> delimiter))
 	{
-		MCValueRelease(self);
+		OXTValueRelease(self);
 		return false;
 	}
 
-	self -> flags |= kMCListFlagIsMutable;
+	self -> flags |= kOXTListFlagIsMutable;
 
 	r_list = self;
 
 	return true;
 }
 
-bool MCListCreateMutable(MCStringRef p_delimiter, MCListRef& r_list)
+bool OXTListCreateMutable(OXTStringRef p_delimiter, OXTListRef& r_list)
 {
-	__MCList *self;
-	if (!__MCValueCreate(kMCValueTypeCodeList, self))
+	__OXTList *self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeList, self))
 		return false;
     
-	self -> delimiter = MCValueRetain(p_delimiter);
+	self -> delimiter = OXTValueRetain(p_delimiter);
 
 	// (OXT-Beyond: nothing said that it is, so what was called a copy was the
 	// list itself, and changed with it)
-	self -> flags |= kMCListFlagIsMutable;
+	self -> flags |= kOXTListFlagIsMutable;
 
 	r_list = self;
     
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCListAppend(MCListRef self, MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTListAppend(OXTListRef self, OXTValueRef p_value)
 {
-	__MCAssertIsList(self);
-	MCAssert(nil != p_value);
+	__OXTAssertIsList(self);
+	OXTAssert(nil != p_value);
 
 	bool t_first = self->buffer == nil;
 	if (t_first)
-		if (!MCStringCreateMutable(0, self -> buffer))
+		if (!OXTStringCreateMutable(0, self -> buffer))
 			return false;
 
 	// (OXT-Beyond: what is made here is let go again. The text of a value that
 	// has none of its own, such as a number, stayed in memory.)
-	MCAutoStringRef t_made;
-	MCStringRef t_string = nil;
+	OXTAutoStringRef t_made;
+	OXTStringRef t_string = nil;
 
-	switch (MCValueGetTypeCode(p_value))
+	switch (OXTValueGetTypeCode(p_value))
 	{
-	case kMCValueTypeCodeName:
-		t_string = MCNameGetString((MCNameRef)p_value);
+	case kOXTValueTypeCodeName:
+		t_string = OXTNameGetString((OXTNameRef)p_value);
 		break;
 
-	case kMCValueTypeCodeString:
-		t_string = (MCStringRef)p_value;
+	case kOXTValueTypeCodeString:
+		t_string = (OXTStringRef)p_value;
 		break;
 
-	case kMCValueTypeCodeBoolean:
-		t_string = kMCTrue == (MCBooleanRef)p_value ? kMCTrueString : kMCFalseString;
+	case kOXTValueTypeCodeBoolean:
+		t_string = kOXTTrue == (OXTBooleanRef)p_value ? kOXTTrueString : kOXTFalseString;
 		break;
 
-	case kMCValueTypeCodeList:
-		t_string = ((MCListRef)p_value)->buffer;
+	case kOXTValueTypeCodeList:
+		t_string = ((OXTListRef)p_value)->buffer;
 		if (t_string == nil)
-			t_string = kMCEmptyString;
+			t_string = kOXTEmptyString;
 		// (a list that is put into itself goes in as it was before that)
 		if (p_value == self)
 		{
-			if (!MCStringCopy(t_string, &t_made))
+			if (!OXTStringCopy(t_string, &t_made))
 				return false;
 			t_string = *t_made;
 		}
 		break;
 
 	default:
-		if (!MCStringFormat(&t_made, "%@", p_value))
+		if (!OXTStringFormat(&t_made, "%@", p_value))
 			return false;
 		t_string = *t_made;
 		break;
 	}
-	if (!t_first && !MCStringAppend(self -> buffer, self -> delimiter))
+	if (!t_first && !OXTStringAppend(self -> buffer, self -> delimiter))
 		return false;
 
-	return MCStringAppend(self -> buffer, t_string);
+	return OXTStringAppend(self -> buffer, t_string);
 }
 
-MC_DLLEXPORT_DEF
-bool MCListCopy(MCListRef self, MCListRef& r_list)
+OXT_DLLEXPORT_DEF
+bool OXTListCopy(OXTListRef self, OXTListRef& r_list)
 {
-	__MCAssertIsList(self);
+	__OXTAssertIsList(self);
     
     // If we are immutable, just bump the reference count
-	if (!(self -> flags & kMCListFlagIsMutable))
+	if (!(self -> flags & kOXTListFlagIsMutable))
     {
-        r_list = MCValueRetain(self);
+        r_list = OXTValueRetain(self);
         return true;
     }
     
     // Create a new list
-    MCListRef t_new_list;
-    if (!MCListCreateMutable(self -> delimiter, t_new_list))
+    OXTListRef t_new_list;
+    if (!OXTListCreateMutable(self -> delimiter, t_new_list))
         return false;
     
     // Mark the new list as immutable
-    t_new_list -> flags &= ~kMCListFlagIsMutable;
+    t_new_list -> flags &= ~kOXTListFlagIsMutable;
     
     // Create an immutable copy of the list contents
     if (self -> buffer == nil)
     {
         t_new_list -> buffer = nil;
     }
-    else if (!MCStringCopy(self -> buffer, t_new_list -> buffer))
+    else if (!OXTStringCopy(self -> buffer, t_new_list -> buffer))
     {
-        MCValueRelease(t_new_list);
+        OXTValueRelease(t_new_list);
         return false;
     }
     
@@ -151,160 +151,160 @@ bool MCListCopy(MCListRef self, MCListRef& r_list)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCListCopyAndRelease(MCListRef self, MCListRef& r_list)
+OXT_DLLEXPORT_DEF
+bool OXTListCopyAndRelease(OXTListRef self, OXTListRef& r_list)
 {
-	__MCAssertIsList(self);
+	__OXTAssertIsList(self);
 
     // If there are no other references, just clear the mutable flag
     if (self -> references == 1)
     {
-        self -> flags &= ~kMCListFlagIsMutable;
+        self -> flags &= ~kOXTListFlagIsMutable;
         r_list = self;
         return true;
     }
     
     // Otherwise perform a normal copy operation followed by a release
-    if (!MCListCopy(self, r_list))
+    if (!OXTListCopy(self, r_list))
         return false;
-    MCValueRelease(self);
+    OXTValueRelease(self);
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCListCopyAsString(MCListRef self, MCStringRef& r_string)
+OXT_DLLEXPORT_DEF
+bool OXTListCopyAsString(OXTListRef self, OXTStringRef& r_string)
 {
-	__MCAssertIsList(self);
+	__OXTAssertIsList(self);
 
-	MCStringRef t_string;
+	OXTStringRef t_string;
 	if (self -> buffer != nil)
 		t_string = self -> buffer;
 	else
-		t_string = kMCEmptyString;
+		t_string = kOXTEmptyString;
 
-	if (!MCStringCopy(t_string, r_string))
+	if (!OXTStringCopy(t_string, r_string))
 		return false;
 
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCListCopyAsStringAndRelease(MCListRef self, MCStringRef& r_string)
+OXT_DLLEXPORT_DEF
+bool OXTListCopyAsStringAndRelease(OXTListRef self, OXTStringRef& r_string)
 {
-	if (!MCListCopyAsString(self, r_string))
+	if (!OXTListCopyAsString(self, r_string))
 		return false;
 
-	MCValueRelease(self);
+	OXTValueRelease(self);
 
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCListAppendFormat(MCListRef self, const char *p_format, ...)
+OXT_DLLEXPORT_DEF
+bool OXTListAppendFormat(OXTListRef self, const char *p_format, ...)
 {
-	__MCAssertIsList(self);
-	MCAssert(nil != p_format);
+	__OXTAssertIsList(self);
+	OXTAssert(nil != p_format);
 
 	bool t_success;
 	t_success = true;
 
-	MCStringRef t_string;
+	OXTStringRef t_string;
 	t_string = nil;
 	
 	va_list t_args;
 	va_start(t_args, p_format);
-	t_success = MCStringFormatV(t_string, p_format, t_args);
+	t_success = OXTStringFormatV(t_string, p_format, t_args);
 	va_end(t_args);
 	
 	if (t_success)
-		t_success = MCListAppend(self, t_string);
+		t_success = OXTListAppend(self, t_string);
 	
 	if (t_string != nil)
-		MCValueRelease(t_string);
+		OXTValueRelease(t_string);
 	
 	return t_success;
 }
 
-MC_DLLEXPORT_DEF
-bool MCListAppendNativeChars(MCListRef self, const char_t *p_chars, uindex_t p_char_count)
+OXT_DLLEXPORT_DEF
+bool OXTListAppendNativeChars(OXTListRef self, const char_t *p_chars, uindex_t p_char_count)
 {
-	__MCAssertIsList(self);
-	MCAssert(p_chars != nil);
+	__OXTAssertIsList(self);
+	OXTAssert(p_chars != nil);
 
 	bool t_first = self->buffer == nil;
 	if (t_first)
-		if (!MCStringCreateMutable(0, self -> buffer))
+		if (!OXTStringCreateMutable(0, self -> buffer))
 			return false;
 
-	if (!t_first && !MCStringAppend(self -> buffer, self -> delimiter))
+	if (!t_first && !OXTStringAppend(self -> buffer, self -> delimiter))
 		return false;
 
-	return MCStringAppendNativeChars(self -> buffer, p_chars, p_char_count);
+	return OXTStringAppendNativeChars(self -> buffer, p_chars, p_char_count);
 }
 
-MC_DLLEXPORT_DEF
-bool MCListAppendSubstring(MCListRef self, MCStringRef p_string, MCRange p_range)
+OXT_DLLEXPORT_DEF
+bool OXTListAppendSubstring(OXTListRef self, OXTStringRef p_string, OXTRange p_range)
 {
-	return MCListAppendFormat(self, "%*@", &p_range, p_string);
+	return OXTListAppendFormat(self, "%*@", &p_range, p_string);
 }
 
-MC_DLLEXPORT_DEF
-bool MCListIsEmpty(MCListRef self)
+OXT_DLLEXPORT_DEF
+bool OXTListIsEmpty(OXTListRef self)
 {
-	__MCAssertIsList(self);
+	__OXTAssertIsList(self);
 	return self -> buffer == nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCListRef kMCEmptyList;
+OXT_DLLEXPORT_DEF OXTListRef kOXTEmptyList;
 
-bool __MCListInitialize(void)
+bool __OXTListInitialize(void)
 {
-	if (!MCListCreateMutable('\n', kMCEmptyList))
+	if (!OXTListCreateMutable('\n', kOXTEmptyList))
 		return false;
 
-	kMCEmptyList -> flags &= ~kMCListFlagIsMutable;
+	kOXTEmptyList -> flags &= ~kOXTListFlagIsMutable;
 
 	return true;
 }
 
-void __MCListFinalize(void)
+void __OXTListFinalize(void)
 {
 }
 
-void __MCListDestroy(__MCList *self)
+void __OXTListDestroy(__OXTList *self)
 {
-    MCValueRelease(self -> delimiter);
-	MCValueRelease(self -> buffer);
+    OXTValueRelease(self -> delimiter);
+	OXTValueRelease(self -> buffer);
 }
 
-hash_t __MCListHash(__MCList *self)
+hash_t __OXTListHash(__OXTList *self)
 {
 	if (self -> buffer == nil)
-		return MCStringHash(kMCEmptyString, kMCStringOptionCompareExact);
-	return MCStringHash(self -> buffer, kMCStringOptionCompareExact);
+		return OXTStringHash(kOXTEmptyString, kOXTStringOptionCompareExact);
+	return OXTStringHash(self -> buffer, kOXTStringOptionCompareExact);
 }
 
-bool __MCListIsEqualTo(__MCList *list, __MCList *other_list)
+bool __OXTListIsEqualTo(__OXTList *list, __OXTList *other_list)
 {
-	return MCStringIsEqualTo(list -> buffer != nil ? list -> buffer : kMCEmptyString, other_list -> buffer != nil ? other_list -> buffer : kMCEmptyString, kMCStringOptionCompareExact);
+	return OXTStringIsEqualTo(list -> buffer != nil ? list -> buffer : kOXTEmptyString, other_list -> buffer != nil ? other_list -> buffer : kOXTEmptyString, kOXTStringOptionCompareExact);
 }
 
-bool __MCListCopyDescription(__MCList *self, MCStringRef& r_string)
+bool __OXTListCopyDescription(__OXTList *self, OXTStringRef& r_string)
 {
-	MCAutoStringRef t_self_string;
-	if (!MCListCopyAsString (self, &t_self_string))
+	OXTAutoStringRef t_self_string;
+	if (!OXTListCopyAsString (self, &t_self_string))
 		return false;
-	return MCValueCopyDescription(*t_self_string, r_string);
+	return OXTValueCopyDescription(*t_self_string, r_string);
 }
 
-bool __MCListImmutableCopy(__MCList *self, bool p_release, __MCList*& r_immutable_value)
+bool __OXTListImmutableCopy(__OXTList *self, bool p_release, __OXTList*& r_immutable_value)
 {
 	if (!p_release)
-        return MCListCopy(self, r_immutable_value);
+        return OXTListCopy(self, r_immutable_value);
     
-    return MCListCopyAndRelease(self, r_immutable_value);
+    return OXTListCopyAndRelease(self, r_immutable_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

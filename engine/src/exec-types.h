@@ -20,82 +20,82 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_TYPES__
-#define __MC_EXEC_TYPES__
+#ifndef __OXT_EXEC_TYPES__
+#define __OXT_EXEC_TYPES__
 
 // The words that stand for a value in a script: one of several (an enum), any of
 // several (a set), or what a property writes in a way of its own (a custom type).
 
 #include "exec-value.h"
 
-class MCExecContext;
+class OXTExecContext;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCExecType
+enum OXTExecType
 {
-	/* A */ kMCExecTypeAny,
-	/* B */ kMCExecTypeBoolean,
-	/* N */ kMCExecTypeNumber,
-	/* S */ kMCExecTypeString,
-	/* M */ kMCExecTypeName,
-	/* R */ kMCExecTypeArray,
+	/* A */ kOXTExecTypeAny,
+	/* B */ kOXTExecTypeBoolean,
+	/* N */ kOXTExecTypeNumber,
+	/* S */ kOXTExecTypeString,
+	/* M */ kOXTExecTypeName,
+	/* R */ kOXTExecTypeArray,
 	
-	/* b */ kMCExecTypeBool,
-	/* i */ kMCExecTypeInt,
-	/* j */ kMCExecTypeInt64,
-	/* u */ kMCExecTypeUInt,
-	/* v */ kMCExecTypeUInt64,
-	/* f */ kMCExecTypeFloat,
-	/* d */ kMCExecTypeDouble,
-	/* c */ kMCExecTypeNativeChar,
+	/* b */ kOXTExecTypeBool,
+	/* i */ kOXTExecTypeInt,
+	/* j */ kOXTExecTypeInt64,
+	/* u */ kOXTExecTypeUInt,
+	/* v */ kOXTExecTypeUInt64,
+	/* f */ kOXTExecTypeFloat,
+	/* d */ kOXTExecTypeDouble,
+	/* c */ kOXTExecTypeNativeChar,
 	
-	/* X */ kMCExecTypeLegacyColor,
-	/* Y */ kMCExecTypeLegacyPoint,
-	/* Z */ kMCExecTypeLegacyRectangle,
+	/* X */ kOXTExecTypeLegacyColor,
+	/* Y */ kOXTExecTypeLegacyPoint,
+	/* Z */ kOXTExecTypeLegacyRectangle,
 	
-	/* E */ kMCExecTypeEnum,
-	/* T */ kMCExecTypeSet,
-	/* C */ kMCExecTypeCustom,
+	/* E */ kOXTExecTypeEnum,
+	/* T */ kOXTExecTypeSet,
+	/* C */ kOXTExecTypeCustom,
 };
 
-struct MCExecSetTypeElementInfo
+struct OXTExecSetTypeElementInfo
 {
 	const char *tag;
 	uindex_t bit;
 };
 
-struct MCExecSetTypeInfo
+struct OXTExecSetTypeInfo
 {
 	const char *name;
 	uindex_t count;
-	MCExecSetTypeElementInfo *elements;
+	OXTExecSetTypeElementInfo *elements;
 };
 
-struct MCExecEnumTypeElementInfo
+struct OXTExecEnumTypeElementInfo
 {
 	const char *tag;
 	intenum_t value;
 	bool read_only;
 };
 
-struct MCExecEnumTypeInfo
+struct OXTExecEnumTypeInfo
 {
 	const char *name;
 	uindex_t count;
-	MCExecEnumTypeElementInfo *elements;
+	OXTExecEnumTypeElementInfo *elements;
 };
 
-void MCExecParseSet(MCExecContext& ctxt, MCExecSetTypeInfo *p_info, MCExecValue& x_value, intset_t& r_value);
-void MCExecParseEnum(MCExecContext& ctxt, MCExecEnumTypeInfo *p_info, MCExecValue p_value, intenum_t& r_value);
-void MCExecFormatSet(MCExecContext& ctxt, MCExecSetTypeInfo *p_info, intset_t t_value, MCExecValue& r_value);
-void MCExecFormatEnum(MCExecContext& ctxt, MCExecEnumTypeInfo *p_info, intenum_t p_value, MCExecValue& r_value);
+void OXTExecParseSet(OXTExecContext& ctxt, OXTExecSetTypeInfo *p_info, OXTExecValue& x_value, intset_t& r_value);
+void OXTExecParseEnum(OXTExecContext& ctxt, OXTExecEnumTypeInfo *p_info, OXTExecValue p_value, intenum_t& r_value);
+void OXTExecFormatSet(OXTExecContext& ctxt, OXTExecSetTypeInfo *p_info, intset_t t_value, OXTExecValue& r_value);
+void OXTExecFormatEnum(OXTExecContext& ctxt, OXTExecEnumTypeInfo *p_info, intenum_t p_value, OXTExecValue& r_value);
 
-typedef void (*MCExecCustomTypeParseProc)(MCExecContext& ctxt, MCStringRef input, void *r_output);
-typedef void (*MCExecCustomTypeFormatProc)(MCExecContext& ctxt, const void *input, MCStringRef& r_output);
-typedef void (*MCExecCustomTypeFreeProc)(MCExecContext& ctxt, void *input);
+typedef void (*OXTExecCustomTypeParseProc)(OXTExecContext& ctxt, OXTStringRef input, void *r_output);
+typedef void (*OXTExecCustomTypeFormatProc)(OXTExecContext& ctxt, const void *input, OXTStringRef& r_output);
+typedef void (*OXTExecCustomTypeFreeProc)(OXTExecContext& ctxt, void *input);
 
-struct MCExecCustomTypeInfo
+struct OXTExecCustomTypeInfo
 {
 	const char *name;
 	uindex_t size;
@@ -106,4 +106,4 @@ struct MCExecCustomTypeInfo
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_TYPES__
+#endif // __OXT_EXEC_TYPES__

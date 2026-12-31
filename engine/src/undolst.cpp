@@ -45,45 +45,45 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCUndoRecord
+struct OXTUndoRecord
 {
-	MCObject *object;
+	OXTObject *object;
 	Ustruct *state;
 	// Which one it is
 	uint32_t id;
 };
 
-typedef std::vector<MCUndoRecord> MCUndoRecords;
+typedef std::vector<OXTUndoRecord> OXTUndoRecords;
 
 // What an undo is at. The records are in here meanwhile, so that what a handler of its
 // messages does has a list of its own.
-struct MCUndoing
+struct OXTUndoing
 {
 	// Those that come next, and those that have been undone
-	MCUndoRecords waiting;
-	MCUndoRecords undone;
+	OXTUndoRecords waiting;
+	OXTUndoRecords undone;
 	// What a handler has done meanwhile, when that has been undone too
-	MCUndoRecords taken_back;
+	OXTUndoRecords taken_back;
 	// The object of the one that is being undone, or nil when its record is no use any more
-	MCObject *current;
+	OXTObject *current;
 	// The undo that has sent the message in which this one was asked for
-	MCUndoing *outer;
+	OXTUndoing *outer;
 };
 
-static MCUndoRecords s_records;
+static OXTUndoRecords s_records;
 static uint32_t s_last_id;
 static bool s_undone;
-static MCUndoing *s_undoing;
+static OXTUndoing *s_undoing;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs)
+void OXTFieldFreeParagraphs(OXTParagraph *&x_paragraphs)
 {
 	while (x_paragraphs != NULL)
 		delete x_paragraphs->remove(x_paragraphs);
 }
 
-static void freerecord(const MCUndoRecord& p_record)
+static void freerecord(const OXTUndoRecord& p_record)
 {
 	Ustruct *t_state = p_record . state;
 	p_record . object -> freeundo(t_state);
@@ -97,7 +97,7 @@ static void freerecord(const MCUndoRecord& p_record)
 	case UT_REPLACE_TEXT:
 	case UT_TYPE_TEXT:
 	case UT_MOVE_TEXT:
-		MCFieldFreeParagraphs(t_state -> ud . text . data);
+		OXTFieldFreeParagraphs(t_state -> ud . text . data);
 		break;
 	default:
 		break;
@@ -111,7 +111,7 @@ static void freerecord(const MCUndoRecord& p_record)
 //   any field, which frees the list, crashed (openxtalk.org, October 2026,
 //   p=25397). Each is out of the list when it is freed, and the search starts again then: a
 //   control that goes with its record takes others with it.
-static void freerecords(MCUndoRecords& x_records, MCObject *p_object = nil)
+static void freerecords(OXTUndoRecords& x_records, OXTObject *p_object = nil)
 {
 	size_t i = 0;
 	while (i < x_records . size())
@@ -122,14 +122,14 @@ static void freerecords(MCUndoRecords& x_records, MCObject *p_object = nil)
 			continue;
 		}
 
-		MCUndoRecord t_record = x_records[i];
+		OXTUndoRecord t_record = x_records[i];
 		x_records . erase(x_records . begin() + i);
 		freerecord(t_record);
 		i = 0;
 	}
 }
 
-void MCUndoInitialize(void)
+void OXTUndoInitialize(void)
 {
 	s_records . clear();
 	s_last_id = 0;
@@ -137,21 +137,21 @@ void MCUndoInitialize(void)
 	s_undoing = nil;
 }
 
-void MCUndoFinalize(void)
+void OXTUndoFinalize(void)
 {
-	MCUndoForget();
+	OXTUndoForget();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUndoSave(MCObject *p_object, Ustruct *p_state)
+bool OXTUndoSave(OXTObject *p_object, Ustruct *p_state)
 {
-	MCUndoRecord t_record = { p_object, p_state, ++s_last_id };
+	OXTUndoRecord t_record = { p_object, p_state, ++s_last_id };
 	s_records . push_back(t_record);
 	s_undone = false;
 
-	if (MCDefaultStackGet() != nil)
-		MCDefaultStackGet() -> getcurcard() -> message(MCM_undo_changed);
+	if (OXTDefaultStackGet() != nil)
+		OXTDefaultStackGet() -> getcurcard() -> message(OXTM_undo_changed);
 
 	for (size_t i = 0; i < s_records . size(); i++)
 		if (s_records[i] . id == t_record . id)
@@ -159,15 +159,15 @@ bool MCUndoSave(MCObject *p_object, Ustruct *p_state)
 	return false;
 }
 
-void MCUndoForget(void)
+void OXTUndoForget(void)
 {
 	freerecords(s_records);
 }
 
-void MCUndoForgetObject(MCObject *p_object)
+void OXTUndoForgetObject(OXTObject *p_object)
 {
 	freerecords(s_records, p_object);
-	for (MCUndoing *t_undoing = s_undoing; t_undoing != nil; t_undoing = t_undoing -> outer)
+	for (OXTUndoing *t_undoing = s_undoing; t_undoing != nil; t_undoing = t_undoing -> outer)
 	{
 		freerecords(t_undoing -> waiting, p_object);
 		freerecords(t_undoing -> undone, p_object);
@@ -177,14 +177,14 @@ void MCUndoForgetObject(MCObject *p_object)
 	}
 }
 
-Ustruct *MCUndoGetState(MCObject *p_object)
+Ustruct *OXTUndoGetState(OXTObject *p_object)
 {
 	if (s_records . empty() || s_records . front() . object != p_object)
 		return nil;
 	return s_records . front() . state;
 }
 
-bool MCUndoIsUndone(void)
+bool OXTUndoIsUndone(void)
 {
 	return s_undone;
 }
@@ -193,20 +193,20 @@ bool MCUndoIsUndone(void)
 
 // Whether what a deleted control was on, its stack, card and groups, is still there: the
 // control can only come back then, or go once more
-static bool canundo(const MCUndoRecord& p_record)
+static bool canundo(const OXTUndoRecord& p_record)
 {
 	Undo_type t_type = p_record . state -> type;
 	if (t_type != UT_DELETE && t_type != UT_REPLACE)
 		return true;
 
-	MCObject *t_owner = p_record . object -> getparent();
+	OXTObject *t_owner = p_record . object -> getparent();
 	while (t_owner != nil && !t_owner -> isdeleted() && t_owner -> gettype() != CT_STACK)
 		t_owner = t_owner -> getparent();
 	return t_owner != nil && !t_owner -> isdeleted();
 }
 
 // Undo the records that there are now, and put them in the other list
-static void undorecords(MCUndoing& x_undoing, MCUndoRecords& x_undone)
+static void undorecords(OXTUndoing& x_undoing, OXTUndoRecords& x_undone)
 {
 	if (s_records . empty())
 		return;
@@ -221,10 +221,10 @@ static void undorecords(MCUndoing& x_undoing, MCUndoRecords& x_undone)
 
 	while (!x_undoing . waiting . empty())
 	{
-		MCUndoRecords::iterator t_next = x_undoing . waiting . begin();
+		OXTUndoRecords::iterator t_next = x_undoing . waiting . begin();
 		if (t_controls_return)
 			t_next = x_undoing . waiting . end() - 1;
-		MCUndoRecord t_record = *t_next;
+		OXTUndoRecord t_record = *t_next;
 		x_undoing . waiting . erase(t_next);
 
 		if (!canundo(t_record))
@@ -233,7 +233,7 @@ static void undorecords(MCUndoing& x_undoing, MCUndoRecords& x_undone)
 			continue;
 		}
 
-		MCObjectKeeper t_keeper(t_record . object);
+		OXTObjectKeeper t_keeper(t_record . object);
 		x_undoing . current = t_record . object;
 		t_record . object -> undo(t_record . state);
 		bool t_of_use = x_undoing . current != nil;
@@ -253,24 +253,24 @@ static void undorecords(MCUndoing& x_undoing, MCUndoRecords& x_undone)
 	// The controls that are back are selected, in that order
 	for (size_t i = 0; i < x_undone . size(); i++)
 	{
-		MCObject *t_control = x_undone[i] . object;
+		OXTObject *t_control = x_undone[i] . object;
 		if (t_control -> isdeleted())
 			continue;
 
 		{
-			MCMessagesLocked t_locked;
-			MCSelectedObjectsAdd(t_control);
+			OXTMessagesLocked t_locked;
+			OXTSelectedObjectsAdd(t_control);
 		}
-		MCscreen -> delaymessage(t_control, MCM_selected_object_changed);
+		OXTscreen -> delaymessage(t_control, OXTM_selected_object_changed);
 	}
 }
 
-bool MCUndoPerform(void)
+bool OXTUndoPerform(void)
 {
 	if (s_records . empty())
 		return false;
 
-	MCUndoing t_undoing;
+	OXTUndoing t_undoing;
 	t_undoing . current = nil;
 	t_undoing . outer = s_undoing;
 	s_undoing = &t_undoing;
@@ -284,7 +284,7 @@ bool MCUndoPerform(void)
 	if (!s_undone)
 		undorecords(t_undoing, t_undoing . taken_back);
 	freerecords(t_undoing . taken_back);
-	MCUndoForget();
+	OXTUndoForget();
 
 	s_undoing = t_undoing . outer;
 	s_records . swap(t_undoing . undone);

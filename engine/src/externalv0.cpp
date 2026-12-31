@@ -81,16 +81,16 @@ typedef struct _Xternal
 	void (*abort)();
 } Xternal;
 
-struct MCstring
+struct OXTstring
 {
 	const char *sptr;
     int length;
 };
 
-struct MCarray
+struct OXTarray
 {
 	unsigned int nelements;
-	MCstring *strings;
+	OXTstring *strings;
 	char **keys;
 };
 
@@ -98,32 +98,32 @@ struct MCarray
 // New struct allowing to allocate memory when it's needed, and which ensures
 // the memory is then free'd properly.
 
-struct MCExternalAllocPool
+struct OXTExternalAllocPool
 {
     unsigned int size;
     char **strings;
 
-    MCExternalAllocPool()
+    OXTExternalAllocPool()
     {
         size = 0;
         strings = nil;
     }
 };
 
-void MCExternalDeallocatePool(MCExternalAllocPool *p_pool)
+void OXTExternalDeallocatePool(OXTExternalAllocPool *p_pool)
 {
     for (unsigned int i = 0; i < p_pool -> size; ++i)
-        MCMemoryDeleteArray(p_pool -> strings[i]);
+        OXTMemoryDeleteArray(p_pool -> strings[i]);
 
-    MCMemoryDeleteArray(p_pool -> strings);
+    OXTMemoryDeleteArray(p_pool -> strings);
 
     delete p_pool;
     p_pool = nil;
 }
 
-bool MCExternalAddAllocatedString(MCExternalAllocPool *p_pool, char* p_string)
+bool OXTExternalAddAllocatedString(OXTExternalAllocPool *p_pool, char* p_string)
 {
-    if (!MCMemoryResizeArray(p_pool -> size + 1, p_pool -> strings, p_pool -> size))
+    if (!OXTMemoryResizeArray(p_pool -> size + 1, p_pool -> strings, p_pool -> size))
         return false;
 
     p_pool -> strings[p_pool -> size - 1] = p_string;
@@ -142,23 +142,23 @@ typedef void (*SHUTDOWNXTABLE)(void);
 // IM-2014-03-06: [[ revBrowserCEF ]] define setVersion function signature
 typedef void (*SETEXTERNALINTERFACEVERSION)(unsigned int version);
 
-extern XCB MCcbs[];
-extern SECURITYHANDLER MCsecuritycbs[];
+extern XCB OXTcbs[];
+extern SECURITYHANDLER OXTsecuritycbs[];
 
-static MCExternalAllocPool* MCexternalallocpool = nil;
+static OXTExternalAllocPool* OXTexternalallocpool = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCExternalV0: public MCExternal
+class OXTExternalV0: public OXTExternal
 {
 public:
-	MCExternalV0(void);
-	virtual ~MCExternalV0(void);
+	OXTExternalV0(void);
+	virtual ~OXTExternalV0(void);
 
 	virtual const char *GetName(void) const;
 	virtual Handler_type GetHandlerType(uint32_t index) const;
-	virtual bool ListHandlers(MCExternalListHandlersCallback callback, void *state);
-	virtual Exec_stat Handle(MCObject *p_context, Handler_type p_type, uint32_t p_index, MCParameter *p_parameters);
+	virtual bool ListHandlers(OXTExternalListHandlersCallback callback, void *state);
+	virtual Exec_stat Handle(OXTObject *p_context, Handler_type p_type, uint32_t p_index, OXTParameter *p_parameters);
 
 private:
 	virtual bool Prepare(void);
@@ -174,7 +174,7 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternalV0::MCExternalV0(void)
+OXTExternalV0::OXTExternalV0(void)
     : m_name(nullptr)
 {
 	m_table = nil;
@@ -182,7 +182,7 @@ MCExternalV0::MCExternalV0(void)
 	m_shutdown = nil;
 }
 
-MCExternalV0::~MCExternalV0(void)
+OXTExternalV0::~OXTExternalV0(void)
 {
 }
 
@@ -191,12 +191,12 @@ static void deleter(void *d)
 	free(d);
 }
 
-bool MCExternalV0::Prepare(void)
+bool OXTExternalV0::Prepare(void)
 {
 	// IM-2014-03-06: [[ revBrowserCEF ]] call the setExternalInterfaceVersion() function if present
 	SETEXTERNALINTERFACEVERSION t_set_version;
-	t_set_version = (SETEXTERNALINTERFACEVERSION)MCU_library_lookup(*m_module,
-                                                                    MCSTR("setExternalInterfaceVersion"));
+	t_set_version = (SETEXTERNALINTERFACEVERSION)OXTU_library_lookup(*m_module,
+                                                                    OXTSTR("setExternalInterfaceVersion"));
 	if (t_set_version != nil)
 		t_set_version(EXTERNAL_INTERFACE_VERSION);
 	
@@ -204,49 +204,49 @@ bool MCExternalV0::Prepare(void)
 	// as it is used to determine if its a V0 external!).
 
 	GETXTABLE t_getter;
-	t_getter = (GETXTABLE)MCU_library_lookup(*m_module,
-                                             MCSTR("getXtable"));
-    t_getter(MCcbs, deleter, &m_name, &m_table, &m_free);
+	t_getter = (GETXTABLE)OXTU_library_lookup(*m_module,
+                                             OXTSTR("getXtable"));
+    t_getter(OXTcbs, deleter, &m_name, &m_table, &m_free);
 	
 	CONFIGURESECURITY t_conf_security;
-	t_conf_security = (CONFIGURESECURITY)MCU_library_lookup(*m_module,
-                                                            MCSTR("configureSecurity"));
+	t_conf_security = (CONFIGURESECURITY)OXTU_library_lookup(*m_module,
+                                                            OXTSTR("configureSecurity"));
 	if (t_conf_security != nil)
-		t_conf_security(MCsecuritycbs);
+		t_conf_security(OXTsecuritycbs);
 
 	SHUTDOWNXTABLE t_shutdown;
-	t_shutdown = (SHUTDOWNXTABLE)MCU_library_lookup(*m_module,
-                                                    MCSTR("shutdownXtable"));
+	t_shutdown = (SHUTDOWNXTABLE)OXTU_library_lookup(*m_module,
+                                                    OXTSTR("shutdownXtable"));
 	if (t_shutdown != nil)
 		m_shutdown = t_shutdown;
 
 	return true;
 }
 
-bool MCExternalV0::Initialize(void)
+bool OXTExternalV0::Initialize(void)
 {
 	return true;
 }
 
-void MCExternalV0::Finalize(void)
+void OXTExternalV0::Finalize(void)
 {
 	if (m_shutdown != nil)
 		m_shutdown();
 }
 
-const char *MCExternalV0::GetName(void) const
+const char *OXTExternalV0::GetName(void) const
 {
 	return m_name;
 }
 
-Handler_type MCExternalV0::GetHandlerType(uint32_t p_index) const
+Handler_type OXTExternalV0::GetHandlerType(uint32_t p_index) const
 	{
 	if (m_table[p_index] . type[0] == XCOMMAND[0])
 		return HT_MESSAGE;
 	return HT_FUNCTION;
 }
 
-bool MCExternalV0::ListHandlers(MCExternalListHandlersCallback p_callback, void *p_state)
+bool OXTExternalV0::ListHandlers(OXTExternalListHandlersCallback p_callback, void *p_state)
 {
 	for(uint32_t i = 0; m_table[i] . name[0] != '\0'; i++)
     {
@@ -279,7 +279,7 @@ bool MCExternalV0::ListHandlers(MCExternalListHandlersCallback p_callback, void 
 	return true;
 }
 
-Exec_stat MCExternalV0::Handle(MCObject *p_context, Handler_type p_type, uint32_t p_index, MCParameter *p_parameters)
+Exec_stat OXTExternalV0::Handle(OXTObject *p_context, Handler_type p_type, uint32_t p_index, OXTParameter *p_parameters)
 {
 	char t_type;
 	if (p_type == HT_FUNCTION)
@@ -299,18 +299,18 @@ Exec_stat MCExternalV0::Handle(MCObject *p_context, Handler_type p_type, uint32_
 
     // Count the number of arguments passed
     size_t nargs = 0;
-    for (MCParameter *t_iter = p_parameters; t_iter != NULL; t_iter = t_iter->getnext())
+    for (OXTParameter *t_iter = p_parameters; t_iter != NULL; t_iter = t_iter->getnext())
     {
         ++nargs;
     }
 
-    MCAutoCustomPointerArray<char*, MCMemoryDeleteArray> args;
+    OXTAutoCustomPointerArray<char*, OXTMemoryDeleteArray> args;
     if (!args.New(nargs))
         return ES_ERROR;
 
     char *retval;
     Bool Xpass, Xerr;
-    MCExecContext ctxt(p_context, nil, nil);
+    OXTExecContext ctxt(p_context, nil, nil);
     size_t t_parameter_idx = 0;
 
     while (p_parameters != NULL)
@@ -318,8 +318,8 @@ Exec_stat MCExternalV0::Handle(MCObject *p_context, Handler_type p_type, uint32_
         // MW-2013-06-20: [[ Bug 10961 ]] Make sure we evaluate the parameter as an
         //   argument. This takes the value from the variable (by-ref), or built-in
         //   value (by-value).
-        MCAutoValueRef t_value;
-        MCAutoStringRef t_string;
+        OXTAutoValueRef t_value;
+        OXTAutoStringRef t_string;
         
         if (!p_parameters->eval_argument(ctxt, &t_value))
             return ES_ERROR;
@@ -329,29 +329,29 @@ Exec_stat MCExternalV0::Handle(MCObject *p_context, Handler_type p_type, uint32_
         
 		// If we want UTF8 use a different conversion method.
         if (t_wants_utf8)
-            MCStringConvertToUTF8String(*t_string, args[t_parameter_idx]);
+            OXTStringConvertToUTF8String(*t_string, args[t_parameter_idx]);
         else
             // AL-2014-09-30: [[ Bug 13530 ]] Nativize string before conversion for legacy behavior
-            MCStringNormalizeAndConvertToCString(*t_string, args[t_parameter_idx]);
+            OXTStringNormalizeAndConvertToCString(*t_string, args[t_parameter_idx]);
 
         ++t_parameter_idx;
         p_parameters = p_parameters -> getnext();
     }
     
     // Handling of memory allocation for C-strings
-    MCExternalAllocPool *t_old_pool = MCexternalallocpool;
-    MCexternalallocpool = new (nothrow) MCExternalAllocPool;
+    OXTExternalAllocPool *t_old_pool = OXTexternalallocpool;
+    OXTexternalallocpool = new (nothrow) OXTExternalAllocPool;
     
     (t_handler -> call)(args.Ptr(), args.Size(), &retval, &Xpass, &Xerr);
     
-    MCExternalDeallocatePool(MCexternalallocpool);
-    MCexternalallocpool = t_old_pool;
+    OXTExternalDeallocatePool(OXTexternalallocpool);
+    OXTexternalallocpool = t_old_pool;
     
     // MW-2011-03-02: [[ Bug ]] Memory leak as we aren't freeing any error string that
     //   is returned.
     if (Xerr)
     {
-        MCeerror -> add(EE_EXTERNAL_EXCEPTION, 0, 0, retval == NULL ? "" : retval);
+        OXTeerror -> add(EE_EXTERNAL_EXCEPTION, 0, 0, retval == NULL ? "" : retval);
         m_free(retval);
     }
     else if (retval == NULL)
@@ -361,8 +361,8 @@ Exec_stat MCExternalV0::Handle(MCObject *p_context, Handler_type p_type, uint32_
         // If we want UTF8 use a different conversion method.
         if (t_wants_utf8)
         {
-            MCAutoStringRef t_res_string;
-            MCStringCreateWithBytes((byte_t *)retval, strlen(retval), kMCStringEncodingUTF8, false, &t_res_string);
+            OXTAutoStringRef t_res_string;
+            OXTStringCreateWithBytes((byte_t *)retval, strlen(retval), kOXTStringEncodingUTF8, false, &t_res_string);
             ctxt . SetTheResultToValue(*t_res_string);
         }
         else
@@ -380,9 +380,9 @@ Exec_stat MCExternalV0::Handle(MCObject *p_context, Handler_type p_type, uint32_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternal *MCExternalCreateV0(void)
+OXTExternal *OXTExternalCreateV0(void)
 {
-	return new MCExternalV0;
+	return new OXTExternalV0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -397,21 +397,21 @@ MCExternal *MCExternalCreateV0(void)
  * UTF-8.  Otherwise, p_string is normalised and converted to the
  * platform native encoding.
 */
-static bool convert_from_string (MCStringRef p_string,
+static bool convert_from_string (OXTStringRef p_string,
                                  bool p_is_text,
                                  char*& r_buffer,
                                  uindex_t& r_length)
 {
     if (p_is_text)
     {
-        if (!MCStringConvertToUTF8(p_string, r_buffer, r_length))
+        if (!OXTStringConvertToUTF8(p_string, r_buffer, r_length))
             return false;
     }
     else
     {
         char_t* t_buf = nullptr;
         uindex_t t_len = 0;
-        if (!MCStringNormalizeAndConvertToNative(p_string, t_buf, t_len))
+        if (!OXTStringNormalizeAndConvertToNative(p_string, t_buf, t_len))
             return false;
         r_buffer = reinterpret_cast<char*>(t_buf);
         r_length = t_len;
@@ -435,33 +435,33 @@ static int trans_stat(Exec_stat stat)
 	return xresNotImp;
 }
 
-static MCAutoPointer<MCNameRef[]>
-__join_paths(MCSpan<MCNameRef> p_base,
-             MCSpan<MCNameRef> p_extra)
+static OXTAutoPointer<OXTNameRef[]>
+__join_paths(OXTSpan<OXTNameRef> p_base,
+             OXTSpan<OXTNameRef> p_extra)
 {
-    MCAutoPointer<MCNameRef[]> t_result =
-    new (nothrow) MCNameRef[p_base.size() + p_extra.size()];
+    OXTAutoPointer<OXTNameRef[]> t_result =
+    new (nothrow) OXTNameRef[p_base.size() + p_extra.size()];
     if (t_result)
     {
         int t_count = 0;
-        for (MCNameRef t_name : p_base)
+        for (OXTNameRef t_name : p_base)
             t_result[t_count++] = t_name;
-        for (MCNameRef t_name : p_extra)
+        for (OXTNameRef t_name : p_extra)
             t_result[t_count++] = t_name;
     }
     
     return t_result;
 }
 
-static Exec_stat getvarptr(MCExecContext& ctxt, const MCString &vname, MCContainer& r_container)
+static Exec_stat getvarptr(OXTExecContext& ctxt, const OXTString &vname, OXTContainer& r_container)
 {
-	MCNewAutoNameRef t_name;
-    if (!MCNameCreateWithNativeChars((const char_t *)vname.getstring(), vname.getlength(), &t_name))
+	OXTNewAutoNameRef t_name;
+    if (!OXTNameCreateWithNativeChars((const char_t *)vname.getstring(), vname.getlength(), &t_name))
     {
         return ES_ERROR;
     }
 	
-	MCAutoPointer<MCVarref> newvar;
+	OXTAutoPointer<OXTVarref> newvar;
     if (ctxt.FindVar(*t_name, &(&newvar)) != PS_NORMAL)
     {
 		return ES_ERROR;
@@ -476,16 +476,16 @@ static Exec_stat getvarptr(MCExecContext& ctxt, const MCString &vname, MCContain
 	return ES_NORMAL;
 }
 
-static Exec_stat getvarptr_utf8(MCExecContext& ctxt, const MCString &vname, MCContainer& r_container)
+static Exec_stat getvarptr_utf8(OXTExecContext& ctxt, const OXTString &vname, OXTContainer& r_container)
 {
-	MCNewAutoNameRef t_name;
-    MCAutoStringRef t_arg1_string;
+	OXTNewAutoNameRef t_name;
+    OXTAutoStringRef t_arg1_string;
     
-	if (!MCStringCreateWithBytes((byte_t*)vname.getstring(), vname.getlength(), kMCStringEncodingUTF8, false, &t_arg1_string)
-            || !MCNameCreate(*t_arg1_string, &t_name))
+	if (!OXTStringCreateWithBytes((byte_t*)vname.getstring(), vname.getlength(), kOXTStringEncodingUTF8, false, &t_arg1_string)
+            || !OXTNameCreate(*t_arg1_string, &t_name))
         return ES_ERROR;
     
-    MCAutoPointer<MCVarref> newvar;
+    OXTAutoPointer<OXTVarref> newvar;
     if (ctxt.FindVar(*t_name, &(&newvar)) != PS_NORMAL)
     {
         return ES_ERROR;
@@ -500,9 +500,9 @@ static Exec_stat getvarptr_utf8(MCExecContext& ctxt, const MCString &vname, MCCo
 	return ES_NORMAL;
 }
 
-static bool var_setonpath(MCExecContext& ctxt, MCContainer& p_var, MCSpan<MCNameRef> p_path, MCValueRef p_value)
+static bool var_setonpath(OXTExecContext& ctxt, OXTContainer& p_var, OXTSpan<OXTNameRef> p_path, OXTValueRef p_value)
 {
-    MCAutoPointer<MCNameRef[]> t_full_path = __join_paths(p_var.getpath(), p_path);
+    OXTAutoPointer<OXTNameRef[]> t_full_path = __join_paths(p_var.getpath(), p_path);
     
     if (!t_full_path)
         return false;
@@ -512,9 +512,9 @@ static bool var_setonpath(MCExecContext& ctxt, MCContainer& p_var, MCSpan<MCName
                                {*t_full_path, p_path.size() + p_var.getpath().size()});
 }
 
-static bool var_evalonpath(MCExecContext& ctxt, MCContainer& p_var, MCSpan<MCNameRef> p_path, MCValueRef& r_value)
+static bool var_evalonpath(OXTExecContext& ctxt, OXTContainer& p_var, OXTSpan<OXTNameRef> p_path, OXTValueRef& r_value)
 {
-    MCAutoPointer<MCNameRef[]> t_full_path = __join_paths(p_var.getpath(), p_path);
+    OXTAutoPointer<OXTNameRef[]> t_full_path = __join_paths(p_var.getpath(), p_path);
     
     if (!t_full_path)
         return false;
@@ -524,38 +524,38 @@ static bool var_evalonpath(MCExecContext& ctxt, MCContainer& p_var, MCSpan<MCNam
                                 r_value);
 }
 
-static MCControl *getobj(Chunk_term otype, Chunk_term etype,
+static OXTControl *getobj(Chunk_term otype, Chunk_term etype,
                          const char *str, const char *group)
 {
 	Chunk_term ctype = CT_UNDEFINED;
-	if (strequal(group, MCtruestring))
+	if (strequal(group, OXTtruestring))
 		ctype = CT_CARD;
 	else
-		if (strequal(group, MCfalsestring))
+		if (strequal(group, OXTfalsestring))
 			ctype = CT_BACKGROUND;
-	MCStack *s = MCDefaultStackGet();
-	MCAutoStringRef t_string;
-	/* UNCHECKED */ MCStringCreateWithCString(str, &t_string);
+	OXTStack *s = OXTDefaultStackGet();
+	OXTAutoStringRef t_string;
+	/* UNCHECKED */ OXTStringCreateWithCString(str, &t_string);
 	return s->getcurcard()->getchild(etype, *t_string, otype, ctype);
 }
 
 // SN-2014-07-08: [[ UnicodeExternalsV0 ]] Added functions taking UTF8 strings as parameters rather than C-strings
-static MCControl *getobj_utf8(Chunk_term otype, Chunk_term etype,
+static OXTControl *getobj_utf8(Chunk_term otype, Chunk_term etype,
                               const char *str, const char *group)
 {
 	Chunk_term ctype = CT_UNDEFINED;
-	if (strequal(group, MCtruestring))
+	if (strequal(group, OXTtruestring))
 		ctype = CT_CARD;
 	else
-		if (strequal(group, MCfalsestring))
+		if (strequal(group, OXTfalsestring))
 			ctype = CT_BACKGROUND;
-	MCStack *s = MCDefaultStackGet();
-	MCAutoStringRef t_string;
-	/* UNCHECKED */ MCStringCreateWithBytes((byte_t*)str, strlen(str), kMCStringEncodingUTF8, false, &t_string);
+	OXTStack *s = OXTDefaultStackGet();
+	OXTAutoStringRef t_string;
+	/* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)str, strlen(str), kOXTStringEncodingUTF8, false, &t_string);
 	return s->getcurcard()->getchild(etype, *t_string, otype, ctype);
 }
 
-static char *getfield(MCField *fptr, int *retval)
+static char *getfield(OXTField *fptr, int *retval)
 {
 	if (fptr == NULL)
 	{
@@ -564,15 +564,15 @@ static char *getfield(MCField *fptr, int *retval)
 	}
 	*retval = xresSucc;
 	// MW-2012-02-21: [[ FieldExport ]] Use the new text export method.
-	MCAutoStringRef t_string;;
+	OXTAutoStringRef t_string;;
 	fptr->exportastext(0, 0, INT32_MAX, &t_string);
     char *t_result;
-    /* UNCHECKED */ MCStringNormalizeAndConvertToCString(*t_string, t_result);
+    /* UNCHECKED */ OXTStringNormalizeAndConvertToCString(*t_string, t_result);
 	return t_result;
 }
 
 // SN-2014-07-08: [[ UnicodeExternalsV0 ]] Added functions returning UTF8 strings rather than C-strings
-static char *getfield_utf8(MCField *fptr, int *retval)
+static char *getfield_utf8(OXTField *fptr, int *retval)
 {
 	if (fptr == NULL)
 	{
@@ -581,34 +581,34 @@ static char *getfield_utf8(MCField *fptr, int *retval)
 	}
 	*retval = xresSucc;
 	// MW-2012-02-21: [[ FieldExport ]] Use the new text export method.
-	MCAutoStringRef t_string;;
+	OXTAutoStringRef t_string;;
 	fptr->exportastext(0, 0, INT32_MAX, &t_string);
     char *t_result;
-    /* UNCHECKED */ MCStringConvertToUTF8String(*t_string, t_result);
+    /* UNCHECKED */ OXTStringConvertToUTF8String(*t_string, t_result);
 	return t_result;
 }
 
 static char *set_idle_func(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-	MCDefaultStackGet()->setidlefunc((void (*)())arg1);
+	OXTDefaultStackGet()->setidlefunc((void (*)())arg1);
 	return NULL;
 }
 
 static char *set_idle_rate(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-	MCInterfaceChangeIdleRate((int)(intptr_t)arg1);
+	OXTInterfaceChangeIdleRate((int)(intptr_t)arg1);
 	return NULL;
 }
 
 static char *card_message(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCStack *s = MCDefaultStackGet();
-	MCNoRecursionLimit t_no_limit;
-    MCAutoStringRef t_arg1;
-    /* UNCHECKED */ MCStringCreateWithCString(arg1, &t_arg1);
+	OXTStack *s = OXTDefaultStackGet();
+	OXTNoRecursionLimit t_no_limit;
+    OXTAutoStringRef t_arg1;
+    /* UNCHECKED */ OXTStringCreateWithCString(arg1, &t_arg1);
 	*retval = trans_stat(s->getcurcard()->domess(*t_arg1));
 	return NULL;
 }
@@ -622,16 +622,16 @@ static char *mc_message(const char *arg1, const char *arg2,
 static char *eval_expr(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
 	}
 	
-	MCAutoStringRef t_string;
-	MCAutoValueRef t_result;
-	/* UNCHECKED */ MCStringCreateWithCString(arg1, &t_string);
+	OXTAutoStringRef t_string;
+	OXTAutoValueRef t_result;
+	/* UNCHECKED */ OXTStringCreateWithCString(arg1, &t_string);
     t_caller->eval(*t_caller, *t_string, &t_result);
 	
 	if (t_caller->HasError())
@@ -640,10 +640,10 @@ static char *eval_expr(const char *arg1, const char *arg2,
 		return NULL;
     }
 
-    MCAutoStringRef t_result_string;
+    OXTAutoStringRef t_result_string;
     /* UNCHECKED */ t_caller->ConvertToString(*t_result, &t_result_string);
     char *t_return = nullptr;
-    /* UNCHECKED */ MCStringConvertToCString(*t_result_string, t_return);
+    /* UNCHECKED */ OXTStringConvertToCString(*t_result_string, t_return);
 	*retval = xresSucc;
     return t_return;
 }
@@ -651,18 +651,18 @@ static char *eval_expr(const char *arg1, const char *arg2,
 static char *get_global(const char *arg1, const char *arg2,
                         const char *arg3, int *retval)
 {
-	MCVariable *tmp;
-	tmp = MCVariable::lookupglobal_cstring(arg1);
+	OXTVariable *tmp;
+	tmp = OXTVariable::lookupglobal_cstring(arg1);
 	if (tmp != nil)
 	{
         *retval = xresSucc;
-        MCExecContext ctxt(nil, nil, nil);
-        MCAutoValueRef t_value;
+        OXTExecContext ctxt(nil, nil, nil);
+        OXTAutoValueRef t_value;
 		tmp->eval(ctxt, &t_value);
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
         char *t_result;
-        /* UNCHECKED */ MCStringNormalizeAndConvertToCString(*t_string, t_result);
+        /* UNCHECKED */ OXTStringNormalizeAndConvertToCString(*t_string, t_result);
 		return t_result;
 	}
 	*retval = xresFail;
@@ -672,19 +672,19 @@ static char *get_global(const char *arg1, const char *arg2,
 static char *set_global(const char *arg1, const char *arg2,
                         const char *arg3, int *retval)
 {
-	MCNewAutoNameRef t_arg1;
-	/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)arg1, strlen(arg1), &t_arg1);
-	MCVariable *tmp;
-	if (!MCVariable::ensureglobal(*t_arg1, tmp))
+	OXTNewAutoNameRef t_arg1;
+	/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)arg1, strlen(arg1), &t_arg1);
+	OXTVariable *tmp;
+	if (!OXTVariable::ensureglobal(*t_arg1, tmp))
 	{
 		*retval = xresFail;
 		return NULL;
     }
 
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	*retval = xresSucc;
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithCString(arg2, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithCString(arg2, &t_string);
 	tmp->set(ctxt, *t_string);
 	return NULL;
 }
@@ -692,34 +692,34 @@ static char *set_global(const char *arg1, const char *arg2,
 static char *get_field_by_name(const char *arg1, const char *arg2,
                                const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	return getfield(fptr, retval);
 }
 
 static char *get_field_by_num(const char *arg1, const char *arg2,
                               const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	return getfield(fptr, retval);
 }
 
 static char *get_field_by_id(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj(CT_FIELD, CT_ID, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj(CT_FIELD, CT_ID, arg1, arg2);
 	return getfield(fptr, retval);
 }
 
 static char *set_field_by_name(const char *arg1, const char *arg2,
                                const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	if (fptr == NULL)
 		*retval = xresFail;
 	else
 	{
-        MCAutoStringRef t_string;
-        MCStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kMCStringEncodingUTF8, false, &t_string);
+        OXTAutoStringRef t_string;
+        OXTStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kOXTStringEncodingUTF8, false, &t_string);
         fptr->settext(fptr->getcard()->getid(), *t_string, False);
 		*retval = xresSucc;
 	}
@@ -729,13 +729,13 @@ static char *set_field_by_name(const char *arg1, const char *arg2,
 static char *set_field_by_num(const char *arg1, const char *arg2,
                               const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	if (fptr == NULL)
 		*retval = xresFail;
 	else
 	{
-        MCAutoStringRef t_string;
-        MCStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kMCStringEncodingUTF8, false, &t_string);
+        OXTAutoStringRef t_string;
+        OXTStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kOXTStringEncodingUTF8, false, &t_string);
         fptr->settext(fptr->getcard()->getid(), *t_string, False);
 		*retval = xresSucc;
 	}
@@ -745,13 +745,13 @@ static char *set_field_by_num(const char *arg1, const char *arg2,
 static char *set_field_by_id(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj(CT_FIELD, CT_ID, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj(CT_FIELD, CT_ID, arg1, arg2);
 	if (fptr == NULL)
 		*retval = xresFail;
 	else
 	{
-        MCAutoStringRef t_string;
-        MCStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kMCStringEncodingUTF8, false, &t_string);
+        OXTAutoStringRef t_string;
+        OXTStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kOXTStringEncodingUTF8, false, &t_string);
         fptr->settext(fptr->getcard()->getid(), *t_string, False);
 		*retval = xresSucc;
 	}
@@ -761,7 +761,7 @@ static char *set_field_by_id(const char *arg1, const char *arg2,
 static char *show_image_by_name(const char *arg1, const char *arg2,
                                 const char *arg3, int *retval)
 {
-	MCImage *iptr = (MCImage *)getobj(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
+	OXTImage *iptr = (OXTImage *)getobj(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
 	if (iptr == NULL)
 		*retval = xresFail;
 	else
@@ -776,7 +776,7 @@ static char *show_image_by_name(const char *arg1, const char *arg2,
 static char *show_image_by_num(const char *arg1, const char *arg2,
                                const char *arg3, int *retval)
 {
-	MCImage *iptr = (MCImage *)getobj(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
+	OXTImage *iptr = (OXTImage *)getobj(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
 	if (iptr == NULL)
 		*retval = xresFail;
 	else
@@ -791,28 +791,28 @@ static char *show_image_by_num(const char *arg1, const char *arg2,
 static char *show_image_by_id(const char *arg1, const char *arg2,
                               const char *arg3, int *retval)
 {
-	MCImage *iptr;
+	OXTImage *iptr;
 	iptr = NULL;
 	if (isdigit(arg1[0]))
-		iptr = (MCImage *)getobj(CT_IMAGE, CT_ID, arg1, arg2);
+		iptr = (OXTImage *)getobj(CT_IMAGE, CT_ID, arg1, arg2);
 	else
 	{
-        MCAutoStringRef arg1_str;
-        /* UNCHECKED */ MCStringCreateWithCString(arg1, &arg1_str);
-		MCScriptPoint sp(*arg1_str);
-		MCChunk *t_chunk;
-		t_chunk = new (nothrow) MCChunk(False);
+        OXTAutoStringRef arg1_str;
+        /* UNCHECKED */ OXTStringCreateWithCString(arg1, &arg1_str);
+		OXTScriptPoint sp(*arg1_str);
+		OXTChunk *t_chunk;
+		t_chunk = new (nothrow) OXTChunk(False);
 		
 		Symbol_type t_next_type;
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		if (t_chunk -> parse(sp, False) == PS_NORMAL && sp.next(t_next_type) == PS_EOF)
         {
-            MCExecContext ctxt(nil, nil, nil);
-			MCObject *t_object;
+            OXTExecContext ctxt(nil, nil, nil);
+			OXTObject *t_object;
 			uint32_t t_part_id;
 			if (t_chunk -> getobj(ctxt, t_object, t_part_id, False)  &&
 				t_object -> gettype() == CT_IMAGE)
-				iptr = static_cast<MCImage *>(t_object);
+				iptr = static_cast<OXTImage *>(t_object);
 		}
 	}	
 	
@@ -830,26 +830,26 @@ static char *show_image_by_id(const char *arg1, const char *arg2,
 static char *get_variable(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
 	}
     
-    MCContainer var;
+    OXTContainer var;
 	*retval = trans_stat(getvarptr(*t_caller, arg1, var));
 	if (*retval != xresSucc)
 		return NULL;
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
 	var.eval(*t_caller, &t_value);
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
     
     char *t_result;
-    /* UNCHECKED */ MCStringNormalizeAndConvertToCString(*t_string, t_result);
+    /* UNCHECKED */ OXTStringNormalizeAndConvertToCString(*t_string, t_result);
 	
     return t_result;
 }
@@ -857,20 +857,20 @@ static char *get_variable(const char *arg1, const char *arg2,
 static char *set_variable(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithCString(arg2, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithCString(arg2, &t_string);
 	var.set(*t_caller, *t_string);
     
 	return NULL;
@@ -879,32 +879,32 @@ static char *set_variable(const char *arg1, const char *arg2,
 static char *get_variable_ex(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	MCString *value = (MCString *)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTString *value = (OXTString *)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
 		return NULL;
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
 	if (arg2 != NULL && strlen(arg2) != 0)
 	{
-		MCNameRef t_key;
-		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)arg2, strlen(arg2), t_key);
+		OXTNameRef t_key;
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)arg2, strlen(arg2), t_key);
 		var_evalonpath(*t_caller, var, {&t_key, 1}, &t_value);
-		MCValueRelease(t_key);
+		OXTValueRelease(t_key);
 	}
 	else
 		var.eval(*t_caller, &t_value);
     
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
 
     // OXT-Beyond: (with its own length, as get_variable_ex_utf8 does it. That
@@ -916,10 +916,10 @@ static char *get_variable_ex(const char *arg1, const char *arg2,
     
     /* Add the generated cstring to the pool that must be released when the
      * external call finishes as the caller isn't responsible for freeing it. */
-    MCExternalAddAllocatedString(MCexternalallocpool, t_result);
+    OXTExternalAddAllocatedString(OXTexternalallocpool, t_result);
     
     // SN-2014-04-07 [[ Bug 12118 ]] revExecuteSQL writes incomplete data into SQLite BLOB columns
-    // arg3 is not a char* but rather a MCString; whence setting the length should not be forgotten,
+    // arg3 is not a char* but rather a OXTString; whence setting the length should not be forgotten,
     // in case '\0' are present in the value fetched.
 	value -> set(t_result, t_char_count);
 	return NULL;
@@ -928,26 +928,26 @@ static char *get_variable_ex(const char *arg1, const char *arg2,
 static char *set_variable_ex(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
 		return NULL;
     
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithOldString(*(MCString*)arg3, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithOldString(*(OXTString*)arg3, &t_string);
 	if (arg2 != NULL && strlen(arg2) > 0)
 	{
-		MCNameRef t_key;
-		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)arg2, strlen(arg2), t_key);
+		OXTNameRef t_key;
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)arg2, strlen(arg2), t_key);
 		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
-		MCValueRelease(t_key);
+		OXTValueRelease(t_key);
 	}
 	else
 		var.set(*t_caller, *t_string);
@@ -960,37 +960,37 @@ struct get_array_element_t
 	uindex_t index;
 	uindex_t limit;
 	char **keys;
-    MCstring *strings;
+    OXTstring *strings;
     bool is_text;
 };
 
-static bool get_array_element(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool get_array_element(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	get_array_element_t *ctxt;
 	ctxt = (get_array_element_t *)p_context;
 
 	char* t_key;
-	MCStringNormalizeAndConvertToCString(MCNameGetString(p_key), t_key);
+	OXTStringNormalizeAndConvertToCString(OXTNameGetString(p_key), t_key);
 
 	ctxt -> keys[ctxt -> index] = t_key;
-	MCExternalAddAllocatedString(MCexternalallocpool, t_key);
+	OXTExternalAddAllocatedString(OXTexternalallocpool, t_key);
 
 	if (ctxt -> strings != nil)
 	{
         // The value needs to be converted as a C-string
         uindex_t t_length;
         char_t *t_chars;
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
 
-        if (!MCScriptCaller::Get() -> ConvertToString(p_value, &t_string))
-            t_string = kMCEmptyString;
+        if (!OXTScriptCaller::Get() -> ConvertToString(p_value, &t_string))
+            t_string = kOXTEmptyString;
 
-        /* UNCHECKED */ MCStringNormalizeAndConvertToNative(*t_string, t_chars, t_length);
+        /* UNCHECKED */ OXTStringNormalizeAndConvertToNative(*t_string, t_chars, t_length);
 
         ctxt -> strings[ctxt -> index] . length = (int)t_length;
         ctxt -> strings[ctxt -> index] . sptr = (const char*)t_chars;
 
-        MCExternalAddAllocatedString(MCexternalallocpool, (char*)t_chars);
+        OXTExternalAddAllocatedString(OXTexternalallocpool, (char*)t_chars);
 	}
 	ctxt -> index++;
 
@@ -1003,20 +1003,20 @@ static bool get_array_element(void *p_context, MCArrayRef p_array, MCNameRef p_k
 static char *get_array(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
-	MCarray *value = (MCarray *)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTarray *value = (OXTarray *)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
 
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (!var.eval(*t_caller,
                   &t_value))
     {
@@ -1024,27 +1024,27 @@ static char *get_array(const char *arg1, const char *arg2,
         return NULL;
     }
     
-	if (!MCValueIsArray(*t_value))
+	if (!OXTValueIsArray(*t_value))
     {
         value->nelements = 0;
 		return NULL;
     }
 
-    MCArrayRef t_array = (MCArrayRef)*t_value;
+    OXTArrayRef t_array = (OXTArrayRef)*t_value;
 	if (value->nelements == 0)
 	{
-		value->nelements = MCArrayGetCount(t_array);
+		value->nelements = OXTArrayGetCount(t_array);
 		return NULL;
 	}
 
-	value->nelements = MCU_min(value->nelements, MCArrayGetCount(t_array));
+	value->nelements = OXTU_min(value->nelements, OXTArrayGetCount(t_array));
 
 	get_array_element_t t_ctxt;
 	t_ctxt . index = 0;
 	t_ctxt . limit = value -> nelements;
 	t_ctxt . keys = value -> keys;
     t_ctxt . strings = value -> strings;
-	MCArrayApply(t_array, get_array_element, &t_ctxt);
+	OXTArrayApply(t_array, get_array_element, &t_ctxt);
 
 	return NULL;
 }
@@ -1052,15 +1052,15 @@ static char *get_array(const char *arg1, const char *arg2,
 static char *set_array(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
-	MCarray *value = (MCarray *)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTarray *value = (OXTarray *)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
 		return NULL;
@@ -1069,17 +1069,17 @@ static char *set_array(const char *arg1, const char *arg2,
 	char tbuf[U4L];
 	for (unsigned int i = 0; i <value->nelements; i++)
 	{
-		MCString *s = (MCString *)&value->strings[i];
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCStringCreateWithOldString(*s, &t_string);
-        MCNameRef t_key;
+		OXTString *s = (OXTString *)&value->strings[i];
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTStringCreateWithOldString(*s, &t_string);
+        OXTNameRef t_key;
 		if (value->keys == NULL ||  value->keys[i] == NULL)
 		{
 			sprintf(tbuf,"%d",i+1);
-			/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)tbuf, strlen(tbuf), t_key);
+			/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)tbuf, strlen(tbuf), t_key);
 		}
 		else
-			/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)value -> keys[i], strlen(value -> keys[i]), t_key);
+			/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)value -> keys[i], strlen(value -> keys[i]), t_key);
 		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
 	}
 	return NULL;
@@ -1091,16 +1091,16 @@ static char *set_array(const char *arg1, const char *arg2,
 static char *add_runloop_action(const char *arg1, const char *arg2,
 								const char *arg3, int *retval)
 {
-	MCRunloopActionCallback t_callback;
-	t_callback = (MCRunloopActionCallback)arg1;
+	OXTRunloopActionCallback t_callback;
+	t_callback = (OXTRunloopActionCallback)arg1;
 
 	void *t_context;
 	t_context = (void*)arg2;
 
-	MCRunloopActionRef *r_action;
-	r_action = (MCRunloopActionRef*)arg3;
+	OXTRunloopActionRef *r_action;
+	r_action = (OXTRunloopActionRef*)arg3;
 
-	if (!MCscreen->AddRunloopAction(t_callback, t_context, *r_action))
+	if (!OXTscreen->AddRunloopAction(t_callback, t_context, *r_action))
 	{
 		*retval = xresFail;
 		return NULL;
@@ -1115,10 +1115,10 @@ static char *add_runloop_action(const char *arg1, const char *arg2,
 static char *remove_runloop_action(const char *arg1, const char *arg2,
 								const char *arg3, int *retval)
 {
-	MCRunloopActionRef t_action;
-	t_action = (MCRunloopActionRef)arg1;
+	OXTRunloopActionRef t_action;
+	t_action = (OXTRunloopActionRef)arg1;
 	
-	MCscreen->RemoveRunloopAction(t_action);
+	OXTscreen->RemoveRunloopAction(t_action);
 
 	*retval = xresSucc;
 	return NULL;
@@ -1128,7 +1128,7 @@ static char *remove_runloop_action(const char *arg1, const char *arg2,
 static char *runloop_wait(const char *arg1, const char *arg2,
 						  const char *arg3, int *retval)
 {
-	MCscreen->wait(60.0, True, True);
+	OXTscreen->wait(60.0, True, True);
 	*retval = xresSucc;
 	return NULL;
 }
@@ -1139,10 +1139,10 @@ static char *runloop_wait(const char *arg1, const char *arg2,
 static char *card_message_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCStack *s = MCDefaultStackGet();
-	MCNoRecursionLimit t_no_limit;
-    MCAutoStringRef t_arg1;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_arg1);
+	OXTStack *s = OXTDefaultStackGet();
+	OXTNoRecursionLimit t_no_limit;
+    OXTAutoStringRef t_arg1;
+    /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kOXTStringEncodingUTF8, false, &t_arg1);
 	*retval = trans_stat(s->getcurcard()->domess(*t_arg1));
 	return NULL;
 }
@@ -1150,16 +1150,16 @@ static char *card_message_utf8(const char *arg1, const char *arg2,
 static char *eval_expr_utf8(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
 	}
 	
-	MCAutoStringRef t_string;
-	MCAutoValueRef t_result;
-	/* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_string);
+	OXTAutoStringRef t_string;
+	OXTAutoValueRef t_result;
+	/* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kOXTStringEncodingUTF8, false, &t_string);
     t_caller->eval(*t_caller, *t_string, &t_result);
 	
 	if (t_caller->HasError())
@@ -1168,10 +1168,10 @@ static char *eval_expr_utf8(const char *arg1, const char *arg2,
 		return NULL;
 	}
 	
-	MCAutoStringRef t_return;
+	OXTAutoStringRef t_return;
     char *t_chars;
 	/* UNCHECKED */ t_caller->ConvertToString(*t_result, &t_return);
-    /* UNCHECKED */ MCStringConvertToUTF8String(*t_return, t_chars);
+    /* UNCHECKED */ OXTStringConvertToUTF8String(*t_return, t_chars);
 	*retval = xresSucc;
 	return t_chars;
 }
@@ -1179,23 +1179,23 @@ static char *eval_expr_utf8(const char *arg1, const char *arg2,
 static char *get_global_utf8(const char *arg1, const char *arg2,
                         const char *arg3, int *retval)
 {
-	MCVariable *tmp;
-    MCAutoStringRef t_arg1_string;
-    MCNewAutoNameRef t_arg1_name;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_arg1_string);
-    /* UNCHECKED */ MCNameCreate(*t_arg1_string, &t_arg1_name);
+	OXTVariable *tmp;
+    OXTAutoStringRef t_arg1_string;
+    OXTNewAutoNameRef t_arg1_name;
+    /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kOXTStringEncodingUTF8, false, &t_arg1_string);
+    /* UNCHECKED */ OXTNameCreate(*t_arg1_string, &t_arg1_name);
     
-	tmp = MCVariable::lookupglobal(*t_arg1_name);
+	tmp = OXTVariable::lookupglobal(*t_arg1_name);
 	if (tmp != nil)
 	{
         *retval = xresSucc;
-        MCExecContext ctxt(nil, nil, nil);
-        MCAutoValueRef t_value;
+        OXTExecContext ctxt(nil, nil, nil);
+        OXTAutoValueRef t_value;
 		tmp->eval(ctxt, &t_value);
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
         char *t_result;
-        /* UNCHECKED */ MCStringConvertToUTF8String(*t_string, t_result);
+        /* UNCHECKED */ OXTStringConvertToUTF8String(*t_string, t_result);
 		return t_result;
 	}
 	*retval = xresFail;
@@ -1205,21 +1205,21 @@ static char *get_global_utf8(const char *arg1, const char *arg2,
 static char *set_global_utf8(const char *arg1, const char *arg2,
                         const char *arg3, int *retval)
 {
-	MCNewAutoNameRef t_arg1_name;
-    MCAutoStringRef t_arg1_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_arg1_string);
-    /* UNCHECKED */ MCNameCreate(*t_arg1_string, &t_arg1_name);
-	MCVariable *tmp;
-	if (!MCVariable::ensureglobal(*t_arg1_name, tmp))
+	OXTNewAutoNameRef t_arg1_name;
+    OXTAutoStringRef t_arg1_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kOXTStringEncodingUTF8, false, &t_arg1_string);
+    /* UNCHECKED */ OXTNameCreate(*t_arg1_string, &t_arg1_name);
+	OXTVariable *tmp;
+	if (!OXTVariable::ensureglobal(*t_arg1_name, tmp))
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	*retval = xresSucc;
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kOXTStringEncodingUTF8, false, &t_string);
 	tmp->set(ctxt, *t_string);
 	return NULL;
 }
@@ -1227,34 +1227,34 @@ static char *set_global_utf8(const char *arg1, const char *arg2,
 static char *get_field_by_name_utf8(const char *arg1, const char *arg2,
                                const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	return getfield_utf8(fptr, retval);
 }
 
 static char *get_field_by_num_utf8(const char *arg1, const char *arg2,
                               const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	return getfield_utf8(fptr, retval);
 }
 
 static char *get_field_by_id_utf8(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj_utf8(CT_FIELD, CT_ID, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj_utf8(CT_FIELD, CT_ID, arg1, arg2);
 	return getfield_utf8(fptr, retval);
 }
 
 static char *set_field_by_name_utf8(const char *arg1, const char *arg2,
                                const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	if (fptr == NULL)
 		*retval = xresFail;
 	else
 	{
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kMCStringEncodingUTF8, false, &t_string);
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kOXTStringEncodingUTF8, false, &t_string);
         fptr->settext(fptr->getcard()->getid(), *t_string, False);
 		*retval = xresSucc;
 	}
@@ -1264,13 +1264,13 @@ static char *set_field_by_name_utf8(const char *arg1, const char *arg2,
 static char *set_field_by_num_utf8(const char *arg1, const char *arg2,
                               const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj_utf8(CT_FIELD, CT_EXPRESSION, arg1, arg2);
 	if (fptr == NULL)
 		*retval = xresFail;
 	else
 	{
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kMCStringEncodingUTF8, false, &t_string);
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kOXTStringEncodingUTF8, false, &t_string);
         fptr->settext(fptr->getcard()->getid(), *t_string, False);
 		*retval = xresSucc;
 	}
@@ -1280,13 +1280,13 @@ static char *set_field_by_num_utf8(const char *arg1, const char *arg2,
 static char *set_field_by_id_utf8(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	MCField *fptr = (MCField *)getobj_utf8(CT_FIELD, CT_ID, arg1, arg2);
+	OXTField *fptr = (OXTField *)getobj_utf8(CT_FIELD, CT_ID, arg1, arg2);
 	if (fptr == NULL)
 		*retval = xresFail;
 	else
 	{
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kMCStringEncodingUTF8, false, &t_string);
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg3, strlen(arg3), kOXTStringEncodingUTF8, false, &t_string);
         fptr->settext(fptr->getcard()->getid(), *t_string, False);
 		*retval = xresSucc;
 	}
@@ -1296,7 +1296,7 @@ static char *set_field_by_id_utf8(const char *arg1, const char *arg2,
 static char *show_image_by_name_utf8(const char *arg1, const char *arg2,
                                 const char *arg3, int *retval)
 {
-	MCImage *iptr = (MCImage *)getobj_utf8(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
+	OXTImage *iptr = (OXTImage *)getobj_utf8(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
 	if (iptr == NULL)
 		*retval = xresFail;
 	else
@@ -1311,7 +1311,7 @@ static char *show_image_by_name_utf8(const char *arg1, const char *arg2,
 static char *show_image_by_num_utf8(const char *arg1, const char *arg2,
                                const char *arg3, int *retval)
 {
-	MCImage *iptr = (MCImage *)getobj_utf8(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
+	OXTImage *iptr = (OXTImage *)getobj_utf8(CT_IMAGE, CT_EXPRESSION, arg1, arg2);
 	if (iptr == NULL)
 		*retval = xresFail;
 	else
@@ -1326,28 +1326,28 @@ static char *show_image_by_num_utf8(const char *arg1, const char *arg2,
 static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
                               const char *arg3, int *retval)
 {
-	MCImage *iptr;
+	OXTImage *iptr;
 	iptr = NULL;
 	if (isdigit(arg1[0]))
-		iptr = (MCImage *)getobj_utf8(CT_IMAGE, CT_ID, arg1, arg2);
+		iptr = (OXTImage *)getobj_utf8(CT_IMAGE, CT_ID, arg1, arg2);
 	else
 	{
-        MCAutoStringRef arg1_str;
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &arg1_str);
-		MCScriptPoint sp(*arg1_str);
-		MCChunk *t_chunk;
-		t_chunk = new (nothrow) MCChunk(False);
+        OXTAutoStringRef arg1_str;
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kOXTStringEncodingUTF8, false, &arg1_str);
+		OXTScriptPoint sp(*arg1_str);
+		OXTChunk *t_chunk;
+		t_chunk = new (nothrow) OXTChunk(False);
 		
 		Symbol_type t_next_type;
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		if (t_chunk -> parse(sp, False) == PS_NORMAL && sp.next(t_next_type) == PS_EOF)
         {
-            MCExecContext ctxt(nil, nil, nil);
-			MCObject *t_object;
+            OXTExecContext ctxt(nil, nil, nil);
+			OXTObject *t_object;
 			uint32_t t_part_id;
 			if (t_chunk -> getobj(ctxt, t_object, t_part_id, False)  &&
 				t_object -> gettype() == CT_IMAGE)
-				iptr = static_cast<MCImage *>(t_object);
+				iptr = static_cast<OXTImage *>(t_object);
 		}
 	}
 	
@@ -1365,40 +1365,40 @@ static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
 static char *get_variable_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
 	var.eval(*t_caller, &t_value);
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
     char *t_result;
-    /* UNCHECKED */ MCStringConvertToUTF8String(*t_string, t_result);
+    /* UNCHECKED */ OXTStringConvertToUTF8String(*t_string, t_result);
 	return t_result;
 }
 
 static char *set_variable_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kOXTStringEncodingUTF8, false, &t_string);
 	var.set(*t_caller, *t_string);
 	return NULL;
 }
@@ -1408,35 +1408,35 @@ static char *set_variable_utf8(const char *arg1, const char *arg2,
 static char *get_variable_ex_utf8(const char *arg1, const char *arg2,
                                   const char *arg3, int *retval, Bool p_is_text)
 {
-	MCString *value = (MCString *)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTString *value = (OXTString *)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     
 	if (arg2 != NULL && strlen(arg2) != 0)
 	{
-		MCNameRef t_key;
-        MCAutoStringRef t_key_as_string;
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_key_as_string);
-		/* UNCHECKED */ MCNameCreate(*t_key_as_string, t_key);
+		OXTNameRef t_key;
+        OXTAutoStringRef t_key_as_string;
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kOXTStringEncodingUTF8, false, &t_key_as_string);
+		/* UNCHECKED */ OXTNameCreate(*t_key_as_string, t_key);
 		var_evalonpath(*t_caller, var, {&t_key, 1}, &t_value);
-		MCValueRelease(t_key);
+		OXTValueRelease(t_key);
 	}
 	else
 		var.eval(*t_caller, &t_value);
     
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
 
     char *t_result = nullptr;
@@ -1445,10 +1445,10 @@ static char *get_variable_ex_utf8(const char *arg1, const char *arg2,
     
     /* Add the generated cstring/data to the pool that must be released when the
      * external call finishes as the caller isn't responsible for freeing it. */
-    MCExternalAddAllocatedString(MCexternalallocpool, t_result);
+    OXTExternalAddAllocatedString(OXTexternalallocpool, t_result);
     
     // SN-2014-04-07 [[ Bug 12118 ]] revExecuteSQL writes incomplete data into SQLite BLOB columns
-    // arg3 is not a char* but rather a MCString; whence setting the length should not be forgotten,
+    // arg3 is not a char* but rather a OXTString; whence setting the length should not be forgotten,
     // in case '\0' are present in the value fetched.
 	value -> set(t_result, t_char_count);
 	return NULL;
@@ -1471,33 +1471,33 @@ static char *get_variable_ex_utf8_binary(const char *arg1, const char *arg2,
 static char *set_variable_ex_utf8(const char *arg1, const char *arg2,
                              const char *arg3, int *retval, Bool p_is_text)
 {
-    MCString *t_value = (MCString*)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+    OXTString *t_value = (OXTString*)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (p_is_text)
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)t_value->getstring(), t_value->getlength(), kMCStringEncodingUTF8, false, &t_string);
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)t_value->getstring(), t_value->getlength(), kOXTStringEncodingUTF8, false, &t_string);
     else
-        /* UNCHECKED */ MCStringCreateWithOldString(*t_value, &t_string);
+        /* UNCHECKED */ OXTStringCreateWithOldString(*t_value, &t_string);
     
 	if (arg2 != NULL && strlen(arg2) > 0)
 	{
-		MCNameRef t_key;
-        MCAutoStringRef t_key_as_string;
-        /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_key_as_string);
-		/* UNCHECKED */ MCNameCreate(*t_key_as_string, t_key);
+		OXTNameRef t_key;
+        OXTAutoStringRef t_key_as_string;
+        /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kOXTStringEncodingUTF8, false, &t_key_as_string);
+		/* UNCHECKED */ OXTNameCreate(*t_key_as_string, t_key);
 		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
-		MCValueRelease(t_key);
+		OXTValueRelease(t_key);
 	}
 	else
 		var.set(*t_caller, *t_string);
@@ -1519,33 +1519,33 @@ static char *set_variable_ex_utf8_binary(const char *arg1, const char *arg2,
 
 //////////
 
-static bool get_array_element_utf8(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool get_array_element_utf8(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	get_array_element_t *ctxt;
 	ctxt = (get_array_element_t *)p_context;
     
 	char* t_key;
-	MCStringConvertToUTF8String(MCNameGetString(p_key), t_key);
+	OXTStringConvertToUTF8String(OXTNameGetString(p_key), t_key);
     
 	ctxt -> keys[ctxt -> index] = t_key;
-	MCExternalAddAllocatedString(MCexternalallocpool, t_key);
+	OXTExternalAddAllocatedString(OXTexternalallocpool, t_key);
     
 	if (ctxt -> strings != nil)
 	{
         // The value needs to be converted as a UTF8/C-string
         uindex_t t_length = 0;
         char *t_chars = nullptr;
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         
-        if (!MCScriptCaller::Get() -> ConvertToString(p_value, &t_string))
-            t_string = kMCEmptyString;
+        if (!OXTScriptCaller::Get() -> ConvertToString(p_value, &t_string))
+            t_string = kOXTEmptyString;
         
         /* UNCHECKED */ convert_from_string(*t_string, ctxt->is_text, t_chars, t_length);
         
         ctxt -> strings[ctxt -> index] . length = (int)t_length;
         ctxt -> strings[ctxt -> index] . sptr = (const char*)t_chars;
         
-        MCExternalAddAllocatedString(MCexternalallocpool, (char*)t_chars);
+        OXTExternalAddAllocatedString(OXTexternalallocpool, (char*)t_chars);
 	}
 	ctxt -> index++;
     
@@ -1558,20 +1558,20 @@ static bool get_array_element_utf8(void *p_context, MCArrayRef p_array, MCNameRe
 static char *get_array_utf8(const char *arg1, const char *arg2,
                        const char *arg3, int *retval, bool p_is_text)
 {
-	MCarray *value = (MCarray *)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTarray *value = (OXTarray *)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (!var.eval(*t_caller,
                   &t_value))
     {
@@ -1579,21 +1579,21 @@ static char *get_array_utf8(const char *arg1, const char *arg2,
         return NULL;
     }
     
-    if (!MCValueIsArray(*t_value))
+    if (!OXTValueIsArray(*t_value))
     {
         value->nelements = 0;
         return NULL;
     }
     
-    MCArrayRef t_array = (MCArrayRef)*t_value;
+    OXTArrayRef t_array = (OXTArrayRef)*t_value;
     if (value->nelements == 0)
     {
-        value->nelements = MCArrayGetCount(t_array);
+        value->nelements = OXTArrayGetCount(t_array);
         return NULL;
     }
 
     
-	value->nelements = MCU_min(value->nelements, MCArrayGetCount(t_array));
+	value->nelements = OXTU_min(value->nelements, OXTArrayGetCount(t_array));
     
 	get_array_element_t t_ctxt;
 	t_ctxt . index = 0;
@@ -1601,7 +1601,7 @@ static char *get_array_utf8(const char *arg1, const char *arg2,
 	t_ctxt . keys = value -> keys;
     t_ctxt . strings = value -> strings;
     t_ctxt . is_text = p_is_text;
-	MCArrayApply(t_array, get_array_element_utf8, &t_ctxt);
+	OXTArrayApply(t_array, get_array_element_utf8, &t_ctxt);
     
 	return NULL;
 }
@@ -1623,15 +1623,15 @@ static char *get_array_utf8_binary(const char *arg1, const char *arg2,
 static char *set_array_utf8(const char *arg1, const char *arg2,
                        const char *arg3, int *retval, bool p_is_text)
 {
-	MCarray *value = (MCarray *)arg3;
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTarray *value = (OXTarray *)arg3;
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
-    MCContainer var;
+    OXTContainer var;
     *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
@@ -1640,28 +1640,28 @@ static char *set_array_utf8(const char *arg1, const char *arg2,
 	char tbuf[U4L];
 	for (unsigned int i = 0; i <value->nelements; i++)
 	{
-		MCString *s = (MCString *)&value->strings[i];
-        MCAutoStringRef t_string;
+		OXTString *s = (OXTString *)&value->strings[i];
+        OXTAutoStringRef t_string;
         if (p_is_text)
-            /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)s->getstring(), s->getlength(), kMCStringEncodingUTF8, false, &t_string);
+            /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)s->getstring(), s->getlength(), kOXTStringEncodingUTF8, false, &t_string);
         else
-            /* UNCHECKED */ MCStringCreateWithOldString(*s, &t_string);
+            /* UNCHECKED */ OXTStringCreateWithOldString(*s, &t_string);
         
-        MCNameRef t_key;
+        OXTNameRef t_key;
 		if (value->keys == NULL ||  value->keys[i] == NULL)
 		{
 			sprintf(tbuf,"%d",i+1);
-			/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)tbuf, strlen(tbuf), t_key);
+			/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)tbuf, strlen(tbuf), t_key);
 		}
 		else
         {
-            MCAutoStringRef t_key_as_string;
-            MCStringCreateWithBytes((byte_t*)value -> keys[i], strlen(value -> keys[i]), kMCStringEncodingUTF8, false, &t_key_as_string);
-            /* UNCHECKED */ MCNameCreate(*t_key_as_string, t_key);
+            OXTAutoStringRef t_key_as_string;
+            OXTStringCreateWithBytes((byte_t*)value -> keys[i], strlen(value -> keys[i]), kOXTStringEncodingUTF8, false, &t_key_as_string);
+            /* UNCHECKED */ OXTNameCreate(*t_key_as_string, t_key);
         }
 		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
         
-        MCValueRelease(t_key);
+        OXTValueRelease(t_key);
 	}
 	return NULL;
 }
@@ -1689,8 +1689,8 @@ static char *stack_to_window_rect(const char *arg1, const char *arg2,
     uintptr_t t_win_id;
     t_win_id = (uintptr_t)arg1;
 
-	MCStack *t_stack;
-	t_stack = MCdispatcher->findstackwindowid(t_win_id);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher->findstackwindowid(t_win_id);
 
 	if (t_stack == nil)
 	{
@@ -1698,13 +1698,13 @@ static char *stack_to_window_rect(const char *arg1, const char *arg2,
 		return nil;
 	}
 
-	MCRectangle32 *t_rect;
-	t_rect = (MCRectangle32*)arg2;
+	OXTRectangle32 *t_rect;
+	t_rect = (OXTRectangle32*)arg2;
 
-	*t_rect = MCRectangle32GetTransformedBounds(*t_rect, t_stack->getviewtransform());
+	*t_rect = OXTRectangle32GetTransformedBounds(*t_rect, t_stack->getviewtransform());
 
 	// IM-2014-07-09: [[ Bug 12602 ]] Convert window -> screen coords
-	*t_rect = MCRectangle32FromMCRectangle(MCscreen->logicaltoscreenrect(MCRectangle32ToMCRectangle(*t_rect)));
+	*t_rect = OXTRectangle32FromOXTRectangle(OXTscreen->logicaltoscreenrect(OXTRectangle32ToOXTRectangle(*t_rect)));
 
 	*retval = xresSucc;
 	return nil;
@@ -1717,8 +1717,8 @@ static char *window_to_stack_rect(const char *arg1, const char *arg2,
 	uintptr_t t_win_id;
 	t_win_id = (uintptr_t)arg1;
 
-	MCStack *t_stack;
-	t_stack = MCdispatcher->findstackwindowid(t_win_id);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher->findstackwindowid(t_win_id);
 
 	if (t_stack == nil)
 	{
@@ -1726,13 +1726,13 @@ static char *window_to_stack_rect(const char *arg1, const char *arg2,
 		return nil;
 	}
 
-	MCRectangle32 *t_rect;
-	t_rect = (MCRectangle32*)arg2;
+	OXTRectangle32 *t_rect;
+	t_rect = (OXTRectangle32*)arg2;
 
 	// IM-2014-07-09: [[ Bug 12602 ]] Convert screen -> window coords
-	*t_rect = MCRectangle32FromMCRectangle(MCscreen->screentologicalrect(MCRectangle32ToMCRectangle(*t_rect)));
+	*t_rect = OXTRectangle32FromOXTRectangle(OXTscreen->screentologicalrect(OXTRectangle32ToOXTRectangle(*t_rect)));
 
-	*t_rect = MCRectangle32GetTransformedBounds(*t_rect, MCGAffineTransformInvert(t_stack->getviewtransform()));
+	*t_rect = OXTRectangle32GetTransformedBounds(*t_rect, OXTGAffineTransformInvert(t_stack->getviewtransform()));
 
 	*retval = xresSucc;
 	return nil;
@@ -1749,7 +1749,7 @@ static char *load_module(const char *arg1, const char *arg2,
     void* *t_result;
     t_result = (void* *)arg2;
 
-    *t_result = MCSupportLibraryLoad(arg1);
+    *t_result = OXTSupportLibraryLoad(arg1);
     
     if (*t_result == nullptr)
         *retval = xresFail;
@@ -1762,7 +1762,7 @@ static char *load_module(const char *arg1, const char *arg2,
 static char *unload_module(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-    MCSupportLibraryUnload((void *)arg1);
+    OXTSupportLibraryUnload((void *)arg1);
     *retval = xresSucc;
     return nil;
 }
@@ -1773,7 +1773,7 @@ static char *resolve_symbol_in_module(const char *arg1, const char *arg2,
     void** t_resolved;
     t_resolved = (void **)arg3;
     
-    *t_resolved = MCSupportLibraryLookupSymbol((MCSLibraryRef)arg1, arg2);
+    *t_resolved = OXTSupportLibraryLookupSymbol((OXTSLibraryRef)arg1, arg2);
 
     if (*t_resolved == nullptr)
         *retval = xresFail;
@@ -1788,7 +1788,7 @@ static char *copy_native_path_of_module(const char *arg1, const char *arg2,
                                         const char *arg3, int *retval)
 {
     char *t_result =
-            MCSupportLibraryCopyNativePath((MCSLibraryRef)arg1);
+            OXTSupportLibraryCopyNativePath((OXTSLibraryRef)arg1);
 
     if (t_result == nullptr)
         *retval = xresFail;
@@ -1807,7 +1807,7 @@ static char *get_display_handle(const char *arg1, const char *arg2, const char *
     void *t_display;
     t_display = nil;
 
-    if (!MCscreen->platform_get_display_handle(t_display))
+    if (!OXTscreen->platform_get_display_handle(t_display))
     {
         *retval = xresFail;
         return nil;
@@ -1827,11 +1827,11 @@ static char *get_display_handle(const char *arg1, const char *arg2, const char *
 static char *convert_from_native_to_utf8(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-    MCAutoStringRef t_input;
+    OXTAutoStringRef t_input;
     char* t_utf8_string;
     if (arg1 == NULL
-            || !MCStringCreateWithNativeChars((char_t*)arg1, strlen(arg1), &t_input)
-            || !MCStringConvertToUTF8String(*t_input, t_utf8_string))
+            || !OXTStringCreateWithNativeChars((char_t*)arg1, strlen(arg1), &t_input)
+            || !OXTStringConvertToUTF8String(*t_input, t_utf8_string))
     {
         *retval = xresFail;
         return nil;
@@ -1839,19 +1839,19 @@ static char *convert_from_native_to_utf8(const char *arg1, const char *arg2,
     
     *retval = xresSucc;
     // Return a string owned by the engine, to avoid the release issue
-    MCExternalAddAllocatedString(MCexternalallocpool, t_utf8_string);
+    OXTExternalAddAllocatedString(OXTexternalallocpool, t_utf8_string);
     return t_utf8_string;
 }
 
 static char *convert_to_native_from_utf8(const char *arg1, const char *arg2,
                                          const char *arg3, int *retval)
 {
-    MCAutoStringRef t_input;
+    OXTAutoStringRef t_input;
     char *t_native_string;
     
     if (arg1 == NULL
-            || !MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_input)
-            || !MCStringConvertToCString(*t_input, t_native_string))
+            || !OXTStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kOXTStringEncodingUTF8, false, &t_input)
+            || !OXTStringConvertToCString(*t_input, t_native_string))
     {
         *retval = xresFail;
         return nil;
@@ -1859,7 +1859,7 @@ static char *convert_to_native_from_utf8(const char *arg1, const char *arg2,
     
     *retval = xresSucc;
 	// Return a string owned by the engine, to avoid the release issue
-	MCExternalAddAllocatedString(MCexternalallocpool, t_native_string);
+	OXTExternalAddAllocatedString(OXTexternalallocpool, t_native_string);
     return t_native_string;
 }
 
@@ -1868,7 +1868,7 @@ static char *convert_to_native_from_utf8(const char *arg1, const char *arg2,
 // IM-2014-03-06: [[ revBrowserCEF ]] Add externals extension to the callback list
 // SN-2014-07-08: [[ UnicodeExternalsV0 ]] Add externals extension to handle UTF8-encoded parameters
 // AL-2015-02-06: [[ SB Inclusions ]] Add new callbacks for resource loading.
-XCB MCcbs[] =
+XCB OXTcbs[] =
 {
 	// Externals interface V0 functions
 	set_idle_func,
@@ -1905,7 +1905,7 @@ XCB MCcbs[] =
     
     // Externals interface unicode functions
     // SN-2014-07-22: [[ Bug 12874 ]] revBrowser (both original and CEF) crashes LiveCode 7.0 DP7
-    //  added *_by_id_* in the MCcbs...
+    //  added *_by_id_* in the OXTcbs...
 	card_message_utf8,
 	eval_expr_utf8,
 	get_global_utf8,
@@ -1951,12 +1951,12 @@ XCB MCcbs[] =
 
 static int can_access_file(const char *p_file)
 {
-	return MCSecureModeCanAccessDisk();
+	return OXTSecureModeCanAccessDisk();
 }
 
 static int can_access_host(const char *p_host)
 {
-	return MCSecureModeCanAccessNetwork();
+	return OXTSecureModeCanAccessNetwork();
 }
 
 static int can_access_library(const char *p_host)
@@ -1967,12 +1967,12 @@ static int can_access_library(const char *p_host)
 // SN-2014-07-08: [[ UnicodeExternalsV0 ]] Added can_access* functions with UTF8-encoded parameters
 static int can_access_file_utf8(const char *p_file)
 {
-	return MCSecureModeCanAccessDisk();
+	return OXTSecureModeCanAccessDisk();
 }
 
 static int can_access_host_utf8(const char *p_host)
 {
-	return MCSecureModeCanAccessNetwork();
+	return OXTSecureModeCanAccessNetwork();
 }
 
 static int can_access_library_utf8(const char *p_host)
@@ -1980,7 +1980,7 @@ static int can_access_library_utf8(const char *p_host)
 	return true;
 }
 
-SECURITYHANDLER MCsecuritycbs[] =
+SECURITYHANDLER OXTsecuritycbs[] =
 {
 	can_access_file,
     can_access_host,

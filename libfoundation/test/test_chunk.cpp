@@ -16,7 +16,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 // The parts of a text (lines, items, words and so on), one after the other
-// (MCTextChunkIterator), in a part of a text, and what is among them. More
+// (OXTTextChunkIterator), in a part of a text, and what is among them. More
 // cases than the ones made up here:
 //
 //     OXT_CHUNKS=FIRST,COUNT test-libFoundation --gtest_filter='chunk.*'
@@ -55,10 +55,10 @@ static void PrintTo(const Part& p_part, std::ostream *x_stream)
     *x_stream << p_part.offset << "+" << p_part.length;
 }
 
-static const MCChunkType kKinds[] =
+static const OXTChunkType kKinds[] =
 {
-    kMCChunkTypeLine, kMCChunkTypeParagraph, kMCChunkTypeSentence, kMCChunkTypeItem, kMCChunkTypeTrueWord,
-    kMCChunkTypeWord, kMCChunkTypeCharacter, kMCChunkTypeCodepoint, kMCChunkTypeCodeunit,
+    kOXTChunkTypeLine, kOXTChunkTypeParagraph, kOXTChunkTypeSentence, kOXTChunkTypeItem, kOXTChunkTypeTrueWord,
+    kOXTChunkTypeWord, kOXTChunkTypeCharacter, kOXTChunkTypeCodepoint, kOXTChunkTypeCodeunit,
 };
 
 static std::string InWords(const Text& p_text)
@@ -85,10 +85,10 @@ static Text MakeText(Numbers& x_numbers, uindex_t p_most, bool p_native)
     return t_text;
 }
 
-static MCStringRef MakeString(const Text& p_text)
+static OXTStringRef MakeString(const Text& p_text)
 {
-    MCStringRef t_string;
-    if (!MCStringCreateWithChars((const unichar_t *)p_text.data(), uindex_t(p_text.size()), t_string))
+    OXTStringRef t_string;
+    if (!OXTStringCreateWithChars((const unichar_t *)p_text.data(), uindex_t(p_text.size()), t_string))
         return nullptr;
     return t_string;
 }
@@ -99,20 +99,20 @@ struct Delimiters
     Text item;
 };
 
-static std::unique_ptr<MCTextChunkIterator> Iterator(MCStringRef p_text, MCRange *p_range, MCChunkType p_kind,
+static std::unique_ptr<OXTTextChunkIterator> Iterator(OXTStringRef p_text, OXTRange *p_range, OXTChunkType p_kind,
                                                      const Delimiters& p_delimiters)
 {
-    MCAutoStringRef t_line, t_item;
+    OXTAutoStringRef t_line, t_item;
     t_line.Give(MakeString(p_delimiters.line));
     t_item.Give(MakeString(p_delimiters.item));
-    return std::unique_ptr<MCTextChunkIterator>(
-        MCChunkCreateTextChunkIterator(p_text, p_range, p_kind, *t_line, *t_item, kMCStringOptionCompareExact));
+    return std::unique_ptr<OXTTextChunkIterator>(
+        OXTChunkCreateTextChunkIterator(p_text, p_range, p_kind, *t_line, *t_item, kOXTStringOptionCompareExact));
 }
 
-static Parts PartsOf(MCStringRef p_text, MCRange *p_range, MCChunkType p_kind, const Delimiters& p_delimiters)
+static Parts PartsOf(OXTStringRef p_text, OXTRange *p_range, OXTChunkType p_kind, const Delimiters& p_delimiters)
 {
     Parts t_parts;
-    std::unique_ptr<MCTextChunkIterator> t_iterator = Iterator(p_text, p_range, p_kind, p_delimiters);
+    std::unique_ptr<OXTTextChunkIterator> t_iterator = Iterator(p_text, p_range, p_kind, p_delimiters);
     while (t_iterator->Next())
         t_parts.push_back({t_iterator->GetRange().offset, t_iterator->GetRange().length});
     return t_parts;
@@ -185,16 +185,16 @@ TEST(chunk, made_up_texts)
         Delimiters t_delimiters = SomeDelimiters(t_numbers);
         SCOPED_TRACE("OXT_CHUNKS=" + std::to_string(i) + ",1: " + InWords(t_text) +
                      " items end with " + InWords(t_delimiters.item));
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         t_string.Give(MakeString(t_text));
 
-        EXPECT_EQ(Split(t_text, t_delimiters.line), PartsOf(*t_string, nullptr, kMCChunkTypeLine, t_delimiters));
-        EXPECT_EQ(Split(t_text, t_delimiters.item), PartsOf(*t_string, nullptr, kMCChunkTypeItem, t_delimiters));
-        EXPECT_EQ(Split(t_text, u"\n"), PartsOf(*t_string, nullptr, kMCChunkTypeParagraph, t_delimiters));
-        EXPECT_EQ(Words(t_text, t_delimiters.line), PartsOf(*t_string, nullptr, kMCChunkTypeWord, t_delimiters));
+        EXPECT_EQ(Split(t_text, t_delimiters.line), PartsOf(*t_string, nullptr, kOXTChunkTypeLine, t_delimiters));
+        EXPECT_EQ(Split(t_text, t_delimiters.item), PartsOf(*t_string, nullptr, kOXTChunkTypeItem, t_delimiters));
+        EXPECT_EQ(Split(t_text, u"\n"), PartsOf(*t_string, nullptr, kOXTChunkTypeParagraph, t_delimiters));
+        EXPECT_EQ(Words(t_text, t_delimiters.line), PartsOf(*t_string, nullptr, kOXTChunkTypeWord, t_delimiters));
 
         // The others are next to each other and leave nothing out
-        for (MCChunkType t_kind : {kMCChunkTypeSentence, kMCChunkTypeCharacter, kMCChunkTypeCodepoint, kMCChunkTypeCodeunit})
+        for (OXTChunkType t_kind : {kOXTChunkTypeSentence, kOXTChunkTypeCharacter, kOXTChunkTypeCodepoint, kOXTChunkTypeCodeunit})
         {
             uindex_t t_at = 0;
             for (const Part& t_part : PartsOf(*t_string, nullptr, t_kind, t_delimiters))
@@ -217,12 +217,12 @@ TEST(chunk, a_part_of_a_text_is_as_a_text_of_its_own)
         Numbers t_numbers(i);
         Text t_text = MakeText(t_numbers, 30, i % 2 == 0);
         Delimiters t_delimiters = SomeDelimiters(t_numbers);
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         t_string.Give(MakeString(t_text));
 
         // It begins and ends where a char does
         std::vector<uindex_t> t_places(1, 0);
-        for (const Part& t_char : PartsOf(*t_string, nullptr, kMCChunkTypeCharacter, t_delimiters))
+        for (const Part& t_char : PartsOf(*t_string, nullptr, kOXTChunkTypeCharacter, t_delimiters))
             t_places.push_back(t_char.offset + t_char.length);
         uindex_t t_from = t_places[t_numbers.below(uindex_t(t_places.size()))];
         uindex_t t_to = t_places[t_numbers.below(uindex_t(t_places.size()))];
@@ -231,10 +231,10 @@ TEST(chunk, a_part_of_a_text_is_as_a_text_of_its_own)
 
         SCOPED_TRACE("OXT_CHUNKS=" + std::to_string(i) + ",1: " + InWords(t_text) + " from " + std::to_string(t_from) +
                      " to " + std::to_string(t_to) + " items end with " + InWords(t_delimiters.item));
-        MCRange t_range = MCRangeMakeMinMax(t_from, t_to);
-        MCAutoStringRef t_part;
+        OXTRange t_range = OXTRangeMakeMinMax(t_from, t_to);
+        OXTAutoStringRef t_part;
         t_part.Give(MakeString(t_text.substr(t_from, t_to - t_from)));
-        for (MCChunkType t_kind : kKinds)
+        for (OXTChunkType t_kind : kKinds)
         {
             Parts t_expected = PartsOf(*t_part, nullptr, t_kind, t_delimiters);
             for (Part& x_part : t_expected)
@@ -255,7 +255,7 @@ TEST(chunk, among_and_where)
         Text t_text = MakeText(t_numbers, 30, i % 2 == 0);
         Delimiters t_delimiters = SomeDelimiters(t_numbers);
         Text t_delimiter = t_delimiters.item;
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         t_string.Give(MakeString(t_text));
 
         // One of the items, or another text. (One with a delimiter in it is
@@ -279,7 +279,7 @@ TEST(chunk, among_and_where)
         // are an e with an accent
         if (t_text.find(u'\u0301') != Text::npos || t_needle.find(u'\u0301') != Text::npos)
             continue;
-        MCAutoStringRef t_needle_string;
+        OXTAutoStringRef t_needle_string;
         t_needle_string.Give(MakeString(t_needle));
 
         uindex_t t_skip = t_numbers.below(4), t_whole = 0, t_within = 0;
@@ -294,10 +294,10 @@ TEST(chunk, among_and_where)
                 t_within = uindex_t(j) - t_skip + 1;
         }
         t_found += t_among;
-        EXPECT_EQ(t_among, Iterator(*t_string, nullptr, kMCChunkTypeItem, t_delimiters)->IsAmong(*t_needle_string));
-        EXPECT_EQ(t_whole, Iterator(*t_string, nullptr, kMCChunkTypeItem, t_delimiters)->
+        EXPECT_EQ(t_among, Iterator(*t_string, nullptr, kOXTChunkTypeItem, t_delimiters)->IsAmong(*t_needle_string));
+        EXPECT_EQ(t_whole, Iterator(*t_string, nullptr, kOXTChunkTypeItem, t_delimiters)->
                                ChunkOffset(*t_needle_string, t_skip, nullptr, true)) << "after " << t_skip;
-        EXPECT_EQ(t_within, Iterator(*t_string, nullptr, kMCChunkTypeItem, t_delimiters)->
+        EXPECT_EQ(t_within, Iterator(*t_string, nullptr, kOXTChunkTypeItem, t_delimiters)->
                                 ChunkOffset(*t_needle_string, t_skip, nullptr, false)) << "after " << t_skip;
     }
     if (t_end - t_first >= 1000)
@@ -326,11 +326,11 @@ TEST(chunk, among_with_a_delimiter_in_it)
     for (const auto& t_case : kCases)
     {
         SCOPED_TRACE(std::string(t_case.needle) + " in " + t_case.text);
-        MCAutoStringRef t_needle, t_text;
-        ASSERT_TRUE(MCStringCreateWithCString(t_case.needle, &t_needle));
-        ASSERT_TRUE(MCStringCreateWithCString(t_case.text, &t_text));
-        EXPECT_EQ(t_case.among, Iterator(*t_text, nullptr, kMCChunkTypeItem, {u"\n", u","})->IsAmong(*t_needle));
-        EXPECT_EQ(t_case.place, Iterator(*t_text, nullptr, kMCChunkTypeItem, {u"\n", u","})->
+        OXTAutoStringRef t_needle, t_text;
+        ASSERT_TRUE(OXTStringCreateWithCString(t_case.needle, &t_needle));
+        ASSERT_TRUE(OXTStringCreateWithCString(t_case.text, &t_text));
+        EXPECT_EQ(t_case.among, Iterator(*t_text, nullptr, kOXTChunkTypeItem, {u"\n", u","})->IsAmong(*t_needle));
+        EXPECT_EQ(t_case.place, Iterator(*t_text, nullptr, kOXTChunkTypeItem, {u"\n", u","})->
                                     ChunkOffset(*t_needle, 0, nullptr, true));
     }
 }
@@ -343,22 +343,22 @@ TEST(chunk, any_number_of_places_that_are_none)
         t_text += u"abc,";
     for (int i = 0; i < 2; i++)
     {
-        MCAutoStringRef t_string, t_needle;
+        OXTAutoStringRef t_string, t_needle;
         t_string.Give(MakeString(t_text));
         t_needle.Give(MakeString(u"b"));
-        EXPECT_EQ(i == 1, Iterator(*t_string, nullptr, kMCChunkTypeItem, {u"\n", u","})->IsAmong(*t_needle));
-        EXPECT_EQ(i == 1 ? 400001u : 0u, Iterator(*t_string, nullptr, kMCChunkTypeItem, {u"\n", u","})->
+        EXPECT_EQ(i == 1, Iterator(*t_string, nullptr, kOXTChunkTypeItem, {u"\n", u","})->IsAmong(*t_needle));
+        EXPECT_EQ(i == 1 ? 400001u : 0u, Iterator(*t_string, nullptr, kOXTChunkTypeItem, {u"\n", u","})->
                                              ChunkOffset(*t_needle, 0, nullptr, true));
         t_text += u"b";
     }
 }
 
 // Chunk p_first of 10 elements, or in the range of 4 to 8: where it begins, or -1
-static int ByExpression(MCProperListRef p_list, bool p_in_range, integer_t p_first, bool p_start, bool p_end)
+static int ByExpression(OXTProperListRef p_list, bool p_in_range, integer_t p_first, bool p_start, bool p_end)
 {
-    MCRange t_range = MCRangeMake(3, 5);
+    OXTRange t_range = OXTRangeMake(3, 5);
     uindex_t t_first, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(p_list, p_in_range ? &t_range : nullptr, p_first,
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(p_list, p_in_range ? &t_range : nullptr, p_first,
                                                             true, p_start, p_end, t_first, t_count))
         return -1;
     return t_count == 0 ? -2 : int(t_first);
@@ -366,10 +366,10 @@ static int ByExpression(MCProperListRef p_list, bool p_in_range, integer_t p_fir
 
 TEST(chunk, which_ones)
 {
-    MCAutoProperListRef t_list;
-    ASSERT_TRUE(MCProperListCreateMutable(&t_list));
+    OXTAutoProperListRef t_list;
+    ASSERT_TRUE(OXTProperListCreateMutable(&t_list));
     for (int i = 0; i < 10; i++)
-        ASSERT_TRUE(MCProperListPushElementOntoBack(*t_list, kMCTrue));
+        ASSERT_TRUE(OXTProperListPushElementOntoBack(*t_list, kOXTTrue));
 
     for (bool t_in_range : {false, true})
     {
@@ -386,24 +386,24 @@ TEST(chunk, which_ones)
         EXPECT_EQ(-2, ByExpression(*t_list, t_in_range, 0, true, false));
         EXPECT_EQ(t_length, ByExpression(*t_list, t_in_range, t_length + 1, false, true));
 
-        MCRange t_range = MCRangeMake(3, 5);
+        OXTRange t_range = OXTRangeMake(3, 5);
         uindex_t t_first, t_count;
         for (int i = 1; i <= t_length; i++)
             for (int j = i; j <= t_length; j++)
                 for (int t_how = 0; t_how < 4; t_how++)
                 {
-                    ASSERT_TRUE(MCChunkGetExtentsOfElementChunkByRangeInRange(
+                    ASSERT_TRUE(OXTChunkGetExtentsOfElementChunkByRangeInRange(
                         *t_list, t_in_range ? &t_range : nullptr,
                         t_how & 1 ? i - t_length - 1 : i, t_how & 2 ? j - t_length - 1 : j,
                         true, false, false, t_first, t_count));
                     EXPECT_EQ(uindex_t(i - 1), t_first);
                     EXPECT_EQ(uindex_t(j - i + 1), t_count);
                 }
-        EXPECT_FALSE(MCChunkGetExtentsOfElementChunkByRangeInRange(*t_list, t_in_range ? &t_range : nullptr, 1, t_length + 1,
+        EXPECT_FALSE(OXTChunkGetExtentsOfElementChunkByRangeInRange(*t_list, t_in_range ? &t_range : nullptr, 1, t_length + 1,
                                                                    true, false, false, t_first, t_count));
-        EXPECT_FALSE(MCChunkGetExtentsOfElementChunkByRangeInRange(*t_list, t_in_range ? &t_range : nullptr, 0, 1,
+        EXPECT_FALSE(OXTChunkGetExtentsOfElementChunkByRangeInRange(*t_list, t_in_range ? &t_range : nullptr, 0, 1,
                                                                    true, false, false, t_first, t_count));
-        EXPECT_FALSE(MCChunkGetExtentsOfElementChunkByRangeInRange(*t_list, t_in_range ? &t_range : nullptr, 3, 2,
+        EXPECT_FALSE(OXTChunkGetExtentsOfElementChunkByRangeInRange(*t_list, t_in_range ? &t_range : nullptr, 3, 2,
                                                                    true, false, false, t_first, t_count));
     }
 }

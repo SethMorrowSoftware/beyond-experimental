@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_CONTEXT__
-#define __MC_EXEC_CONTEXT__
+#ifndef __OXT_EXEC_CONTEXT__
+#define __OXT_EXEC_CONTEXT__
 
 // What each run of a handler has for itself: which object and handler run, the
 // delimiters and formats that the script has set, and how the last statement
@@ -44,7 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // each call, and the recursionLimit is measured in bytes of it: the less they
 // take, the deeper handlers can call each other
 // (recursion-depth.livecodescript).
-#define MC_NOT_DURING_CALLS ATTRIBUTE_NOINLINE
+#define OXT_NOT_DURING_CALLS ATTRIBUTE_NOINLINE
 
 // OXT-Beyond: and the other way round, before a statement: what it calls is on
 // the stack while a handler runs, so it is to be a part of the function that
@@ -52,65 +52,65 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // its mind about that anew in each version and for each C++ standard, and C++17
 // left the condition of an if out. The other compilers do as they did.
 #ifdef _MSC_VER
-#  define MC_PART_OF_CALLS [[msvc::forceinline_calls]]
+#  define OXT_PART_OF_CALLS [[msvc::forceinline_calls]]
 #else
-#  define MC_PART_OF_CALLS
+#  define OXT_PART_OF_CALLS
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCExecContext
+class OXTExecContext
 {
 public:
-    MCExecContext()
+    OXTExecContext()
     {
-        memset(this, 0, sizeof(MCExecContext));
-        m_itemdel = MCValueRetain(kMCCommaString);
-        m_columndel = MCValueRetain(kMCTabString);
-        m_rowdel = MCValueRetain(kMCLineEndString);
-        m_linedel = MCValueRetain(kMCLineEndString);
+        memset(this, 0, sizeof(OXTExecContext));
+        m_itemdel = OXTValueRetain(kOXTCommaString);
+        m_columndel = OXTValueRetain(kOXTTabString);
+        m_rowdel = OXTValueRetain(kOXTLineEndString);
+        m_linedel = OXTValueRetain(kOXTLineEndString);
         m_nffw = 8;
         m_nftrailing = 6;
         m_cutoff = 35;
         m_stat = ES_NORMAL;
-        m_string_options = kMCStringOptionCompareCaseless;
+        m_string_options = kOXTStringOptionCompareCaseless;
     }
 
 	
-    MCExecContext(const MCExecContext& p_ctxt)
+    OXTExecContext(const OXTExecContext& p_ctxt)
         : m_stat(ES_NORMAL)
 	{
         *this = p_ctxt;
-        MCValueRetain(p_ctxt . m_itemdel);
-        MCValueRetain(p_ctxt . m_linedel);
-        MCValueRetain(p_ctxt . m_rowdel);
-        MCValueRetain(p_ctxt . m_columndel);
+        OXTValueRetain(p_ctxt . m_itemdel);
+        OXTValueRetain(p_ctxt . m_linedel);
+        OXTValueRetain(p_ctxt . m_rowdel);
+        OXTValueRetain(p_ctxt . m_columndel);
 	}
 
-    MCExecContext(MCObject *object, MCHandlerlist *hlist, MCHandler *handler)
+    OXTExecContext(OXTObject *object, OXTHandlerlist *hlist, OXTHandler *handler)
     {
-        memset(this, 0, sizeof(MCExecContext));
+        memset(this, 0, sizeof(OXTExecContext));
         m_object . object = object;
         m_object . part_id = 0;
         m_hlist = hlist;
         m_curhandler = handler;
-        m_itemdel = MCValueRetain(kMCCommaString);
-        m_columndel = MCValueRetain(kMCTabString);
-        m_rowdel = MCValueRetain(kMCLineEndString);
-        m_linedel = MCValueRetain(kMCLineEndString);
+        m_itemdel = OXTValueRetain(kOXTCommaString);
+        m_columndel = OXTValueRetain(kOXTTabString);
+        m_rowdel = OXTValueRetain(kOXTLineEndString);
+        m_linedel = OXTValueRetain(kOXTLineEndString);
         m_nffw = 8;
         m_nftrailing = 6;
         m_cutoff = 35;
         m_stat = ES_NORMAL;
-        m_string_options = kMCStringOptionCompareCaseless;
+        m_string_options = kOXTStringOptionCompareCaseless;
     }
 
-    ~MCExecContext()
+    ~OXTExecContext()
     {
-        MCValueRelease(m_itemdel);
-        MCValueRelease(m_linedel);
-        MCValueRelease(m_rowdel);
-        MCValueRelease(m_columndel);
+        OXTValueRelease(m_itemdel);
+        OXTValueRelease(m_linedel);
+        OXTValueRelease(m_rowdel);
+        OXTValueRelease(m_columndel);
     }
     
 	//////////
@@ -150,9 +150,9 @@ public:
 
 	Exec_stat Catch(uint2 line, uint2 pos);
 
-	void LegacyThrow(Exec_errors error, MCValueRef hint = nil);
+	void LegacyThrow(Exec_errors error, OXTValueRef hint = nil);
 	void LegacyThrow(Exec_errors error, uint32_t hint);
-	void UserThrow(MCStringRef string);
+	void UserThrow(OXTStringRef string);
 
 	// OXT-Beyond: whether an object that a command has found is still there now
 	// that the command has its other values, too. Any of these can come from a
@@ -160,7 +160,7 @@ public:
 	// There is nothing to do the command to then, and p_error is thrown, as if
 	// the object had not been found. (A handle to no object at all is that of a
 	// command that does without one.)
-	bool EnsureObjectIsThere(const MCObjectHandle& p_object, Exec_errors p_error)
+	bool EnsureObjectIsThere(const OXTObjectHandle& p_object, Exec_errors p_error)
 	{
 		if (!p_object . IsBound() || p_object . IsValid())
 			return true;
@@ -168,7 +168,7 @@ public:
 		LegacyThrow(p_error);
 		return false;
 	}
-	bool EnsureObjectsAreThere(const std::vector<MCObjectHandle>& p_objects, Exec_errors p_error);
+	bool EnsureObjectsAreThere(const std::vector<OXTObjectHandle>& p_objects, Exec_errors p_error);
 
 	void Unimplemented(void)
 	{
@@ -179,15 +179,15 @@ public:
 
 	bool GetCaseSensitive(void) const
 	{
-        return (m_string_options & kMCStringOptionFoldBit) == 0;
+        return (m_string_options & kOXTStringOptionFoldBit) == 0;
 	}
     
     bool GetFormSensitive(void) const
     {
-        return (m_string_options & kMCStringOptionNormalizeBit) == 0;
+        return (m_string_options & kOXTStringOptionNormalizeBit) == 0;
     }
     
-    MCStringOptions GetStringComparisonType() const
+    OXTStringOptions GetStringComparisonType() const
     {
         return m_string_options;
     }
@@ -214,28 +214,28 @@ public:
 
     // OXT-Beyond: the handler-local sequencesAsLists: whether an array
     // marked as a sequence ("as a sequence", a List from LCB) goes into
-    // LCB as a List, at any depth (MCExtensionTryToConvertFromScriptType)
+    // LCB as a List, at any depth (OXTExtensionTryToConvertFromScriptType)
     bool GetSequencesAsLists(void) const
     {
         return m_sequencesaslists;
     }
 
-	MCStringRef GetLineDelimiter(void) const
+	OXTStringRef GetLineDelimiter(void) const
 	{
         return m_linedel;
 	}
 
-	MCStringRef GetItemDelimiter(void) const
+	OXTStringRef GetItemDelimiter(void) const
 	{
         return m_itemdel;
 	}
 
-	MCStringRef GetColumnDelimiter(void) const
+	OXTStringRef GetColumnDelimiter(void) const
 	{
         return m_columndel;
 	}
 
-	MCStringRef GetRowDelimiter(void) const
+	OXTStringRef GetRowDelimiter(void) const
 	{
         return m_rowdel;
 	}
@@ -272,17 +272,17 @@ public:
 	void SetCaseSensitive(bool p_value)
 	{
         if (p_value)
-            m_string_options &= ~(unsigned)kMCStringOptionFoldBit;
+            m_string_options &= ~(unsigned)kOXTStringOptionFoldBit;
         else
-            m_string_options |= kMCStringOptionFoldBit;
+            m_string_options |= kOXTStringOptionFoldBit;
 	}
     
     void SetFormSensitive(bool p_value)
     {
         if (p_value)
-            m_string_options &= ~(unsigned)kMCStringOptionNormalizeBit;
+            m_string_options &= ~(unsigned)kOXTStringOptionNormalizeBit;
         else
-            m_string_options |= kMCStringOptionNormalizeBit;
+            m_string_options |= kOXTStringOptionNormalizeBit;
     }
 
 	void SetConvertOctals(bool p_value)
@@ -315,24 +315,24 @@ public:
         m_cutoff = p_value;
 	}
 
-	void SetLineDelimiter(MCStringRef p_value)
+	void SetLineDelimiter(OXTStringRef p_value)
 	{
-        MCValueAssign(m_linedel, p_value);
+        OXTValueAssign(m_linedel, p_value);
 	}
 
-	void SetItemDelimiter(MCStringRef p_value)
+	void SetItemDelimiter(OXTStringRef p_value)
 	{
-        MCValueAssign(m_itemdel, p_value);
+        OXTValueAssign(m_itemdel, p_value);
 	}
 
-	void SetColumnDelimiter(MCStringRef p_value)
+	void SetColumnDelimiter(OXTStringRef p_value)
 	{
-        MCValueAssign(m_columndel, p_value);
+        OXTValueAssign(m_columndel, p_value);
 	}
 
-	void SetRowDelimiter(MCStringRef p_value)
+	void SetRowDelimiter(OXTStringRef p_value)
 	{
-        MCValueAssign(m_rowdel, p_value);
+        OXTValueAssign(m_rowdel, p_value);
     }
 
     //////////
@@ -341,8 +341,8 @@ public:
 	// to a string, the empty string is returned.
 	// This method should be used in cases where a string is required and
 	// we want to silently convert non-stringables to empty.
-	bool ForceToString(MCValueRef value, MCStringRef& r_string);
-	bool ForceToBoolean(MCValueRef value, MCBooleanRef& r_boolean);
+	bool ForceToString(OXTValueRef value, OXTStringRef& r_string);
+	bool ForceToBoolean(OXTValueRef value, OXTBooleanRef& r_boolean);
 
 	// These attempt to convert the value as specified, returning 'true' if successeful.
 	// These will raise an appropriate error if the conversion fails and
@@ -350,74 +350,74 @@ public:
 	// values will be returned for things that can't be converted.
 	//   (boolean - false, string - empty, number/integer/real - 0, array -
 	//    empty array).
-	bool ConvertToBoolean(MCValueRef value, MCBooleanRef& r_boolean);
-	bool ConvertToString(MCValueRef value, MCStringRef& r_string);
-    bool ConvertToData(MCValueRef p_value, MCDataRef& r_data);
-    bool ConvertToName(MCValueRef p_value, MCNameRef& r_data);
-	bool ConvertToNumber(MCValueRef value, MCNumberRef& r_number);
+	bool ConvertToBoolean(OXTValueRef value, OXTBooleanRef& r_boolean);
+	bool ConvertToString(OXTValueRef value, OXTStringRef& r_string);
+    bool ConvertToData(OXTValueRef p_value, OXTDataRef& r_data);
+    bool ConvertToName(OXTValueRef p_value, OXTNameRef& r_data);
+	bool ConvertToNumber(OXTValueRef value, OXTNumberRef& r_number);
     // SN-2014-12-03: [[ Bug 14147 ]] Some conversions to an array might not accept a string
-	bool ConvertToArray(MCValueRef value, MCArrayRef& r_array, bool p_strict = false);
+	bool ConvertToArray(OXTValueRef value, OXTArrayRef& r_array, bool p_strict = false);
     
-    bool ConvertToBool(MCValueRef value, bool& r_bool);
-	bool ConvertToInteger(MCValueRef value, integer_t& r_integer);
-	bool ConvertToUnsignedInteger(MCValueRef value, uinteger_t& r_integer);
-	bool ConvertToReal(MCValueRef value, real64_t& r_real);
-	bool ConvertToChar(MCValueRef value, char_t& r_real);
-	bool ConvertToLegacyPoint(MCValueRef value, MCPoint& r_point);
-	bool ConvertToLegacyRectangle(MCValueRef value, MCRectangle& r_rectangle);
-	bool ConvertToLegacyColor(MCValueRef value, MCColor& r_color);
+    bool ConvertToBool(OXTValueRef value, bool& r_bool);
+	bool ConvertToInteger(OXTValueRef value, integer_t& r_integer);
+	bool ConvertToUnsignedInteger(OXTValueRef value, uinteger_t& r_integer);
+	bool ConvertToReal(OXTValueRef value, real64_t& r_real);
+	bool ConvertToChar(OXTValueRef value, char_t& r_real);
+	bool ConvertToLegacyPoint(OXTValueRef value, OXTPoint& r_point);
+	bool ConvertToLegacyRectangle(OXTValueRef value, OXTRectangle& r_rectangle);
+	bool ConvertToLegacyColor(OXTValueRef value, OXTColor& r_color);
     
-    bool ConvertToMutableString(MCValueRef p_value, MCStringRef &r_string);
-    bool ConvertToNumberOrArray(MCExecValue &x_value);
+    bool ConvertToMutableString(OXTValueRef p_value, OXTStringRef &r_string);
+    bool ConvertToNumberOrArray(OXTExecValue &x_value);
     
 	// These attempt to convert the given value as specified. If conversion
 	// was successful then 'r_converted' is set to true, else 'false'. If
 	// an error occurs (such as out-of-memory), false is returned.
-	bool TryToConvertToBoolean(MCValueRef value, bool& r_converted, MCBooleanRef& r_boolean);
-	bool TryToConvertToString(MCValueRef value, bool& r_converted, MCStringRef& r_string);
-	bool TryToConvertToNumber(MCValueRef value, bool& r_converted, MCNumberRef& r_number);
-	bool TryToConvertToInteger(MCValueRef value, bool& r_converted, integer_t& r_integer);
-	bool TryToConvertToUnsignedInteger(MCValueRef value, bool& r_converted, uinteger_t& r_integer);
-	bool TryToConvertToReal(MCValueRef value, bool& r_converted, real64_t& r_real);
-	bool TryToConvertToArray(MCValueRef value, bool& r_converted, MCArrayRef& r_array);
-	bool TryToConvertToLegacyPoint(MCValueRef value, bool& r_converted, MCPoint& r_point);
-	bool TryToConvertToLegacyRectangle(MCValueRef value, bool& r_converted, MCRectangle& r_rectangle);
-	bool TryToConvertToLegacyColor(MCValueRef value, bool& r_converted, MCColor& r_color);
+	bool TryToConvertToBoolean(OXTValueRef value, bool& r_converted, OXTBooleanRef& r_boolean);
+	bool TryToConvertToString(OXTValueRef value, bool& r_converted, OXTStringRef& r_string);
+	bool TryToConvertToNumber(OXTValueRef value, bool& r_converted, OXTNumberRef& r_number);
+	bool TryToConvertToInteger(OXTValueRef value, bool& r_converted, integer_t& r_integer);
+	bool TryToConvertToUnsignedInteger(OXTValueRef value, bool& r_converted, uinteger_t& r_integer);
+	bool TryToConvertToReal(OXTValueRef value, bool& r_converted, real64_t& r_real);
+	bool TryToConvertToArray(OXTValueRef value, bool& r_converted, OXTArrayRef& r_array);
+	bool TryToConvertToLegacyPoint(OXTValueRef value, bool& r_converted, OXTPoint& r_point);
+	bool TryToConvertToLegacyRectangle(OXTValueRef value, bool& r_converted, OXTRectangle& r_rectangle);
+	bool TryToConvertToLegacyColor(OXTValueRef value, bool& r_converted, OXTColor& r_color);
 
 	//////////
 	
-	bool CopyElementAsBoolean(MCArrayRef, MCNameRef key, bool case_sensitive, MCBooleanRef &r_boolean);
-	bool CopyElementAsString(MCArrayRef, MCNameRef key, bool case_sensitive, MCStringRef &r_string);
-	bool CopyElementAsNumber(MCArrayRef, MCNameRef key, bool case_sensitive, MCNumberRef &r_number);
-	bool CopyElementAsInteger(MCArrayRef, MCNameRef key, bool case_sensitive, integer_t &r_integer);
-	bool CopyElementAsUnsignedInteger(MCArrayRef, MCNameRef key, bool case_sensitive, uinteger_t &r_integer);
-	bool CopyElementAsReal(MCArrayRef, MCNameRef key, bool case_sensitive, real64_t &r_real);
-	bool CopyElementAsArray(MCArrayRef, MCNameRef key, bool case_sensitive, MCArrayRef &r_array);
+	bool CopyElementAsBoolean(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTBooleanRef &r_boolean);
+	bool CopyElementAsString(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_string);
+	bool CopyElementAsNumber(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTNumberRef &r_number);
+	bool CopyElementAsInteger(OXTArrayRef, OXTNameRef key, bool case_sensitive, integer_t &r_integer);
+	bool CopyElementAsUnsignedInteger(OXTArrayRef, OXTNameRef key, bool case_sensitive, uinteger_t &r_integer);
+	bool CopyElementAsReal(OXTArrayRef, OXTNameRef key, bool case_sensitive, real64_t &r_real);
+	bool CopyElementAsArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_array);
 	
-	bool CopyElementAsStringArray(MCArrayRef, MCNameRef key, bool case_sensitive, MCArrayRef &r_string_array);
-	bool CopyElementAsFilepath(MCArrayRef, MCNameRef key, bool case_sensitive, MCStringRef &r_path);
-	bool CopyElementAsFilepathArray(MCArrayRef, MCNameRef key, bool case_sensitive, MCArrayRef &r_path_array);
+	bool CopyElementAsStringArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_string_array);
+	bool CopyElementAsFilepath(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_path);
+	bool CopyElementAsFilepathArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_path_array);
 	
-	bool CopyElementAsEnum(MCArrayRef, MCNameRef key, bool case_sensitive, MCExecEnumTypeInfo *enum_type_info, intenum_t &r_intenum);
+	bool CopyElementAsEnum(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTExecEnumTypeInfo *enum_type_info, intenum_t &r_intenum);
 
 	//////////
 	
-	bool CopyOptElementAsBoolean(MCArrayRef, MCNameRef key, bool case_sensitive, MCBooleanRef &r_boolean);
-	bool CopyOptElementAsString(MCArrayRef, MCNameRef key, bool case_sensitive, MCStringRef &r_string);
-	bool CopyOptElementAsStringArray(MCArrayRef, MCNameRef key, bool case_sensitive, MCArrayRef &r_string_array);
-	bool CopyOptElementAsFilepath(MCArrayRef, MCNameRef key, bool case_sensitive, MCStringRef &r_path);
-	bool CopyOptElementAsFilepathArray(MCArrayRef, MCNameRef key, bool case_sensitive, MCArrayRef &r_path_array);
-	bool CopyOptElementAsArray(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCArrayRef &r_array);
+	bool CopyOptElementAsBoolean(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTBooleanRef &r_boolean);
+	bool CopyOptElementAsString(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_string);
+	bool CopyOptElementAsStringArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_string_array);
+	bool CopyOptElementAsFilepath(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_path);
+	bool CopyOptElementAsFilepathArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_path_array);
+	bool CopyOptElementAsArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_array);
 	
 	//////////
 	
-	bool FormatBool(bool p_bool, MCStringRef& r_output);
-	bool FormatReal(real64_t p_real, MCStringRef& r_output);
-	bool FormatUnsignedInteger(uinteger_t p_integer, MCStringRef& r_output);
-	bool FormatInteger(integer_t p_integer, MCStringRef& r_output);
-	bool FormatLegacyPoint(MCPoint value, MCStringRef& r_value);
-	bool FormatLegacyRectangle(MCRectangle value, MCStringRef& r_value);
-	bool FormatLegacyColor(MCColor value, MCStringRef& r_value);
+	bool FormatBool(bool p_bool, OXTStringRef& r_output);
+	bool FormatReal(real64_t p_real, OXTStringRef& r_output);
+	bool FormatUnsignedInteger(uinteger_t p_integer, OXTStringRef& r_output);
+	bool FormatInteger(integer_t p_integer, OXTStringRef& r_output);
+	bool FormatLegacyPoint(OXTPoint value, OXTStringRef& r_value);
+	bool FormatLegacyRectangle(OXTRectangle value, OXTStringRef& r_value);
+	bool FormatLegacyColor(OXTColor value, OXTStringRef& r_value);
 
 	
 	//////////
@@ -425,15 +425,15 @@ public:
 	// This method evaluates the given expression returning the result in 'result'.
 	// If an error is raised during the course of evaluation, 'false' is returned.
 	// Note: This method throws any errors that occur.
-	bool EvaluateExpression(MCExpression *expr, Exec_errors p_error, MCExecValue& r_result);
+	bool EvaluateExpression(OXTExpression *expr, Exec_errors p_error, OXTExecValue& r_result);
     
     // These methods try to evaluate / set, as many times as the debug context dictates,
     // only throwing an error if they ultimately fail.
-    bool TryToEvaluateExpression(MCExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, MCValueRef& r_result);
-    bool TryToEvaluateExpressionAsDouble(MCExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, double& r_result);
-    bool TryToEvaluateParameter(MCParameter *p_param, uint2 line, uint2 pos, Exec_errors p_error, MCExecValue& r_result);
-    bool TryToEvaluateExpressionAsNonStrictBool(MCExpression * p_expr, uint2 line, uint2 pos, Exec_errors p_error, bool& r_result);
-    bool TryToSetVariable(MCVarref *p_var, uint2 line, uint2 pos, Exec_errors p_error, MCExecValue p_value);
+    bool TryToEvaluateExpression(OXTExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, OXTValueRef& r_result);
+    bool TryToEvaluateExpressionAsDouble(OXTExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, double& r_result);
+    bool TryToEvaluateParameter(OXTParameter *p_param, uint2 line, uint2 pos, Exec_errors p_error, OXTExecValue& r_result);
+    bool TryToEvaluateExpressionAsNonStrictBool(OXTExpression * p_expr, uint2 line, uint2 pos, Exec_errors p_error, bool& r_result);
+    bool TryToSetVariable(OXTVarref *p_var, uint2 line, uint2 pos, Exec_errors p_error, OXTExecValue p_value);
     
 	//////////
 	
@@ -446,42 +446,42 @@ public:
 
 	//////////
 	
-    MCVarref *GetIt() const;
+    OXTVarref *GetIt() const;
 	void SetItToEmpty(void);
-	void SetItToValue(MCValueRef p_value);
+	void SetItToValue(OXTValueRef p_value);
     
     // Assign the given ExecValue to it, the 'it' variable takes ownership.
-	void GiveValueToIt(/* take */ MCExecValue& p_value);
+	void GiveValueToIt(/* take */ OXTExecValue& p_value);
 	
 	//////////    
 
     // MW-2011-06-22: [[ SERVER ]] Provides augmented functionality for finding
     //   variables if there is no handler (i.e. global server scope).
-    Parse_stat FindVar(MCNameRef p_name, MCVarref** r_var);
+    Parse_stat FindVar(OXTNameRef p_name, OXTVarref** r_var);
 
     //////////
 
-    MCHandler *GetHandler(void) const
+    OXTHandler *GetHandler(void) const
     {
         return m_curhandler;
     }
 	
-	void SetHandler(MCHandler *p_handler)
+	void SetHandler(OXTHandler *p_handler)
 	{
         m_curhandler = p_handler;
 	}
 	
-    MCHandlerlist *GetHandlerList() const
+    OXTHandlerlist *GetHandlerList() const
 	{
         return m_hlist;
 	}
 	
-	void SetHandlerList(MCHandlerlist *p_list)
+	void SetHandlerList(OXTHandlerlist *p_list)
 	{
         m_hlist = p_list;
 	}
     
-    MCObject *GetObject(void) const
+    OXTObject *GetObject(void) const
 	{
         return m_object . object;
 	}
@@ -490,18 +490,18 @@ public:
 	//   hyperTalkCompatible is true
 	bool IsHyperTalkCompatible(void) const;
 
-    MCObjectPtr GetObjectPtr(void) const
+    OXTObjectPtr GetObjectPtr(void) const
     {
         return m_object;
     }
     
-    void SetObject(MCObject *p_object)
+    void SetObject(OXTObject *p_object)
     {
         m_object . object = p_object;
         m_object . part_id = 0;
     }
     
-	void SetObjectPtr(MCObjectPtr p_object)
+	void SetObjectPtr(OXTObjectPtr p_object)
 	{
         m_object = p_object;
     }
@@ -532,20 +532,20 @@ public:
         m_pos = p_pos;
     }
     
-	void SetParentScript(MCParentScriptUse *p_parentscript, MCObject *p_parentscript_object)
+	void SetParentScript(OXTParentScriptUse *p_parentscript, OXTObject *p_parentscript_object)
 	{
         m_parentscript = p_parentscript;
         m_parentscript_object = p_parentscript_object;
 	}
 
-    MCParentScriptUse *GetParentScript(void) const
+    OXTParentScriptUse *GetParentScript(void) const
 	{
         return m_parentscript;
 	}
 
     // OXT-Beyond: the object whose script runs, in parentScript context. (The use may
     //   have lost it since the handler began: its stack has another name now)
-    MCObject *GetParentScriptObject(void) const
+    OXTObject *GetParentScriptObject(void) const
 	{
         return m_parentscript_object;
 	}
@@ -554,92 +554,92 @@ public:
     //   of the engine that is the one whose script has it, and for a handler the
     //   one that has called it. If the engine has called the handler, it is the
     //   handler's own. (It was GetObjectHandle, and the engine ended in the last case)
-    MCObjectHandle GetHandleOfCaller(void) const;
+    OXTObjectHandle GetHandleOfCaller(void) const;
 	void SetTheResultToEmpty(void);
-	void SetTheResultToValue(MCValueRef p_value);
+	void SetTheResultToValue(OXTValueRef p_value);
 	void SetTheResultToStaticCString(const char *p_cstring);
     void SetTheResultToNumber(real64_t p_value);
     void GiveCStringToResult(char *p_cstring);
     void SetTheResultToCString(const char *p_string);
     void SetTheResultToBool(bool p_bool);
     
-    void SetTheReturnValue(MCValueRef p_value);
-    void SetTheReturnError(MCValueRef p_value);
+    void SetTheReturnValue(OXTValueRef p_value);
+    void SetTheReturnError(OXTValueRef p_value);
 
-    // SN-2015-06-03: [[ Bug 11277 ]] Refactor MCExecPoint update
-    void deletestatements(MCStatement* p_statements);
+    // SN-2015-06-03: [[ Bug 11277 ]] Refactor OXTExecPoint update
+    void deletestatements(OXTStatement* p_statements);
     // OXT-Beyond: p_text is true for text that is worked out only if it
     //   compiles, and is left as text otherwise (a merge template's [[...]]
     //   and <?...?>, a parameter of send given as text): a "[" or "{" there
     //   begins no literal array, so that such text is left as it was
-    void eval_ctxt(MCExecContext &ctxt, MCStringRef p_expression, MCExecValue &r_value, bool p_text = false);
-    void eval(MCExecContext &ctxt, MCStringRef p_expression, MCValueRef &r_value, bool p_text = false);
-    void doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger_t p_line, uinteger_t p_pos, bool p_text = false);
+    void eval_ctxt(OXTExecContext &ctxt, OXTStringRef p_expression, OXTExecValue &r_value, bool p_text = false);
+    void eval(OXTExecContext &ctxt, OXTStringRef p_expression, OXTValueRef &r_value, bool p_text = false);
+    void doscript(OXTExecContext &ctxt, OXTStringRef p_script, uinteger_t p_line, uinteger_t p_pos, bool p_text = false);
     
 	//////////
 	
-	bool EvalExprAsValueRef(MCExpression *expr, Exec_errors error, MCValueRef& r_value);
-	bool EvalOptionalExprAsValueRef(MCExpression *expr, MCValueRef default_value, Exec_errors error, MCValueRef& r_value);
+	bool EvalExprAsValueRef(OXTExpression *expr, Exec_errors error, OXTValueRef& r_value);
+	bool EvalOptionalExprAsValueRef(OXTExpression *expr, OXTValueRef default_value, Exec_errors error, OXTValueRef& r_value);
 	
-    bool EvalExprAsBooleanRef(MCExpression *expr, Exec_errors error, MCBooleanRef& r_value);
-	bool EvalOptionalExprAsBooleanRef(MCExpression *expr, MCBooleanRef default_value, Exec_errors error, MCBooleanRef& r_value);
+    bool EvalExprAsBooleanRef(OXTExpression *expr, Exec_errors error, OXTBooleanRef& r_value);
+	bool EvalOptionalExprAsBooleanRef(OXTExpression *expr, OXTBooleanRef default_value, Exec_errors error, OXTBooleanRef& r_value);
     
-    bool EvalExprAsStringRef(MCExpression *expr, Exec_errors error, MCStringRef& r_value);
-    bool EvalOptionalExprAsStringRef(MCExpression *expr, MCStringRef default_value, Exec_errors error, MCStringRef& r_value);
-    bool EvalOptionalExprAsNullableStringRef(MCExpression *p_expr, Exec_errors p_error, MCStringRef& r_value);
-    bool EvalExprAsMutableStringRef(MCExpression *p_expr, Exec_errors p_error, MCStringRef& r_mutable_string);
+    bool EvalExprAsStringRef(OXTExpression *expr, Exec_errors error, OXTStringRef& r_value);
+    bool EvalOptionalExprAsStringRef(OXTExpression *expr, OXTStringRef default_value, Exec_errors error, OXTStringRef& r_value);
+    bool EvalOptionalExprAsNullableStringRef(OXTExpression *p_expr, Exec_errors p_error, OXTStringRef& r_value);
+    bool EvalExprAsMutableStringRef(OXTExpression *p_expr, Exec_errors p_error, OXTStringRef& r_mutable_string);
     
-    bool EvalExprAsNameRef(MCExpression *expr, Exec_errors error, MCNameRef& r_value);
-	bool EvalOptionalExprAsNameRef(MCExpression *expr, MCNameRef default_value, Exec_errors error, MCNameRef& r_value);
-    bool EvalOptionalExprAsNullableNameRef(MCExpression *p_expr, Exec_errors p_error, MCNameRef& r_value);
+    bool EvalExprAsNameRef(OXTExpression *expr, Exec_errors error, OXTNameRef& r_value);
+	bool EvalOptionalExprAsNameRef(OXTExpression *expr, OXTNameRef default_value, Exec_errors error, OXTNameRef& r_value);
+    bool EvalOptionalExprAsNullableNameRef(OXTExpression *p_expr, Exec_errors p_error, OXTNameRef& r_value);
     
-    bool EvalExprAsDataRef(MCExpression *expr, Exec_errors error, MCDataRef& r_value);
-	bool EvalOptionalExprAsDataRef(MCExpression *expr, MCDataRef default_value, Exec_errors error, MCDataRef& r_value);
-    bool EvalOptionalExprAsNullableDataRef(MCExpression *p_expr, Exec_errors p_error, MCDataRef& r_value);
+    bool EvalExprAsDataRef(OXTExpression *expr, Exec_errors error, OXTDataRef& r_value);
+	bool EvalOptionalExprAsDataRef(OXTExpression *expr, OXTDataRef default_value, Exec_errors error, OXTDataRef& r_value);
+    bool EvalOptionalExprAsNullableDataRef(OXTExpression *p_expr, Exec_errors p_error, OXTDataRef& r_value);
     
-    bool EvalExprAsArrayRef(MCExpression *expr, Exec_errors error, MCArrayRef& r_value);
-	bool EvalOptionalExprAsArrayRef(MCExpression *expr, MCArrayRef default_value, Exec_errors error, MCArrayRef& r_value);
-    bool EvalOptionalExprAsNullableArrayRef(MCExpression *p_expr, Exec_errors p_error, MCArrayRef& r_value);
+    bool EvalExprAsArrayRef(OXTExpression *expr, Exec_errors error, OXTArrayRef& r_value);
+	bool EvalOptionalExprAsArrayRef(OXTExpression *expr, OXTArrayRef default_value, Exec_errors error, OXTArrayRef& r_value);
+    bool EvalOptionalExprAsNullableArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef& r_value);
     
-    bool EvalExprAsNumberRef(MCExpression *expr, Exec_errors error, MCNumberRef& r_value);
-	bool EvalOptionalExprAsNumberRef(MCExpression *expr, MCNumberRef default_value, Exec_errors error, MCNumberRef& r_value);
+    bool EvalExprAsNumberRef(OXTExpression *expr, Exec_errors error, OXTNumberRef& r_value);
+	bool EvalOptionalExprAsNumberRef(OXTExpression *expr, OXTNumberRef default_value, Exec_errors error, OXTNumberRef& r_value);
     
-	bool EvalExprAsUInt(MCExpression *expr, Exec_errors error, uinteger_t& r_uint);
-	bool EvalOptionalExprAsUInt(MCExpression *expr, uinteger_t default_value, Exec_errors error, uinteger_t& r_uint);
+	bool EvalExprAsUInt(OXTExpression *expr, Exec_errors error, uinteger_t& r_uint);
+	bool EvalOptionalExprAsUInt(OXTExpression *expr, uinteger_t default_value, Exec_errors error, uinteger_t& r_uint);
     
-    bool EvalExprAsInt(MCExpression *expr, Exec_errors error, integer_t& r_int);
-	bool EvalOptionalExprAsInt(MCExpression *expr, integer_t default_value, Exec_errors error, integer_t& r_int);
+    bool EvalExprAsInt(OXTExpression *expr, Exec_errors error, integer_t& r_int);
+	bool EvalOptionalExprAsInt(OXTExpression *expr, integer_t default_value, Exec_errors error, integer_t& r_int);
     
-    bool EvalExprAsBool(MCExpression *expr, Exec_errors error, bool& r_bool);
-	bool EvalOptionalExprAsBool(MCExpression *expr, bool default_value, Exec_errors error, bool& r_bool);
+    bool EvalExprAsBool(OXTExpression *expr, Exec_errors error, bool& r_bool);
+	bool EvalOptionalExprAsBool(OXTExpression *expr, bool default_value, Exec_errors error, bool& r_bool);
 	
-    bool EvalExprAsNonStrictBool(MCExpression *expr, Exec_errors error, bool& r_bool);
+    bool EvalExprAsNonStrictBool(OXTExpression *expr, Exec_errors error, bool& r_bool);
     
-    bool EvalExprAsDouble(MCExpression *expr, Exec_errors error, double& r_double);
-	bool EvalOptionalExprAsDouble(MCExpression *expr, double default_value, Exec_errors error, double& r_double);
+    bool EvalExprAsDouble(OXTExpression *expr, Exec_errors error, double& r_double);
+	bool EvalOptionalExprAsDouble(OXTExpression *expr, double default_value, Exec_errors error, double& r_double);
     
-    bool EvalExprAsChar(MCExpression *expr, Exec_errors error, char_t& r_char);
-	bool EvalOptionalExprAsChar(MCExpression *expr, char_t default_value, Exec_errors error, char_t& r_char);
+    bool EvalExprAsChar(OXTExpression *expr, Exec_errors error, char_t& r_char);
+	bool EvalOptionalExprAsChar(OXTExpression *expr, char_t default_value, Exec_errors error, char_t& r_char);
     
-    bool EvalExprAsPoint(MCExpression *expr, Exec_errors error, MCPoint& r_point);
-    bool EvalOptionalExprAsPoint(MCExpression *expr, MCPoint *default_value, Exec_errors error, MCPoint *&r_point);
+    bool EvalExprAsPoint(OXTExpression *expr, Exec_errors error, OXTPoint& r_point);
+    bool EvalOptionalExprAsPoint(OXTExpression *expr, OXTPoint *default_value, Exec_errors error, OXTPoint *&r_point);
     
-    bool EvalExprAsColor(MCExpression *expr, Exec_errors error, MCColor& r_color);
-    bool EvalOptionalExprAsColor(MCExpression *expr, MCColor* default_value, Exec_errors error, MCColor*& r_color);
+    bool EvalExprAsColor(OXTExpression *expr, Exec_errors error, OXTColor& r_color);
+    bool EvalOptionalExprAsColor(OXTExpression *expr, OXTColor* default_value, Exec_errors error, OXTColor*& r_color);
 	
-	bool EvalExprAsRectangle(MCExpression *expr, Exec_errors error, MCRectangle& r_rectangle);
-    bool EvalOptionalExprAsRectangle(MCExpression *expr, MCRectangle *default_value, Exec_errors error, MCRectangle *&r_rectangle);
+	bool EvalExprAsRectangle(OXTExpression *expr, Exec_errors error, OXTRectangle& r_rectangle);
+    bool EvalOptionalExprAsRectangle(OXTExpression *expr, OXTRectangle *default_value, Exec_errors error, OXTRectangle *&r_rectangle);
     
-	void TryToEvalExprAsArrayRef(MCExpression *p_expr, Exec_errors p_error, MCArrayRef& r_value);
-    void TryToEvalOptionalExprAsColor(MCExpression *p_expr, MCColor *p_default, Exec_errors p_error, MCColor *&r_value);
+	void TryToEvalExprAsArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef& r_value);
+    void TryToEvalOptionalExprAsColor(OXTExpression *p_expr, OXTColor *p_default, Exec_errors p_error, OXTColor *&r_value);
     
-    bool EvalExprAsStrictUInt(MCExpression *p_expr, Exec_errors p_error, uinteger_t& r_value);
+    bool EvalExprAsStrictUInt(OXTExpression *p_expr, Exec_errors p_error, uinteger_t& r_value);
     
-    bool EvalExprAsStrictInt(MCExpression *p_expr, Exec_errors p_error, integer_t& r_value);
+    bool EvalExprAsStrictInt(OXTExpression *p_expr, Exec_errors p_error, integer_t& r_value);
     
 private:
 	// The small ones are kept small, and stand together: the engine's stack has a context
-	// for each handler that runs (MC_NOT_DURING_CALLS, above).
+	// for each handler that runs (OXT_NOT_DURING_CALLS, above).
 
 	// (an Exec_stat)
 	uint8_t m_stat;
@@ -652,22 +652,22 @@ private:
     // the context)
     bool m_sequencesaslists : 1;
 
-    MCObjectPtr m_object;
+    OXTObjectPtr m_object;
 
     // MW-2009-01-30: [[ Inherited parentScripts ]]
     // We store a reference to the parentScript use which is the current context
     // so we can retrieve the correct script locals. If this is NULL, then we
     // are not in parentScript context.
-    MCParentScriptUse *m_parentscript;
-    MCObject *m_parentscript_object;
+    OXTParentScriptUse *m_parentscript;
+    OXTObject *m_parentscript_object;
 
-    MCHandlerlist *m_hlist;
-    MCHandler *m_curhandler;
+    OXTHandlerlist *m_hlist;
+    OXTHandler *m_curhandler;
     
-    MCStringRef m_itemdel;
-    MCStringRef m_columndel;
-    MCStringRef m_linedel;
-    MCStringRef m_rowdel;
+    OXTStringRef m_itemdel;
+    OXTStringRef m_columndel;
+    OXTStringRef m_linedel;
+    OXTStringRef m_rowdel;
     
     uint2 m_nffw;
     uint2 m_nftrailing;
@@ -676,28 +676,28 @@ private:
     uint2 m_line;
     uint2 m_pos;
     
-    MCStringOptions m_string_options;
+    OXTStringOptions m_string_options;
 };
 
 // OXT-Beyond: Whether there is no room on the stack to go on to one more thing in a thing (an
 //   array in an array, an expression in parentheses in another). Then the error is thrown too.
-bool MCExecIsTooDeep(MCExecContext& ctxt, void *p_here);
-MC_CALL_STACK_MARKED bool MCExecIsTooDeep(MCExecContext& ctxt)
+bool OXTExecIsTooDeep(OXTExecContext& ctxt, void *p_here);
+OXT_CALL_STACK_MARKED bool OXTExecIsTooDeep(OXTExecContext& ctxt)
 {
-	MCCallStackMark t_here;
-	return MCExecIsTooDeep(ctxt, &t_here);
+	OXTCallStackMark t_here;
+	return OXTExecIsTooDeep(ctxt, &t_here);
 }
 
 // The same for what takes more of the stack only in a page than it took to read it there, and
 // is so frequent that nothing is asked elsewhere: an element in an index, a call in a parameter
 #if defined(__EMSCRIPTEN__)
-MC_CALL_STACK_MARKED bool MCExecIsTooDeepInAPage(MCExecContext& ctxt)
+OXT_CALL_STACK_MARKED bool OXTExecIsTooDeepInAPage(OXTExecContext& ctxt)
 {
-	MCCallStackMark t_here;
-	return MCExecIsTooDeep(ctxt, &t_here);
+	OXTCallStackMark t_here;
+	return OXTExecIsTooDeep(ctxt, &t_here);
 }
 #else
-inline bool MCExecIsTooDeepInAPage(MCExecContext& ctxt)
+inline bool OXTExecIsTooDeepInAPage(OXTExecContext& ctxt)
 {
 	return false;
 }
@@ -705,4 +705,4 @@ inline bool MCExecIsTooDeepInAPage(MCExecContext& ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_CONTEXT__
+#endif // __OXT_EXEC_CONTEXT__

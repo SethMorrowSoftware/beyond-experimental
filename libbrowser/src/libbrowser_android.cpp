@@ -25,21 +25,21 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCAndroidWebViewBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+bool OXTAndroidWebViewBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
-MCBrowserFactoryMap kMCBrowserFactoryMap[] =
+OXTBrowserFactoryMap kOXTBrowserFactoryMap[] =
 {
-	{ "WebView", nil, MCAndroidWebViewBrowserFactoryCreate },
+	{ "WebView", nil, OXTAndroidWebViewBrowserFactoryCreate },
 	{ nil, nil, nil },
 };
 
-MCBrowserFactoryMap* s_factory_list = kMCBrowserFactoryMap;
+OXTBrowserFactoryMap* s_factory_list = kOXTBrowserFactoryMap;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #include <sys/time.h>
 
-double MCBrowserTimeInSeconds()
+double OXTBrowserTimeInSeconds()
 {
 	struct timezone tz;
 	struct timeval tv;
@@ -48,7 +48,7 @@ double MCBrowserTimeInSeconds()
 	return tv.tv_sec + (double)tv.tv_usec / 1000000.0;
 }
 
-bool MCBrowserJavaStringToUtf8String(JNIEnv* env, jstring p_java_string, char *&r_utf8_string)
+bool OXTBrowserJavaStringToUtf8String(JNIEnv* env, jstring p_java_string, char *&r_utf8_string)
 {
     bool t_success = true;
     
@@ -64,17 +64,17 @@ bool MCBrowserJavaStringToUtf8String(JNIEnv* env, jstring p_java_string, char *&
     
     if (t_success)
     {
-		t_success = MCCStringCloneSubstring(t_utf8_string, env -> GetStringUTFLength(p_java_string), r_utf8_string);
+		t_success = OXTCStringCloneSubstring(t_utf8_string, env -> GetStringUTFLength(p_java_string), r_utf8_string);
         env -> ReleaseStringUTFChars(p_java_string, t_utf8_string);
     }
     
     return t_success;
 }
 
-class MCBrowserJavaConverter
+class OXTBrowserJavaConverter
 {
 public:
-	MCBrowserJavaConverter(JNIEnv *p_env) : m_env(p_env)
+	OXTBrowserJavaConverter(JNIEnv *p_env) : m_env(p_env)
 	{
 		m_boolean_class = nil;
 		m_boolean_value_method = nil;
@@ -96,7 +96,7 @@ public:
 		m_jsonobject_get_method = nil;
 	}
 	
-	~MCBrowserJavaConverter()
+	~OXTBrowserJavaConverter()
 	{
 	}
 	
@@ -177,10 +177,10 @@ public:
 	
 	bool GetStringValue(jstring p_string, char *&r_string)
 	{
-		return MCBrowserJavaStringToUtf8String(m_env, p_string, r_string);
+		return OXTBrowserJavaStringToUtf8String(m_env, p_string, r_string);
 	}
 	
-	bool GetBrowserValue(jobject p_obj, MCBrowserValue &r_value)
+	bool GetBrowserValue(jobject p_obj, OXTBrowserValue &r_value)
 	{
 		bool t_success;
 		t_success = true;
@@ -191,7 +191,7 @@ public:
 			t_success = GetBooleanValue(p_obj, t_val);
 			
 			if (t_success)
-				t_success = MCBrowserValueSetBoolean(r_value, t_val);
+				t_success = OXTBrowserValueSetBoolean(r_value, t_val);
 		}
 		else if (IsInteger(p_obj))
 		{
@@ -199,7 +199,7 @@ public:
 			t_success = GetIntegerValue(p_obj, t_val);
 			
 			if (t_success)
-				t_success = MCBrowserValueSetInteger(r_value, t_val);
+				t_success = OXTBrowserValueSetInteger(r_value, t_val);
 		}
 		else if (IsDouble(p_obj))
 		{
@@ -207,7 +207,7 @@ public:
 			t_success = GetDoubleValue(p_obj, t_val);
 			
 			if (t_success)
-				t_success = MCBrowserValueSetDouble(r_value, t_val);
+				t_success = OXTBrowserValueSetDouble(r_value, t_val);
 		}
 		else if (IsString(p_obj))
 		{
@@ -216,39 +216,39 @@ public:
 			t_success = GetStringValue((jstring)p_obj, t_val);
 			
 			if (t_success)
-				t_success = MCBrowserValueSetUTF8String(r_value, t_val);
+				t_success = OXTBrowserValueSetUTF8String(r_value, t_val);
 			
 			if (t_val != nil)
-				MCCStringFree(t_val);
+				OXTCStringFree(t_val);
 		}
 		else if (IsJSONArray(p_obj))
 		{
-			MCBrowserListRef t_val;
+			OXTBrowserListRef t_val;
 			t_val = nil;
 			t_success = GetJSONArrayValue(p_obj, t_val);
 			
 			if (t_success)
-				t_success = MCBrowserValueSetList(r_value, t_val);
+				t_success = OXTBrowserValueSetList(r_value, t_val);
 			
 			if (t_val != nil)
-				MCBrowserListRelease(t_val);
+				OXTBrowserListRelease(t_val);
 		}
 		else if (IsJSONObject(p_obj))
 		{
-			MCBrowserDictionaryRef t_val;
+			OXTBrowserDictionaryRef t_val;
 			t_val = nil;
 			t_success = GetJSONObjectValue(p_obj, t_val);
 			
 			if (t_success)
-				t_success = MCBrowserValueSetDictionary(r_value, t_val);
+				t_success = OXTBrowserValueSetDictionary(r_value, t_val);
 			
 			if (t_val != nil)
-				MCBrowserDictionaryRelease(t_val);
+				OXTBrowserDictionaryRelease(t_val);
 		}
 		else
 		{
-			MCLog("Convert: unhandled object class: %p", p_obj);
-			MCBrowserValueClear(r_value);
+			OXTLog("Convert: unhandled object class: %p", p_obj);
+			OXTBrowserValueClear(r_value);
 		}
 		
 		return t_success;
@@ -272,7 +272,7 @@ public:
 		return true;
 	}
 	
-	bool GetJSONArrayValue(jobject p_array, MCBrowserListRef &r_list)
+	bool GetJSONArrayValue(jobject p_array, OXTBrowserListRef &r_list)
 	{
 		if (!InitJSONArray())
 			return  false;
@@ -284,16 +284,16 @@ public:
 		if (t_success)
 			t_success = GetJSONArrayLength(p_array, t_size);
 
-		MCBrowserListRef t_list;
+		OXTBrowserListRef t_list;
 		t_list = nil;
 		
 		if (t_success)
-			t_success = MCBrowserListCreate(t_list, t_size);
+			t_success = OXTBrowserListCreate(t_list, t_size);
 		
 		for (uint32_t i = 0; t_success && i < t_size; i++)
 		{
-			MCBrowserValue t_value;
-			MCBrowserMemoryClear(&t_value, sizeof(MCBrowserValue));
+			OXTBrowserValue t_value;
+			OXTBrowserMemoryClear(&t_value, sizeof(OXTBrowserValue));
 			
 			jobject t_obj;
 			t_obj = nil;
@@ -304,18 +304,18 @@ public:
 				t_success = GetBrowserValue(t_obj, t_value);
 			
 			if (t_success)
-				t_success = MCBrowserListSetValue(t_list, i, t_value);
+				t_success = OXTBrowserListSetValue(t_list, i, t_value);
 			
 			if (t_obj != nil)
 				m_env->DeleteLocalRef(t_obj);
 			
-			MCBrowserValueClear(t_value);
+			OXTBrowserValueClear(t_value);
 		}
 		
 		if (t_success)
 			r_list = t_list;
 		else
-			MCBrowserListRelease(t_list);
+			OXTBrowserListRelease(t_list);
 			
 		return t_success;
 	}
@@ -338,7 +338,7 @@ public:
 		return true;
 	}
 	
-	bool GetJSONObjectValue(jobject p_object, MCBrowserDictionaryRef &r_dict)
+	bool GetJSONObjectValue(jobject p_object, OXTBrowserDictionaryRef &r_dict)
 	{
 		if (!InitJSONObject())
 			return true;
@@ -355,16 +355,16 @@ public:
 		if (t_success)
 			t_success = GetJSONArrayLength(t_names, t_size);
 
-		MCBrowserDictionaryRef t_dict;
+		OXTBrowserDictionaryRef t_dict;
 		t_dict = nil;
 		
 		if (t_success)
-			t_success = MCBrowserDictionaryCreate(t_dict, t_size);
+			t_success = OXTBrowserDictionaryCreate(t_dict, t_size);
 		
 		for (uint32_t i = 0; t_success && i < t_size; i++)
 		{
-			MCBrowserValue t_value;
-			MCBrowserMemoryClear(&t_value, sizeof(MCBrowserValue));
+			OXTBrowserValue t_value;
+			OXTBrowserMemoryClear(&t_value, sizeof(OXTBrowserValue));
 			
 			jstring t_key;
 			t_key = nil;
@@ -387,10 +387,10 @@ public:
 				t_success = GetBrowserValue(t_obj, t_value);
 			
 			if (t_success)
-				t_success = MCBrowserDictionarySetValue(t_dict, t_key_string, t_value);
+				t_success = OXTBrowserDictionarySetValue(t_dict, t_key_string, t_value);
 			
 			if (t_key_string != nil)
-				MCCStringFree(t_key_string);
+				OXTCStringFree(t_key_string);
 			
 			if (t_key != nil)
 				m_env->DeleteLocalRef(t_key);
@@ -398,7 +398,7 @@ public:
 			if (t_obj != nil)
 				m_env->DeleteLocalRef(t_obj);
 			
-			MCBrowserValueClear(t_value);
+			OXTBrowserValueClear(t_value);
 		}
 		
 		if (t_names != nil)
@@ -407,7 +407,7 @@ public:
 		if (t_success)
 			r_dict = t_dict;
 		else
-			MCBrowserDictionaryRelease(t_dict);
+			OXTBrowserDictionaryRelease(t_dict);
 			
 		return t_success;
 	}
@@ -536,20 +536,20 @@ private:
 	JNIEnv *m_env;
 };
 
-bool MCBrowserJavaJSONArrayToMCBrowserList(JNIEnv *env, jobject p_array, MCBrowserListRef &r_list)
+bool OXTBrowserJavaJSONArrayToOXTBrowserList(JNIEnv *env, jobject p_array, OXTBrowserListRef &r_list)
 {
-	MCBrowserJavaConverter t_converter(env);
+	OXTBrowserJavaConverter t_converter(env);
 	
 	return t_converter.GetJSONArrayValue(p_array, r_list);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern void MCAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
-extern void MCAndroidStaticRemoteCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...);
-extern JNIEnv *MCJavaGetThreadEnv();
+extern void OXTAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
+extern void OXTAndroidStaticRemoteCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...);
+extern JNIEnv *OXTJavaGetThreadEnv();
 
-class MCAndroidWebViewBrowser : public MCBrowserBase
+class OXTAndroidWebViewBrowser : public OXTBrowserBase
 {
 private:
 	jobject m_view;
@@ -558,19 +558,19 @@ private:
 	char *m_js_result;
 
 public:
-	MCAndroidWebViewBrowser() : m_view(nil), m_js_tag(nil), m_js_result(nil)
+	OXTAndroidWebViewBrowser() : m_view(nil), m_js_tag(nil), m_js_result(nil)
 	{
-		MCBrowserBase::BrowserListAdd(this);
+		OXTBrowserBase::BrowserListAdd(this);
 	}
 	
-	~MCAndroidWebViewBrowser()
+	~OXTAndroidWebViewBrowser()
 	{
-		MCBrowserBase::BrowserListRemove(this);
+		OXTBrowserBase::BrowserListRemove(this);
 		
 		if (m_view != nil)
 		{
 			JNIEnv *env;
-			env = MCJavaGetThreadEnv();
+			env = OXTJavaGetThreadEnv();
 			
 			env->DeleteGlobalRef(m_view);
 		}
@@ -581,7 +581,7 @@ public:
 		jobject t_view;
 		t_view = nil;
 		
-		MCAndroidStaticRemoteCall("com/runrev/android/libraries/LibBrowser", "createBrowserView", "o", &t_view);
+		OXTAndroidStaticRemoteCall("com/runrev/android/libraries/LibBrowser", "createBrowserView", "o", &t_view);
 		
 		if (t_view == nil)
 			return false;
@@ -596,32 +596,32 @@ public:
 		return m_view;
 	}
 	
-	virtual bool GetRect(MCBrowserRect &r_rect)
+	virtual bool GetRect(OXTBrowserRect &r_rect)
 	{
 		// TODO - implement (not needed when used with native layers)
 		return false;
 	}
 	
-	virtual bool SetRect(const MCBrowserRect &p_rect)
+	virtual bool SetRect(const OXTBrowserRect &p_rect)
 	{
 		// TODO - implement (not needed when used with native layers)
 		return false;
 	}
 	
-	virtual bool GetBoolProperty(MCBrowserProperty p_property, bool &r_value)
+	virtual bool GetBoolProperty(OXTBrowserProperty p_property, bool &r_value)
 	{
 		switch (p_property)
 		{
-			case kMCBrowserVerticalScrollbarEnabled:
+			case kOXTBrowserVerticalScrollbarEnabled:
 				return GetVerticalScrollbarEnabled(r_value);
 				
-			case kMCBrowserHorizontalScrollbarEnabled:
+			case kOXTBrowserHorizontalScrollbarEnabled:
 				return GetHorizontalScrollbarEnabled(r_value);
 			
-			case kMCBrowserIsSecure:
+			case kOXTBrowserIsSecure:
 				return GetIsSecure(r_value);
 
-			case kMCBrowserAllowUserInteraction:
+			case kOXTBrowserAllowUserInteraction:
 				return GetAllowUserInteraction(r_value);
 
 			default:
@@ -631,17 +631,17 @@ public:
 		return true;
 	}
 	
-	virtual bool SetBoolProperty(MCBrowserProperty p_property, bool p_value)
+	virtual bool SetBoolProperty(OXTBrowserProperty p_property, bool p_value)
 	{
 		switch (p_property)
 		{
-			case kMCBrowserVerticalScrollbarEnabled:
+			case kOXTBrowserVerticalScrollbarEnabled:
 				return SetVerticalScrollbarEnabled(p_value);
 			
-			case kMCBrowserHorizontalScrollbarEnabled:
+			case kOXTBrowserHorizontalScrollbarEnabled:
 				return SetHorizontalScrollbarEnabled(p_value);
 
-			case kMCBrowserAllowUserInteraction:
+			case kOXTBrowserAllowUserInteraction:
 				return SetAllowUserInteraction(p_value);
 
 			default:
@@ -651,20 +651,20 @@ public:
 		return true;
 	}
 	
-	virtual bool GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string)
+	virtual bool GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string)
 	{
 		switch (p_property)
 		{
-			case kMCBrowserURL:
+			case kOXTBrowserURL:
 				return GetUrl(r_utf8_string);
 			
-			case kMCBrowserUserAgent:
+			case kOXTBrowserUserAgent:
 				return GetUserAgent(r_utf8_string);
 				
-			case kMCBrowserJavaScriptHandlers:
+			case kOXTBrowserJavaScriptHandlers:
 				return GetJavaScriptHandlers(r_utf8_string);
 				
-			case kMCBrowserHTMLText:
+			case kOXTBrowserHTMLText:
 				return GetHTMLText(r_utf8_string);
 				
 			default:
@@ -674,17 +674,17 @@ public:
 		return true;
 	}
 	
-	virtual bool SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string)
+	virtual bool SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string)
 	{
 		switch (p_property)
 		{
-			case kMCBrowserUserAgent:
+			case kOXTBrowserUserAgent:
 				return SetUserAgent(p_utf8_string);
 			
-			case kMCBrowserJavaScriptHandlers:
+			case kOXTBrowserJavaScriptHandlers:
 				return SetJavaScriptHandlers(p_utf8_string);
 				
-			case kMCBrowserHTMLText:
+			case kOXTBrowserHTMLText:
 				return SetHTMLText(p_utf8_string);
 				
 			default:
@@ -694,7 +694,7 @@ public:
 		return true;
 	}
 	
-	virtual bool SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value)
+	virtual bool SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value)
 	{
 		switch (p_property)
 		{
@@ -705,7 +705,7 @@ public:
 		return true;
 	}
 
-	virtual bool GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value)
+	virtual bool GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value)
 	{
 		switch (p_property)
 		{
@@ -718,37 +718,37 @@ public:
 
 	virtual bool GoBack()
 	{
-		MCAndroidObjectRemoteCall(m_view, "goBack", "vi", nil, 1);
+		OXTAndroidObjectRemoteCall(m_view, "goBack", "vi", nil, 1);
 		return true;
 	}
 	
 	virtual bool GoForward()
 	{
-		MCAndroidObjectRemoteCall(m_view, "goForward", "vi", nil, 1);
+		OXTAndroidObjectRemoteCall(m_view, "goForward", "vi", nil, 1);
 		return true;
 	}
 	
 	virtual bool GoToURL(const char *p_url)
 	{
-		MCAndroidObjectRemoteCall(m_view, "setUrl", "vt", nil, p_url);
+		OXTAndroidObjectRemoteCall(m_view, "setUrl", "vt", nil, p_url);
 		return true;
 	}
 	
 	virtual bool LoadHTMLText(const char *p_htmltext, const char *p_base_url)
 	{
-		MCAndroidObjectRemoteCall(m_view, "loadHtml", "vtt", nil, p_base_url, p_htmltext);
+		OXTAndroidObjectRemoteCall(m_view, "loadHtml", "vtt", nil, p_base_url, p_htmltext);
 		return true;
 	}
 
 	virtual bool StopLoading(void)
 	{
-		MCAndroidObjectRemoteCall(m_view, "stopLoading", "v", nil);
+		OXTAndroidObjectRemoteCall(m_view, "stopLoading", "v", nil);
 		return true;
 	}
 	
 	virtual bool Reload(void)
 	{
-		MCAndroidObjectRemoteCall(m_view, "reload", "v", nil);
+		OXTAndroidObjectRemoteCall(m_view, "reload", "v", nil);
 		return true;
 	}
 	
@@ -757,22 +757,22 @@ public:
 		if (m_js_tag != nil)
 			return false;
 			
-		MCAndroidObjectRemoteCall(m_view, "executeJavaScript", "tt", &m_js_tag, p_script);
+		OXTAndroidObjectRemoteCall(m_view, "executeJavaScript", "tt", &m_js_tag, p_script);
 		
 		// wait for result, timeout after 30 seconds    
-		double t_current_time = MCBrowserTimeInSeconds();
+		double t_current_time = OXTBrowserTimeInSeconds();
 		double t_timeout = t_current_time + 30.0;
 		
 		while (m_js_tag != nil && t_current_time < t_timeout)
 		{
-			MCBrowserRunloopWait();
-			t_current_time = MCBrowserTimeInSeconds();
+			OXTBrowserRunloopWait();
+			t_current_time = OXTBrowserTimeInSeconds();
 		}
 		
 		if (m_js_tag != nil)
 		{
 			// timeout
-			MCCStringFree(m_js_tag);
+			OXTCStringFree(m_js_tag);
 			m_js_tag = nil;
 			return false;
 		}
@@ -785,13 +785,13 @@ public:
 	
 	void SetJavaScriptResult(const char *p_tag, const char *p_result)
 	{
-		if (p_tag != nil && m_js_tag != nil && MCCStringEqual(m_js_tag, p_tag))
+		if (p_tag != nil && m_js_tag != nil && OXTCStringEqual(m_js_tag, p_tag))
 		{
-			MCCStringFree(m_js_tag);
+			OXTCStringFree(m_js_tag);
 			m_js_tag = nil;
-			/* UNCHECKED */ MCCStringClone(p_result, m_js_result);
+			/* UNCHECKED */ OXTCStringClone(p_result, m_js_result);
 			
-			MCBrowserRunloopBreakWait();
+			OXTBrowserRunloopBreakWait();
 		}
 	}
 	
@@ -800,25 +800,25 @@ public:
 private:
 	bool GetVerticalScrollbarEnabled(bool &r_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "getVerticalScrollbarEnabled", "b", &r_value);
+		OXTAndroidObjectRemoteCall(m_view, "getVerticalScrollbarEnabled", "b", &r_value);
 		return true;
 	}
 	
 	bool SetVerticalScrollbarEnabled(bool p_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "setVerticalScrollbarEnabled", "vb", nil, p_value);
+		OXTAndroidObjectRemoteCall(m_view, "setVerticalScrollbarEnabled", "vb", nil, p_value);
 		return true;
 	}
 	
 	bool GetHorizontalScrollbarEnabled(bool &r_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "getHorizontalScrollbarEnabled", "b", &r_value);
+		OXTAndroidObjectRemoteCall(m_view, "getHorizontalScrollbarEnabled", "b", &r_value);
 		return true;
 	}
 	
 	bool SetHorizontalScrollbarEnabled(bool p_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "setHorizontalScrollbarEnabled", "vb", nil, p_value);
+		OXTAndroidObjectRemoteCall(m_view, "setHorizontalScrollbarEnabled", "vb", nil, p_value);
 		return true;
 	}
 	
@@ -827,9 +827,9 @@ private:
 		char *t_url;
 		t_url = nil;
 		
-		MCAndroidObjectRemoteCall(m_view, "getUrl", "t", &t_url);
+		OXTAndroidObjectRemoteCall(m_view, "getUrl", "t", &t_url);
 		if (t_url == nil)
-			return MCCStringClone("", r_utf8_string);
+			return OXTCStringClone("", r_utf8_string);
 			
 		r_utf8_string = t_url;
 		return true;
@@ -849,7 +849,7 @@ private:
 	{
 		char *t_useragent;
 		t_useragent = nil;
-		MCAndroidObjectRemoteCall(m_view, "getUserAgent", "t", &t_useragent);
+		OXTAndroidObjectRemoteCall(m_view, "getUserAgent", "t", &t_useragent);
 
 		if (t_useragent == nil)
 			return false;
@@ -860,7 +860,7 @@ private:
 	
 	bool SetUserAgent(const char *p_useragent)
 	{
-		MCAndroidObjectRemoteCall(m_view, "setUserAgent", "vt", nil, p_useragent);
+		OXTAndroidObjectRemoteCall(m_view, "setUserAgent", "vt", nil, p_useragent);
 		return true;
 	}
 	
@@ -868,7 +868,7 @@ private:
 	{
 		char *t_handlers;
 		t_handlers = nil;
-		MCAndroidObjectRemoteCall(m_view, "getJavaScriptHandlers", "t", &t_handlers);
+		OXTAndroidObjectRemoteCall(m_view, "getJavaScriptHandlers", "t", &t_handlers);
 		
 		if (t_handlers == nil)
 			return false;
@@ -879,25 +879,25 @@ private:
 	
 	bool SetJavaScriptHandlers(const char *p_js_handlers)
 	{
-		MCAndroidObjectRemoteCall(m_view, "setJavaScriptHandlers", "vt", nil, p_js_handlers);
+		OXTAndroidObjectRemoteCall(m_view, "setJavaScriptHandlers", "vt", nil, p_js_handlers);
 		return true;
 	}
 
 	bool GetIsSecure(bool &r_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "getIsSecure", "b", &r_value);
+		OXTAndroidObjectRemoteCall(m_view, "getIsSecure", "b", &r_value);
 		return true;
 	}
 
 	bool GetAllowUserInteraction(bool &r_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "getAllowUserInteraction", "b", &r_value);
+		OXTAndroidObjectRemoteCall(m_view, "getAllowUserInteraction", "b", &r_value);
 		return true;
 	}
 
 	bool SetAllowUserInteraction(bool p_value)
 	{
-		MCAndroidObjectRemoteCall(m_view, "setAllowUserInteraction", "vb", nil, p_value);
+		OXTAndroidObjectRemoteCall(m_view, "setAllowUserInteraction", "vb", nil, p_value);
 		return true;
 	}
 };
@@ -908,10 +908,10 @@ struct __browser_find_with_java_view_context
 {
 	JNIEnv* env;
 	jobject view;
-	MCBrowser *browser;
+	OXTBrowser *browser;
 };
 
-static bool __browser_find_with_java_view_callback(MCBrowser *p_browser, void *p_context)
+static bool __browser_find_with_java_view_callback(OXTBrowser *p_browser, void *p_context)
 {
 	__browser_find_with_java_view_context *context;
 	context = (__browser_find_with_java_view_context*)p_context;
@@ -925,14 +925,14 @@ static bool __browser_find_with_java_view_callback(MCBrowser *p_browser, void *p
 	return true;
 }
 
-bool MCBrowserFindWithJavaView(JNIEnv *env, jobject p_view, MCBrowser *&r_browser)
+bool OXTBrowserFindWithJavaView(JNIEnv *env, jobject p_view, OXTBrowser *&r_browser)
 {
 	__browser_find_with_java_view_context context;
 	context.env = env;
 	context.view = p_view;
 	context.browser = nil;
 	
-	MCBrowserBase::BrowserListIterate(__browser_find_with_java_view_callback, &context);
+	OXTBrowserBase::BrowserListIterate(__browser_find_with_java_view_callback, &context);
 	
 	if (context.browser == nil)
 		return false;
@@ -950,27 +950,27 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doCal
 	char *t_handler;
 	t_handler = nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, handler, t_handler);
+		t_success = OXTBrowserJavaStringToUtf8String(env, handler, t_handler);
 	
-	MCBrowserListRef t_args;
+	OXTBrowserListRef t_args;
 	t_args = nil;
 	if (t_success)
-		t_success = MCBrowserJavaJSONArrayToMCBrowserList(env, args, t_args);
+		t_success = OXTBrowserJavaJSONArrayToOXTBrowserList(env, args, t_args);
 	
-	MCBrowser *t_browser;
-	if (t_success && MCBrowserFindWithJavaView(env, object, t_browser))
-		((MCAndroidWebViewBrowser*)t_browser)->OnJavaScriptCall(t_handler, t_args);
+	OXTBrowser *t_browser;
+	if (t_success && OXTBrowserFindWithJavaView(env, object, t_browser))
+		((OXTAndroidWebViewBrowser*)t_browser)->OnJavaScriptCall(t_handler, t_args);
 	
 	if (t_handler != nil)
-		MCCStringFree(t_handler);
+		OXTCStringFree(t_handler);
 	if (t_args != nil)
-		MCBrowserListRelease(t_args);
+		OXTBrowserListRelease(t_args);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doJSExecutionResult(JNIEnv *env, jobject object, jstring tag, jstring result) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doJSExecutionResult(JNIEnv *env, jobject object, jstring tag, jstring result)
 {
-	MCLog("doJSExecutionResult");
+	OXTLog("doJSExecutionResult");
 	
 	bool t_success;
 	t_success = true;
@@ -978,21 +978,21 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doJSE
 	char *t_tag;
 	t_tag = nil;
     if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, tag, t_tag);
+		t_success = OXTBrowserJavaStringToUtf8String(env, tag, t_tag);
 	
 	char *t_result;
 	t_result = nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, result, t_result);
+		t_success = OXTBrowserJavaStringToUtf8String(env, result, t_result);
 	
-	MCBrowser *t_browser;
-	if (t_success && MCBrowserFindWithJavaView(env, object, t_browser))
-		((MCAndroidWebViewBrowser*)t_browser)->SetJavaScriptResult(t_tag, t_result);
+	OXTBrowser *t_browser;
+	if (t_success && OXTBrowserFindWithJavaView(env, object, t_browser))
+		((OXTAndroidWebViewBrowser*)t_browser)->SetJavaScriptResult(t_tag, t_result);
 	
 	if (t_tag != nil)
-		MCCStringFree(t_tag);
+		OXTCStringFree(t_tag);
 	if (t_result != nil)
-		MCCStringFree(t_result);
+		OXTCStringFree(t_result);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doStartedLoading(JNIEnv *env, jobject object, jstring url) __attribute__((visibility("default")));
@@ -1004,20 +1004,20 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doSta
 	char *t_url;
 	t_url= nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, url, t_url);
+		t_success = OXTBrowserJavaStringToUtf8String(env, url, t_url);
     
-	if (t_success && !MCCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
+	if (t_success && !OXTCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
 	{
-		MCBrowser *t_browser;
-		if (MCBrowserFindWithJavaView(env, object, t_browser))
+		OXTBrowser *t_browser;
+		if (OXTBrowserFindWithJavaView(env, object, t_browser))
 		{
-			((MCAndroidWebViewBrowser*)t_browser)->OnNavigationBegin(false, t_url);
-			((MCAndroidWebViewBrowser*)t_browser)->OnDocumentLoadBegin(false, t_url);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnNavigationBegin(false, t_url);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnDocumentLoadBegin(false, t_url);
 		}
 	}
 
 	if (t_url != nil)
-		MCCStringFree(t_url);
+		OXTCStringFree(t_url);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doFinishedLoading(JNIEnv *env, jobject object, jstring url) __attribute__((visibility("default")));
@@ -1029,20 +1029,20 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doFin
 	char *t_url;
 	t_url= nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, url, t_url);
+		t_success = OXTBrowserJavaStringToUtf8String(env, url, t_url);
     
-	if (t_success && !MCCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
+	if (t_success && !OXTCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
 	{
-		MCBrowser *t_browser;
-		if (MCBrowserFindWithJavaView(env, object, t_browser))
+		OXTBrowser *t_browser;
+		if (OXTBrowserFindWithJavaView(env, object, t_browser))
 		{
-			((MCAndroidWebViewBrowser*)t_browser)->OnDocumentLoadComplete(false, t_url);
-			((MCAndroidWebViewBrowser*)t_browser)->OnNavigationComplete(false, t_url);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnDocumentLoadComplete(false, t_url);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnNavigationComplete(false, t_url);
 		}
 	}
 
 	if (t_url != nil)
-		MCCStringFree(t_url);
+		OXTCStringFree(t_url);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doLoadingError(JNIEnv *env, jobject object, jstring url, jstring error) __attribute__((visibility("default")));
@@ -1054,27 +1054,27 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doLoa
 	char *t_url;
 	t_url = nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, url, t_url);
+		t_success = OXTBrowserJavaStringToUtf8String(env, url, t_url);
     
     char *t_error;
     t_error = nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, error, t_error);
+		t_success = OXTBrowserJavaStringToUtf8String(env, error, t_error);
     
-	if (t_success && !MCCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
+	if (t_success && !OXTCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
 	{
-		MCBrowser *t_browser;
-		if (MCBrowserFindWithJavaView(env, object, t_browser))
+		OXTBrowser *t_browser;
+		if (OXTBrowserFindWithJavaView(env, object, t_browser))
 		{
-			((MCAndroidWebViewBrowser*)t_browser)->OnDocumentLoadFailed(false, t_url, t_error);
-			((MCAndroidWebViewBrowser*)t_browser)->OnNavigationFailed(false, t_url, t_error);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnDocumentLoadFailed(false, t_url, t_error);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnNavigationFailed(false, t_url, t_error);
 		}
 	}
 
 	if (t_url != nil)
-		MCCStringFree(t_url);
+		OXTCStringFree(t_url);
 	if (t_error != nil)
-		MCCStringFree(t_error);
+		OXTCStringFree(t_error);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doUnsupportedScheme(JNIEnv *env, jobject object, jstring url) __attribute__((visibility("default")));
@@ -1086,19 +1086,19 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doUns
 	char *t_url;
 	t_url = nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, url, t_url);
+		t_success = OXTBrowserJavaStringToUtf8String(env, url, t_url);
 	
-	if (t_success && !MCCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
+	if (t_success && !OXTCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
 	{
-		MCBrowser *t_browser;
-		if (MCBrowserFindWithJavaView(env, object, t_browser))
+		OXTBrowser *t_browser;
+		if (OXTBrowserFindWithJavaView(env, object, t_browser))
 		{
-			((MCAndroidWebViewBrowser*)t_browser)->OnNavigationRequestUnhandled(false, t_url);
+			((OXTAndroidWebViewBrowser*)t_browser)->OnNavigationRequestUnhandled(false, t_url);
 		}
 	}
 	
 	if (t_url != nil)
-		MCCStringFree(t_url);
+		OXTCStringFree(t_url);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doProgressChanged(JNIEnv *env, jobject object, jstring url, jint progress) __attribute__((visibility("default")));
@@ -1108,27 +1108,27 @@ JNIEXPORT void JNICALL Java_com_runrev_android_libraries_LibBrowserWebView_doPro
 
 	char *t_url = nil;
 	if (t_success)
-		t_success = MCBrowserJavaStringToUtf8String(env, url, t_url);
+		t_success = OXTBrowserJavaStringToUtf8String(env, url, t_url);
 
-	if (t_success && !MCCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
+	if (t_success && !OXTCStringBeginsWith(t_url, LIBBROWSER_DUMMY_URL))
 	{
-		MCBrowser *t_browser;
-		if (MCBrowserFindWithJavaView(env, object, t_browser))
-			((MCAndroidWebViewBrowser*)t_browser)->OnProgressChanged(t_url, progress);
+		OXTBrowser *t_browser;
+		if (OXTBrowserFindWithJavaView(env, object, t_browser))
+			((OXTAndroidWebViewBrowser*)t_browser)->OnProgressChanged(t_url, progress);
 	}
 
 	if (t_url != nil)
-		MCCStringFree(t_url);
+		OXTCStringFree(t_url);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidWebViewBrowserFactory : public MCBrowserFactory
+class OXTAndroidWebViewBrowserFactory : public OXTBrowserFactory
 {
-	virtual bool CreateBrowser(void *p_display, void *p_parent_view, MCBrowser *&r_browser)
+	virtual bool CreateBrowser(void *p_display, void *p_parent_view, OXTBrowser *&r_browser)
 	{
-		MCAndroidWebViewBrowser *t_browser;
-		t_browser = new (nothrow) MCAndroidWebViewBrowser();
+		OXTAndroidWebViewBrowser *t_browser;
+		t_browser = new (nothrow) OXTAndroidWebViewBrowser();
 		
 		if (t_browser == nil)
 			return false;
@@ -1145,9 +1145,9 @@ class MCAndroidWebViewBrowserFactory : public MCBrowserFactory
 	}
 };
 
-bool MCAndroidWebViewBrowserFactoryCreate(MCBrowserFactoryRef &r_factory)
+bool OXTAndroidWebViewBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory)
 {
-	MCBrowserFactory *t_factory = new (nothrow) MCAndroidWebViewBrowserFactory();
+	OXTBrowserFactory *t_factory = new (nothrow) OXTAndroidWebViewBrowserFactory();
 	
 	if (t_factory == nil)
 		return false;

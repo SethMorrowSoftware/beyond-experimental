@@ -18,41 +18,41 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_OBJECT_SCRIPT__
-#define __MC_OBJECT_SCRIPT__
+#ifndef __OXT_OBJECT_SCRIPT__
+#define __OXT_OBJECT_SCRIPT__
 
 #include "globdefs.h"
 #include "parsedef.h"
 
-class MCHandler;
-class MCHandlerlist;
-class MCObject;
-class MCParentScriptUse;
+class OXTHandler;
+class OXTHandlerlist;
+class OXTObject;
+class OXTParentScriptUse;
 
 // The script of an object: its text, the handlers that the text is compiled into when
 // somebody first asks for them, and the behavior that goes with it.
 //
-// Every object has one, from its beginning to its end. MCObject is what the rest of the
+// Every object has one, from its beginning to its end. OXTObject is what the rest of the
 // engine asks (object.h), and the classes of objects do not know how it is done.
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCObjectScript
+class OXTObjectScript
 {
 public:
-	explicit MCObjectScript(MCObject *p_object);
-	~MCObjectScript(void);
+	explicit OXTObjectScript(OXTObject *p_object);
+	~OXTObjectScript(void);
 
 	// What a copy of an object starts with: the text and the behavior of this other one. It
 	// compiles the text for itself, and it is no object's behavior yet
-	void CopyFrom(const MCObjectScript& p_script);
+	void CopyFrom(const OXTObjectScript& p_script);
 
 	////////// The text
 
 	// It is never nil. After SetText the handlers are still those of the text before it
 	// (Recompile)
-	MCStringRef GetText(void) const { return m_text; }
-	void SetText(MCStringRef p_text);
+	OXTStringRef GetText(void) const { return m_text; }
+	void SetText(OXTStringRef p_text);
 
 	// No text, and no handlers
 	void Clear(void);
@@ -60,10 +60,10 @@ public:
 	////////// The handlers
 
 	// nil if the text was not compiled yet, if there is a mistake in it, or if there is none
-	MCHandlerlist *GetHandlers(void) const { return m_handlers; }
+	OXTHandlerlist *GetHandlers(void) const { return m_handlers; }
 
 	// For those who put handlers in by themselves: an empty list if there is none
-	MCHandlerlist *EnsureHandlers(void);
+	OXTHandlerlist *EnsureHandlers(void);
 
 	// Compiles the text if that was not done yet. False if there is a mistake in it, which
 	// p_tell has told once: the object gets scriptParsingError, and if nobody takes that, the
@@ -71,17 +71,17 @@ public:
 	bool Compile(bool p_tell);
 
 	// The text is another one: compiles it into the handlers that are there, so that script
-	// locals can go on (the preserveVariables). If this gives false, MCperror says why
+	// locals can go on (the preserveVariables). If this gives false, OXTperror says why
 	bool Recompile(void);
 
 	// Whether it was compiled, and could not be
 	bool HasMistake(void) const { return m_has_mistake; }
 
 	// The handler of the object itself. nil if there is none
-	MCHandler *Find(Handler_type p_type, MCNameRef p_name);
+	OXTHandler *Find(Handler_type p_type, OXTNameRef p_name);
 
 	// Whether a message by this name has to be sent to it at all
-	bool Hears(MCNameRef p_message);
+	bool Hears(OXTNameRef p_message);
 
 	// The same for some that the engine would send all the time (HH_IDLE, say). Nothing is
 	// compiled to answer this: it is false until the text is compiled for another reason
@@ -120,20 +120,20 @@ public:
 	////////// The behavior
 
 	// What the object uses of it. nil if it has none
-	MCParentScriptUse *GetBehavior(void) const { return m_behavior; }
-	void SetBehavior(MCParentScriptUse *p_behavior);
+	OXTParentScriptUse *GetBehavior(void) const { return m_behavior; }
+	void SetBehavior(OXTParentScriptUse *p_behavior);
 
 	// The object that is the behavior. nil if there is none, or if it is not there now
-	MCObject *GetBehaviorObject(void) const;
+	OXTObject *GetBehaviorObject(void) const;
 
 	// Whether this object is on the list of those that others name for their behavior
-	// (MCParentScript)
+	// (OXTParentScript)
 	bool IsBehavior(void) const { return m_is_behavior; }
 	void SetIsBehavior(bool p_is_behavior) { m_is_behavior = p_is_behavior; }
 
 private:
-	MCObjectScript(const MCObjectScript&) = delete;
-	MCObjectScript& operator = (const MCObjectScript&) = delete;
+	OXTObjectScript(const OXTObjectScript&) = delete;
+	OXTObjectScript& operator = (const OXTObjectScript&) = delete;
 
 	bool IsNothingToCompile(void) const;
 	bool Parse(void);
@@ -141,10 +141,10 @@ private:
 	void TellMistake(void);
 	void DeleteLeftHandlers(void);
 
-	MCObject *m_object;
-	MCStringRef m_text;
-	MCHandlerlist *m_handlers;
-	MCParentScriptUse *m_behavior;
+	OXTObject *m_object;
+	OXTStringRef m_text;
+	OXTHandlerlist *m_handlers;
+	OXTParentScriptUse *m_behavior;
 
 	// How many handlers of it run, each time that one is called counting for itself
 	uint4 m_running;

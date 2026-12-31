@@ -25,7 +25,7 @@ and icons). The editor's widget had no colour of its own, so the icon took the
 Inspector's text colour, light in the dark appearance: on a Mac it could not
 be seen on the sheet, on Linux hardly. The editor now gives its widget the
 labels' black as its own colour, which the widget draws as set in either
-appearance (MCWidgetGetMyPaintForAppearance swaps only a colour that is
+appearance (OXTWidgetGetMyPaintForAppearance swaps only a colour that is
 still the widget's light default, 128,128,128).
 
 The engine's tests run the editor as the Inspector makes it and read its
@@ -136,7 +136,7 @@ class TheSheet(unittest.TestCase):
         # as the widget's colours go dark: the engine's own answer
         # (or the editor's, on Linux, where that is always light)
         dark = lcb_handler(self.source, 'sheetIsDark')
-        self.assertIn('MCWidgetGetMyAppearanceIsDark(tDark)', dark)
+        self.assertIn('OXTWidgetGetMyAppearanceIsDark(tDark)', dark)
         self.assertIn('return tDark or mEditModeDark', dark)
         self.assertIn('metadata editModeDark.user_visible is "false"', self.source)
         paint = lcb_handler(self.source, 'sheetPaint')

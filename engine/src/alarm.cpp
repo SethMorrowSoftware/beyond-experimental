@@ -24,12 +24,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 static std::atomic<bool> s_has_gone_off(false);
 
-void MCAlarmGoesOff(void)
+void OXTAlarmGoesOff(void)
 {
 	s_has_gone_off = true;
 }
 
-bool MCAlarmHasGoneOff(void)
+bool OXTAlarmHasGoneOff(void)
 {
 	// (it is asked before each message, and most often it has not)
 	return s_has_gone_off && s_has_gone_off.exchange(false);

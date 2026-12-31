@@ -34,73 +34,73 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAddressBookExecPickContact(MCExecContext& ctxt)
+void OXTAddressBookExecPickContact(OXTExecContext& ctxt)
 {
     int32_t r_result = 0;
-    MCSystemPickContact(r_result);
+    OXTSystemPickContact(r_result);
     if (r_result > 0)
         ctxt.SetTheResultToNumber(r_result);
     else
         ctxt.SetTheResultToEmpty();
 }
 
-void MCAddressBookExecShowContact(MCExecContext& ctxt, int32_t p_contact_id)
+void OXTAddressBookExecShowContact(OXTExecContext& ctxt, int32_t p_contact_id)
 {
     int32_t r_result = 0;
-    MCSystemShowContact(p_contact_id, r_result);
+    OXTSystemShowContact(p_contact_id, r_result);
     if (r_result > 0)
         ctxt.SetTheResultToNumber(r_result);
     else
         ctxt.SetTheResultToEmpty();
 }
 
-void MCAddressBookExecCreateContact(MCExecContext& ctxt)
+void OXTAddressBookExecCreateContact(OXTExecContext& ctxt)
 {
     int32_t r_result = 0;
-    MCSystemCreateContact(r_result);
+    OXTSystemCreateContact(r_result);
     if (r_result > 0)
         ctxt.SetTheResultToNumber(r_result);
     else
         ctxt.SetTheResultToEmpty();
 }
 
-void MCAddressBookExecUpdateContact(MCExecContext& ctxt, MCArrayRef p_contact, MCStringRef p_title, MCStringRef p_message, MCStringRef p_alternate_name)
+void OXTAddressBookExecUpdateContact(OXTExecContext& ctxt, OXTArrayRef p_contact, OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_alternate_name)
 {
     int32_t r_result = 0;
-    /* UNCHECKED */ MCSystemUpdateContact(p_contact, p_title, p_message, p_alternate_name, r_result);
+    /* UNCHECKED */ OXTSystemUpdateContact(p_contact, p_title, p_message, p_alternate_name, r_result);
     if (r_result > 0)
         ctxt.SetTheResultToNumber(r_result);
     else
         ctxt.SetTheResultToEmpty();
 }
 
-void MCAddressBookGetContactData(MCExecContext& ctxt, int32_t p_contact_id, MCArrayRef& r_contact_data)
+void OXTAddressBookGetContactData(OXTExecContext& ctxt, int32_t p_contact_id, OXTArrayRef& r_contact_data)
 {
-      MCSystemGetContactData(p_contact_id, r_contact_data);
+      OXTSystemGetContactData(p_contact_id, r_contact_data);
 }
 
-void MCAddressBookExecRemoveContact(MCExecContext& ctxt, int32_t p_contact_id)
+void OXTAddressBookExecRemoveContact(OXTExecContext& ctxt, int32_t p_contact_id)
 {
-    if (MCSystemRemoveContact(p_contact_id))
+    if (OXTSystemRemoveContact(p_contact_id))
 		ctxt.SetTheResultToNumber(p_contact_id);
 	else
         ctxt.SetTheResultToEmpty();
 }
 
-void MCAddressBookExecAddContact(MCExecContext &ctxt, MCArrayRef p_contact)
+void OXTAddressBookExecAddContact(OXTExecContext &ctxt, OXTArrayRef p_contact)
 {
 	int32_t t_result = 0;
-	/* UNCHECKED */ MCSystemAddContact(p_contact, t_result);
+	/* UNCHECKED */ OXTSystemAddContact(p_contact, t_result);
 	if (t_result > 0)
 		ctxt.SetTheResultToNumber(t_result);
 	else
 		ctxt.SetTheResultToEmpty();
 }
 
-void MCAddressBookExecFindContact(MCExecContext& ctxt, MCStringRef p_contact_name)
+void OXTAddressBookExecFindContact(OXTExecContext& ctxt, OXTStringRef p_contact_name)
 {
-	MCAutoStringRef t_result;
-    MCSystemFindContact(p_contact_name, &t_result);
+	OXTAutoStringRef t_result;
+    OXTSystemFindContact(p_contact_name, &t_result);
     if (*t_result != nil)
         ctxt.SetTheResultToValue(*t_result);
     else

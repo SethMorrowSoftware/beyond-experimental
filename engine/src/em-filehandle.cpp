@@ -33,22 +33,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <sys/stat.h>
 #include <unistd.h>
 
-MCEmscriptenFileHandle::MCEmscriptenFileHandle(int t_fd)
+OXTEmscriptenFileHandle::OXTEmscriptenFileHandle(int t_fd)
 	: m_fd(t_fd), m_eof(false),
 	  m_download(nil), m_written(false), m_failed(false)
 {
 }
 
-MCEmscriptenFileHandle::MCEmscriptenFileHandle(int t_fd,
-                                               MCStringRef p_download,
+OXTEmscriptenFileHandle::OXTEmscriptenFileHandle(int t_fd,
+                                               OXTStringRef p_download,
                                                bool p_written)
 	: m_fd(t_fd), m_eof(false),
-	  m_download(p_download != nil ? MCValueRetain(p_download) : nil),
+	  m_download(p_download != nil ? OXTValueRetain(p_download) : nil),
 	  m_written(p_written), m_failed(false)
 {
 }
 
-MCEmscriptenFileHandle::~MCEmscriptenFileHandle()
+OXTEmscriptenFileHandle::~OXTEmscriptenFileHandle()
 {
 	if (m_fd != -1)
 	{
@@ -66,7 +66,7 @@ MCEmscriptenFileHandle::~MCEmscriptenFileHandle()
 		{
 			/* There's nothing that can be done if close(2) fails,
 			 * because the file descriptor is no longer valid. */
-			MCLog("Failed to close #%i", m_fd);
+			OXTLog("Failed to close #%i", m_fd);
 		}
 
 		m_fd = -1;
@@ -76,7 +76,7 @@ MCEmscriptenFileHandle::~MCEmscriptenFileHandle()
 	 * keeps the home folder's files (em-system.js) */
 	if (m_written)
 	{
-		MCEmscriptenStorageChanged();
+		OXTEmscriptenStorageChanged();
 	}
 
 	/* A file written under /downloads goes to the user, unless writing
@@ -85,18 +85,18 @@ MCEmscriptenFileHandle::~MCEmscriptenFileHandle()
 	{
 		if (m_written && !m_failed)
 		{
-			MCEmscriptenDownloadFile(m_download);
+			OXTEmscriptenDownloadFile(m_download);
 		}
 
-		MCValueRelease(m_download);
+		OXTValueRelease(m_download);
 		m_download = nil;
 	}
 }
 
 void *
-MCEmscriptenFileHandle::GetFilePointer()
+OXTEmscriptenFileHandle::GetFilePointer()
 {
-	/* MCEmscriptenFileHandle doesn't actually encapsulate a file
+	/* OXTEmscriptenFileHandle doesn't actually encapsulate a file
 	 * pointer, only a file handle. */
 	return NULL;
 }
@@ -106,30 +106,30 @@ MCEmscriptenFileHandle::GetFilePointer()
  * ---------------------------------------------------------------- */
 
 void
-MCEmscriptenFileHandle::Close()
+OXTEmscriptenFileHandle::Close()
 {
 	/* Self-delete!  This matches the behaviour of the Linux
-	 * MCStdioFileHandle class, with the advantage that the stream
+	 * OXTStdioFileHandle class, with the advantage that the stream
 	 * will be closed properly even if the class is destroyed without
 	 * ever calling Close(). */
 	delete this;
 }
 
 bool
-MCEmscriptenFileHandle::IsExhausted()
+OXTEmscriptenFileHandle::IsExhausted()
 {
 	return m_eof;
 }
 
 bool
-MCEmscriptenFileHandle::Read(void *x_buffer,
+OXTEmscriptenFileHandle::Read(void *x_buffer,
                              uint32_t p_length,
                              uint32_t & r_read)
 {
-	MCAssert(NULL != x_buffer);
+	OXTAssert(NULL != x_buffer);
 
 	/* FIXME Figure out why this is needed */
-	if (MCEngineAreScriptsAborted())
+	if (OXTEngineAreScriptsAborted())
 	{
 		return false;
 	}
@@ -185,10 +185,10 @@ MCEmscriptenFileHandle::Read(void *x_buffer,
 }
 
 bool
-MCEmscriptenFileHandle::Write(const void *p_buffer,
+OXTEmscriptenFileHandle::Write(const void *p_buffer,
                               uint32_t p_length)
 {
-	MCAssert(NULL != p_buffer);
+	OXTAssert(NULL != p_buffer);
 
 	/* Write in a loop until the whole requested length has been
 	 * written, or EOF is reached, or an unrecoverable error
@@ -245,14 +245,14 @@ MCEmscriptenFileHandle::Write(const void *p_buffer,
  * ---------------------------------------------------------------- */
 
 int64_t
-MCEmscriptenFileHandle::Tell()
+OXTEmscriptenFileHandle::Tell()
 {
 	errno = 0;
 	return lseek(m_fd, 0, SEEK_CUR);
 }
 
 bool
-MCEmscriptenFileHandle::Seek(int64_t p_offset,
+OXTEmscriptenFileHandle::Seek(int64_t p_offset,
                              int p_whence)
 {
 	int t_sys_whence;
@@ -287,7 +287,7 @@ MCEmscriptenFileHandle::Seek(int64_t p_offset,
  * ---------------------------------------------------------------- */
 
 uint64_t
-MCEmscriptenFileHandle::GetFileSize()
+OXTEmscriptenFileHandle::GetFileSize()
 {
 	struct stat t_stat;
 
@@ -305,7 +305,7 @@ MCEmscriptenFileHandle::GetFileSize()
  * ---------------------------------------------------------------- */
 
 bool
-MCEmscriptenFileHandle::Truncate()
+OXTEmscriptenFileHandle::Truncate()
 {
 	errno = 0;
 
@@ -322,7 +322,7 @@ MCEmscriptenFileHandle::Truncate()
 }
 
 bool
-MCEmscriptenFileHandle::Sync()
+OXTEmscriptenFileHandle::Sync()
 {
 	/* Assume that the filesystem is fully in-memory and therefore fsync()
 	 * is meaningless! */
@@ -330,9 +330,9 @@ MCEmscriptenFileHandle::Sync()
 }
 
 bool
-MCEmscriptenFileHandle::Flush()
+OXTEmscriptenFileHandle::Flush()
 {
-	/* All MCEmscriptenFileHandle instances are unbuffered. */
+	/* All OXTEmscriptenFileHandle instances are unbuffered. */
 	return true;
 }
 
@@ -341,13 +341,13 @@ MCEmscriptenFileHandle::Flush()
  * ---------------------------------------------------------------- */
 
 bool
-MCEmscriptenFileHandle::PutBack(char p_char)
+OXTEmscriptenFileHandle::PutBack(char p_char)
 {
 	return false;
 }
 
 bool
-MCEmscriptenFileHandle::TakeBuffer(void *& r_buffer,
+OXTEmscriptenFileHandle::TakeBuffer(void *& r_buffer,
                                    size_t & r_length)
 {
 	return false;

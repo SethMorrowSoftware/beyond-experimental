@@ -259,7 +259,7 @@ static bool ScannerEnsureToken(ScannerRef self)
 		}
 		else
 		{
-			if (!MCMemoryResizeArray(self -> token_capacity == 0 ? 16 : self -> token_capacity * 2, self -> token_buffer, self -> token_capacity))
+			if (!OXTMemoryResizeArray(self -> token_capacity == 0 ? 16 : self -> token_capacity * 2, self -> token_buffer, self -> token_capacity))
 				return false;
 		}
 	}
@@ -432,7 +432,7 @@ static bool TextFileFetch(const char *p_filename, char*& r_data, uint32_t& r_dat
 	char *t_file_data;
 	t_file_data = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(t_file_size, t_file_data);
+		t_success = OXTMemoryNewArray(t_file_size, t_file_data);
 		
 	if (t_success)
 	{
@@ -446,7 +446,7 @@ static bool TextFileFetch(const char *p_filename, char*& r_data, uint32_t& r_dat
 		r_data_size = t_file_size;
 	}
 	else
-		MCMemoryDeleteArray(t_file_data);
+		OXTMemoryDeleteArray(t_file_data);
 	
 	if (t_stream != nil)
 		fclose(t_stream);
@@ -462,7 +462,7 @@ bool ScannerCreate(const char *p_filename, ScannerRef& r_scanner)
 	ScannerRef self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 	
 	if (t_success)
 		t_success = TextFileFetch(p_filename, self -> input_buffer, self -> input_limit);
@@ -482,11 +482,11 @@ void ScannerDestroy(ScannerRef self)
 {
 	for(uint32_t i = 0; i < self -> token_frontier; i++)
 		ValueRelease(self -> token_buffer[i] . value);
-	MCMemoryDeleteArray(self -> token_buffer);
+	OXTMemoryDeleteArray(self -> token_buffer);
 	
-	MCMemoryDeleteArray(self -> input_buffer);
+	OXTMemoryDeleteArray(self -> input_buffer);
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

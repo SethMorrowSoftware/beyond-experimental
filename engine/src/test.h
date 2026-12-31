@@ -23,7 +23,7 @@
 
 //////////
 
-struct MCLowLevelTest
+struct OXTLowLevelTest
 {
     const char *name;
     const char *file;
@@ -31,38 +31,38 @@ struct MCLowLevelTest
     void (*handler)(void);
 };
 
-int MCCountLowLevelTests(void);
-void MCExecuteLowLevelTest(int index);
+int OXTCountLowLevelTests(void);
+void OXTExecuteLowLevelTest(int index);
 
 #if defined(_WINDOWS)
 #define TEST_DEFINE_SECTION(Name) \
-__declspec(allocate(".test")) volatile MCLowLevelTest *Name##_Ptr = &Name;
+__declspec(allocate(".test")) volatile OXTLowLevelTest *Name##_Ptr = &Name;
 #elif defined(_LINUX) || defined(TARGET_SUBPLATFORM_ANDROID)
 #define TEST_DEFINE_SECTION(Name) \
-__attribute__((section(".test"))) volatile MCLowLevelTest *Name##_Ptr = &Name;
+__attribute__((section(".test"))) volatile OXTLowLevelTest *Name##_Ptr = &Name;
 #elif defined(_MACOSX)
 #define TEST_DEFINE_SECTION(Name) \
-__attribute__((section("__TEST,__test"))) volatile MCLowLevelTest *Name##_Ptr = &Name;
+__attribute__((section("__TEST,__test"))) volatile OXTLowLevelTest *Name##_Ptr = &Name;
 #endif
 
 #define TEST_DEFINE(Name, Handler) \
-static MCLowLevelTest kMCLowLevelTest_##Name = { #Name, __FILE__, __LINE__, Handler }; \
-TEST_DEFINE_SECTION(kMCLowLevelTest_##Name)
+static OXTLowLevelTest kOXTLowLevelTest_##Name = { #Name, __FILE__, __LINE__, Handler }; \
+TEST_DEFINE_SECTION(kOXTLowLevelTest_##Name)
 
 //////////
 
-struct MCHighLevelTest;
+struct OXTHighLevelTest;
 
-int MCCountHighLevelTests(void);
-void MCExecuteHighLevelTest(int index);
+int OXTCountHighLevelTests(void);
+void OXTExecuteHighLevelTest(int index);
 
-void MCTestDoAbort(const char *message, const char *file, int line, bool p_is_high_level = false);
-void MCTestDoAssertTrue(const char *message, bool value, const char *file, int line, bool p_is_high_level = false);
-void MCTestDoAssertFalse(const char *message, bool value, const char *file, int line, bool p_is_high_level = false);
+void OXTTestDoAbort(const char *message, const char *file, int line, bool p_is_high_level = false);
+void OXTTestDoAssertTrue(const char *message, bool value, const char *file, int line, bool p_is_high_level = false);
+void OXTTestDoAssertFalse(const char *message, bool value, const char *file, int line, bool p_is_high_level = false);
 
-#define MCTestAbort(message) MCTestDoAbort(message, __FILE__, __LINE__)
-#define MCTestAssertTrue(message, value) MCTestDoAssertTrue(message, value, __FILE__, __LINE__)
-#define MCTestAssertFalse(message, value) MCTestDoAssertFalse(message, value, __FILE__, __LINE__)
+#define OXTTestAbort(message) OXTTestDoAbort(message, __FILE__, __LINE__)
+#define OXTTestAssertTrue(message, value) OXTTestDoAssertTrue(message, value, __FILE__, __LINE__)
+#define OXTTestAssertFalse(message, value) OXTTestDoAssertFalse(message, value, __FILE__, __LINE__)
 
 //////////
 

@@ -158,39 +158,39 @@ namespace
 	{
 		(void)p_bus;
 		const GstMessageABI *t_message = static_cast<const GstMessageABI *>(p_message);
-		static_cast<MCGstPlayer *>(p_data)->HandleBusMessage(t_message->type);
+		static_cast<OXTGstPlayer *>(p_data)->HandleBusMessage(t_message->type);
 		// Keep the watch
 		return 1;
 	}
 }
 
-bool MCGstPlayer::IsAvailable(void)
+bool OXTGstPlayer::IsAvailable(void)
 {
 	if (s_gst_state == -1)
 		s_gst_state = load_gstreamer() ? 1 : 0;
 	return s_gst_state == 1;
 }
 
-bool MCGstPlayer::TakeAnyEnded(void)
+bool OXTGstPlayer::TakeAnyEnded(void)
 {
 	bool t_ended = s_any_ended;
 	s_any_ended = false;
 	return t_ended;
 }
 
-MCGstPlayer::MCGstPlayer(void)
+OXTGstPlayer::OXTGstPlayer(void)
 	: m_pipeline(nullptr), m_video_sink(nullptr), m_bus(nullptr), m_watching(false), m_overlay(false),
 	  m_playing(false), m_looping(false), m_ended(false), m_rate(1.0),
 	  m_loudness(100), m_duration(0)
 {
 }
 
-MCGstPlayer::~MCGstPlayer(void)
+OXTGstPlayer::~OXTGstPlayer(void)
 {
 	Close();
 }
 
-MCGstPlayer *MCGstPlayer::Create(const char *p_location, unsigned long p_xid, bool p_xvideo)
+OXTGstPlayer *OXTGstPlayer::Create(const char *p_location, unsigned long p_xid, bool p_xvideo)
 {
 	if (p_location == nullptr || *p_location == '\0' || !IsAvailable())
 		return nullptr;
@@ -212,7 +212,7 @@ MCGstPlayer *MCGstPlayer::Create(const char *p_location, unsigned long p_xid, bo
 	if (t_uri == nullptr)
 		return nullptr;
 
-	MCGstPlayer *t_player = new (std::nothrow) MCGstPlayer;
+	OXTGstPlayer *t_player = new (std::nothrow) OXTGstPlayer;
 	bool t_ok = t_player != nullptr;
 
 	// A machine without a sound device (or a sound server) cannot open the
@@ -241,7 +241,7 @@ MCGstPlayer *MCGstPlayer::Create(const char *p_location, unsigned long p_xid, bo
 	return t_player;
 }
 
-bool MCGstPlayer::Open(const char *p_uri, unsigned long p_xid, bool p_xvideo, bool p_silent)
+bool OXTGstPlayer::Open(const char *p_uri, unsigned long p_xid, bool p_xvideo, bool p_silent)
 {
 	void *t_playbin = s_gst.gst_element_factory_make("playbin", nullptr);
 	if (t_playbin == nullptr)
@@ -309,7 +309,7 @@ bool MCGstPlayer::Open(const char *p_uri, unsigned long p_xid, bool p_xvideo, bo
 	return true;
 }
 
-void MCGstPlayer::Close(void)
+void OXTGstPlayer::Close(void)
 {
 	if (m_bus != nullptr)
 	{
@@ -335,7 +335,7 @@ void MCGstPlayer::Close(void)
 	m_duration = 0;
 }
 
-bool MCGstPlayer::HandleBusMessage(uint32_t p_type)
+bool OXTGstPlayer::HandleBusMessage(uint32_t p_type)
 {
 	if (p_type == kGstMessageEos && m_looping)
 	{
@@ -352,14 +352,14 @@ bool MCGstPlayer::HandleBusMessage(uint32_t p_type)
 	return true;
 }
 
-bool MCGstPlayer::TakeEnded(void)
+bool OXTGstPlayer::TakeEnded(void)
 {
 	bool t_ended = m_ended;
 	m_ended = false;
 	return t_ended;
 }
 
-void MCGstPlayer::Play(void)
+void OXTGstPlayer::Play(void)
 {
 	if (m_pipeline == nullptr)
 		return;
@@ -367,7 +367,7 @@ void MCGstPlayer::Play(void)
 	m_playing = true;
 }
 
-void MCGstPlayer::Pause(void)
+void OXTGstPlayer::Pause(void)
 {
 	if (m_pipeline == nullptr)
 		return;
@@ -375,7 +375,7 @@ void MCGstPlayer::Pause(void)
 	m_playing = false;
 }
 
-uint32_t MCGstPlayer::GetDuration(void)
+uint32_t OXTGstPlayer::GetDuration(void)
 {
 	if (m_duration == 0 && m_pipeline != nullptr)
 	{
@@ -386,7 +386,7 @@ uint32_t MCGstPlayer::GetDuration(void)
 	return m_duration;
 }
 
-uint32_t MCGstPlayer::GetCurrentTime(void)
+uint32_t OXTGstPlayer::GetCurrentTime(void)
 {
 	if (m_pipeline == nullptr)
 		return 0;
@@ -396,7 +396,7 @@ uint32_t MCGstPlayer::GetCurrentTime(void)
 	return (uint32_t)((t_position + kGstMillisecond / 2) / kGstMillisecond);
 }
 
-bool MCGstPlayer::SeekTo(int64_t p_nanoseconds)
+bool OXTGstPlayer::SeekTo(int64_t p_nanoseconds)
 {
 	if (m_pipeline == nullptr)
 		return false;
@@ -407,13 +407,13 @@ bool MCGstPlayer::SeekTo(int64_t p_nanoseconds)
 								  kGstSeekTypeSet, p_nanoseconds, kGstSeekTypeNone, -1) != 0;
 }
 
-void MCGstPlayer::SetCurrentTime(uint32_t p_time)
+void OXTGstPlayer::SetCurrentTime(uint32_t p_time)
 {
 	m_ended = false;
 	SeekTo((int64_t)p_time * kGstMillisecond);
 }
 
-void MCGstPlayer::StepFrame(void)
+void OXTGstPlayer::StepFrame(void)
 {
 	if (m_pipeline == nullptr)
 		return;
@@ -422,13 +422,13 @@ void MCGstPlayer::StepFrame(void)
 		s_gst.gst_element_send_event(m_pipeline, t_event);
 }
 
-void MCGstPlayer::Skip(int32_t p_seconds)
+void OXTGstPlayer::Skip(int32_t p_seconds)
 {
 	m_ended = false;
 	SeekTo((int64_t)GetCurrentTime() * kGstMillisecond + (int64_t)p_seconds * kGstSecond);
 }
 
-void MCGstPlayer::SetRate(double p_rate)
+void OXTGstPlayer::SetRate(double p_rate)
 {
 	// mplayer's speed is above 0; a rate it would not take changes nothing
 	if (!(p_rate > 0) || p_rate == m_rate)
@@ -437,12 +437,12 @@ void MCGstPlayer::SetRate(double p_rate)
 	SeekTo((int64_t)GetCurrentTime() * kGstMillisecond);
 }
 
-void MCGstPlayer::SetLooping(bool p_looping)
+void OXTGstPlayer::SetLooping(bool p_looping)
 {
 	m_looping = p_looping;
 }
 
-void MCGstPlayer::SetLoudness(uint32_t p_loudness)
+void OXTGstPlayer::SetLoudness(uint32_t p_loudness)
 {
 	if (p_loudness > 100)
 		p_loudness = 100;
@@ -451,7 +451,7 @@ void MCGstPlayer::SetLoudness(uint32_t p_loudness)
 		s_gst.g_object_set(m_pipeline, "volume", m_loudness / 100.0, nullptr);
 }
 
-bool MCGstPlayer::GetVideoSize(uint32_t& r_width, uint32_t& r_height)
+bool OXTGstPlayer::GetVideoSize(uint32_t& r_width, uint32_t& r_height)
 {
 	if (m_pipeline == nullptr)
 		return false;
@@ -485,7 +485,7 @@ bool MCGstPlayer::GetVideoSize(uint32_t& r_width, uint32_t& r_height)
 	return true;
 }
 
-void MCGstPlayer::Redraw(void)
+void OXTGstPlayer::Redraw(void)
 {
 	// (a fakesink, without a window, is no overlay: nothing to draw then)
 	if (m_overlay && m_pipeline != nullptr)

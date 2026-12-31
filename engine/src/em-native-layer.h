@@ -15,17 +15,17 @@
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
-#ifndef __MC_NATIVE_LAYER_EMSCRIPTEN__
-#define __MC_NATIVE_LAYER_EMSCRIPTEN__
+#ifndef __OXT_NATIVE_LAYER_EMSCRIPTEN__
+#define __OXT_NATIVE_LAYER_EMSCRIPTEN__
 
 #include "native-layer.h"
 #include "jsobject.h"
 
-class MCNativeLayerEmscripten : public MCNativeLayer
+class OXTNativeLayerEmscripten : public OXTNativeLayer
 {
 public:
-    MCNativeLayerEmscripten(MCObject *p_object, MCJSObjectRef p_element);
-    ~MCNativeLayerEmscripten();
+    OXTNativeLayerEmscripten(OXTObject *p_object, OXTJSObjectRef p_element);
+    ~OXTNativeLayerEmscripten();
     
 	virtual bool GetCanRenderToContext();
 	virtual bool GetNativeView(void *&r_view);
@@ -35,17 +35,17 @@ private:
     virtual void doAttach();
     virtual void doDetach();
     
-	virtual bool doPaint(MCGContextRef p_context);
-	virtual void doSetGeometry(const MCRectangle &p_rect);
-	virtual void doSetViewportGeometry(const MCRectangle &p_rect);
+	virtual bool doPaint(OXTGContextRef p_context);
+	virtual void doSetGeometry(const OXTRectangle &p_rect);
+	virtual void doSetViewportGeometry(const OXTRectangle &p_rect);
 	virtual void doSetVisible(bool p_visible);
 	
     // Performs a relayering operation
     virtual void doRelayer();
     
-    MCJSObjectID getStackWindow();
+    OXTJSObjectID getStackWindow();
 
-    MCJSObjectRef  m_element;
+    OXTJSObjectRef  m_element;
 };
 
-#endif // ifndef __MC_NATIVE_LAYER_EMSCRIPTEN__
+#endif // ifndef __OXT_NATIVE_LAYER_EMSCRIPTEN__

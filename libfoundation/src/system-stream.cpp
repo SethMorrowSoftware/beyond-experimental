@@ -51,20 +51,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 /*
- * This file provides an MCStream implementation that tightly wraps a
+ * This file provides an OXTStream implementation that tightly wraps a
  * C standard library io stream (FILE *, defined in stdio.h).  It
  * provides two ways to obtain stdio streams:
  *
- * 1) Pass a FILE * to __MCStdioStreamCreate().  This is intended to
+ * 1) Pass a FILE * to __OXTStdioStreamCreate().  This is intended to
  *    be used within libfoundation (e.g. for creating file IO
  *    streams).
  *
- * 2) Use e.g. MCSStreamGetStandardOutput() to obtain one of the three
+ * 2) Use e.g. OXTSStreamGetStandardOutput() to obtain one of the three
  *    "standard" streams.
  *
  * FIXME known issues:
  *
- * 1) MCStreamIsReadable() returns true for write-only streams, and
+ * 1) OXTStreamIsReadable() returns true for write-only streams, and
  *    vice-versa.  This is because there's no way to tell whether any
  *    particular FILE* stream is readable or writable (or for that
  *    matter whether its what operations its underlying file handle
@@ -89,63 +89,63 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * C stdio errors
  * ================================================================ */
 
-static MCTypeInfoRef kMCSStreamIOErrorTypeInfo;
-static MCTypeInfoRef kMCSStreamEndOfFileErrorTypeInfo;
+static OXTTypeInfoRef kOXTSStreamIOErrorTypeInfo;
+static OXTTypeInfoRef kOXTSStreamEndOfFileErrorTypeInfo;
 
 static bool
-__MCSStreamInitializeErrors (void)
+__OXTSStreamInitializeErrors (void)
 {
-	if (!MCNamedErrorTypeInfoCreate(
-	        MCNAME("com.livecode.stream.IOError"),
-			MCNAME("stdio"),
-	        MCSTR("Stream input/output error: %{description}"),
-	        kMCSStreamIOErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(
+	        OXTNAME("com.livecode.stream.IOError"),
+			OXTNAME("stdio"),
+	        OXTSTR("Stream input/output error: %{description}"),
+	        kOXTSStreamIOErrorTypeInfo))
 		return false;
 
-	if (!MCNamedErrorTypeInfoCreate(
-	         MCNAME("com.livecode.stream.EndOfFileError"),
-			 MCNAME("stdio"),
-	         MCSTR("Reached end of file while reading from stream"),
-	         kMCSStreamEndOfFileErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(
+	         OXTNAME("com.livecode.stream.EndOfFileError"),
+			 OXTNAME("stdio"),
+	         OXTSTR("Reached end of file while reading from stream"),
+	         kOXTSStreamEndOfFileErrorTypeInfo))
 		return false;
 
 	return true;
 }
 
 static void
-__MCSStreamFinalizeErrors (void)
+__OXTSStreamFinalizeErrors (void)
 {
-	MCValueRelease (kMCSStreamIOErrorTypeInfo);
-	MCValueRelease (kMCSStreamEndOfFileErrorTypeInfo);
+	OXTValueRelease (kOXTSStreamIOErrorTypeInfo);
+	OXTValueRelease (kOXTSStreamEndOfFileErrorTypeInfo);
 }
 
 /* Create and throw an error that wraps the system error code p_errno.
  * If p_message is non-NULL, uses it instead of the default error
  * message format string. */
 static bool
-__MCSStreamThrowIOError (MCStringRef p_message,
+__OXTSStreamThrowIOError (OXTStringRef p_message,
                          int p_errno)
 {
-	MCAutoStringRef t_description;
-	MCAutoNumberRef t_error_code;
+	OXTAutoStringRef t_description;
+	OXTAutoNumberRef t_error_code;
 
 	if (p_errno != 0)
 	{
-		if (!(MCStringCreateWithCString (strerror (p_errno),
+		if (!(OXTStringCreateWithCString (strerror (p_errno),
 		                                 &t_description) &&
-		      MCNumberCreateWithInteger (p_errno,
+		      OXTNumberCreateWithInteger (p_errno,
 		                                 &t_error_code)))
 			return false;
 	}
 	else
 	{
-		t_description = MCSTR("Unknown error");
-		t_error_code = kMCZero;
+		t_description = OXTSTR("Unknown error");
+		t_error_code = kOXTZero;
 	}
 
 	if (NULL != p_message)
 	{
-		return MCErrorCreateAndThrowWithMessage (kMCSStreamIOErrorTypeInfo,
+		return OXTErrorCreateAndThrowWithMessage (kOXTSStreamIOErrorTypeInfo,
 		                                         p_message,
 		                                         "description", *t_description,
 		                                         "error_code", *t_error_code,
@@ -153,7 +153,7 @@ __MCSStreamThrowIOError (MCStringRef p_message,
 	}
 	else
 	{
-		return MCErrorCreateAndThrow (kMCSStreamIOErrorTypeInfo,
+		return OXTErrorCreateAndThrow (kOXTSStreamIOErrorTypeInfo,
 		                              "description", *t_description,
 		                              "error_code", *t_error_code,
 		                              NULL);
@@ -162,9 +162,9 @@ __MCSStreamThrowIOError (MCStringRef p_message,
 
 /* Create and throw an end-of-file error. */
 static bool
-__MCSStreamThrowEOFError (void)
+__OXTSStreamThrowEOFError (void)
 {
-	return MCErrorCreateAndThrow (kMCSStreamEndOfFileErrorTypeInfo, NULL);
+	return OXTErrorCreateAndThrow (kOXTSStreamEndOfFileErrorTypeInfo, NULL);
 }
 
 /* ================================================================
@@ -172,31 +172,31 @@ __MCSStreamThrowEOFError (void)
  * ================================================================ */
 
 /* Forward declaration for the vtable */
-extern MCStreamCallbacks __kMCSStdioStreamCallbacks;
+extern OXTStreamCallbacks __kOXTSStdioStreamCallbacks;
 
-struct __MCSStdioStream
+struct __OXTSStdioStream
 {
 	FILE *m_cstream;
 };
 
-/* Helper function for obtaining the __MCSStdioStream pointer from a
- * MCStreamRef.  Also does some validation that the stream pointer is
+/* Helper function for obtaining the __OXTSStdioStream pointer from a
+ * OXTStreamRef.  Also does some validation that the stream pointer is
  * valid. */
-static __MCSStdioStream *
-__MCSStdioStreamFromStreamRef (MCStreamRef p_stream)
+static __OXTSStdioStream *
+__OXTSStdioStreamFromStreamRef (OXTStreamRef p_stream)
 {
-	MCAssert (p_stream);
-	MCAssert (&__kMCSStdioStreamCallbacks == MCStreamGetCallbacks (p_stream));
+	OXTAssert (p_stream);
+	OXTAssert (&__kOXTSStdioStreamCallbacks == OXTStreamGetCallbacks (p_stream));
 
-	return (__MCSStdioStream *) MCStreamGetExtraBytesPtr (p_stream);
+	return (__OXTSStdioStream *) OXTStreamGetExtraBytesPtr (p_stream);
 }
 
 /* Helper function for obtaining the FILE pointer from an
- * MCStreamRef. */
+ * OXTStreamRef. */
 static FILE *
-__MCSStdioStreamGetCStream (MCStreamRef p_stream)
+__OXTSStdioStreamGetCStream (OXTStreamRef p_stream)
 {
-	return __MCSStdioStreamFromStreamRef (p_stream)->m_cstream;
+	return __OXTSStdioStreamFromStreamRef (p_stream)->m_cstream;
 }
 
 /* ================================================================
@@ -213,16 +213,16 @@ __MCSStdioStreamGetCStream (MCStreamRef p_stream)
  * always did.  What is read comes from where the stream is: reading went to the
  * end as well, so there was never anything to read from a file. */
 static bool
-__MCSStdioStreamInterleave (MCStreamRef p_stream, int p_whence)
+__OXTSStdioStreamInterleave (OXTStreamRef p_stream, int p_whence)
 {
-	/* UNCHECKED */ fseek (__MCSStdioStreamGetCStream (p_stream), 0, p_whence);
+	/* UNCHECKED */ fseek (__OXTSStdioStreamGetCStream (p_stream), 0, p_whence);
 	return true;
 }
 
 static void
-__MCSStdioStreamDestroy (MCStreamRef p_stream)
+__OXTSStdioStreamDestroy (OXTStreamRef p_stream)
 {
-	__MCSStdioStream *self = __MCSStdioStreamFromStreamRef (p_stream);
+	__OXTSStdioStream *self = __OXTSStdioStreamFromStreamRef (p_stream);
 
 	/* Note that there's no point in checking for errors in fclose(); if it
 	 * fails, there's no sane recovery that can be performed. */
@@ -239,21 +239,21 @@ __MCSStdioStreamDestroy (MCStreamRef p_stream)
  * FIXME see the "known issues" at the top of this file.
  */
 static bool
-__MCSStdioStreamRead (MCStreamRef p_stream,
+__OXTSStdioStreamRead (OXTStreamRef p_stream,
                       void *x_buffer,
                       size_t p_amount)
 {
 	bool t_success = true;
-	FILE *t_stream = __MCSStdioStreamGetCStream (p_stream);
+	FILE *t_stream = __OXTSStdioStreamGetCStream (p_stream);
 
-	if (!__MCSStdioStreamInterleave (p_stream, SEEK_CUR))
+	if (!__OXTSStdioStreamInterleave (p_stream, SEEK_CUR))
 		return false;
 
 	byte_t *t_buffer = nullptr;
 	size_t t_total_read = 0;
 
 	if (t_success)
-		t_success = MCMemoryNewArray (p_amount, t_buffer);
+		t_success = OXTMemoryNewArray (p_amount, t_buffer);
 
 	errno = 0;
 	while (t_success)
@@ -274,21 +274,21 @@ __MCSStdioStreamRead (MCStreamRef p_stream,
 
 		/* Check for EOF */
 		if (feof (t_stream))
-			t_success = __MCSStreamThrowEOFError();
+			t_success = __OXTSStreamThrowEOFError();
 
 		/* Check for error */
 		if (ferror (t_stream) && errno != EINTR)
 		{
 			clearerr (t_stream);
-			t_success = __MCSStreamThrowIOError (MCSTR("Failed to read from stream: %{description}"), t_save_errno);
+			t_success = __OXTSStreamThrowIOError (OXTSTR("Failed to read from stream: %{description}"), t_save_errno);
 		}
 	}
 
 	/* On success, copy the data that was read into place */
 	if (t_success)
-		MCMemoryCopy (x_buffer, t_buffer, p_amount);
+		OXTMemoryCopy (x_buffer, t_buffer, p_amount);
 
-	MCMemoryDeleteArray (t_buffer);
+	OXTMemoryDeleteArray (t_buffer);
 	return t_success;
 }
 
@@ -298,14 +298,14 @@ __MCSStdioStreamRead (MCStreamRef p_stream,
  * FIXME see the "known issues" at the top of this file.
  */
 static bool
-__MCSStdioStreamWrite (MCStreamRef p_stream,
+__OXTSStdioStreamWrite (OXTStreamRef p_stream,
                        const void *p_buffer,
                        size_t p_amount)
 {
 	bool t_success = true;
-	FILE *t_stream = __MCSStdioStreamGetCStream (p_stream);
+	FILE *t_stream = __OXTSStdioStreamGetCStream (p_stream);
 
-	if (!__MCSStdioStreamInterleave (p_stream, SEEK_END))
+	if (!__OXTSStdioStreamInterleave (p_stream, SEEK_END))
 		return false;
 
 	size_t t_total_written = 0;
@@ -332,7 +332,7 @@ __MCSStdioStreamWrite (MCStreamRef p_stream,
 		{
 			clearerr (t_stream);
 
-			t_success = __MCSStreamThrowIOError (MCSTR("Failed to write to stream: %{description}"), t_save_errno);
+			t_success = __OXTSStreamThrowIOError (OXTSTR("Failed to write to stream: %{description}"), t_save_errno);
 		}
 	}
 
@@ -341,56 +341,56 @@ __MCSStdioStreamWrite (MCStreamRef p_stream,
 
 
 static bool
-__MCSStdioStreamIsFinished (MCStreamRef p_stream,
+__OXTSStdioStreamIsFinished (OXTStreamRef p_stream,
                             bool & r_finished)
 {
-	r_finished = feof (__MCSStdioStreamGetCStream (p_stream));
+	r_finished = feof (__OXTSStdioStreamGetCStream (p_stream));
 	return true;
 }
 
 static bool
-__MCSStdioStreamSeek (MCStreamRef p_stream,
+__OXTSStdioStreamSeek (OXTStreamRef p_stream,
                       filepos_t p_position)
 {
-	FILE *t_stream = __MCSStdioStreamGetCStream (p_stream);
+	FILE *t_stream = __OXTSStdioStreamGetCStream (p_stream);
 
 	errno = 0;
 	int status = fseeko (t_stream, p_position, SEEK_SET);
 
 	if (status != 0)
-		return __MCSStreamThrowIOError (MCSTR("Failed to seek in stream: %{description}"), errno);
+		return __OXTSStreamThrowIOError (OXTSTR("Failed to seek in stream: %{description}"), errno);
 
 	return true;
 }
 
 static bool
-__MCSStdioStreamTell (MCStreamRef p_stream,
+__OXTSStdioStreamTell (OXTStreamRef p_stream,
                       filepos_t & r_position)
 {
-	FILE *t_stream = __MCSStdioStreamGetCStream (p_stream);
+	FILE *t_stream = __OXTSStdioStreamGetCStream (p_stream);
 
 	errno = 0;
 	filepos_t t_offset = ftello (t_stream);
 
 	if (t_offset == -1)
-		return __MCSStreamThrowIOError (MCSTR("Failed to get position in stream: %{description}"), errno);
+		return __OXTSStreamThrowIOError (OXTSTR("Failed to get position in stream: %{description}"), errno);
 
 	r_position = t_offset;
 	return true;
 }
 
-MCStreamCallbacks __kMCSStdioStreamCallbacks = {
-    __MCSStdioStreamDestroy,
-    __MCSStdioStreamIsFinished,
+OXTStreamCallbacks __kOXTSStdioStreamCallbacks = {
+    __OXTSStdioStreamDestroy,
+    __OXTSStdioStreamIsFinished,
     nil,
-    __MCSStdioStreamRead,
+    __OXTSStdioStreamRead,
     nil,
-    __MCSStdioStreamWrite,
+    __OXTSStdioStreamWrite,
     nil,
     nil,
     nil,
-    __MCSStdioStreamTell,
-    __MCSStdioStreamSeek,
+    __OXTSStdioStreamTell,
+    __OXTSStdioStreamSeek,
 };
 
 /* ================================================================
@@ -398,16 +398,16 @@ MCStreamCallbacks __kMCSStdioStreamCallbacks = {
  * ================================================================ */
 
 bool
-__MCSStreamCreateWithStdio (FILE *p_cstream,
-                            MCStreamRef & r_stream)
+__OXTSStreamCreateWithStdio (FILE *p_cstream,
+                            OXTStreamRef & r_stream)
 {
-	MCStreamRef t_stream;
-	if (!MCStreamCreate (&__kMCSStdioStreamCallbacks,
-	                     sizeof (__MCSStdioStream),
+	OXTStreamRef t_stream;
+	if (!OXTStreamCreate (&__kOXTSStdioStreamCallbacks,
+	                     sizeof (__OXTSStdioStream),
 	                     t_stream))
 		return false;
 
-	__MCSStdioStream *t_state = __MCSStdioStreamFromStreamRef (t_stream);
+	__OXTSStdioStream *t_state = __OXTSStdioStreamFromStreamRef (t_stream);
 	t_state->m_cstream = p_cstream;
 
 	r_stream = t_stream;
@@ -418,52 +418,52 @@ __MCSStreamCreateWithStdio (FILE *p_cstream,
  * Standard streams
  * ================================================================ */
 
-static MCStreamRef s_standard_output_stream;
-static MCStreamRef s_standard_input_stream;
-static MCStreamRef s_standard_error_stream;
+static OXTStreamRef s_standard_output_stream;
+static OXTStreamRef s_standard_input_stream;
+static OXTStreamRef s_standard_error_stream;
 
 static bool
-__MCSStreamGetStandardStream (FILE *p_cstream,
-                              MCStreamRef & x_static_stream,
-                              MCStreamRef & r_stream)
+__OXTSStreamGetStandardStream (FILE *p_cstream,
+                              OXTStreamRef & x_static_stream,
+                              OXTStreamRef & r_stream)
 {
-	/* Recreate the MCStreamRef if it hasn't been created yet or if it doesn't
+	/* Recreate the OXTStreamRef if it hasn't been created yet or if it doesn't
 	 * match the current C library value */
 	if (NULL == x_static_stream ||
-	    p_cstream != __MCSStdioStreamGetCStream (x_static_stream))
+	    p_cstream != __OXTSStdioStreamGetCStream (x_static_stream))
 	{
 		/* Always disable buffering */
 		setvbuf (p_cstream, NULL, _IONBF, 0);
 
-		MCValueRelease (x_static_stream);
-		if (!__MCSStreamCreateWithStdio (p_cstream, x_static_stream))
+		OXTValueRelease (x_static_stream);
+		if (!__OXTSStreamCreateWithStdio (p_cstream, x_static_stream))
 			return false;
 	}
 
-	r_stream = MCValueRetain (x_static_stream);
+	r_stream = OXTValueRetain (x_static_stream);
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSStreamGetStandardOutput (MCStreamRef & r_stream)
+OXT_DLLEXPORT_DEF bool
+OXTSStreamGetStandardOutput (OXTStreamRef & r_stream)
 {
-	return __MCSStreamGetStandardStream (stdout,
+	return __OXTSStreamGetStandardStream (stdout,
 	                                     s_standard_output_stream,
 	                                     r_stream);
 }
 
-MC_DLLEXPORT_DEF bool
-MCSStreamGetStandardInput (MCStreamRef & r_stream)
+OXT_DLLEXPORT_DEF bool
+OXTSStreamGetStandardInput (OXTStreamRef & r_stream)
 {
-	return __MCSStreamGetStandardStream (stdin,
+	return __OXTSStreamGetStandardStream (stdin,
 	                                     s_standard_input_stream,
 	                                     r_stream);
 }
 
-MC_DLLEXPORT_DEF bool
-MCSStreamGetStandardError (MCStreamRef & r_stream)
+OXT_DLLEXPORT_DEF bool
+OXTSStreamGetStandardError (OXTStreamRef & r_stream)
 {
-	return __MCSStreamGetStandardStream (stderr,
+	return __OXTSStreamGetStandardStream (stderr,
 	                                     s_standard_error_stream,
 	                                     r_stream);
 }
@@ -473,25 +473,25 @@ MCSStreamGetStandardError (MCStreamRef & r_stream)
  * ================================================================ */
 
 bool
-__MCSStreamInitialize (void)
+__OXTSStreamInitialize (void)
 {
 	s_standard_output_stream = NULL;
 	s_standard_input_stream = NULL;
 	s_standard_error_stream = NULL;
 
 	/* Create error types */
-	if (!__MCSStreamInitializeErrors())
+	if (!__OXTSStreamInitializeErrors())
 		return false;
 
     return true;
 }
 
 void
-__MCSStreamFinalize (void)
+__OXTSStreamFinalize (void)
 {
-	MCValueRelease (s_standard_output_stream);
-	MCValueRelease (s_standard_input_stream);
-	MCValueRelease (s_standard_error_stream);
+	OXTValueRelease (s_standard_output_stream);
+	OXTValueRelease (s_standard_input_stream);
+	OXTValueRelease (s_standard_error_stream);
 
-	__MCSStreamFinalizeErrors();
+	__OXTSStreamFinalizeErrors();
 }

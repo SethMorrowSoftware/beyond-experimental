@@ -19,9 +19,9 @@ typedef struct
 	const char *name;
 	uint2 port;
 }
-MCPORT;
+OXTPORT;
 
-static MCPORT port_table[] =
+static OXTPORT port_table[] =
     {
         {"tcpmux", 1},
         {"echo", 7},

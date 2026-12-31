@@ -27,59 +27,59 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCCursorsState
+struct OXTCursorsState
 {
-	MCCursorSupport support;
-	MCCursorRef standard[PI_NCURSORS] = {};
+	OXTCursorSupport support;
+	OXTCursorRef standard[PI_NCURSORS] = {};
 
-	MCCursorRef script_cursor = nil;
+	OXTCursorRef script_cursor = nil;
 	uint32_t script_id = 0;
-	MCCursorRef default_cursor = nil;
+	OXTCursorRef default_cursor = nil;
 	uint32_t default_id = 0;
 
 	bool locked = false;
 	bool watch = false;
 };
 
-static MCCursorsState s_cursors;
+static OXTCursorsState s_cursors;
 
-void MCCursorsInitialize(void)
+void OXTCursorsInitialize(void)
 {
-	s_cursors = MCCursorsState();
+	s_cursors = OXTCursorsState();
 }
 
-void MCCursorsFinalize(void)
+void OXTCursorsFinalize(void)
 {
 	for (uindex_t i = 0; i < PI_NCURSORS; i++)
-		MCCursorsSetStandard(i, nil);
+		OXTCursorsSetStandard(i, nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCCursorSupport& MCCursorsGetSupport(void)
+const OXTCursorSupport& OXTCursorsGetSupport(void)
 {
 	return s_cursors . support;
 }
 
-void MCCursorsSetSupport(const MCCursorSupport& p_support)
+void OXTCursorsSetSupport(const OXTCursorSupport& p_support)
 {
 	s_cursors . support = p_support;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCursorRef MCCursorsGetStandard(uindex_t p_index)
+OXTCursorRef OXTCursorsGetStandard(uindex_t p_index)
 {
 	return s_cursors . standard[p_index];
 }
 
-void MCCursorsSetStandard(uindex_t p_index, MCCursorRef p_cursor)
+void OXTCursorsSetStandard(uindex_t p_index, OXTCursorRef p_cursor)
 {
-	MCscreen -> freecursor(s_cursors . standard[p_index]);
+	OXTscreen -> freecursor(s_cursors . standard[p_index]);
 	s_cursors . standard[p_index] = p_cursor;
 }
 
-bool MCCursorsIsStandard(MCCursorRef p_cursor)
+bool OXTCursorsIsStandard(OXTCursorRef p_cursor)
 {
 	for (uindex_t i = 0; i < PI_NCURSORS; i++)
 		if (s_cursors . standard[i] == p_cursor)
@@ -89,7 +89,7 @@ bool MCCursorsIsStandard(MCCursorRef p_cursor)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCursorRef MCCursorsChoose(MCCursorRef p_cursor)
+OXTCursorRef OXTCursorsChoose(OXTCursorRef p_cursor)
 {
 	if (s_cursors . watch)
 		return s_cursors . standard[PI_WATCH];
@@ -98,13 +98,13 @@ MCCursorRef MCCursorsChoose(MCCursorRef p_cursor)
 	return p_cursor;
 }
 
-void MCCursorsSetForScript(MCCursorRef p_cursor, uint32_t p_id)
+void OXTCursorsSetForScript(OXTCursorRef p_cursor, uint32_t p_id)
 {
 	s_cursors . script_cursor = p_cursor;
 	s_cursors . script_id = p_id;
 }
 
-bool MCCursorsGetForScript(uint32_t& r_id)
+bool OXTCursorsGetForScript(uint32_t& r_id)
 {
 	if (s_cursors . script_cursor == nil)
 		return false;
@@ -112,45 +112,45 @@ bool MCCursorsGetForScript(uint32_t& r_id)
 	return true;
 }
 
-void MCCursorsSetDefault(MCCursorRef p_cursor, uint32_t p_id)
+void OXTCursorsSetDefault(OXTCursorRef p_cursor, uint32_t p_id)
 {
 	s_cursors . default_cursor = p_cursor;
 	s_cursors . default_id = p_id;
 }
 
-MCCursorRef MCCursorsGetDefault(void)
+OXTCursorRef OXTCursorsGetDefault(void)
 {
 	if (s_cursors . default_id != 0)
 		return s_cursors . default_cursor;
 	return s_cursors . standard[PI_HAND];
 }
 
-uint32_t MCCursorsGetDefaultId(void)
+uint32_t OXTCursorsGetDefaultId(void)
 {
 	return s_cursors . default_id;
 }
 
-void MCCursorsSetLocked(bool p_locked)
+void OXTCursorsSetLocked(bool p_locked)
 {
 	s_cursors . locked = p_locked;
 }
 
-bool MCCursorsAreLocked(void)
+bool OXTCursorsAreLocked(void)
 {
 	return s_cursors . locked;
 }
 
-void MCCursorsSetWatch(bool p_watch)
+void OXTCursorsSetWatch(bool p_watch)
 {
 	s_cursors . watch = p_watch;
 }
 
-bool MCCursorsIsWatch(void)
+bool OXTCursorsIsWatch(void)
 {
 	return s_cursors . watch;
 }
 
-bool MCCursorsEndScript(void)
+bool OXTCursorsEndScript(void)
 {
 	if (!s_cursors . watch && s_cursors . script_cursor == nil)
 		return false;
@@ -163,7 +163,7 @@ bool MCCursorsEndScript(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCursorsForget(MCCursorRef p_cursor)
+void OXTCursorsForget(OXTCursorRef p_cursor)
 {
 	if (s_cursors . script_cursor == p_cursor)
 		s_cursors . script_cursor = nil;
@@ -171,10 +171,10 @@ void MCCursorsForget(MCCursorRef p_cursor)
 		s_cursors . default_cursor = nil;
 }
 
-void MCCursorsForgetStandard(void)
+void OXTCursorsForgetStandard(void)
 {
 	for (uindex_t i = 0; i < PI_NCURSORS; i++)
-		MCCursorsForget(s_cursors . standard[i]);
+		OXTCursorsForget(s_cursors . standard[i]);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

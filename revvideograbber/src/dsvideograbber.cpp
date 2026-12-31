@@ -2173,8 +2173,8 @@ HRESULT CDirectXVideoGrabber::InitCaptureGraph( TCHAR * pFilename)
     
     // run the graph
     //
-    CComQIPtr< IMediaControl, &IID_IMediaControl > pMControl = m_pGraph;
-    hr = pMControl->Run( );
+    CComQIPtr< IMediaControl, &IID_IMediaControl > pOXTontrol = m_pGraph;
+    hr = pOXTontrol->Run( );
     if( FAILED( hr ) )    {
         Error( TEXT("Could not run graph"));
         return hr;

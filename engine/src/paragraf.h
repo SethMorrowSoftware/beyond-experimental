@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Tom Perry (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCParagraphs within a field
+// OXTParagraphs within a field
 //
 #ifndef	PARAGRAPH_H
 #define	PARAGRAPH_H
@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dllst.h"
 #include "field.h"
 
-#ifndef __MC_FONT__
+#ifndef __OXT_FONT__
 #include "font.h"
 #endif
 
@@ -78,28 +78,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 enum
 {
-	kMCParagraphTextAlignLeft,
-	kMCParagraphTextAlignCenter,
-	kMCParagraphTextAlignRight,
-	kMCParagraphTextAlignJustify
+	kOXTParagraphTextAlignLeft,
+	kOXTParagraphTextAlignCenter,
+	kOXTParagraphTextAlignRight,
+	kOXTParagraphTextAlignJustify
 };
 
 enum
 {
-	kMCParagraphListStyleNone,
-	kMCParagraphListStyleDisc,
-	kMCParagraphListStyleCircle,
-	kMCParagraphListStyleSquare,
-	kMCParagraphListStyleNumeric,
-	kMCParagraphListStyleLowerCase,
-	kMCParagraphListStyleUpperCase,
-	kMCParagraphListStyleLowerRoman,
-	kMCParagraphListStyleUpperRoman,
-	kMCParagraphListStyleSkip,
+	kOXTParagraphListStyleNone,
+	kOXTParagraphListStyleDisc,
+	kOXTParagraphListStyleCircle,
+	kOXTParagraphListStyleSquare,
+	kOXTParagraphListStyleNumeric,
+	kOXTParagraphListStyleLowerCase,
+	kOXTParagraphListStyleUpperCase,
+	kOXTParagraphListStyleLowerRoman,
+	kOXTParagraphListStyleUpperRoman,
+	kOXTParagraphListStyleSkip,
 };
 
 // MW-2012-01-25: [[ ParaStyles ]] A collection of paragraph attributes.
-struct MCParagraphAttrs
+struct OXTParagraphAttrs
 {
 	unsigned flags : 20;
 	unsigned text_align : 2;
@@ -123,44 +123,44 @@ struct MCParagraphAttrs
 	uint16_t list_index;
 	uint32_t background_color;
 	uint32_t border_color;
-    MCStringRef metadata;
+    OXTStringRef metadata;
     
     uint16_t alignments_count;
     intenum_t *alignments;
 
-	MCParagraphAttrs(void)
+	OXTParagraphAttrs(void)
 	{
-		memset(this, 0, sizeof(MCParagraphAttrs));
+		memset(this, 0, sizeof(OXTParagraphAttrs));
 	}
 };
 
-class MCSegment;
+class OXTSegment;
 
-/* MCParagraphCursorType describes the type of cursor (caret) which can be
+/* OXTParagraphCursorType describes the type of cursor (caret) which can be
  * requested when using 'getcursorrect'. */
-enum MCParagraphCursorType
+enum OXTParagraphCursorType
 {
     /* The full cursor rect, ignoring RTL split cursors. */
-    kMCParagraphCursorTypeFull,
+    kOXTParagraphCursorTypeFull,
     
     /* The primary part of an RTL cursor. */
-    kMCParagraphCursorTypePrimary,
+    kOXTParagraphCursorTypePrimary,
     
     /* The secondary part of an RTL cursor. */
-    kMCParagraphCursorTypeSecondary,
+    kOXTParagraphCursorTypeSecondary,
 };
 
 // Don't change this until everything dealing with fields, paragraphs, etc
 // is capable of dealing with 32-bit offsets or things will break!
 #define PARAGRAPH_MAX_LEN	INT32_MAX
 
-class MCParagraph : public MCDLlist
+class OXTParagraph : public OXTDLlist
 {
-	MCField *parent;
-	MCAutoStringRef m_text;
-	MCBlock *blocks;
-    MCSegment *segments;
-	MCLine *lines;
+	OXTField *parent;
+	OXTAutoStringRef m_text;
+	OXTBlock *blocks;
+    OXTSegment *segments;
+	OXTLine *lines;
 	findex_t focusedindex;
 	findex_t startindex, endindex, originalindex;
     bool moving_left, moving_forward;        // Need to know direction for BiDi support
@@ -174,19 +174,19 @@ class MCParagraph : public MCDLlist
 	//   did from the freed segments before.
 	bool had_several_segments : 1;
 	// MW-2012-01-25: [[ ParaStyles ]] This paragraphs collection of attrs.
-	MCParagraphAttrs *attrs;
-    MCTextDirection base_direction;
+	OXTParagraphAttrs *attrs;
+    OXTTextDirection base_direction;
 
     static uint2 cursorwidth;
     
     // Dirty hack until we have a proper styled text object...
-    friend class MCSegment;
-    friend class MCLine;
+    friend class OXTSegment;
+    friend class OXTLine;
 
 public:
-	MCParagraph();
-	MCParagraph(const MCParagraph &pref); 
-	~MCParagraph();
+	OXTParagraph();
+	OXTParagraph(const OXTParagraph &pref); 
+	~OXTParagraph();
 
 	//////////
 	
@@ -195,15 +195,15 @@ public:
 	// below to ensure surrogate pairs are handled properly.
 	codepoint_t GetCodepointAtIndex(findex_t p_index)
 	{
-		MCAssert(p_index >= 0);
+		OXTAssert(p_index >= 0);
 		// This assumes that the input string is valid UTF-16 and all surrogate
 		// pairs are matched correctly.
 		unichar_t t_lead, t_tail;
-		t_lead = MCStringGetCharAtIndex(*m_text, p_index);
-		if (MCStringIsValidSurrogatePair(*m_text, p_index))
+		t_lead = OXTStringGetCharAtIndex(*m_text, p_index);
+		if (OXTStringIsValidSurrogatePair(*m_text, p_index))
 		{
-            t_tail = MCStringGetCharAtIndex(*m_text, p_index + 1);
-			return MCStringSurrogatesToCodepoint(t_lead, t_tail);
+            t_tail = OXTStringGetCharAtIndex(*m_text, p_index + 1);
+			return OXTStringSurrogatesToCodepoint(t_lead, t_tail);
 		}
 		return t_lead;
 	}
@@ -214,11 +214,11 @@ public:
 	{
 		if (p_in < 0)
 			return 0;
-		unichar_t t_char = MCStringGetCharAtIndex(*m_text, p_in);
+		unichar_t t_char = OXTStringGetCharAtIndex(*m_text, p_in);
         // SN-2015-09-08: [[ Bug 15895 ]] A field can end with half of a
         //  surrogate pair - in which case the index only increments by 1.
 		if (0xD800 <= t_char && t_char < 0xDC00)
-            return (findex_t)MCU_min((uindex_t)(p_in + 2), MCStringGetLength(*m_text));
+            return (findex_t)OXTU_min((uindex_t)(p_in + 2), OXTStringGetLength(*m_text));
 		return p_in + 1;
 	}
 	
@@ -228,7 +228,7 @@ public:
 	{
 		if (p_in <= 0)
             return 0;
-        unichar_t t_char = MCStringGetCharAtIndex(*m_text, p_in - 1);
+        unichar_t t_char = OXTStringGetCharAtIndex(*m_text, p_in - 1);
 		if (0xDC00 <= t_char && t_char < 0xE000)
 			return p_in - 2;
 		return p_in - 1;
@@ -263,10 +263,10 @@ public:
 	
 	// Scans the given string for the next paragraph break character and
 	// returns the index of the character following the break
-	static bool TextFindNextParagraph(MCStringRef p_string, findex_t p_after, findex_t &r_next_para);
+	static bool TextFindNextParagraph(OXTStringRef p_string, findex_t p_after, findex_t &r_next_para);
 	
 	// Creates a new block at the end of this paragraph
-	MCBlock* AppendText(MCStringRef p_text);
+	OXTBlock* AppendText(OXTStringRef p_text);
 	
 	// Returns true if the paragraph is empty
 	bool IsEmpty()
@@ -277,16 +277,16 @@ public:
 	// Returns the mutable stringref that is used internally by hte paragraph.
 	// Note that this string ref is volatile across any calls that modify the
 	// paragraph in any way and should not be retained.
-	MCStringRef GetInternalStringRef() const
+	OXTStringRef GetInternalStringRef() const
 	{
 		return *m_text;
 	}
 	
 	////////// BIDIRECTIONAL SUPPORT
     
-    MCTextDirection getbasetextdirection() const
+    OXTTextDirection getbasetextdirection() const
     {
-        if (base_direction == kMCTextDirectionAuto)
+        if (base_direction == kOXTTextDirectionAuto)
             return parent->getbasetextdirection();
         return base_direction;
     }
@@ -299,7 +299,7 @@ public:
     
     //////////
 	
-	bool visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 
 	uint32_t getminimumstackfileversion(void);
 	
@@ -310,50 +310,50 @@ public:
 	
 	// MW-2012-02-14: [[ FontRefs ]] Now takes the parent fontref so it can compute
 	//   block's fontrefs.
-	void open(MCFontRef parent_font);
+	void open(OXTFontRef parent_font);
 	void close();
 	
-	MCField *getparent()
+	OXTField *getparent()
 	{
 		return parent;
 	}
 	
-	void setparent(MCField *newparent);
+	void setparent(OXTField *newparent);
 
 	// MW-2012-02-14: [[ FontRefs ]] Invoked to recompute the block's fontrefs based
 	//   on a new parent fontref.
-	bool recomputefonts(MCFontRef parent_font);
+	bool recomputefonts(OXTFontRef parent_font);
 
 	// Copies the current contents of the paragraph
-	bool copytextasstringref(MCStringRef& r_string);
+	bool copytextasstringref(OXTStringRef& r_string);
 
 	// Iterate backwards starting at p_index and return the first index in the
 	// paragraph before which a word-break can occur.
-	findex_t findwordbreakbefore(MCBlock *p_block, findex_t p_index);
+	findex_t findwordbreakbefore(OXTBlock *p_block, findex_t p_index);
 
 	// Iterate forwards starting at p_index and return the first index in the
 	// paragraph after which a word-break can occur.
-	findex_t findwordbreakafter(MCBlock *p_block, findex_t p_index);
+	findex_t findwordbreakafter(OXTBlock *p_block, findex_t p_index);
 
 	// Remove all empty blocks in the paragraph starting at
 	// the specified block (inclusive).
-	Boolean clearzeros(MCBlock *start_from = nil);
+	Boolean clearzeros(OXTBlock *start_from = nil);
 	
 	// Return the list of blocks:
-	//   - called by MCField::getparagraphmacstyles
-	MCBlock *getblocks()
+	//   - called by OXTField::getparagraphmacstyles
+	OXTBlock *getblocks()
 	{
 		return blocks;
 	}
 
 	// Return the list of lines in the paragraph, if any.
-	MCLine *getlines(void) const
+	OXTLine *getlines(void) const
 	{
 		return lines;
 	}
     
     // Return the list of segments in the paragraph, if any.
-	MCSegment *getsegments(void) const
+	OXTSegment *getsegments(void) const
 	{
 		return segments;
 	}
@@ -374,19 +374,19 @@ public:
 	// Return the block containing the given index - if forinsert is
 	// true, then it splits the block at that point.
 	// Called by:
-	//   MCField::finsert - to check the charset of the target block
-	//   MCField::verifyindex - to check the integrity of an index
-	//   MCField::getlinkdata - to check if the given block is a link
-	MCBlock *indextoblock(findex_t tindex, Boolean forinsert, bool for_navigation = false);
+	//   OXTField::finsert - to check the charset of the target block
+	//   OXTField::verifyindex - to check the integrity of an index
+	//   OXTField::getlinkdata - to check if the given block is a link
+	OXTBlock *indextoblock(findex_t tindex, Boolean forinsert, bool for_navigation = false);
 
 	// Join this paragraph with the next paragraph or split the current
 	// paragraph at the focused index.
 	// Called by:
-	//   MCField::joinparagraphs
-	//   MCField::settextindex
-	//   MCField::gettextatts (to fetch partial parts of a paragraph)
-	//   MCField::settextatts (to insert partial parts of a paragraph)
-	//   MCField::insertparagraph
+	//   OXTField::joinparagraphs
+	//   OXTField::settextindex
+	//   OXTField::gettextatts (to fetch partial parts of a paragraph)
+	//   OXTField::settextatts (to insert partial parts of a paragraph)
+	//   OXTField::insertparagraph
 	// MW-2014-05-28: [[ Bug 12303 ]] If 'preserve' is true, then the paragraph styles
     //   of 'this' paragraph are never changed (used when setting 'text' of a chunk).
 	void join(bool p_preserve_styles_if_zero_length = false);
@@ -396,10 +396,10 @@ public:
     // Replace the text from p_start to p_finish
     // with the paragraphs list provided.
     // Called by:
-    //   MCField::SetRtfTextOfCharChunk
-    //   MCField::SetHtmlTextOfCharChunk
-    //   MCField::SetStyledTextOfCharChunk
-    void replacetextwithparagraphs(findex_t p_start, findex_t p_finish, MCParagraph *p_pglist);
+    //   OXTField::SetRtfTextOfCharChunk
+    //   OXTField::SetHtmlTextOfCharChunk
+    //   OXTField::SetStyledTextOfCharChunk
+    void replacetextwithparagraphs(findex_t p_start, findex_t p_finish, OXTParagraph *p_pglist);
 
 	// Delete the text from si to ei in the paragraph.
 	// The 'styling_mode' determines what block is left at si.
@@ -410,43 +410,43 @@ public:
 	// styles from the first char in the deleted string.
 	// If it is 'none' then a zero length block with no styles is left so any text
 	// inserted at si will have no style.
-	void deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_preserve_first_style = kMCFieldStylingFromBefore);
+	void deletestring(findex_t si, findex_t ei, OXTFieldStylingMode p_preserve_first_style = kOXTFieldStylingFromBefore);
 
 	// Delete the current selection in the paragraph.
 	// Called by:
-	//   MCField::deleteselection
+	//   OXTField::deleteselection
 	void deleteselection();
 
 	// Return a copy of the current selected portion of the paragraph as a new
 	// paragraph.
 	// Called by
-	//   MCField::cloneselection
-	MCParagraph *copyselection();
+	//   OXTField::cloneselection
+	OXTParagraph *copyselection();
 
 	// Insert the given string into the paragraph at the focusedindex.
     // Called by any client that does text insertion.
-	void finsertnobreak(MCStringRef p_string, MCRange p_range);
-    Boolean finsertnew(MCStringRef p_string);
+	void finsertnobreak(OXTStringRef p_string, OXTRange p_range);
+    Boolean finsertnew(OXTStringRef p_string);
 
 	// Delete the specified chunk at the focusedindex and return the deleted
 	// string in undopgptr.
-	int2 fdelete(Field_translations type, MCParagraph *&undopgptr);
+	int2 fdelete(Field_translations type, OXTParagraph *&undopgptr);
 
 	// Move the focused index to the place specified by type.
 	// Called by:
-	//   MCField::fmove
+	//   OXTField::fmove
 	uint1 fmovefocus(Field_translations type, bool force_logical = false);
     uint1 fmovefocus_visual(Field_translations type);
 
 	// Initialize the text buffer
 	// Called by:
-	//   MCField::getparagraphmacstyles
-	//   MCField::getparagraphshasunicode
+	//   OXTField::getparagraphmacstyles
+	//   OXTField::getparagraphshasunicode
 	void inittext();
 
 	// Reset the dirtywidths of each line in the paragraph.
 	// Called by:
-	//   MCField::updateparagraph
+	//   OXTField::updateparagraph
 	void clean();
 
 	// If there is no text buffer then initialize it and return the length of the
@@ -460,13 +460,13 @@ public:
 			
         if (p_char_indices)
         {
-            MCRange t_cu_range = {0,MCStringGetLength(*m_text)};
-            MCRange t_char_range;
-            MCStringUnmapIndices(*m_text, kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
+            OXTRange t_cu_range = {0,OXTStringGetLength(*m_text)};
+            OXTRange t_char_range;
+            OXTStringUnmapIndices(*m_text, kOXTCharChunkTypeGrapheme, t_cu_range, t_char_range);
             return t_char_range . length;
         }
         else
-            return MCStringGetLength(*m_text);
+            return OXTStringGetLength(*m_text);
 	}
 
 	// Same as gettextsize, except adjust by one for the CR character.
@@ -477,37 +477,37 @@ public:
 
 	// 'gettext()' returns a direct pointer to the backstore
 	// Called by:
-	//   MCField::getparagraphtext
-	//   MCField::getparagraphtextrtf
-	//   MCField::sort
-	//   MCField::find
-	//   MCField::gettext
-	//   MCField::selectedtext
-	//   MCIdeScriptColorize::exec
+	//   OXTField::getparagraphtext
+	//   OXTField::getparagraphtextrtf
+	//   OXTField::sort
+	//   OXTField::find
+	//   OXTField::gettext
+	//   OXTField::selectedtext
+	//   OXTIdeScriptColorize::exec
 	//const char *gettext_raw();
 
 	// Return the text as HTML formatted string.
 	// Called by:
-	//   MCField::gethtmltext
+	//   OXTField::gethtmltext
 	// Clear everything in the current paragraph and set the text to the
 	// given string.
 	// Called by:
-	//   MCField::settext
-	//   MCHctext::settext
-	void settext(MCStringRef p_string);
+	//   OXTField::settext
+	//   OXTHctext::settext
+	void settext(OXTStringRef p_string);
 
 	// Set the backing store to the given text and length, then adjust
 	// the final block (creating one if necessary) so it finishes at the
 	// end of the paragraph.
 	// Called by:
-	//   MCField::texttoparagraphs
-	//   MCField::htmltoparagraphs
-	void resettext(MCStringRef p_string);
+	//   OXTField::texttoparagraphs
+	//   OXTField::htmltoparagraphs
+	void resettext(OXTStringRef p_string);
 
 	// Calculate the maximum of the width, ascender and descender of all
 	// lines that make up the paragraph.
 	// Called by:
-	//   MCField::recompute
+	//   OXTField::recompute
 	void getmaxline(uint2 &width, uint2 &aheight, uint2 &dheight);
 
 	// Calculate the height of the paragraph, using the given fixedheight
@@ -518,53 +518,53 @@ public:
 	// Calculate the width of the paragraph (which is the maximum of all
 	// line widths).
 	// Called by:
-	//   MCField::updateparagraph
-	//   MCField::fdel
+	//   OXTField::updateparagraph
+	//   OXTField::fdel
 	uint2 getwidth() const;
 
 	// Returns true if any part of the line is selected.
 	// Called by:
-	//   MCField::kfocus
-	//   MCField::kunfocus
-	//   MCField::mfocus
-	//   MCField::positioncursor
-	//   MCField::startselection
-	//   MCField::endselection
-	//   MCField::unselect
-	//   MCField::deleteselection
-	//   MCField::fmove
-	//   MCField::selectedmark
-	//   MCField::cloneselection
-	//   MCField::copytext
+	//   OXTField::kfocus
+	//   OXTField::kunfocus
+	//   OXTField::mfocus
+	//   OXTField::positioncursor
+	//   OXTField::startselection
+	//   OXTField::endselection
+	//   OXTField::unselect
+	//   OXTField::deleteselection
+	//   OXTField::fmove
+	//   OXTField::selectedmark
+	//   OXTField::cloneselection
+	//   OXTField::copytext
 	Boolean isselection();
 
 	// Return the current selected range in the paragraph
 	// Called by:
-	//   MCField::typetext
-	//   MCField::selectedmark
-	//   MCField::cloneselection
+	//   OXTField::typetext
+	//   OXTField::selectedmark
+	//   OXTField::cloneselection
 	void getselectionindex(findex_t &si, findex_t &ei);
 
 	// Set the selected range of the paragraph
 	// Called by:
-	//   MCField::undo (front == back == False)
-	//   MCField::unselect (removes selection)
-	//   MCField::freturn (removes selection)
-	//   MCField::settextindex (removes selection, sets to a single index)
-	//   MCField::gettextatts (used to mark for split/join)
-	//   MCField::settextatts (used to mark for split/join)
-	//   MCField::seltext (removes selection, selects range/front/back)
+	//   OXTField::undo (front == back == False)
+	//   OXTField::unselect (removes selection)
+	//   OXTField::freturn (removes selection)
+	//   OXTField::settextindex (removes selection, sets to a single index)
+	//   OXTField::gettextatts (used to mark for split/join)
+	//   OXTField::settextatts (used to mark for split/join)
+	//   OXTField::seltext (removes selection, selects range/front/back)
 	void setselectionindex(findex_t si, findex_t ei, Boolean front, Boolean back);
 
 	// Reverses the 'originalindex' position in the paragraph
 	// Called by:
-	//   MCField::reverse
+	//   OXTField::reverse
 	void reverseselection();
 
 	// OXT-Beyond: the selection does not go on above the paragraph (p_front) or
 	// below it (p_back); what is selected of it stays.
 	// Called by:
-	//   MCField::setfocus
+	//   OXTField::setfocus
 	void clearselectionflags(bool p_front, bool p_back)
 	{
 		if (p_front)
@@ -576,7 +576,7 @@ public:
 	// OXT-Beyond: moves only the position of the cursor in the paragraph; what
 	// is selected of it stays.
 	// Called by:
-	//   MCField::readylineextend
+	//   OXTField::readylineextend
 	void setfocusedindex(findex_t p_index)
 	{
 		focusedindex = p_index;
@@ -585,53 +585,53 @@ public:
 	// Computes the height of the field (using fixedheight if non-zero) up
 	// to and including the line containing tindex.
 	// Called by:
-	//   MCField::getlinkdata
-	//   MCField::gettextatts
+	//   OXTField::getlinkdata
+	//   OXTField::gettextatts
 	uint2 getyextent(findex_t tindex, uint2 fixedheight);
 
 	// Set the hilite flag of the paragraph (overrides selected range)
 	// Called by:
-	//   MCField::kfocus (list mode)
-	//   MCField::setfocus (list mode)
-	//   MCField::clearhilites
-	//   MCField::seltext (list mode)
-	//   MCField::sethilitedlines (list mode)
-	//   MCField::hiliteline (list mode)
+	//   OXTField::kfocus (list mode)
+	//   OXTField::setfocus (list mode)
+	//   OXTField::clearhilites
+	//   OXTField::seltext (list mode)
+	//   OXTField::sethilitedlines (list mode)
+	//   OXTField::hiliteline (list mode)
 	void sethilite(Boolean newhilite);
 
 	// Returns true if the paragraph is 'list' hilited.
 	// Called by:
-	//   MCField::setfocus (list mode)
-	//   MCField::clearhilites
-	//   MCField::hilitedline(s)
-	//   MCField::hiliteline
-	//   MCField::selectedtext (list mode)
-	//   MCField::selectedmark
-	//   MCField::cloneselection
+	//   OXTField::setfocus (list mode)
+	//   OXTField::clearhilites
+	//   OXTField::hilitedline(s)
+	//   OXTField::hiliteline
+	//   OXTField::selectedtext (list mode)
+	//   OXTField::selectedmark
+	//   OXTField::cloneselection
 	Boolean gethilite();
 
 	// Get the link text (if any) in the block containing index si
 	// Called by:
-	//   MCField::gettextatts
-	MCStringRef getlinktext(findex_t si);
+	//   OXTField::gettextatts
+	OXTStringRef getlinktext(findex_t si);
 
 	// Get the image source (if any) in the block contaning index si
 	// Called by:
-	//   MCField::gettextatts
-	MCStringRef getimagesource(findex_t si);
+	//   OXTField::gettextatts
+	OXTStringRef getimagesource(findex_t si);
 
 	// Get the metadata (if any) in the block containing index si
-	MCStringRef getmetadataatindex(findex_t si);
+	OXTStringRef getmetadataatindex(findex_t si);
 
 	// Return true if the link (if any) in the block containing index si
 	// has been visited.
 	// Called by:
-	//   MCField::gettextatts
+	//   OXTField::gettextatts
 	Boolean getvisited(findex_t si);
 
 	// Set the visited status of the blocks between si and ei to v.
 	// Called by:
-	//   MCField::settextatts
+	//   OXTField::settextatts
 	void setvisited(findex_t si, findex_t ei, Boolean v);
 	
 	// Returns the state of a given block flag in the specified range.
@@ -643,21 +643,21 @@ public:
 	//   field indices to char indices.
     // MW-2013-07-31: [[ Bug 10957 ]] Pass in the start of the paragraph as a byte
 	//   offset so that the correct char offset can be calculated.
-    void getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei, int32_t p_delta, MCInterfaceFieldRanges& r_ranges);
+    void getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei, int32_t p_delta, OXTInterfaceFieldRanges& r_ranges);
     
 	// Return true if the paragraph completely fits in theight. Otherwise, return
 	// false and set lastline to the line that would be clipped.
 	// Called by:
-	//   MCField::getprop
-	Boolean pageheight(uint2 fixedheight, uint2 &theight, MCLine *&lastline);
+	//   OXTField::getprop
+	Boolean pageheight(uint2 fixedheight, uint2 &theight, OXTLine *&lastline);
 
     // JS-2013-05-15: [[ PageRanges ]] pagerange as variant of pageheight
 	// Return true if the paragraph completely fits in theight. Otherwise, return
 	// false and set lastline to the line that would be clipped.
 	// Called by:
-	//   MCField::getprop
+	//   OXTField::getprop
     // MW-2014-04-11: [[ Bug 12182 ]] Make sure we use uint4 for field indicies.
-    Boolean pagerange(uint2 fixedheight, uint2 &theight, uint4 &tend, MCLine *&lastline);
+    Boolean pagerange(uint2 fixedheight, uint2 &theight, uint4 &tend, OXTLine *&lastline);
 
 	// Returns true if any of the paragraph attributes are non-default.
 	bool hasattrs(void);
@@ -668,11 +668,11 @@ public:
 	// Sets the given paragraph attribute to the value in ep.
 	// Gets the given paragraph attribute into the given ep.
 	// Copies the given attribute from the given paragraph.
-	void copysingleattr(Properties which, MCParagraph *other);
+	void copysingleattr(Properties which, OXTParagraph *other);
 	// Copies all the attributes from the given paragraph.
-	void copyattrs(const MCParagraph& other);
+	void copyattrs(const OXTParagraph& other);
 	// Fetches the paragraph attributes from the src array.
-    void fetchattrs(MCArrayRef src);
+    void fetchattrs(OXTArrayRef src);
 	// Clears the paragraph attributes.
 	void clearattrs(void);
 	// Unserializes the paragraph attributes from stream.
@@ -681,10 +681,10 @@ public:
 	IO_stat saveattrs(IO_handle stream, uint32_t p_version);
 	// MW-2012-02-21: [[ FieldExport ]] Fills in the appropriate members of the
 	//   field export struct.
-	void exportattrs(MCFieldParagraphStyle& x_style);
+	void exportattrs(OXTFieldParagraphStyle& x_style);
 	// MW-2012-03-04: [[ FieldImport ]] Set the attributes of the paragraph to those described
 	//  by the style.
-	void importattrs(const MCFieldParagraphStyle& x_style);
+	void importattrs(const OXTFieldParagraphStyle& x_style);
 	// MW-2012-03-03: [[ StackFile5500 ]] Computes the size of the attrs when serialized.
 	uint32_t measureattrs(uint32_t p_version);
     // SN-2015-05-01: [[ Bug 15175 ]] Make easier to find out whether we need an extra flag
@@ -694,8 +694,8 @@ public:
 	bool gethidden(void) const;
 
 	// OXT-Beyond: the paragraph's own backgroundColor, when it has one (its
-	//   words are on it: MCBlock::GetEffectiveForeColor)
-	bool getownbackcolor(MCColor &r_color) const;
+	//   words are on it: OXTBlock::GetEffectiveForeColor)
+	bool getownbackcolor(OXTColor &r_color) const;
 
 	// Get the (effective) listStyle.
 	uint32_t getliststyle(void) const;
@@ -750,9 +750,9 @@ public:
 	int32_t gettablewidth(void) const;
 
 	// Returns the metadata for the current paragraph.
-    MCStringRef getmetadata(void) const;
+    OXTStringRef getmetadata(void) const;
 	// Set the metadata property for the current paragraph.
-    void setmetadata(MCStringRef metadata);
+    void setmetadata(OXTStringRef metadata);
 
 	// Returns true if the top border will be elided due to hGrid
 	bool elidetopborder(void) const;
@@ -779,13 +779,13 @@ public:
 	// Computes the x offset and width of the paragraph box.
 	void computeboxoffsetandwidth(int32_t& r_offset, int32_t& r_width) const;
 	// Computes the offset of the given line from the left margin of the field.
-	int32_t computelineoffset(MCLine *line) const;
+	int32_t computelineoffset(OXTLine *line) const;
 	// Computes the offset of the given line's text (taking into account lists) when fit into the given width.
-	int32_t computelineinneroffset(int32_t p_layout_width, MCLine *p_line) const;
+	int32_t computelineinneroffset(int32_t p_layout_width, OXTLine *p_line) const;
 	// Computes the inner (inside border) and outer (outside border) rects for the paragraph.
-	void computerects(int32_t x, int32_t y, int32_t layout_width, uint2 pg_width, uint2 pg_height, MCRectangle& r_outer, MCRectangle& r_inner) const;
+	void computerects(int32_t x, int32_t y, int32_t layout_width, uint2 pg_width, uint2 pg_height, OXTRectangle& r_outer, OXTRectangle& r_inner) const;
 	// Adjust paragraph rects to take into account fixed width table setting
-	void adjustrectsfortable(MCRectangle& x_inner_rect, MCRectangle& x_outer_rect);
+	void adjustrectsfortable(OXTRectangle& x_inner_rect, OXTRectangle& x_outer_rect);
 
 	// Force the paragraph to re-flow itself depending on its setting of dontWrap.
     // AL-2014-09-22: [[ Bug 11817 ]] If p_check_redraw is true, returns true if the number of lines changes under this new layout
@@ -793,7 +793,7 @@ public:
     uindex_t countlines();
 	
 	// Draw the paragraph
-	void draw(MCDC *dc, int2 x, int2 y,
+	void draw(OXTDC *dc, int2 x, int2 y,
 	          uint2 fa, uint2 fd,
 			  findex_t fstart, findex_t fend,
 	          findex_t compstart, findex_t compend, findex_t compconvstart, findex_t compconvend,
@@ -802,33 +802,33 @@ public:
 
 	// Set the focus in the paragraph subject to various options...
 	// Called by:
-	//   MCField::setfocus
+	//   OXTField::setfocus
 	int2 setfocus(int4 x, int4 y, uint2 fixedheight,
 	              Boolean extend, Boolean extendwords, Boolean extendlines,
 	              int2 direction, Boolean first, Boolean last, Boolean deselect);
 
 	// Return how much of the paragraph, from its top, has to be drawn anew
 	// Called by:
-	//   MCField::updateparagraph
+	//   OXTField::updateparagraph
 	int32_t getdirtyheight(uint2 fixedheight);
 
 	// Compute the location of the cursor in the paragraph if the focused index were fi
 	// Called by:
-	//   MCField::replacecursor
-	//   MCField::dragtext
-	//   MCField::unselect
-	//   MCField::fcenter
-	//   MCField::fmove
-	//   MCField::getcompositionrect
-	MCRectangle getcursorrect(findex_t fi, uint2 fixedheight, bool include_space, MCParagraphCursorType type = kMCParagraphCursorTypeFull);
+	//   OXTField::replacecursor
+	//   OXTField::dragtext
+	//   OXTField::unselect
+	//   OXTField::fcenter
+	//   OXTField::fmove
+	//   OXTField::getcompositionrect
+	OXTRectangle getcursorrect(findex_t fi, uint2 fixedheight, bool include_space, OXTParagraphCursorType type = kOXTParagraphCursorTypeFull);
 
 	// Compute the (x, y) location of the given index in the paragraph
 	// Called by:
-	//   MCField::centerfound
-	//   MCField::getlinkdata
-	//   MCField::gettextatts
-	//   MCField::returnloc
-	//   MCField::insertparagraph
+	//   OXTField::centerfound
+	//   OXTField::getlinkdata
+	//   OXTField::gettextatts
+	//   OXTField::returnloc
+	//   OXTField::insertparagraph
 	void indextoloc(findex_t tindex, uint2 fixedheight, coord_t &x, coord_t &y);
 	// OXT-Beyond: the y, from the top of the paragraph, of the baseline of the
 	//   line holding tindex: where draw() puts that line's text
@@ -836,8 +836,8 @@ public:
 
 	// Compute the left and right hand side of the range of indices (si..ei)
 	// Called by:
-	//   MCField::getlinkdata
-	//   MCField::gettextatts
+	//   OXTField::getlinkdata
+	//   OXTField::gettextatts
 	void getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t &maxx);
 
 	// Compute the indices of a click at (x, y).
@@ -848,7 +848,7 @@ public:
 	// If char at loc is part of a link then return link bounds
 	// Return start and end of word at loc (needs more refinement)
 	// Called by:
-	//   MCField::locmark
+	//   OXTField::locmark
 	void getclickindex(int2 x, int2 y, uint2 fixedheight, findex_t &si, findex_t &ei, Boolean ww, Boolean chunk);
 
 	// Return the attributes set on the given range. Returns true if there
@@ -856,15 +856,15 @@ public:
 	// being homogeneous, mixed is set to a bit mask indicating which ones
 	// have several values.
 	// Called by:
-	//   MCField::finsert (for charset purposes)
-	//   MCField::gettextatts
+	//   OXTField::finsert (for charset purposes)
+	//   OXTField::gettextatts
 	// Set the attributes on the given range.
 	// Called by:
-	//   MCField::finsert (for charset change purposes)
-	//   MCField::texttoparagraphs
-	//   MCField::htmltoparagraphs
-	//   MCField::settextatts
-	//   MCHcfield::buildf
+	//   OXTField::finsert (for charset change purposes)
+	//   OXTField::texttoparagraphs
+	//   OXTField::htmltoparagraphs
+	//   OXTField::settextatts
+	//   OXTHcfield::buildf
 	void restricttoline(findex_t& si, findex_t& ei);
 	uint2 heightoflinewithindex(findex_t si, uint2 fixedheight);
 	
@@ -872,58 +872,58 @@ public:
 	{
 		return opened;
 	}
-	MCParagraph *next()
+	OXTParagraph *next()
 	{
-		return (MCParagraph *)MCDLlist::next();
+		return (OXTParagraph *)OXTDLlist::next();
 	}
-	MCParagraph *prev()
+	OXTParagraph *prev()
 	{
-		return (MCParagraph *)MCDLlist::prev();
+		return (OXTParagraph *)OXTDLlist::prev();
 	}
-	const MCParagraph *next() const
+	const OXTParagraph *next() const
 	{
-		return (const MCParagraph *)MCDLlist::next();
+		return (const OXTParagraph *)OXTDLlist::next();
 	}
-	const MCParagraph *prev() const
+	const OXTParagraph *prev() const
 	{
-		return (MCParagraph *)MCDLlist::prev();
+		return (OXTParagraph *)OXTDLlist::prev();
 	}
-	void totop(MCParagraph *&list)
+	void totop(OXTParagraph *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCParagraph *&list)
+	void insertto(OXTParagraph *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCParagraph *&list)
+	void appendto(OXTParagraph *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCParagraph *node)
+	void append(OXTParagraph *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCParagraph *node)
+	void splitat(OXTParagraph *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCParagraph *remove(MCParagraph *&list)
+	OXTParagraph *remove(OXTParagraph *&list)
 	{
-		return (MCParagraph *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTParagraph *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
-	MCParagraph *copystring(findex_t si, findex_t ei);
+	OXTParagraph *copystring(findex_t si, findex_t ei);
 
 	// TODO: this should probably return a StringRef or a codepoint...
 	static uint32_t getliststylebullet(uint32_t p_list_style, bool as_unicode);
 	
 	static void formatliststyleindex(uint32_t p_list_style, uint32_t p_index, char r_index_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length);
 
-	bool imagechanged(MCImage *p_image, bool p_deleting);
+	bool imagechanged(OXTImage *p_image, bool p_deleting);
 
-    MCBlock* extendup(MCBlock *bptr, findex_t &si);
-    MCBlock* extenddown(MCBlock *bptr, findex_t &ei);
+    OXTBlock* extendup(OXTBlock *bptr, findex_t &si);
+    OXTBlock* extenddown(OXTBlock *bptr, findex_t &ei);
 
     // Set the flag Lines not synched
     void setDirty() { state |= PS_LINES_NOT_SYNCHED; }
@@ -933,107 +933,107 @@ public:
     
     //////////
 
-    void GetEncoding(MCExecContext &ctxt, intenum_t& r_encoding);
+    void GetEncoding(OXTExecContext &ctxt, intenum_t& r_encoding);
 
-    void GetTextAlign(MCExecContext& ctxt, intenum_t*& r_value);
-    void GetEffectiveTextAlign(MCExecContext& ctxt, intenum_t& r_value);
-    void SetTextAlign(MCExecContext& ctxt, intenum_t *p_value);
+    void GetTextAlign(OXTExecContext& ctxt, intenum_t*& r_value);
+    void GetEffectiveTextAlign(OXTExecContext& ctxt, intenum_t& r_value);
+    void SetTextAlign(OXTExecContext& ctxt, intenum_t *p_value);
 
-    void GetListStyle(MCExecContext& ctxt, intenum_t &r_style);
-    void SetListStyle(MCExecContext& ctxt, intenum_t p_style);
+    void GetListStyle(OXTExecContext& ctxt, intenum_t &r_style);
+    void SetListStyle(OXTExecContext& ctxt, intenum_t p_style);
 
-    void GetListDepth(MCExecContext& ctxt, uinteger_t*& r_depth);
-    void GetEffectiveListDepth(MCExecContext& ctxt, uinteger_t& r_depth);
-    void SetListDepth(MCExecContext &ctxt, uinteger_t *p_depth);
+    void GetListDepth(OXTExecContext& ctxt, uinteger_t*& r_depth);
+    void GetEffectiveListDepth(OXTExecContext& ctxt, uinteger_t& r_depth);
+    void SetListDepth(OXTExecContext &ctxt, uinteger_t *p_depth);
 
-    void GetListIndent(MCExecContext& ctxt, integer_t *&r_indent);
-    void GetEffectiveListIndent(MCExecContext& ctxt, integer_t& r_indent);
-    void SetListIndent(MCExecContext& ctxt, integer_t *p_indent);
+    void GetListIndent(OXTExecContext& ctxt, integer_t *&r_indent);
+    void GetEffectiveListIndent(OXTExecContext& ctxt, integer_t& r_indent);
+    void SetListIndent(OXTExecContext& ctxt, integer_t *p_indent);
 
-    void GetListIndex(MCExecContext& ctxt, uinteger_t*& r_list_index);
-    void GetEffectiveListIndex(MCExecContext& ctxt, uinteger_t& r_list_index);
-    void SetListIndex(MCExecContext& ctxt, uinteger_t *p_list_index);
+    void GetListIndex(OXTExecContext& ctxt, uinteger_t*& r_list_index);
+    void GetEffectiveListIndex(OXTExecContext& ctxt, uinteger_t& r_list_index);
+    void SetListIndex(OXTExecContext& ctxt, uinteger_t *p_list_index);
 
-    void GetFirstIndent(MCExecContext& ctxt, integer_t*& r_indent);
-    void GetEffectiveFirstIndent(MCExecContext& ctxt, integer_t& r_indent);
-    void SetFirstIndent(MCExecContext& ctxt, integer_t *p_indent);
+    void GetFirstIndent(OXTExecContext& ctxt, integer_t*& r_indent);
+    void GetEffectiveFirstIndent(OXTExecContext& ctxt, integer_t& r_indent);
+    void SetFirstIndent(OXTExecContext& ctxt, integer_t *p_indent);
 
-    void GetLeftIndent(MCExecContext& ctxt, integer_t*& r_indent);
-    void GetEffectiveLeftIndent(MCExecContext& ctxt, integer_t& r_indent);
-    void SetLeftIndent(MCExecContext& ctxt, integer_t *p_indent);
+    void GetLeftIndent(OXTExecContext& ctxt, integer_t*& r_indent);
+    void GetEffectiveLeftIndent(OXTExecContext& ctxt, integer_t& r_indent);
+    void SetLeftIndent(OXTExecContext& ctxt, integer_t *p_indent);
 
-    void GetRightIndent(MCExecContext& ctxt, integer_t*& r_indent);
-    void GetEffectiveRightIndent(MCExecContext& ctxt, integer_t& r_indent);
-    void SetRightIndent(MCExecContext& ctxt, integer_t *p_indent);
+    void GetRightIndent(OXTExecContext& ctxt, integer_t*& r_indent);
+    void GetEffectiveRightIndent(OXTExecContext& ctxt, integer_t& r_indent);
+    void SetRightIndent(OXTExecContext& ctxt, integer_t *p_indent);
 
-    void GetSpaceAbove(MCExecContext& ctxt, uinteger_t *&r_space);
-    void GetEffectiveSpaceAbove(MCExecContext& ctxt, uinteger_t& r_space);
-    void SetSpaceAbove(MCExecContext& ctxt, uinteger_t *p_space);
+    void GetSpaceAbove(OXTExecContext& ctxt, uinteger_t *&r_space);
+    void GetEffectiveSpaceAbove(OXTExecContext& ctxt, uinteger_t& r_space);
+    void SetSpaceAbove(OXTExecContext& ctxt, uinteger_t *p_space);
 
-    void GetSpaceBelow(MCExecContext& ctxt, uinteger_t*& r_space);
-    void GetEffectiveSpaceBelow(MCExecContext& ctxt, uinteger_t& r_space);
-    void SetSpaceBelow(MCExecContext& ctxt, uinteger_t *p_space);
+    void GetSpaceBelow(OXTExecContext& ctxt, uinteger_t*& r_space);
+    void GetEffectiveSpaceBelow(OXTExecContext& ctxt, uinteger_t& r_space);
+    void SetSpaceBelow(OXTExecContext& ctxt, uinteger_t *p_space);
 
-    void DoSetTabStops(MCExecContext &ctxt, bool p_is_relative, const vector_t<uinteger_t> &p_tabs);
-    void DoGetTabStops(MCExecContext &ctxt, bool p_is_relative, vector_t<uinteger_t> &r_tabs);
+    void DoSetTabStops(OXTExecContext &ctxt, bool p_is_relative, const vector_t<uinteger_t> &p_tabs);
+    void DoGetTabStops(OXTExecContext &ctxt, bool p_is_relative, vector_t<uinteger_t> &r_tabs);
 
-    void GetTabWidths(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
-    void GetEffectiveTabWidths(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
-    void SetTabWidths(MCExecContext& ctxt, const vector_t<uinteger_t> &p_tabs);
+    void GetTabWidths(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
+    void GetEffectiveTabWidths(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
+    void SetTabWidths(OXTExecContext& ctxt, const vector_t<uinteger_t> &p_tabs);
 
-    void GetTabStops(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
-    void GetEffectiveTabStops(MCExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
-    void SetTabStops(MCExecContext& ctxt, const vector_t<uinteger_t>& p_tabs);
+    void GetTabStops(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
+    void GetEffectiveTabStops(OXTExecContext& ctxt, vector_t<uinteger_t> &r_tabs);
+    void SetTabStops(OXTExecContext& ctxt, const vector_t<uinteger_t>& p_tabs);
 
-    void GetTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlignments &r_alignments);
-    void GetEffectiveTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlignments &r_alignments);
-    void SetTabAlignments(MCExecContext& ctxt, const MCInterfaceFieldTabAlignments &p_alignments);
+    void GetTabAlignments(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments &r_alignments);
+    void GetEffectiveTabAlignments(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments &r_alignments);
+    void SetTabAlignments(OXTExecContext& ctxt, const OXTInterfaceFieldTabAlignments &p_alignments);
     
-    void GetBackColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color);
-    void GetEffectiveBackColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color);
-    void SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_color);
+    void GetBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color);
+    void GetEffectiveBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color);
+    void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor &p_color);
 
-    void GetBorderColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-    void GetEffectiveBorderColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color);
-    void SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_color);
+    void GetBorderColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+    void GetEffectiveBorderColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color);
+    void SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor &p_color);
 
-    void GetBorderWidth(MCExecContext& ctxt, uinteger_t*& r_width);
-    void GetEffectiveBorderWidth(MCExecContext& ctxt, uinteger_t& r_width);
-    void SetBorderWidth(MCExecContext& ctxt, uinteger_t *p_width);
+    void GetBorderWidth(OXTExecContext& ctxt, uinteger_t*& r_width);
+    void GetEffectiveBorderWidth(OXTExecContext& ctxt, uinteger_t& r_width);
+    void SetBorderWidth(OXTExecContext& ctxt, uinteger_t *p_width);
 
-    void GetPadding(MCExecContext& ctxt, uinteger_t*& r_padding);
-    void GetEffectivePadding(MCExecContext& ctxt, uinteger_t& r_padding);
-    void SetPadding(MCExecContext& ctxt, uinteger_t *p_padding);
+    void GetPadding(OXTExecContext& ctxt, uinteger_t*& r_padding);
+    void GetEffectivePadding(OXTExecContext& ctxt, uinteger_t& r_padding);
+    void SetPadding(OXTExecContext& ctxt, uinteger_t *p_padding);
 
-    void GetHGrid(MCExecContext& ctxt, bool*& r_has_hgrid);
-    void GetEffectiveHGrid(MCExecContext& ctxt, bool& r_has_hgrid);
-    void SetHGrid(MCExecContext& ctxt, bool *p_has_hgrid);
+    void GetHGrid(OXTExecContext& ctxt, bool*& r_has_hgrid);
+    void GetEffectiveHGrid(OXTExecContext& ctxt, bool& r_has_hgrid);
+    void SetHGrid(OXTExecContext& ctxt, bool *p_has_hgrid);
 
-    void GetVGrid(MCExecContext& ctxt, bool*& r_has_vgrid);
-    void GetEffectiveVGrid(MCExecContext& ctxt, bool& r_has_vgrid);
-    void SetVGrid(MCExecContext& ctxt, bool *p_has_vrid);
+    void GetVGrid(OXTExecContext& ctxt, bool*& r_has_vgrid);
+    void GetEffectiveVGrid(OXTExecContext& ctxt, bool& r_has_vgrid);
+    void SetVGrid(OXTExecContext& ctxt, bool *p_has_vrid);
 
-    void GetDontWrap(MCExecContext& ctxt, bool*& r_dont_wrap);
-    void GetEffectiveDontWrap(MCExecContext& ctxt, bool& r_dont_wrap);
-    void SetDontWrap(MCExecContext& ctxt, bool *p_dont_wrap);
+    void GetDontWrap(OXTExecContext& ctxt, bool*& r_dont_wrap);
+    void GetEffectiveDontWrap(OXTExecContext& ctxt, bool& r_dont_wrap);
+    void SetDontWrap(OXTExecContext& ctxt, bool *p_dont_wrap);
 
-    void GetInvisible(MCExecContext& ctxt, bool *&r_invisible);
-    void GetEffectiveInvisible(MCExecContext& ctxt, bool &r_invisible);
-    void SetInvisible(MCExecContext& ctxt, bool p_invisible);
+    void GetInvisible(OXTExecContext& ctxt, bool *&r_invisible);
+    void GetEffectiveInvisible(OXTExecContext& ctxt, bool &r_invisible);
+    void SetInvisible(OXTExecContext& ctxt, bool p_invisible);
 
-    void GetMetadata(MCExecContext& ctxt, MCStringRef &r_metadata);
-    void GetEffectiveMetadata(MCExecContext& ctxt, MCStringRef &r_metadata);
-    void SetMetadata(MCExecContext& ctxt, MCStringRef p_metadata);
+    void GetMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata);
+    void GetEffectiveMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata);
+    void SetMetadata(OXTExecContext& ctxt, OXTStringRef p_metadata);
 
 
     //////////////////////////////////////////////////
     // IDE-related functions
 
-    void SetForeColorOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, const MCInterfaceNamedColor &p_color);
-    void SetTextStyleOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, const MCInterfaceTextStyle &p_text);
-    void SetForeColorAndTextStyleOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, const MCInterfaceNamedColor &p_color, const MCInterfaceTextStyle &p_style);
-    void SetTextFontOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, MCStringRef p_fontname);
-    void SetTextSizeOfCharChunk(MCExecContext &ctxt, findex_t si, findex_t ei, uinteger_t *p_size);
+    void SetForeColorOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, const OXTInterfaceNamedColor &p_color);
+    void SetTextStyleOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, const OXTInterfaceTextStyle &p_text);
+    void SetForeColorAndTextStyleOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, const OXTInterfaceNamedColor &p_color, const OXTInterfaceTextStyle &p_style);
+    void SetTextFontOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, OXTStringRef p_fontname);
+    void SetTextSizeOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, uinteger_t *p_size);
 
 private:
 	// Flow the paragraph using the given parent font. This is called
@@ -1045,21 +1045,21 @@ private:
 	void noflow(void);
 
 	// Delete the lines and segments computed for flow:
-	//   - only called by MCParagraph
+	//   - only called by OXTParagraph
 	void deletelines();
 
 	// Remove all the style-run blocks:
-	//   - only called by MCParagraph
+	//   - only called by OXTParagraph
 	void deleteblocks();
 
 	// Only called internally
-	void fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, int2 sx, uint2 swidth);
-	void drawcomposition(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, findex_t compstart, findex_t compend, findex_t compconvstart, findex_t compconvend);
-	void drawfound(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, findex_t fstart, findex_t fend);
+	void fillselect(OXTDC *dc, OXTLine *lptr, int2 x, int2 y, uint2 height, int2 sx, uint2 swidth);
+	void drawcomposition(OXTDC *dc, OXTLine *lptr, int2 x, int2 y, uint2 height, findex_t compstart, findex_t compend, findex_t compconvstart, findex_t compconvend);
+	void drawfound(OXTDC *dc, OXTLine *lptr, int2 x, int2 y, uint2 height, findex_t fstart, findex_t fend);
 
-	MCLine *indextoline(findex_t tindex);
+	OXTLine *indextoline(findex_t tindex);
 
-	coord_t getx(findex_t tindex, MCLine *lptr);
+	coord_t getx(findex_t tindex, OXTLine *lptr);
 
 	// Mark all the lines in the given range as dirty
 	void marklines(findex_t si, findex_t ei);
@@ -1067,8 +1067,8 @@ private:
 	// Compute the x-offsets for liststyle settings
 	void getliststyleoffsets(int32_t& r_label_offset, int32_t& r_content_offset);
 
-	void computelistindex(MCParagraph *sentinal, uint32_t& r_index);
-	void computeliststyleindex(MCParagraph *startpara, char r_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length);
+	void computelistindex(OXTParagraph *sentinal, uint32_t& r_index);
+	void computeliststyleindex(OXTParagraph *startpara, char r_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length);
 };
 
 #endif

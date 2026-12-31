@@ -144,7 +144,7 @@
 						'<(SHARED_INTERMEDIATE_DIR)/src/environment_descriptified.livecode',
 						'<@(_outputs)',
 						# Really nasty hack to prevent this from being treated as a path
-						'$(this_is_an_undefined_variable)MCstartupstack',
+						'$(this_is_an_undefined_variable)OXTstartupstack',
 					],
 				},
 			],
@@ -305,7 +305,7 @@
 					{
 						'ldflags':
 						[
-							# MCDeployToLinuxReadHeader() rejects PIE (ET_DYN) engines
+							# OXTDeployToLinuxReadHeader() rejects PIE (ET_DYN) engines
 							'-no-pie',
 							'-Wl,-T,$(abs_srcdir)/engine/linux.link',
 						],
@@ -997,7 +997,7 @@
 						'sources':
 						[
 							'>@(builtin_lcb_modules)',
-							# The desktop's environment stack (MCstartupstack),
+							# The desktop's environment stack (OXTstartupstack),
 							# which the web IDE does not use
 							'src/dummystartupstack.cpp',
 							'src/main.cpp',

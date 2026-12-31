@@ -33,18 +33,18 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCIdleTimerExecLockIdleTimer(MCExecContext& ctxt)
+void OXTIdleTimerExecLockIdleTimer(OXTExecContext& ctxt)
 {
-    MCSystemLockIdleTimer();
+    OXTSystemLockIdleTimer();
 }
 
 
-void MCIdleTimerExecUnlockIdleTimer(MCExecContext& ctxt)
+void OXTIdleTimerExecUnlockIdleTimer(OXTExecContext& ctxt)
 {
-    MCSystemUnlockIdleTimer();
+    OXTSystemUnlockIdleTimer();
 }
 
-void MCIdleTimerGetIdleTimerLocked(MCExecContext& ctxt, bool& r_result)
+void OXTIdleTimerGetIdleTimerLocked(OXTExecContext& ctxt, bool& r_result)
 {
-    r_result = MCSystemIdleTimerLocked();
+    r_result = OXTSystemIdleTimerLocked();
 }

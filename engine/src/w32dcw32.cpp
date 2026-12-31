@@ -53,11 +53,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dskw32wait.h"
 #include "socket.h"
 
-Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
+Boolean OXTScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
                            Boolean &abort, Boolean &reset, const MSG *p_taken)
 {
 	MSG msg;
-	MCWindowsEventState oldinfo = m_event;
+	OXTWindowsEventState oldinfo = m_event;
 	m_event.abort = m_event.reset = False;
 	m_event.dispatch = dispatch;
 	m_event.handled = False;
@@ -66,7 +66,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 	m_event.live = True;
 	// SN-2014-09-10: [[ Bug 13348 ]] No key move by default
 	m_event.keymove = KM_NO_KEY_MOVE;
-	HANDLE t_wake_up = MCWindowsGetWakeUpEvent();
+	HANDLE t_wake_up = OXTWindowsGetWakeUpEvent();
 	if (p_taken != NULL
 	        || dispatch && pendingevents != NULL
 	        || PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)
@@ -79,9 +79,9 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 			msg = *p_taken;
 		else if (dispatch && pendingevents != NULL)
 		{
-			MCEventnode *tptr = pendingevents->remove(pendingevents);;
+			OXTEventnode *tptr = pendingevents->remove(pendingevents);;
 			m_event.live = False;
-			MCInputSetModifiers(tptr->modifier);
+			OXTInputSetModifiers(tptr->modifier);
 			msg.hwnd = tptr->hwnd;
 			msg.message = tptr->msg;
 			msg.wParam = tptr->wParam;
@@ -98,7 +98,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 		t_keymessage = msg.message == WM_KEYDOWN || msg.message == WM_KEYUP;
 		t_syskeymessage = msg.message == WM_SYSKEYDOWN || msg.message == WM_SYSKEYUP;
 
-		MCInputSetEventTime(msg.time);
+		OXTInputSetEventTime(msg.time);
 		if (t_keymessage || t_syskeymessage)
 		{
 			if (m_event.keysym == 0)
@@ -114,7 +114,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 
 		// IM-2016-01-11: [[ Bug 16415 ]] Always use DispatchMessage for non-stack windows		
 		bool t_foreign_window;
-		t_foreign_window = MCdispatcher->findstackwindowid((uintptr_t)msg.hwnd) == nil;
+		t_foreign_window = OXTdispatcher->findstackwindowid((uintptr_t)msg.hwnd) == nil;
 		bool t_os_dispatch;
 		t_os_dispatch = !dispatch || t_foreign_window;
 
@@ -144,7 +144,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 		if (t_os_dispatch)
 			DispatchMessageW(&msg);
 		else
-			MCWindowProc(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+			OXTWindowProc(msg.hwnd, msg.message, msg.wParam, msg.lParam);
 	}
 
 	abort = m_event.abort;
@@ -154,7 +154,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 	return handled;
 }
 
-void MCScreenDC::handlebehindwakeups(Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset)
+void OXTScreenDC::handlebehindwakeups(Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset)
 {
 	MSG t_message;
 	if (PeekMessageW(&t_message, NULL, 0, 0, PM_REMOVE | PM_QS_PAINT)
@@ -162,13 +162,13 @@ void MCScreenDC::handlebehindwakeups(Boolean dispatch, Boolean anyevent, Boolean
 		handle(0, dispatch, anyevent, abort, reset, &t_message);
 }
 
-void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
+void OXTScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
 {
 	WINDOWPOS *t_info;
-	MCStack *t_stack;
+	OXTStack *t_stack;
 
 	t_info = (WINDOWPOS *)p_lparam;
-	t_stack = MCdispatcher -> findstackwindowid((uint32_t)p_window);
+	t_stack = OXTdispatcher -> findstackwindowid((uint32_t)p_window);
 
 	if (t_stack != NULL && t_stack -> getflag(F_DECORATIONS) && (t_stack -> getdecorations() & WD_UTILITY) != 0)
 		return;
@@ -189,15 +189,15 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 	if ((t_info -> flags & SWP_NOACTIVATE) == 0)
 	{
 		if (t_stack != NULL)
-			MCOpenStacksTop(t_stack);
+			OXTOpenStacksTop(t_stack);
 		t_after = HWND_TOP;
 	}
 
 	// The stacks in front of this one
 	uindex_t t_index;
-	for (t_index = 0; t_index < MCOpenStacksGetCount(); t_index++)
+	for (t_index = 0; t_index < OXTOpenStacksGetCount(); t_index++)
 	{
-		MCStack *t_other = MCOpenStacksGet(t_index);
+		OXTStack *t_other = OXTOpenStacksGet(t_index);
 		if (t_other == t_stack)
 			break;
 
@@ -216,12 +216,12 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 		}
 	}
 
-	if (p_window != backdrop_window && (backdrop_active || MCInterfaceWindowSettings() . raise_windows))
+	if (p_window != backdrop_window && (backdrop_active || OXTInterfaceWindowSettings() . raise_windows))
 	{
 		// This one, and those behind it (none, if it is not open)
-		for (; t_index < MCOpenStacksGetCount(); t_index++)
+		for (; t_index < OXTOpenStacksGetCount(); t_index++)
 		{
-			MCStack *t_other = MCOpenStacksGet(t_index);
+			OXTStack *t_other = OXTOpenStacksGet(t_index);
 			Window t_current;
 
 			if (!t_other -> isiconic())
@@ -266,22 +266,22 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 	return;
 }
 
-LRESULT CALLBACK MCPlayerWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
+LRESULT CALLBACK OXTPlayerWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
                                     LPARAM lParam)
 {
 	return DefWindowProcA(hwnd, msg, wParam, lParam);
 }
 
-#if defined(MCSSL) && defined(_WINDOWS)
+#if defined(OXTSSL) && defined(_WINDOWS)
 extern void SeedSSL(UINT iMesg, WPARAM wParam, LPARAM lParam);
 #endif
 
 #include <crtdbg.h>
 
 // (w32-events.h)
-bool MCWindowsIsTraceWindow(HWND p_window)
+bool OXTWindowsIsTraceWindow(HWND p_window)
 {
-	Window t_window = MCDebugger::GetWindow();
+	Window t_window = OXTDebugger::GetWindow();
 	return t_window != DNULL && p_window == (HWND)t_window->handle.window;
 }
 
@@ -293,20 +293,20 @@ static LRESULT default_window_proc(const MSG& p_message)
 	       : DefWindowProcA(p_message.hwnd, p_message.message, p_message.wParam, p_message.lParam);
 }
 
-LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
+LRESULT CALLBACK OXTWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
                               LPARAM lParam)
 {
 	static Boolean isactive = True;
-	MCStack *target;
-	MCWindowsDrawable t_window(hwnd);
+	OXTStack *target;
+	OXTWindowsDrawable t_window(hwnd);
 	Drawable dw = &t_window;
-	MCScreenDC *pms = (MCScreenDC *)MCscreen;
+	OXTScreenDC *pms = (OXTScreenDC *)OXTscreen;
 
 	MSG t_message = {hwnd, msg, wParam, lParam};
-	MCWindowsEventState& t_event = pms->getevent();
+	OXTWindowsEventState& t_event = pms->getevent();
 
 	// MW-2005-02-20: Seed the SSL random number generator
-#ifdef MCSSL
+#ifdef OXTSSL
 	SeedSSL(msg, wParam, lParam);
 #endif
 
@@ -321,13 +321,13 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		break;
 
 	// OXT-Beyond: the engine read Windows' appearance and found it was not
-	// the one its colours were set for (MCWin32FollowSystemAppearance,
+	// the one its colours were set for (OXTWin32FollowSystemAppearance,
 	// w32-appearance.cpp): the windows and the scripts follow now, from the message
 	// loop. Nothing is left to do when Windows' own notice came first.
 	case CWM_APPEARANCE_CHANGED:
 	{
 		if (hwnd == pms -> getinvisiblewindow())
-			MCWin32SystemAppearanceWasFound();
+			OXTWin32SystemAppearanceWasFound();
 	}
 	break;
 
@@ -338,25 +338,25 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			break;
 
 		if (msg == WM_SETTINGCHANGE)
-			MCWin32SystemSettingChanged(hwnd, (const void *)lParam);
+			OXTWin32SystemSettingChanged(hwnd, (const void *)lParam);
 
 		pms -> processdesktopchanged(true);
 	}
 	break;
 	case WM_PALETTECHANGED:
-		dw->handle.window = (MCSysWindowHandle)wParam;
-		if (MCdispatcher->findstackd(dw) == NULL)
+		dw->handle.window = (OXTSysWindowHandle)wParam;
+		if (OXTdispatcher->findstackd(dw) == NULL)
 		{
-			dw->handle.window = (MCSysWindowHandle)hwnd;
-			MCStack *sptr = MCdispatcher->findstackd(dw);
+			dw->handle.window = (OXTSysWindowHandle)hwnd;
+			OXTStack *sptr = OXTdispatcher->findstackd(dw);
 			if (sptr != NULL)
 				sptr->dirtyall();
 			}
 		break;
 	case WM_PAINT:
 		{
-			MCStack *t_stack;
-			t_stack = MCdispatcher -> findstackd(dw);
+			OXTStack *t_stack;
+			t_stack = OXTdispatcher -> findstackd(dw);
 			if (t_stack != nil)
 				t_stack -> onpaint();
 		}
@@ -434,7 +434,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 
 	case WM_SIZE:
 		{
-			MCStack *target = MCdispatcher->findstackd(dw);
+			OXTStack *target = OXTdispatcher->findstackd(dw);
 			if (target != NULL)
 			{
 				if (wParam == SIZE_MINIMIZED)
@@ -442,13 +442,13 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				else
 					if (target->isiconic())
 					{
-						MCOpenStacksRaisePalettes(target);
-						MCdispatcher->wreshape(dw);
+						OXTOpenStacksRaisePalettes(target);
+						OXTdispatcher->wreshape(dw);
 						target->uniconify();
 						SetWindowPos((HWND)target -> getwindow() -> handle . window, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
 					}
 					else
-						MCdispatcher->wreshape(dw);
+						OXTdispatcher->wreshape(dw);
 				t_event.handled = True;
 			}
 		}
@@ -458,30 +458,30 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		//   - check if window is minimized before reconfiguring the stack
 		if (IsIconic(hwnd))
 		{
-			MCStack *target = MCdispatcher->findstackd(dw);
+			OXTStack *target = OXTdispatcher->findstackd(dw);
 			if (target != NULL)
 				target->iconify();
 		}
 		else
 		{
-			MCdispatcher->wreshape(dw);
+			OXTdispatcher->wreshape(dw);
 			t_event.handled = True;
 		}
 		break;
 	case WM_CLOSE:
-		MCdispatcher->wclose(dw);
+		OXTdispatcher->wclose(dw);
 		t_event.handled = True;
 		break;
 	case WM_GETMINMAXINFO:
-		target = MCdispatcher->findstackd(dw);
+		target = OXTdispatcher->findstackd(dw);
 		if (target != NULL)
 			target->constrain(lParam);
 		break;
 	case WM_ERASEBKGND:
 		break;
 	case WM_USER:
-		// (MCScreenDC::addmessage: there is a message for a script)
-		MCSocketsReadWhatIsLeft();
+		// (OXTScreenDC::addmessage: there is a message for a script)
+		OXTSocketsReadWhatIsLeft();
 		t_event.handled = True;
 		break;
 	case WM_WINDOWPOSCHANGING:
@@ -490,26 +490,26 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	}
 	break;
 	case WM_POWERBROADCAST:
-		MCS_reset_time();
+		OXTS_reset_time();
 		return TRUE;
 	case WM_THEMECHANGED:
 	case WM_SYSCOLORCHANGE:
-		if (hwnd == pms->getinvisiblewindow() && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
+		if (hwnd == pms->getinvisiblewindow() && OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
 		{
-			MCThemeGetCurrent()->unload();
-			MCThemeGetCurrent()->load();
+			OXTThemeGetCurrent()->unload();
+			OXTThemeGetCurrent()->load();
 
 			// MW-2011-08-17: [[ Redraw ]] The theme has changed so redraw everything.
-			MCRedrawDirtyScreen();
+			OXTRedrawDirtyScreen();
 		}
 		break;
 	case WM_ACTIVATEAPP:
 		if (wParam != isactive)
 		{
-			MCOpenStacksSetActive(wParam != FALSE);
+			OXTOpenStacksSetActive(wParam != FALSE);
 			pms -> hidebackdrop(wParam == FALSE);
-			if (MCDefaultStackGet() != NULL)
-				MCDefaultStackGet()->getcard()->message(wParam ? MCM_resume : MCM_suspend);
+			if (OXTDefaultStackGet() != NULL)
+				OXTDefaultStackGet()->getcard()->message(wParam ? OXTM_resume : OXTM_suspend);
 			isactive = wParam;
 			if (!wParam)
 			{
@@ -541,15 +541,15 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		break;
 
 	case WM_NCACTIVATE:
-		if (MCInterfaceWindowSettings() . activate_palettes && wParam == FALSE && MCOpenStacksIsActive())
+		if (OXTInterfaceWindowSettings() . activate_palettes && wParam == FALSE && OXTOpenStacksIsActive())
 		{
-			MCStack *sptr = MCdispatcher->findstackd(dw);
+			OXTStack *sptr = OXTdispatcher->findstackd(dw);
 			if (sptr != NULL && sptr->getmode() == WM_PALETTE)
 				t_message.wParam = TRUE;
 		}
 		return default_window_proc(t_message);
 	default:
-		if (!MCSocketsHandleWindowMessage(hwnd, msg, wParam, lParam))
+		if (!OXTSocketsHandleWindowMessage(hwnd, msg, wParam, lParam))
 			return default_window_proc(t_message);
 		t_event.handled = True;
 		break;

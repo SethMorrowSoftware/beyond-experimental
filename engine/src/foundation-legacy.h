@@ -18,40 +18,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_LEGACY__
-#define __MC_FOUNDATION_LEGACY__
+#ifndef __OXT_FOUNDATION_LEGACY__
+#define __OXT_FOUNDATION_LEGACY__
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include "foundation.h"
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCString;
+class OXTString;
 
-typedef MCStringOptions     MCCompareOptions;
-#define kMCCompareExact     kMCStringOptionCompareExact
-#define kMCCompareCaseless  kMCStringOptionCompareCaseless
+typedef OXTStringOptions     OXTCompareOptions;
+#define kOXTCompareExact     kOXTStringOptionCompareExact
+#define kOXTCompareCaseless  kOXTStringOptionCompareCaseless
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // This method is used by the old-style array saving code to convert a value to
 // a string for serialization.
-bool MCValueConvertToStringForSave(MCValueRef value, MCStringRef& r_string);
+bool OXTValueConvertToStringForSave(OXTValueRef value, OXTStringRef& r_string);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStringCreateWithOldString(const MCString&, MCStringRef &r_string);
-bool MCStringIsEqualToOldString(MCStringRef string, const MCString& oldstring, MCCompareOptions options);
+bool OXTStringCreateWithOldString(const OXTString&, OXTStringRef &r_string);
+bool OXTStringIsEqualToOldString(OXTStringRef string, const OXTString& oldstring, OXTCompareOptions options);
 
 // Attempt to interpret the given string as a base-10 integer. It returns false
 // if conversion fails, otherwise 'r_integer' is set to the result.
-bool MCStringToInteger(MCStringRef string, integer_t& r_integer);
+bool OXTStringToInteger(OXTStringRef string, integer_t& r_integer);
 
-inline bool MCStringToInt16(MCStringRef string, int16_t& r_integer)
+inline bool OXTStringToInt16(OXTStringRef string, int16_t& r_integer)
 {
 	integer_t t_integer;
-	if (!MCStringToInteger(string, t_integer))
+	if (!OXTStringToInteger(string, t_integer))
 		return false;
 	if (t_integer < INT16_MIN || t_integer > INT16_MAX)
 		return false;
@@ -59,10 +59,10 @@ inline bool MCStringToInt16(MCStringRef string, int16_t& r_integer)
 	return true;
 }
 
-inline bool MCStringToUInt16(MCStringRef string, uint16_t& r_integer)
+inline bool OXTStringToUInt16(OXTStringRef string, uint16_t& r_integer)
 {
 	integer_t t_integer;
-	if (!MCStringToInteger(string, t_integer))
+	if (!OXTStringToInteger(string, t_integer))
 		return false;
 	if (t_integer < (integer_t) UINT16_MIN || t_integer > (integer_t) UINT16_MAX)
 		return false;
@@ -72,11 +72,11 @@ inline bool MCStringToUInt16(MCStringRef string, uint16_t& r_integer)
 
 // Attempt to interpret the given string as a double. It returns false if conversion
 // fails, otherwise 'r_real' is set to the result.
-bool MCStringToDouble(MCStringRef string, double& r_double);
+bool OXTStringToDouble(OXTStringRef string, double& r_double);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCString MCDataGetOldString(MCDataRef data);
+OXTString OXTDataGetOldString(OXTDataRef data);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -89,54 +89,54 @@ enum IO_stat
     IO_TIMEOUT
 };
 
-struct MCSystemFileHandle;
-typedef MCSystemFileHandle * IO_handle;
-class MCObjectInputStream;
-class MCObjectOutputStream;
+struct OXTSystemFileHandle;
+typedef OXTSystemFileHandle * IO_handle;
+class OXTObjectInputStream;
+class OXTObjectOutputStream;
 
 // Returns true if the array is of sequence type (numeric keys starting at one
 // with no holes).
-bool MCArrayIsSequence(MCArrayRef array);
+bool OXTArrayIsSequence(OXTArrayRef array);
 
 // SN-2015-06-15: [[ Bug 15457 ]] Returns true if the array a dense, numeric
 //  sequence - but does not have to start with 1.
-bool MCArrayIsNumericSequence(MCArrayRef self, index_t &r_start_index);
+bool OXTArrayIsNumericSequence(OXTArrayRef self, index_t &r_start_index);
 
 // OXT-Beyond: the keys and values of a numeric sequence (one that
-//  MCArrayIsNumericSequence says starts at p_start), in the order of their
-//  keys: r_keys and r_values each have room for MCArrayGetCount(self). They
+//  OXTArrayIsNumericSequence says starts at p_start), in the order of their
+//  keys: r_keys and r_values each have room for OXTArrayGetCount(self). They
 //  are the array's own, not retained.
-bool MCArrayListNumericSequence(MCArrayRef self, index_t p_start, MCNameRef *r_keys, MCValueRef *r_values);
+bool OXTArrayListNumericSequence(OXTArrayRef self, index_t p_start, OXTNameRef *r_keys, OXTValueRef *r_values);
 
 // Constructs a string containing the list of all keys in the array separated by
 // the given delimiter.
-bool MCArrayListKeys(MCArrayRef array, char delimiter, MCStringRef& r_list);
+bool OXTArrayListKeys(OXTArrayRef array, char delimiter, OXTStringRef& r_list);
 
 // Returns the size of the array on disk when saved to an objectstream. If
 // 'nested_only' is set, it only includes keys of the array which are arrays.
 // OXT-Beyond: false when arrays are in each other so deep that there is no room to go on to
 //   the next.
-bool MCArrayMeasureForStreamLegacy(MCArrayRef array, bool nested_only, uint32_t& r_size);
+bool OXTArrayMeasureForStreamLegacy(OXTArrayRef array, bool nested_only, uint32_t& r_size);
 // Returns true if the array contains any values which are arrays.
-bool MCArrayIsNestedLegacy(MCArrayRef array);
+bool OXTArrayIsNestedLegacy(OXTArrayRef array);
 // Loads keys from the IO_handle, adding them to the array.
-IO_stat MCArrayLoadFromHandleLegacy(MCArrayRef array, IO_handle stream);
+IO_stat OXTArrayLoadFromHandleLegacy(OXTArrayRef array, IO_handle stream);
 // Loads keys from the InputStream, adding them to the array.
-IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef array, MCObjectInputStream& stream);
+IO_stat OXTArrayLoadFromStreamLegacy(OXTArrayRef array, OXTObjectInputStream& stream);
 // Saves keys to the IO_handle.
-IO_stat MCArraySaveToHandleLegacy(MCArrayRef array, IO_handle stream);
+IO_stat OXTArraySaveToHandleLegacy(OXTArrayRef array, IO_handle stream);
 // Saves keys to the outputstream. If 'nested_only' is true, only keys with
 // array values are saved.
-IO_stat MCArraySaveToStreamLegacy(MCArrayRef array, bool nested_only, MCObjectOutputStream& stream);
+IO_stat OXTArraySaveToStreamLegacy(OXTArrayRef array, bool nested_only, OXTObjectOutputStream& stream);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // These are classed as 'legacy' at the moment as (ideally) they won't be
 // necessary when unicodification has happened - but we shall see...
-bool MCListAppendCString(MCListRef list, const char *cstring);
-bool MCListAppendOldString(MCListRef list, const MCString& oldstring);
-bool MCListAppendInteger(MCListRef list, integer_t value);
-bool MCListAppendUnsignedInteger(MCListRef self, uinteger_t p_value);
+bool OXTListAppendCString(OXTListRef list, const char *cstring);
+bool OXTListAppendOldString(OXTListRef list, const OXTString& oldstring);
+bool OXTListAppendInteger(OXTListRef list, integer_t value);
+bool OXTListAppendUnsignedInteger(OXTListRef self, uinteger_t p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -144,119 +144,119 @@ int UTF8ToUnicode(const char * lpSrcStr, int cchSrc, uint16_t * lpDestStr, int c
 int UnicodeToUTF8(const uint16_t *lpSrcStr, int cchSrc, char *lpDestStr, int cchDest);
 
 ////////////////////////////////////////////////////////////////////////////////
-bool MCCStringClone(const char *s, char*& r_s);
-bool MCCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string);
-bool MCCStringAppend(char *& x_string, const char *p_suffix);
-bool MCCStringFormat(char*& r_string, const char *format, ...);
-bool MCCStringFormatV(char*& r_string, const char *format, va_list args);
-bool MCCStringAppendFormat(char*& x_string, const char *format, ...);
+bool OXTCStringClone(const char *s, char*& r_s);
+bool OXTCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string);
+bool OXTCStringAppend(char *& x_string, const char *p_suffix);
+bool OXTCStringFormat(char*& r_string, const char *format, ...);
+bool OXTCStringFormatV(char*& r_string, const char *format, va_list args);
+bool OXTCStringAppendFormat(char*& x_string, const char *format, ...);
 
-void MCCStringFree(char *s);
+void OXTCStringFree(char *s);
 
-bool MCCStringEqual(const char *x, const char *y);
-bool MCCStringEqualCaseless(const char *x, const char *y);
-bool MCCStringEqualSubstring(const char *x, const char *y, index_t length);
-bool MCCStringEqualSubstringCaseless(const char *x, const char *y, index_t length);
+bool OXTCStringEqual(const char *x, const char *y);
+bool OXTCStringEqualCaseless(const char *x, const char *y);
+bool OXTCStringEqualSubstring(const char *x, const char *y, index_t length);
+bool OXTCStringEqualSubstringCaseless(const char *x, const char *y, index_t length);
 
-bool MCCStringBeginsWith(const char *string, const char *prefix);
-bool MCCStringEndsWith(const char *string, const char *suffix);
-bool MCCStringBeginsWithCaseless(const char *string, const char *prefix);
-bool MCCStringEndsWithCaseless(const char *string, const char *suffix);
+bool OXTCStringBeginsWith(const char *string, const char *prefix);
+bool OXTCStringEndsWith(const char *string, const char *suffix);
+bool OXTCStringBeginsWithCaseless(const char *string, const char *prefix);
+bool OXTCStringEndsWithCaseless(const char *string, const char *suffix);
 
-uint32_t MCCStringLength(const char *s);
+uint32_t OXTCStringLength(const char *s);
 
-bool MCCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
-bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
+bool OXTCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
+bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
 
-void MCCStringArrayFree(char **cstrings, uint32_t count);
+void OXTCStringArrayFree(char **cstrings, uint32_t count);
 
-bool MCCStringToUnicode(const char *string, unichar_t*& r_unicode_string);
-bool MCCStringFromUnicode(const unichar_t* unicode_string, char*& r_string);
+bool OXTCStringToUnicode(const char *string, unichar_t*& r_unicode_string);
+bool OXTCStringFromUnicode(const unichar_t* unicode_string, char*& r_string);
 
-bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string);
-bool MCCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring);
+bool OXTCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string);
+bool OXTCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring);
 
-bool MCCStringTokenize(const char *string, char**& r_elements, uint32_t& r_element_count);
+bool OXTCStringTokenize(const char *string, char**& r_elements, uint32_t& r_element_count);
 
-bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index);
-bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
-bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index);
-bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
-bool MCCStringContains(const char *p_haystack, const char *p_needle);
+bool OXTCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index);
+bool OXTCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
+bool OXTCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index);
+bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
+bool OXTCStringContains(const char *p_haystack, const char *p_needle);
 
-bool MCCStringIsEmpty(const char *);
-bool MCCStringIsInteger(const char *);
-
-////////////////////////////////////////////////////////////////////////////////
-
-enum MCFileSystemEntryType
-{
-	kMCFileSystemEntryFile,
-	kMCFileSystemEntryFolder,
-	kMCFileSystemEntryLink,
-	kMCFileSystemEntryPackage
-};
-
-struct MCFileSystemEntry
-{
-	MCFileSystemEntryType type;
-	MCStringRef filename;
-};
-
-typedef bool (*MCFileSystemListCallback)(void *context, const MCFileSystemEntry& entry);
-
-bool MCFileSystemListEntries(const char *folder, uint32_t options, MCFileSystemListCallback callback, void *p_context);
+bool OXTCStringIsEmpty(const char *);
+bool OXTCStringIsInteger(const char *);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCListPushBack(void *& x_list, void *element);
-void *MCListPopBack(void *&x_list);
-void MCListPushFront(void *& x_list, void *element);
-void *MCListPopFront(void *&x_list);
+enum OXTFileSystemEntryType
+{
+	kOXTFileSystemEntryFile,
+	kOXTFileSystemEntryFolder,
+	kOXTFileSystemEntryLink,
+	kOXTFileSystemEntryPackage
+};
 
-void MCListRemove(void *& x_list, void *element);
+struct OXTFileSystemEntry
+{
+	OXTFileSystemEntryType type;
+	OXTStringRef filename;
+};
+
+typedef bool (*OXTFileSystemListCallback)(void *context, const OXTFileSystemEntry& entry);
+
+bool OXTFileSystemListEntries(const char *folder, uint32_t options, OXTFileSystemListCallback callback, void *p_context);
+
+////////////////////////////////////////////////////////////////////////////////
+
+void OXTListPushBack(void *& x_list, void *element);
+void *OXTListPopBack(void *&x_list);
+void OXTListPushFront(void *& x_list, void *element);
+void *OXTListPopFront(void *&x_list);
+
+void OXTListRemove(void *& x_list, void *element);
 
 //////////
 
-template<typename T> inline void MCListPushBack(T*& x_list, T *p_element)
+template<typename T> inline void OXTListPushBack(T*& x_list, T *p_element)
 {
 	void *t_list;
 	t_list = x_list;
-	MCListPushBack(t_list, p_element);
+	OXTListPushBack(t_list, p_element);
 	x_list = static_cast<T *>(t_list);
 }
 
-template<typename T> inline T *MCListPopBack(T*& x_list)
+template<typename T> inline T *OXTListPopBack(T*& x_list)
 {
 	void *t_list, *t_element;
 	t_list = x_list;
-	t_element = MCListPopBack(t_list);
+	t_element = OXTListPopBack(t_list);
 	x_list = static_cast<T *>(t_list);
 	return static_cast<T *>(t_element);
 }
 
-template<typename T> inline void MCListPushFront(T*& x_list, T *p_element)
+template<typename T> inline void OXTListPushFront(T*& x_list, T *p_element)
 {
 	void *t_list;
 	t_list = x_list;
-	MCListPushFront(t_list, p_element);
+	OXTListPushFront(t_list, p_element);
 	x_list = static_cast<T *>(t_list);
 }
 
-template<typename T> inline T *MCListPopFront(T*& x_list)
+template<typename T> inline T *OXTListPopFront(T*& x_list)
 {
 	void *t_list, *t_element;
 	t_list = x_list;
-	t_element = MCListPopFront(t_list);
+	t_element = OXTListPopFront(t_list);
 	x_list = static_cast<T *>(t_list);
 	return static_cast<T *>(t_element);
 }
 
-template<typename T> inline void MCListRemove(T*& x_list, T *p_element)
+template<typename T> inline void OXTListRemove(T*& x_list, T *p_element)
 {
 	void *t_list;
 	t_list = x_list;
-	MCListRemove(t_list, p_element);
+	OXTListRemove(t_list, p_element);
 	x_list = static_cast<T *>(t_list);
 }
 

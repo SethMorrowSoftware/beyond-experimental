@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_PACKED__
-#define __MC_PACKED__
+#ifndef __OXT_PACKED__
+#define __OXT_PACKED__
 
 #ifdef __VISUALC__
 #define PACKED_INLINE __forceinline

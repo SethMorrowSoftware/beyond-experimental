@@ -63,7 +63,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetBase::MCWidgetBase(void)
+OXTWidgetBase::OXTWidgetBase(void)
 {
     m_instance = nil;
     m_children = nil;
@@ -72,28 +72,28 @@ MCWidgetBase::MCWidgetBase(void)
     m_timer_deferred = false;
 }
 
-MCWidgetBase::~MCWidgetBase(void)
+OXTWidgetBase::~OXTWidgetBase(void)
 {
     // Nothing to do here as 'Destroy()' must be called first.
 }
 
-bool MCWidgetBase::Create(MCNameRef p_kind)
+bool OXTWidgetBase::Create(OXTNameRef p_kind)
 {
-    MCScriptModuleRef t_module;
-    if (!MCScriptLookupModule(p_kind, t_module))
-        return MCErrorThrowGenericWithMessage(MCSTR("unknown module '%{module}'"), "module", p_kind, nil);
+    OXTScriptModuleRef t_module;
+    if (!OXTScriptLookupModule(p_kind, t_module))
+        return OXTErrorThrowGenericWithMessage(OXTSTR("unknown module '%{module}'"), "module", p_kind, nil);
     
-    if (!MCScriptEnsureModuleIsUsable(t_module))
+    if (!OXTScriptEnsureModuleIsUsable(t_module))
         return false;
     
-    if (!MCScriptCreateInstanceOfModule(t_module, m_instance))
+    if (!OXTScriptCreateInstanceOfModule(t_module, m_instance))
         return false;
     
-    MCScriptSetInstanceHostPtr(m_instance, AsWidget());
+    OXTScriptSetInstanceHostPtr(m_instance, AsWidget());
     
-    if (!DispatchRestricted(MCNAME("OnCreate")))
+    if (!DispatchRestricted(OXTNAME("OnCreate")))
     {
-        MCScriptReleaseInstance(m_instance);
+        OXTScriptReleaseInstance(m_instance);
         m_instance = nil;
         return false;
     }
@@ -101,7 +101,7 @@ bool MCWidgetBase::Create(MCNameRef p_kind)
     return true;
 }
 
-void MCWidgetBase::Destroy(void)
+void OXTWidgetBase::Destroy(void)
 {
     if (m_instance == nil)
         return;
@@ -110,65 +110,65 @@ void MCWidgetBase::Destroy(void)
         CancelTimer();
     
     if (m_children != nil)
-        for(uindex_t i = 0; i < MCProperListGetLength(m_children); i++)
+        for(uindex_t i = 0; i < OXTProperListGetLength(m_children); i++)
         {
-            MCWidgetRef t_child;
-            t_child = (MCWidgetRef)MCProperListFetchElementAtIndex(m_children, i);
+            OXTWidgetRef t_child;
+            t_child = (OXTWidgetRef)OXTProperListFetchElementAtIndex(m_children, i);
             
-            MCWidgetAsChild(t_child) -> SetOwner(nil);
+            OXTWidgetAsChild(t_child) -> SetOwner(nil);
         }
     
-    MCValueRelease(m_children);
+    OXTValueRelease(m_children);
     m_children = nil;
     
-    DispatchRestrictedNoThrow(MCNAME("OnDestroy"));
-    MCScriptReleaseInstance(m_instance);
+    DispatchRestrictedNoThrow(OXTNAME("OnDestroy"));
+    OXTScriptReleaseInstance(m_instance);
     m_instance = nil;
     
-    MCValueRelease(m_annotations);
+    OXTValueRelease(m_annotations);
     m_annotations = nil;
 }
 
-MCWidgetRef MCWidgetBase::AsWidget(void)
+OXTWidgetRef OXTWidgetBase::AsWidget(void)
 {
-    return (MCWidgetRef)(((uint8_t *)this) - kMCValueCustomHeaderSize);
+    return (OXTWidgetRef)(((uint8_t *)this) - kOXTValueCustomHeaderSize);
 }
 
-MCNameRef MCWidgetBase::GetKind(void) const
+OXTNameRef OXTWidgetBase::GetKind(void) const
 {
-    return MCScriptGetNameOfModule(MCScriptGetModuleOfInstance(m_instance));
+    return OXTScriptGetNameOfModule(OXTScriptGetModuleOfInstance(m_instance));
 }
 
 //////////
 
-bool MCWidgetBase::QueryProperty(MCNameRef p_property, MCTypeInfoRef& r_getter, MCTypeInfoRef& r_setter)
+bool OXTWidgetBase::QueryProperty(OXTNameRef p_property, OXTTypeInfoRef& r_getter, OXTTypeInfoRef& r_setter)
 {
-    return MCScriptQueryPropertyOfModule(MCScriptGetModuleOfInstance(m_instance), p_property, r_getter, r_setter);
+    return OXTScriptQueryPropertyOfModule(OXTScriptGetModuleOfInstance(m_instance), p_property, r_getter, r_setter);
 }
 
-bool MCWidgetBase::HasProperty(MCNameRef p_property)
+bool OXTWidgetBase::HasProperty(OXTNameRef p_property)
 {
-    MCTypeInfoRef t_setter, t_getter;
-    return MCScriptQueryPropertyOfModule(MCScriptGetModuleOfInstance(m_instance), p_property, t_getter, t_setter);
+    OXTTypeInfoRef t_setter, t_getter;
+    return OXTScriptQueryPropertyOfModule(OXTScriptGetModuleOfInstance(m_instance), p_property, t_getter, t_setter);
 }
 
-bool MCWidgetBase::HasHandler(MCNameRef p_handler)
+bool OXTWidgetBase::HasHandler(OXTNameRef p_handler)
 {
-    MCTypeInfoRef t_signature;
-    return MCScriptQueryHandlerSignatureOfModule(MCScriptGetModuleOfInstance(m_instance), p_handler, t_signature);
+    OXTTypeInfoRef t_signature;
+    return OXTScriptQueryHandlerSignatureOfModule(OXTScriptGetModuleOfInstance(m_instance), p_handler, t_signature);
 }
 
-bool MCWidgetBase::SetProperty(MCNameRef p_property, MCValueRef p_value)
+bool OXTWidgetBase::SetProperty(OXTNameRef p_property, OXTValueRef p_value)
 {
-    return MCScriptSetPropertyInInstance(m_instance, p_property, p_value);
+    return OXTScriptSetPropertyInInstance(m_instance, p_property, p_value);
 }
 
-bool MCWidgetBase::GetProperty(MCNameRef p_property, MCValueRef& r_value)
+bool OXTWidgetBase::GetProperty(OXTNameRef p_property, OXTValueRef& r_value)
 {
-    return MCScriptGetPropertyInInstance(m_instance, p_property, r_value);
+    return OXTScriptGetPropertyInInstance(m_instance, p_property, r_value);
 }
 
-static bool chunk_property_handler(MCNameRef p_property, MCNameRef p_chunk_name, bool p_is_get_operation, MCNameRef& r_handler)
+static bool chunk_property_handler(OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_is_get_operation, OXTNameRef& r_handler)
 {
     const char *t_handler_prefix;
     if (p_is_get_operation)
@@ -176,97 +176,97 @@ static bool chunk_property_handler(MCNameRef p_property, MCNameRef p_chunk_name,
     else
         t_handler_prefix = "Set";
     
-    MCAutoStringRef t_handler_string;
-    if (!MCStringFormat(&t_handler_string, "%s%@Of%@", t_handler_prefix, p_property, p_chunk_name))
+    OXTAutoStringRef t_handler_string;
+    if (!OXTStringFormat(&t_handler_string, "%s%@Of%@", t_handler_prefix, p_property, p_chunk_name))
         return false;
     
-    return MCNameCreate(*t_handler_string, r_handler);
+    return OXTNameCreate(*t_handler_string, r_handler);
 }
 
-bool MCWidgetBase::HasPropertyOfChunk(MCNameRef p_property, MCNameRef p_chunk_name, bool p_is_getter)
+bool OXTWidgetBase::HasPropertyOfChunk(OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_is_getter)
 {
-    MCTypeInfoRef t_typeinfo;
+    OXTTypeInfoRef t_typeinfo;
     return QueryPropertyOfChunk(p_property, p_chunk_name, p_is_getter, t_typeinfo);
 }
 
-bool MCWidgetBase::QueryPropertyOfChunk(MCNameRef p_property, MCNameRef p_chunk_name, bool p_is_getter, MCTypeInfoRef& r_type_info)
+bool OXTWidgetBase::QueryPropertyOfChunk(OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_is_getter, OXTTypeInfoRef& r_type_info)
 {
-    MCNewAutoNameRef t_handler;
+    OXTNewAutoNameRef t_handler;
     if (!chunk_property_handler(p_property, p_chunk_name, p_is_getter, &t_handler))
         return false;
     
-    MCTypeInfoRef t_handler_typeinfo;
-    if (!MCScriptQueryHandlerSignatureOfModule(MCScriptGetModuleOfInstance(m_instance), *t_handler, t_handler_typeinfo))
+    OXTTypeInfoRef t_handler_typeinfo;
+    if (!OXTScriptQueryHandlerSignatureOfModule(OXTScriptGetModuleOfInstance(m_instance), *t_handler, t_handler_typeinfo))
         return false;
 
     if (p_is_getter)
     {
-        if (MCHandlerTypeInfoGetParameterCount(t_handler_typeinfo) != 1)
+        if (OXTHandlerTypeInfoGetParameterCount(t_handler_typeinfo) != 1)
             return false;
         
-        r_type_info = MCHandlerTypeInfoGetReturnType(t_handler_typeinfo);
+        r_type_info = OXTHandlerTypeInfoGetReturnType(t_handler_typeinfo);
     }
     else
     {
         // Chunk property setter needs two parameters,
-        if (MCHandlerTypeInfoGetParameterCount(t_handler_typeinfo) != 2)
+        if (OXTHandlerTypeInfoGetParameterCount(t_handler_typeinfo) != 2)
             return false;
         
-        r_type_info = MCHandlerTypeInfoGetParameterType(t_handler_typeinfo, 1);
+        r_type_info = OXTHandlerTypeInfoGetParameterType(t_handler_typeinfo, 1);
     }
 
     return true;
 }
 
-bool MCWidgetBase::SetPropertyOfChunk(MCNameRef p_property, MCNameRef p_chunk_name, MCProperListRef p_path, MCValueRef p_value)
+bool OXTWidgetBase::SetPropertyOfChunk(OXTNameRef p_property, OXTNameRef p_chunk_name, OXTProperListRef p_path, OXTValueRef p_value)
 {
-    MCAutoValueRefArray t_args;
+    OXTAutoValueRefArray t_args;
     if (!t_args . New(2))
         return false;
     
-    t_args[0] = MCValueRetain(p_path);
-    t_args[1] = MCValueRetain(p_value);
+    t_args[0] = OXTValueRetain(p_path);
+    t_args[1] = OXTValueRetain(p_value);
     
-    MCNewAutoNameRef t_handler;
+    OXTNewAutoNameRef t_handler;
     if (!chunk_property_handler(p_property, p_chunk_name, false, &t_handler))
         return false;
     
     return DispatchRestricted(*t_handler, t_args . Ptr(), t_args . Count());
 }
 
-bool MCWidgetBase::GetPropertyOfChunk(MCNameRef p_property, MCNameRef p_chunk_name, MCProperListRef p_path, MCValueRef& r_value)
+bool OXTWidgetBase::GetPropertyOfChunk(OXTNameRef p_property, OXTNameRef p_chunk_name, OXTProperListRef p_path, OXTValueRef& r_value)
 {
-    MCAutoValueRefArray t_args;
+    OXTAutoValueRefArray t_args;
     if (!t_args . New(1))
         return false;
     
-    t_args[0] = MCValueRetain(p_path);
+    t_args[0] = OXTValueRetain(p_path);
     
-    MCNewAutoNameRef t_handler;
+    OXTNewAutoNameRef t_handler;
     if (!chunk_property_handler(p_property, p_chunk_name, true, &t_handler))
         return false;
     
     return DispatchRestricted(*t_handler, t_args . Ptr(), t_args . Count(), &r_value);
 }
 
-bool MCWidgetBase::OnLoad(MCValueRef p_rep)
+bool OXTWidgetBase::OnLoad(OXTValueRef p_rep)
 {
-    MCAutoValueRefArray t_args;
+    OXTAutoValueRefArray t_args;
     if (!t_args . New(1))
         return false;
     
-    t_args[0] = MCValueRetain(p_rep);
+    t_args[0] = OXTValueRetain(p_rep);
     
-    return DispatchRestricted(MCNAME("OnLoad"), t_args . Ptr(), t_args . Count());
+    return DispatchRestricted(OXTNAME("OnLoad"), t_args . Ptr(), t_args . Count());
 }
 
-bool MCWidgetBase::OnSave(MCValueRef& r_rep)
+bool OXTWidgetBase::OnSave(OXTValueRef& r_rep)
 {
-    MCAutoValueRefArray t_args;
+    OXTAutoValueRefArray t_args;
     if (!t_args . New(1))
         return false;
     
-    if (!DispatchRestricted(MCNAME("OnSave"), t_args . Ptr(), t_args . Count()))
+    if (!DispatchRestricted(OXTNAME("OnSave"), t_args . Ptr(), t_args . Count()))
         return false;
     
     r_rep = t_args[0];
@@ -275,15 +275,15 @@ bool MCWidgetBase::OnSave(MCValueRef& r_rep)
     return true;
 }
 
-bool MCWidgetBase::OnOpen(void)
+bool OXTWidgetBase::OnOpen(void)
 {
-    if (!DispatchRecursive(kDispatchOrderBeforeBottomUp, MCNAME("OnOpen")))
+    if (!DispatchRecursive(kDispatchOrderBeforeBottomUp, OXTNAME("OnOpen")))
 		return false;
 
 	return OnAttach();
 }
 
-bool MCWidgetBase::OnClose(void)
+bool OXTWidgetBase::OnClose(void)
 {
 	if (!OnDetach())
 		return false;
@@ -293,16 +293,16 @@ bool MCWidgetBase::OnClose(void)
     
     if (m_children != nil)
     {
-        for(uindex_t i = MCProperListGetLength(m_children); i > 0; i--)
+        for(uindex_t i = OXTProperListGetLength(m_children); i > 0; i--)
         {
-            MCWidgetRef t_child;
-            t_child = MCProperListFetchElementAtIndex(m_children, i - 1);
-            if (!MCWidgetOnClose(t_child))
+            OXTWidgetRef t_child;
+            t_child = OXTProperListFetchElementAtIndex(m_children, i - 1);
+            if (!OXTWidgetOnClose(t_child))
                 t_success = false;
         }
     }
     
-    if (!Dispatch(MCNAME("OnClose")))
+    if (!Dispatch(OXTNAME("OnClose")))
         t_success = false;
     
     if (m_has_timer)
@@ -311,9 +311,9 @@ bool MCWidgetBase::OnClose(void)
     return t_success;
 }
 
-bool MCWidgetBase::OnAttach()
+bool OXTWidgetBase::OnAttach()
 {
-    if (!Dispatch(MCNAME("OnAttach")))
+    if (!Dispatch(OXTNAME("OnAttach")))
 		return false;
 
 	if (GetHost()->getNativeLayer())
@@ -322,15 +322,15 @@ bool MCWidgetBase::OnAttach()
 	return true;
 }
 
-bool MCWidgetBase::OnDetach()
+bool OXTWidgetBase::OnDetach()
 {
     if (GetHost()->getNativeLayer())
         GetHost()->getNativeLayer()->OnDetach();
     
-    return Dispatch(MCNAME("OnDetach"));
+    return Dispatch(OXTNAME("OnDetach"));
 }
 
-bool MCWidgetBase::OnTimer(void)
+bool OXTWidgetBase::OnTimer(void)
 {
     // We no longer have a timer.
     m_has_timer = false;
@@ -343,25 +343,25 @@ bool MCWidgetBase::OnTimer(void)
     }
     
     // Dispatch the event.
-    return Dispatch(MCNAME("OnTimer"));
+    return Dispatch(OXTNAME("OnTimer"));
 }
 
-bool MCWidgetBase::OnPaint(MCGContextRef p_gcontext)
+bool OXTWidgetBase::OnPaint(OXTGContextRef p_gcontext)
 {
     bool t_success;
     t_success = true;
     
     uintptr_t t_cookie;
-    MCCanvasPush(p_gcontext, t_cookie);
+    OXTCanvasPush(p_gcontext, t_cookie);
     
-    MCGRectangle t_frame;
+    OXTGRectangle t_frame;
     t_frame = GetFrame();
     
-    MCGContextSave(p_gcontext);
-    MCGContextClipToRect(p_gcontext, t_frame);
-    MCGContextTranslateCTM(p_gcontext, t_frame . origin . x, t_frame . origin . y);
+    OXTGContextSave(p_gcontext);
+    OXTGContextClipToRect(p_gcontext, t_frame);
+    OXTGContextTranslateCTM(p_gcontext, t_frame . origin . x, t_frame . origin . y);
     
-    MCWidget *t_widget;
+    OXTWidget *t_widget;
     t_widget = GetHost();
     
     bool t_view_rendered;
@@ -377,50 +377,50 @@ bool MCWidgetBase::OnPaint(MCGContextRef p_gcontext)
 	}
 	
 	if (t_success && !t_view_rendered)
-		t_success = DispatchRestricted(MCNAME("OnPaint"));
+		t_success = DispatchRestricted(OXTNAME("OnPaint"));
     
     if (m_children != nil)
     {
-        for(uindex_t i = 0; i < MCProperListGetLength(m_children); i++)
+        for(uindex_t i = 0; i < OXTProperListGetLength(m_children); i++)
         {
-            MCWidgetRef t_child;
-            t_child = MCProperListFetchElementAtIndex(m_children, i);
-            if (!MCWidgetOnPaint(t_child, p_gcontext))
+            OXTWidgetRef t_child;
+            t_child = OXTProperListFetchElementAtIndex(m_children, i);
+            if (!OXTWidgetOnPaint(t_child, p_gcontext))
                 t_success = false;
         }
     }
-    MCGContextRestore(p_gcontext);
+    OXTGContextRestore(p_gcontext);
     
-    MCCanvasPop(t_cookie);
+    OXTCanvasPop(t_cookie);
     
     return t_success;
 }
 
-bool MCWidgetBase::OnHitTest(MCGPoint p_location, MCWidgetRef& r_target)
+bool OXTWidgetBase::OnHitTest(OXTGPoint p_location, OXTWidgetRef& r_target)
 {
     bool t_success;
     t_success = true;
     
-    MCGRectangle t_frame;
+    OXTGRectangle t_frame;
     t_frame = GetFrame();
     
-    if (!MCGPointInRectangle(p_location, t_frame))
+    if (!OXTGPointInRectangle(p_location, t_frame))
     {
         r_target = nil;
         return true;
     }
     
-    MCWidgetRef t_target;
+    OXTWidgetRef t_target;
     t_target = nil;
     if (m_children != nil)
     {
         p_location . x -= t_frame . origin . x;
         p_location . y -= t_frame . origin . y;
-        for(uindex_t i = MCProperListGetLength(m_children); i > 0; i--)
+        for(uindex_t i = OXTProperListGetLength(m_children); i > 0; i--)
         {
-            MCWidgetRef t_child;
-            t_child = MCProperListFetchElementAtIndex(m_children, i - 1);
-            if (!MCWidgetOnHitTest(t_child, p_location, t_target))
+            OXTWidgetRef t_child;
+            t_child = OXTProperListFetchElementAtIndex(m_children, i - 1);
+            if (!OXTWidgetOnHitTest(t_child, p_location, t_target))
             {
                 t_success = false;
                 t_target = nil;
@@ -439,125 +439,125 @@ bool MCWidgetBase::OnHitTest(MCGPoint p_location, MCWidgetRef& r_target)
     return t_success;
 }
 
-bool MCWidgetBase::OnMouseEnter(bool& r_bubble)
+bool OXTWidgetBase::OnMouseEnter(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnMouseEnter"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseEnter"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnMouseLeave(bool& r_bubble)
+bool OXTWidgetBase::OnMouseLeave(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnMouseLeave"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseLeave"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnMouseMove(bool& r_bubble)
+bool OXTWidgetBase::OnMouseMove(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnMouseMove"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseMove"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnMouseDown(bool& r_bubble)
+bool OXTWidgetBase::OnMouseDown(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnMouseDown"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseDown"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnMouseUp(bool& r_bubble)
+bool OXTWidgetBase::OnMouseUp(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnMouseUp"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseUp"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnMouseCancel(bool& r_bubble)
+bool OXTWidgetBase::OnMouseCancel(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnMouseCancel"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseCancel"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnClick(bool& r_bubble)
+bool OXTWidgetBase::OnClick(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnClick"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnClick"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnMouseScroll(coord_t p_delta_x, coord_t p_delta_y, bool& r_bubble)
+bool OXTWidgetBase::OnMouseScroll(coord_t p_delta_x, coord_t p_delta_y, bool& r_bubble)
 {
-    MCAutoValueRefArray t_args;
+    OXTAutoValueRefArray t_args;
     if (!t_args . New(2))
         return false;
     
-    if (!MCNumberCreateWithReal(p_delta_x, (MCNumberRef&)t_args[0]))
+    if (!OXTNumberCreateWithReal(p_delta_x, (OXTNumberRef&)t_args[0]))
         return false;
     
-    if (!MCNumberCreateWithReal(p_delta_y, (MCNumberRef&)t_args[1]))
+    if (!OXTNumberCreateWithReal(p_delta_y, (OXTNumberRef&)t_args[1]))
         return false;
     
-    return DispatchBubbly(MCNAME("OnMouseScroll"), t_args . Ptr(), t_args . Count(), r_bubble);
+    return DispatchBubbly(OXTNAME("OnMouseScroll"), t_args . Ptr(), t_args . Count(), r_bubble);
 }
 
-bool MCWidgetBase::HandlesTouchEvents(void)
+bool OXTWidgetBase::HandlesTouchEvents(void)
 {
-    if (HasHandler(MCNAME("OnTouchStart")) ||
-        HasHandler(MCNAME("OnTouchMove")) ||
-        HasHandler(MCNAME("OnTouchFinish")) ||
-        HasHandler(MCNAME("OnTouchCancel")))
+    if (HasHandler(OXTNAME("OnTouchStart")) ||
+        HasHandler(OXTNAME("OnTouchMove")) ||
+        HasHandler(OXTNAME("OnTouchFinish")) ||
+        HasHandler(OXTNAME("OnTouchCancel")))
     {
         return true;
     }
     
-    MCWidgetRef t_owner = GetOwner();
+    OXTWidgetRef t_owner = GetOwner();
     if (t_owner != nullptr)
     {
-        return MCWidgetHandlesTouchEvents(t_owner);
+        return OXTWidgetHandlesTouchEvents(t_owner);
     }
     
     return false;
 }
 
-bool MCWidgetBase::OnTouchStart(bool& r_bubble)
+bool OXTWidgetBase::OnTouchStart(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnTouchStart"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnTouchStart"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnTouchMove(bool& r_bubble)
+bool OXTWidgetBase::OnTouchMove(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnTouchMove"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnTouchMove"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnTouchFinish(bool& r_bubble)
+bool OXTWidgetBase::OnTouchFinish(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnTouchFinish"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnTouchFinish"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnTouchCancel(bool& r_bubble)
+bool OXTWidgetBase::OnTouchCancel(bool& r_bubble)
 {
-    return DispatchBubbly(MCNAME("OnTouchCancel"), nil, 0, r_bubble);
+    return DispatchBubbly(OXTNAME("OnTouchCancel"), nil, 0, r_bubble);
 }
 
-bool MCWidgetBase::OnGeometryChanged(void)
+bool OXTWidgetBase::OnGeometryChanged(void)
 {
-    return Dispatch(MCNAME("OnGeometryChanged"));
+    return Dispatch(OXTNAME("OnGeometryChanged"));
 }
 
-bool MCWidgetBase::OnLayerChanged()
+bool OXTWidgetBase::OnLayerChanged()
 {
-    return Dispatch(MCNAME("OnLayerChanged"));
+    return Dispatch(OXTNAME("OnLayerChanged"));
 }
 
-bool MCWidgetBase::OnVisibilityChanged(bool p_visible)
+bool OXTWidgetBase::OnVisibilityChanged(bool p_visible)
 {
-    MCAutoValueRefArray t_args;
+    OXTAutoValueRefArray t_args;
     if (!t_args . New(1))
         return false;
     
     if (p_visible)
-        (MCBooleanRef&)t_args[0] = MCValueRetain(kMCTrue);
+        (OXTBooleanRef&)t_args[0] = OXTValueRetain(kOXTTrue);
     else
-        (MCBooleanRef&)t_args[0] = MCValueRetain(kMCFalse);
+        (OXTBooleanRef&)t_args[0] = OXTValueRetain(kOXTFalse);
     
-    return Dispatch(MCNAME("OnVisibilityChanged"), t_args . Ptr(), t_args . Count());
+    return Dispatch(OXTNAME("OnVisibilityChanged"), t_args . Ptr(), t_args . Count());
 }
 
-bool MCWidgetBase::OnParentPropertyChanged(void)
+bool OXTWidgetBase::OnParentPropertyChanged(void)
 {
-    return DispatchRecursive(kDispatchOrderBeforeBottomUp, MCNAME("OnParentPropertyChanged"));
+    return DispatchRecursive(kDispatchOrderBeforeBottomUp, OXTNAME("OnParentPropertyChanged"));
 }
 
-bool MCWidgetBase::OnToolChanged(Tool p_tool)
+bool OXTWidgetBase::OnToolChanged(Tool p_tool)
 {
     bool t_success;
     t_success = true;
@@ -566,71 +566,71 @@ bool MCWidgetBase::OnToolChanged(Tool p_tool)
         if (m_timer_deferred)
         {
             m_timer_deferred = false;
-            MCscreen -> addsubtimer(GetHost(), AsWidget(), MCM_internal, 0);
+            OXTscreen -> addsubtimer(GetHost(), AsWidget(), OXTM_internal, 0);
         }
         
         if (m_children != nil)
         {
-            for(uindex_t i = 0; i < MCProperListGetLength(m_children); i++)
+            for(uindex_t i = 0; i < OXTProperListGetLength(m_children); i++)
             {
-                MCWidgetRef t_child;
-                t_child = MCProperListFetchElementAtIndex(m_children, i);
-                if (!MCWidgetOnToolChanged(t_child, p_tool))
+                OXTWidgetRef t_child;
+                t_child = OXTProperListFetchElementAtIndex(m_children, i);
+                if (!OXTWidgetOnToolChanged(t_child, p_tool))
                     t_success = false;
             }
         }
     }
     else if (p_tool != T_BROWSE)
     {
-        if (!DispatchRecursive(kDispatchOrderBeforeBottomUp, MCNAME("OnStartEditing")))
+        if (!DispatchRecursive(kDispatchOrderBeforeBottomUp, OXTNAME("OnStartEditing")))
             t_success = false;
     }
     
     return t_success;
 }
 
-bool MCWidgetBase::CopyAnnotation(MCNameRef p_annotation, MCValueRef& r_value)
+bool OXTWidgetBase::CopyAnnotation(OXTNameRef p_annotation, OXTValueRef& r_value)
 {
-    MCValueRef t_value;
+    OXTValueRef t_value;
     if (m_annotations == nil ||
-        !MCArrayFetchValue(m_annotations, true, p_annotation, t_value))
+        !OXTArrayFetchValue(m_annotations, true, p_annotation, t_value))
     {
-        r_value = MCValueRetain(kMCNull);
+        r_value = OXTValueRetain(kOXTNull);
         return true;
     }
     
-    r_value = MCValueRetain(t_value);
+    r_value = OXTValueRetain(t_value);
     
     return true;
 }
 
-bool MCWidgetBase::SetAnnotation(MCNameRef p_annotation, MCValueRef p_value)
+bool OXTWidgetBase::SetAnnotation(OXTNameRef p_annotation, OXTValueRef p_value)
 {
     if (m_annotations == nil &&
-        !MCArrayCreateMutable(m_annotations))
+        !OXTArrayCreateMutable(m_annotations))
         return false;
     
-    if (!MCArrayStoreValue(m_annotations, true, p_annotation, p_value))
+    if (!OXTArrayStoreValue(m_annotations, true, p_annotation, p_value))
         return false;
     
     return true;
 }
 
-bool MCWidgetBase::Post(MCNameRef p_event, MCProperListRef p_args)
+bool OXTWidgetBase::Post(OXTNameRef p_event, OXTProperListRef p_args)
 {
-    MCAutoValueRefArray t_args;
-    if (!t_args . New(MCProperListGetLength(p_args)))
+    OXTAutoValueRefArray t_args;
+    if (!t_args . New(OXTProperListGetLength(p_args)))
         return false;
     
-    for(uindex_t i = 0; i < MCProperListGetLength(p_args); i++)
-        t_args[i] = MCValueRetain(MCProperListFetchElementAtIndex(p_args, i));
+    for(uindex_t i = 0; i < OXTProperListGetLength(p_args); i++)
+        t_args[i] = OXTValueRetain(OXTProperListFetchElementAtIndex(p_args, i));
     
     return Dispatch(p_event, t_args . Ptr(), t_args . Count(), nil);
 }
 
-void MCWidgetBase::ScheduleTimerIn(double p_timeout)
+void OXTWidgetBase::ScheduleTimerIn(double p_timeout)
 {
-    MCWidget *t_host;
+    OXTWidget *t_host;
     t_host = GetHost();
     
     // Do nothing if we aren't embedded.
@@ -641,15 +641,15 @@ void MCWidgetBase::ScheduleTimerIn(double p_timeout)
     if (t_host -> getopened() == 0)
         return;
     
-    MCscreen -> addsubtimer(GetHost(), AsWidget(), MCM_internal, (uint4)(p_timeout * 1000));
+    OXTscreen -> addsubtimer(GetHost(), AsWidget(), OXTM_internal, (uint4)(p_timeout * 1000));
     
     m_has_timer = true;
     m_timer_deferred = false;
 }
 
-void MCWidgetBase::CancelTimer(void)
+void OXTWidgetBase::CancelTimer(void)
 {
-    MCWidget *t_host;
+    OXTWidget *t_host;
     t_host = GetHost();
     
     // Do nothing if we aren't embedded.
@@ -664,41 +664,41 @@ void MCWidgetBase::CancelTimer(void)
     if (!m_has_timer)
         return;
     
-    MCscreen -> cancelsubtimer(GetHost(), MCM_internal, AsWidget());
+    OXTscreen -> cancelsubtimer(GetHost(), OXTM_internal, AsWidget());
     
     m_has_timer = false;
     m_timer_deferred = false;
 }
 
-void MCWidgetBase::RedrawRect(MCGRectangle *p_area)
+void OXTWidgetBase::RedrawRect(OXTGRectangle *p_area)
 {
-    MCGRectangle t_frame;
+    OXTGRectangle t_frame;
     t_frame = GetFrame();
     
-    MCGRectangle t_area;
+    OXTGRectangle t_area;
     if (p_area == nil)
         t_area = t_frame;
     else
     {
-        t_area = MCGRectangleTranslate(*p_area, t_frame . origin . x, t_frame . origin . y);
-        t_area = MCGRectangleIntersection(*p_area, t_frame);
+        t_area = OXTGRectangleTranslate(*p_area, t_frame . origin . x, t_frame . origin . y);
+        t_area = OXTGRectangleIntersection(*p_area, t_frame);
     }
     
     if (IsRoot())
     {
-        GetHost() -> layer_redrawrect(MCGRectangleGetIntegerExterior(t_area));
+        GetHost() -> layer_redrawrect(OXTGRectangleGetIntegerExterior(t_area));
         return;
     }
     
-    MCWidgetRef t_owner;
+    OXTWidgetRef t_owner;
     t_owner = GetOwner();
     if (t_owner == nil)
         return;
     
-    MCWidgetAsBase(t_owner) -> RedrawRect(p_area);
+    OXTWidgetAsBase(t_owner) -> RedrawRect(p_area);
 }
 
-void MCWidgetBase::TriggerAll()
+void OXTWidgetBase::TriggerAll()
 {
     if (IsRoot())
     {
@@ -706,30 +706,30 @@ void MCWidgetBase::TriggerAll()
         return;
     }
     
-    MCWidgetRef t_owner;
+    OXTWidgetRef t_owner;
     t_owner = GetOwner();
     if (t_owner == nil)
         return;
     
-    MCWidgetAsBase(t_owner) -> TriggerAll();
+    OXTWidgetAsBase(t_owner) -> TriggerAll();
 }
 
-bool MCWidgetBase::CopyChildren(MCProperListRef& r_children)
+bool OXTWidgetBase::CopyChildren(OXTProperListRef& r_children)
 {
     if (m_children == nil)
     {
-        r_children = MCValueRetain(kMCEmptyProperList);
+        r_children = OXTValueRetain(kOXTEmptyProperList);
         return true;
     }
     
-    return MCProperListCopy(m_children, r_children);
+    return OXTProperListCopy(m_children, r_children);
 }
 
-void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, bool p_is_below)
+void OXTWidgetBase::PlaceWidget(OXTWidgetRef p_child, OXTWidgetRef p_other_widget, bool p_is_below)
 {
     // Make sure we have a children list (we create on demand).
     if (m_children == nil &&
-        !MCProperListCreateMutable(m_children))
+        !OXTProperListCreateMutable(m_children))
         return;
     
     // Find out where the widget is going.
@@ -737,15 +737,15 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
     if (p_other_widget == nil)
     {
         if (!p_is_below)
-            t_target_offset = MCProperListGetLength(m_children);
+            t_target_offset = OXTProperListGetLength(m_children);
         else
             t_target_offset = 0;
     }
     else
     {
-        if (!MCProperListFirstIndexOfElement(m_children, p_other_widget, 0, t_target_offset))
+        if (!OXTProperListFirstIndexOfElement(m_children, p_other_widget, 0, t_target_offset))
         {
-            MCErrorThrowGeneric(MCSTR("Relative widget is not a child of this widget"));
+            OXTErrorThrowGeneric(OXTSTR("Relative widget is not a child of this widget"));
             return;
         }
         
@@ -754,13 +754,13 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
     }
     
     // Remove the widget from its current location if necessary.
-    MCWidgetChild *t_child;
-    t_child = MCWidgetAsChild(p_child);
+    OXTWidgetChild *t_child;
+    t_child = OXTWidgetAsChild(p_child);
     if (t_child -> GetOwner() != nil)
     {
         if (t_child -> GetOwner() != AsWidget())
         {
-            MCErrorThrowGeneric(MCSTR("Widget is already placed inside another widget"));
+            OXTErrorThrowGeneric(OXTSTR("Widget is already placed inside another widget"));
             return;
         }
         
@@ -769,8 +769,8 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
             return;
         
         uindex_t t_current_offset;
-        MCProperListFirstIndexOfElement(m_children, p_child, 0, t_current_offset);
-        if (!MCProperListRemoveElement(m_children, t_current_offset))
+        OXTProperListFirstIndexOfElement(m_children, p_child, 0, t_current_offset);
+        if (!OXTProperListRemoveElement(m_children, t_current_offset))
             return;
         
         if (t_current_offset < t_target_offset)
@@ -778,7 +778,7 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
     }
     
     // Put the widget in the child list.
-    if (!MCProperListInsertElement(m_children, p_child, t_target_offset))
+    if (!OXTProperListInsertElement(m_children, p_child, t_target_offset))
         return;
     
     // Reparent the widget if it does not already have a parent.
@@ -791,16 +791,16 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
         t_child -> OnOpen();
     
     // Tell the eventmanager that the child widget has been placed.
-    MCWidgetGetEventManager() -> widget_appearing(p_child);
+    OXTWidgetGetEventManager() -> widget_appearing(p_child);
     
     // Force a redraw.
-    MCWidgetRedrawAll(p_child);
+    OXTWidgetRedrawAll(p_child);
 }
 
-void MCWidgetBase::UnplaceWidget(MCWidgetRef p_child)
+void OXTWidgetBase::UnplaceWidget(OXTWidgetRef p_child)
 {
-    MCWidgetChild *t_child;
-    t_child = MCWidgetAsChild(p_child);
+    OXTWidgetChild *t_child;
+    t_child = OXTWidgetAsChild(p_child);
     
     // Make sure the widget is closed, if the host is open.
     if (GetHost() != nil &&
@@ -810,75 +810,75 @@ void MCWidgetBase::UnplaceWidget(MCWidgetRef p_child)
     // Find out where the widget is.
     uindex_t t_current_offset;
     if (m_children == nil ||
-        !MCProperListFirstIndexOfElement(m_children, p_child, 0, t_current_offset))
+        !OXTProperListFirstIndexOfElement(m_children, p_child, 0, t_current_offset))
     {
-        MCErrorThrowGeneric(MCSTR("Widget is not a child of this widget"));
+        OXTErrorThrowGeneric(OXTSTR("Widget is not a child of this widget"));
         return;
     }
     
     // Remove the widget.
-    if (!MCProperListRemoveElement(m_children, t_current_offset))
+    if (!OXTProperListRemoveElement(m_children, t_current_offset))
         return;
     
     // Tell the eventmanager that the child widget has been unplaced.
-    MCWidgetGetEventManager() -> widget_disappearing(p_child);
+    OXTWidgetGetEventManager() -> widget_disappearing(p_child);
     
     // Reparent the widget.
-    MCWidgetRedrawAll(p_child);
+    OXTWidgetRedrawAll(p_child);
     t_child -> SetOwner(nil);
 }
 
-MCGPoint MCWidgetBase::MapPointToGlobal(MCGPoint p_point)
+OXTGPoint OXTWidgetBase::MapPointToGlobal(OXTGPoint p_point)
 {
-    MCGRectangle t_frame;
+    OXTGRectangle t_frame;
     t_frame = GetFrame();
     
     p_point . x += t_frame . origin . x;
     p_point . y += t_frame . origin . y;
     
-    MCWidgetRef t_owner;
+    OXTWidgetRef t_owner;
     t_owner = GetOwner();
     if (t_owner == nil)
         return p_point;
     
-    return MCWidgetAsBase(t_owner) -> MapPointToGlobal(p_point);
+    return OXTWidgetAsBase(t_owner) -> MapPointToGlobal(p_point);
 }
 
-MCGPoint MCWidgetBase::MapPointFromGlobal(MCGPoint p_point)
+OXTGPoint OXTWidgetBase::MapPointFromGlobal(OXTGPoint p_point)
 {
-    MCGRectangle t_frame;
+    OXTGRectangle t_frame;
     t_frame = GetFrame();
     
     p_point . x -= t_frame . origin . x;
     p_point . y -= t_frame . origin . y;
     
-    MCWidgetRef t_owner;
+    OXTWidgetRef t_owner;
     t_owner = GetOwner();
     if (t_owner == nil)
         return p_point;
     
-    return MCWidgetAsBase(t_owner) -> MapPointFromGlobal(p_point);
+    return OXTWidgetAsBase(t_owner) -> MapPointFromGlobal(p_point);
 }
 
-MCGRectangle MCWidgetBase::MapRectToGlobal(MCGRectangle rect)
+OXTGRectangle OXTWidgetBase::MapRectToGlobal(OXTGRectangle rect)
 {
     abort();
-    return MCGRectangle();
+    return OXTGRectangle();
 }
 
-MCGRectangle MCWidgetBase::MapRectFromGlobal(MCGRectangle rect)
+OXTGRectangle OXTWidgetBase::MapRectFromGlobal(OXTGRectangle rect)
 {
     abort();
-    return MCGRectangle();
+    return OXTGRectangle();
 }
 
 //////////
 
-bool MCWidgetBase::DoDispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
+bool OXTWidgetBase::DoDispatch(OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, OXTValueRef *r_result)
 {
 	bool t_success;
-	MCAutoValueRef t_retval;
-	t_success = MCScriptCallHandlerInInstanceIfFound(m_instance, p_event, x_args, p_arg_count, &t_retval);
+	OXTAutoValueRef t_retval;
+	t_success = OXTScriptCallHandlerInInstanceIfFound(m_instance, p_event, x_args, p_arg_count, &t_retval);
 	
 	if (t_success)
 	{
@@ -890,24 +890,24 @@ bool MCWidgetBase::DoDispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_
 	
 }
 
-bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
+bool OXTWidgetBase::Dispatch(OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, OXTValueRef *r_result)
 {
-	MCStack *t_this_stack;
-	MCDefaultStackBefore t_default_before;
+	OXTStack *t_this_stack;
+	OXTDefaultStackBefore t_default_before;
 	
 	// Preserve the host ptr we get across the dispatch so that
 	// we definitely return things to the way they were.
-	MCWidget *t_host;
+	OXTWidget *t_host;
 	t_host = GetHost();
 	
-    MCMessageTarget t_target(t_host);
+    OXTMessageTarget t_target(t_host);
     if (t_host)
     {
         t_this_stack = t_host -> getstack();
-        MCDefaultStackSet(t_this_stack);
+        OXTDefaultStackSet(t_this_stack);
     }
     else
-        MCEngineScriptObjectPreventAccess();
+        OXTEngineScriptObjectPreventAccess();
 	
     // Invoke event handler.
     bool t_success;
@@ -919,7 +919,7 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
         t_default_before.givebackfrom(t_this_stack);
 	}
 	else
-		MCEngineScriptObjectAllowAccess();
+		OXTEngineScriptObjectAllowAccess();
 	
     if (!t_success)
 	{
@@ -933,50 +933,50 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
 	return t_success;
 }
 
-bool MCWidgetBase::DispatchRestricted(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
+bool OXTWidgetBase::DispatchRestricted(OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, OXTValueRef *r_result)
 {
-    MCEngineScriptObjectPreventAccess();
+    OXTEngineScriptObjectPreventAccess();
     
 	// Invoke event handler.
 	bool t_success;
 	t_success = DoDispatch(p_event, x_args, p_arg_count, r_result);
 	
-    MCEngineScriptObjectAllowAccess();
+    OXTEngineScriptObjectAllowAccess();
 	
 	if (!t_success)
 	{
-		MCWidget *t_host;
+		OXTWidget *t_host;
 		t_host = GetHost();
 		if (t_host != nil)
 			t_host -> SendError();
 		else
 		{
-			MCAutoErrorRef t_error;
-			MCErrorCatch(&t_error);
+			OXTAutoErrorRef t_error;
+			OXTErrorCatch(&t_error);
 		}
 	}
 	
 	return t_success;
 }
 
-void MCWidgetBase::DispatchRestrictedNoThrow(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
+void OXTWidgetBase::DispatchRestrictedNoThrow(OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, OXTValueRef *r_result)
 {
-	MCEngineScriptObjectPreventAccess();
+	OXTEngineScriptObjectPreventAccess();
 	
 	// Invoke event handler.
 	bool t_success;
 	t_success = DoDispatch(p_event, x_args, p_arg_count, r_result);
 	
-	MCEngineScriptObjectAllowAccess();
+	OXTEngineScriptObjectAllowAccess();
 	
 	if (!t_success)
 	{
-		MCAutoErrorRef t_error;
-		MCErrorCatch(&t_error);
+		OXTAutoErrorRef t_error;
+		OXTErrorCatch(&t_error);
 	}
 }
 
-bool MCWidgetBase::DispatchRecursive(DispatchOrder p_order, MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
+bool OXTWidgetBase::DispatchRecursive(DispatchOrder p_order, OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, OXTValueRef *r_result)
 {
     bool t_success;
     t_success = true;
@@ -993,11 +993,11 @@ bool MCWidgetBase::DispatchRecursive(DispatchOrder p_order, MCNameRef p_event, M
             p_order == kDispatchOrderBottomUpAfter ||
             p_order == kDispatchOrderBottomUp)
         {
-            for(uindex_t i = 0; i < MCProperListGetLength(m_children); i++)
+            for(uindex_t i = 0; i < OXTProperListGetLength(m_children); i++)
             {
-                MCWidgetRef t_child;
-                t_child = MCProperListFetchElementAtIndex(m_children, i);
-                if (!MCWidgetAsBase(t_child) -> DispatchRecursive(p_order, p_event, x_args, p_arg_count, r_result))
+                OXTWidgetRef t_child;
+                t_child = OXTProperListFetchElementAtIndex(m_children, i);
+                if (!OXTWidgetAsBase(t_child) -> DispatchRecursive(p_order, p_event, x_args, p_arg_count, r_result))
                     t_success = false;
             }
         }
@@ -1005,11 +1005,11 @@ bool MCWidgetBase::DispatchRecursive(DispatchOrder p_order, MCNameRef p_event, M
                  p_order == kDispatchOrderTopDownAfter ||
                  p_order == kDispatchOrderTopDown)
         {
-            for(uindex_t i = MCProperListGetLength(m_children); i > 0; i--)
+            for(uindex_t i = OXTProperListGetLength(m_children); i > 0; i--)
             {
-                MCWidgetRef t_child;
-                t_child = MCProperListFetchElementAtIndex(m_children, i - 1);
-                if (!MCWidgetAsBase(t_child) -> DispatchRecursive(p_order, p_event, x_args, p_arg_count, r_result))
+                OXTWidgetRef t_child;
+                t_child = OXTProperListFetchElementAtIndex(m_children, i - 1);
+                if (!OXTWidgetAsBase(t_child) -> DispatchRecursive(p_order, p_event, x_args, p_arg_count, r_result))
                     t_success = false;
             }
         }
@@ -1025,7 +1025,7 @@ bool MCWidgetBase::DispatchRecursive(DispatchOrder p_order, MCNameRef p_event, M
     return t_success;
 }
 
-bool MCWidgetBase::DispatchBubbly(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, bool& r_bubble)
+bool OXTWidgetBase::DispatchBubbly(OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, bool& r_bubble)
 {
     if (!HasHandler(p_event))
     {
@@ -1033,32 +1033,32 @@ bool MCWidgetBase::DispatchBubbly(MCNameRef p_event, MCValueRef *x_args, uindex_
         return true;
     }
     
-    MCAutoValueRef t_result;
+    OXTAutoValueRef t_result;
     if (!Dispatch(p_event, x_args, p_arg_count, &(&t_result)))
         return false;
     
-    r_bubble = (*t_result == kMCTrue);
+    r_bubble = (*t_result == kOXTTrue);
     
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetRoot::MCWidgetRoot(MCWidget *p_host)
+OXTWidgetRoot::OXTWidgetRoot(OXTWidget *p_host)
 {
     m_host = p_host;
 }
 
-MCWidgetRoot::~MCWidgetRoot(void)
+OXTWidgetRoot::~OXTWidgetRoot(void)
 {
 }
 
-bool MCWidgetRoot::IsRoot(void) const
+bool OXTWidgetRoot::IsRoot(void) const
 {
     return true;
 }
 
-MCWidget *MCWidgetRoot::GetHost(void) const
+OXTWidget *OXTWidgetRoot::GetHost(void) const
 {
 	if (!m_host.IsValid())
 	{
@@ -1068,24 +1068,24 @@ MCWidget *MCWidgetRoot::GetHost(void) const
     return m_host;
 }
 
-MCWidgetRef MCWidgetRoot::GetOwner(void) const
+OXTWidgetRef OXTWidgetRoot::GetOwner(void) const
 {
     return nil;
 }
 
-MCGRectangle MCWidgetRoot::GetFrame(void) const
+OXTGRectangle OXTWidgetRoot::GetFrame(void) const
 {
-    return MCRectangleToMCGRectangle(m_host -> getrect());
+    return OXTRectangleToOXTGRectangle(m_host -> getrect());
 }
 
-bool MCWidgetRoot::GetDisabled(void) const
+bool OXTWidgetRoot::GetDisabled(void) const
 {
     return m_host -> isdisabled();
 }
 
-bool MCWidgetRoot::CopyFont(MCFontRef& r_font)
+bool OXTWidgetRoot::CopyFont(OXTFontRef& r_font)
 {
-    MCFontRef t_font;
+    OXTFontRef t_font;
     m_host -> copyfont(t_font);
     if (t_font == nil)
         return false;
@@ -1095,18 +1095,18 @@ bool MCWidgetRoot::CopyFont(MCFontRef& r_font)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetChild::MCWidgetChild(void)
+OXTWidgetChild::OXTWidgetChild(void)
 {
-    m_frame = MCGRectangleMake(0.0f, 0.0f, 0.0f, 0.0f);
+    m_frame = OXTGRectangleMake(0.0f, 0.0f, 0.0f, 0.0f);
     m_owner = nil;
     m_disabled = false;
 }
 
-MCWidgetChild::~MCWidgetChild(void)
+OXTWidgetChild::~OXTWidgetChild(void)
 {
 }
 
-void MCWidgetChild::SetOwner(MCWidgetRef p_owner)
+void OXTWidgetChild::SetOwner(OXTWidgetRef p_owner)
 {
     if (p_owner == m_owner)
         return;
@@ -1114,9 +1114,9 @@ void MCWidgetChild::SetOwner(MCWidgetRef p_owner)
     m_owner = p_owner;
 }
 
-bool MCWidgetChild::SetFrame(MCGRectangle p_frame)
+bool OXTWidgetChild::SetFrame(OXTGRectangle p_frame)
 {
-    if (MCGRectangleIsEqual(p_frame, m_frame))
+    if (OXTGRectangleIsEqual(p_frame, m_frame))
         return true;
     
     m_frame = p_frame;
@@ -1124,7 +1124,7 @@ bool MCWidgetChild::SetFrame(MCGRectangle p_frame)
     return OnGeometryChanged();
 }
 
-bool MCWidgetChild::SetDisabled(bool p_disabled)
+bool OXTWidgetChild::SetDisabled(bool p_disabled)
 {
     if (m_disabled == p_disabled)
         return true;
@@ -1133,54 +1133,54 @@ bool MCWidgetChild::SetDisabled(bool p_disabled)
     return OnParentPropertyChanged();
 }
 
-bool MCWidgetChild::IsRoot(void) const
+bool OXTWidgetChild::IsRoot(void) const
 {
     return false;
 }
 
-MCWidget *MCWidgetChild::GetHost(void) const
+OXTWidget *OXTWidgetChild::GetHost(void) const
 {
     if (m_owner != nil)
-        return MCWidgetGetHost(m_owner);
+        return OXTWidgetGetHost(m_owner);
     return nil;
 }
 
-MCWidgetRef MCWidgetChild::GetOwner(void) const
+OXTWidgetRef OXTWidgetChild::GetOwner(void) const
 {
     return m_owner;
 }
 
-MCGRectangle MCWidgetChild::GetFrame(void) const
+OXTGRectangle OXTWidgetChild::GetFrame(void) const
 {
     return m_frame;
 }
 
-bool MCWidgetChild::GetDisabled(void) const
+bool OXTWidgetChild::GetDisabled(void) const
 {
     return m_disabled;
 }
 
-bool MCWidgetChild::CopyFont(MCFontRef& r_font)
+bool OXTWidgetChild::CopyFont(OXTFontRef& r_font)
 {
     return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWidgetCreateRoot(MCWidget *p_host, MCNameRef p_kind, MCWidgetRef& r_widget)
+bool OXTWidgetCreateRoot(OXTWidget *p_host, OXTNameRef p_kind, OXTWidgetRef& r_widget)
 {
-    MCWidgetRef t_widget;
-    if (!MCValueCreateCustom(kMCWidgetTypeInfo, sizeof(MCWidgetRoot), t_widget))
+    OXTWidgetRef t_widget;
+    if (!OXTValueCreateCustom(kOXTWidgetTypeInfo, sizeof(OXTWidgetRoot), t_widget))
         return false;
     
-    MCWidgetRoot *t_widget_root;
-    t_widget_root = (MCWidgetRoot *)MCValueGetExtraBytesPtr(t_widget);
+    OXTWidgetRoot *t_widget_root;
+    t_widget_root = (OXTWidgetRoot *)OXTValueGetExtraBytesPtr(t_widget);
     
-    new (t_widget_root) MCWidgetRoot(p_host);
+    new (t_widget_root) OXTWidgetRoot(p_host);
     
     if (!t_widget_root -> Create(p_kind))
     {
-        MCValueRelease(t_widget);
+        OXTValueRelease(t_widget);
         return false;
     }
     
@@ -1189,20 +1189,20 @@ bool MCWidgetCreateRoot(MCWidget *p_host, MCNameRef p_kind, MCWidgetRef& r_widge
     return true;
 }
 
-bool MCWidgetCreateChild(MCNameRef p_kind, MCWidgetRef& r_widget)
+bool OXTWidgetCreateChild(OXTNameRef p_kind, OXTWidgetRef& r_widget)
 {
-    MCWidgetRef t_widget;
-    if (!MCValueCreateCustom(kMCWidgetTypeInfo, sizeof(MCWidgetChild), t_widget))
+    OXTWidgetRef t_widget;
+    if (!OXTValueCreateCustom(kOXTWidgetTypeInfo, sizeof(OXTWidgetChild), t_widget))
         return false;
     
-    MCWidgetChild *t_widget_child;
-    t_widget_child = (MCWidgetChild *)MCValueGetExtraBytesPtr(t_widget);
+    OXTWidgetChild *t_widget_child;
+    t_widget_child = (OXTWidgetChild *)OXTValueGetExtraBytesPtr(t_widget);
     
-    new (t_widget_child) MCWidgetChild;
+    new (t_widget_child) OXTWidgetChild;
     
     if (!t_widget_child -> Create(p_kind))
     {
-        MCValueRelease(t_widget);
+        OXTValueRelease(t_widget);
         return false;
     }
     
@@ -1211,24 +1211,24 @@ bool MCWidgetCreateChild(MCNameRef p_kind, MCWidgetRef& r_widget)
     return true;
 }
 
-MCNameRef MCWidgetGetKind(MCWidgetRef self)
+OXTNameRef OXTWidgetGetKind(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> GetKind();
+    return OXTWidgetAsBase(self) -> GetKind();
 }
 
-bool MCWidgetIsRoot(MCWidgetRef self)
+bool OXTWidgetIsRoot(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> IsRoot();
+    return OXTWidgetAsBase(self) -> IsRoot();
 }
 
-bool MCWidgetIsAncestorOf(MCWidgetRef self, MCWidgetRef p_child)
+bool OXTWidgetIsAncestorOf(OXTWidgetRef self, OXTWidgetRef p_child)
 {
     for(;;)
     {
         if (self == p_child)
             return true;
         
-        p_child = MCWidgetGetOwner(p_child);
+        p_child = OXTWidgetGetOwner(p_child);
         if (p_child == nil)
             break;
     }
@@ -1236,300 +1236,300 @@ bool MCWidgetIsAncestorOf(MCWidgetRef self, MCWidgetRef p_child)
     return false;
 }
 
-MCWidgetRef MCWidgetGetOwner(MCWidgetRef self)
+OXTWidgetRef OXTWidgetGetOwner(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> GetOwner();
+    return OXTWidgetAsBase(self) -> GetOwner();
 }
 
-MCGRectangle MCWidgetGetFrame(MCWidgetRef self)
+OXTGRectangle OXTWidgetGetFrame(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> GetFrame();
+    return OXTWidgetAsBase(self) -> GetFrame();
 }
 
-bool MCWidgetGetDisabled(MCWidgetRef self)
+bool OXTWidgetGetDisabled(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> GetDisabled();
+    return OXTWidgetAsBase(self) -> GetDisabled();
 }
 
-bool MCWidgetCopyFont(MCWidgetRef self, MCFontRef& r_font)
+bool OXTWidgetCopyFont(OXTWidgetRef self, OXTFontRef& r_font)
 {
-    return MCWidgetAsBase(self) -> CopyFont(r_font);
+    return OXTWidgetAsBase(self) -> CopyFont(r_font);
 }
 
-bool MCWidgetHasProperty(MCWidgetRef self, MCNameRef p_property)
+bool OXTWidgetHasProperty(OXTWidgetRef self, OXTNameRef p_property)
 {
-    return MCWidgetAsBase(self) -> HasProperty(p_property);
+    return OXTWidgetAsBase(self) -> HasProperty(p_property);
 }
 
-bool MCWidgetHasHandler(MCWidgetRef self, MCNameRef p_handler)
+bool OXTWidgetHasHandler(OXTWidgetRef self, OXTNameRef p_handler)
 {
-    return MCWidgetAsBase(self) -> HasHandler(p_handler);
+    return OXTWidgetAsBase(self) -> HasHandler(p_handler);
 }
 
-bool MCWidgetQueryProperty(MCWidgetRef self, MCNameRef p_property, MCTypeInfoRef& r_getter, MCTypeInfoRef& r_setter)
+bool OXTWidgetQueryProperty(OXTWidgetRef self, OXTNameRef p_property, OXTTypeInfoRef& r_getter, OXTTypeInfoRef& r_setter)
 {
-    return MCWidgetAsBase(self) -> QueryProperty(p_property, r_getter, r_setter);
+    return OXTWidgetAsBase(self) -> QueryProperty(p_property, r_getter, r_setter);
 }
 
-bool MCWidgetSetProperty(MCWidgetRef self, MCNameRef p_property, MCValueRef p_value)
+bool OXTWidgetSetProperty(OXTWidgetRef self, OXTNameRef p_property, OXTValueRef p_value)
 {
-    return MCWidgetAsBase(self) -> SetProperty(p_property, p_value);
+    return OXTWidgetAsBase(self) -> SetProperty(p_property, p_value);
 }
 
-bool MCWidgetGetProperty(MCWidgetRef self, MCNameRef p_property, MCValueRef& r_value)
+bool OXTWidgetGetProperty(OXTWidgetRef self, OXTNameRef p_property, OXTValueRef& r_value)
 {
-    return MCWidgetAsBase(self) -> GetProperty(p_property, r_value);
+    return OXTWidgetAsBase(self) -> GetProperty(p_property, r_value);
 }
 
-bool MCWidgetHasPropertyOfChunk(MCWidgetRef self, MCNameRef p_property, MCNameRef p_chunk_name, bool p_getter)
+bool OXTWidgetHasPropertyOfChunk(OXTWidgetRef self, OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_getter)
 {
-    return MCWidgetAsBase(self) -> HasPropertyOfChunk(p_property, p_chunk_name, p_getter);
+    return OXTWidgetAsBase(self) -> HasPropertyOfChunk(p_property, p_chunk_name, p_getter);
 }
 
-bool MCWidgetQueryPropertyOfChunk(MCWidgetRef self, MCNameRef p_property, MCNameRef p_chunk_name, bool p_getter, MCTypeInfoRef& r_type_info)
+bool OXTWidgetQueryPropertyOfChunk(OXTWidgetRef self, OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_getter, OXTTypeInfoRef& r_type_info)
 {
-    MCNewAutoNameRef t_handler;
+    OXTNewAutoNameRef t_handler;
     if (!chunk_property_handler(p_property, p_chunk_name, p_getter, &t_handler))
         return false;
     
-    return MCWidgetAsBase(self) -> QueryPropertyOfChunk(p_property, p_chunk_name, p_getter, r_type_info);
+    return OXTWidgetAsBase(self) -> QueryPropertyOfChunk(p_property, p_chunk_name, p_getter, r_type_info);
 }
 
-bool MCWidgetSetPropertyOfChunk(MCWidgetRef self, MCNameRef p_property, MCNameRef p_chunk_name, MCProperListRef p_path, MCValueRef p_value)
+bool OXTWidgetSetPropertyOfChunk(OXTWidgetRef self, OXTNameRef p_property, OXTNameRef p_chunk_name, OXTProperListRef p_path, OXTValueRef p_value)
 {
-    return MCWidgetAsBase(self) -> SetPropertyOfChunk(p_property, p_chunk_name, p_path, p_value);
+    return OXTWidgetAsBase(self) -> SetPropertyOfChunk(p_property, p_chunk_name, p_path, p_value);
 }
 
-bool MCWidgetGetPropertyOfChunk(MCWidgetRef self, MCNameRef p_property, MCNameRef p_chunk_name, MCProperListRef p_path, MCValueRef& r_value)
+bool OXTWidgetGetPropertyOfChunk(OXTWidgetRef self, OXTNameRef p_property, OXTNameRef p_chunk_name, OXTProperListRef p_path, OXTValueRef& r_value)
 {
-    return MCWidgetAsBase(self) -> GetPropertyOfChunk(p_property, p_chunk_name, p_path, r_value);
+    return OXTWidgetAsBase(self) -> GetPropertyOfChunk(p_property, p_chunk_name, p_path, r_value);
 }
 
-bool MCWidgetOnLoad(MCWidgetRef self, MCValueRef p_rep)
+bool OXTWidgetOnLoad(OXTWidgetRef self, OXTValueRef p_rep)
 {
-    return MCWidgetAsBase(self) -> OnLoad(p_rep);
+    return OXTWidgetAsBase(self) -> OnLoad(p_rep);
 }
 
-bool MCWidgetOnSave(MCWidgetRef self, MCValueRef& r_rep)
+bool OXTWidgetOnSave(OXTWidgetRef self, OXTValueRef& r_rep)
 {
-    return MCWidgetAsBase(self) -> OnSave(r_rep);
+    return OXTWidgetAsBase(self) -> OnSave(r_rep);
 }
 
-bool MCWidgetOnOpen(MCWidgetRef self)
+bool OXTWidgetOnOpen(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> OnOpen();
+    return OXTWidgetAsBase(self) -> OnOpen();
 }
 
-bool MCWidgetOnClose(MCWidgetRef self)
+bool OXTWidgetOnClose(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> OnClose();
+    return OXTWidgetAsBase(self) -> OnClose();
 }
 
-bool MCWidgetOnTimer(MCWidgetRef self)
+bool OXTWidgetOnTimer(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> OnTimer();
+    return OXTWidgetAsBase(self) -> OnTimer();
 }
 
-bool MCWidgetOnPaint(MCWidgetRef self, MCGContextRef p_gcontext)
+bool OXTWidgetOnPaint(OXTWidgetRef self, OXTGContextRef p_gcontext)
 {
-    return MCWidgetAsBase(self) -> OnPaint(p_gcontext);
+    return OXTWidgetAsBase(self) -> OnPaint(p_gcontext);
 }
 
-bool MCWidgetOnHitTest(MCWidgetRef self, MCGPoint p_location, MCWidgetRef& r_target)
+bool OXTWidgetOnHitTest(OXTWidgetRef self, OXTGPoint p_location, OXTWidgetRef& r_target)
 {
-    return MCWidgetAsBase(self) -> OnHitTest(p_location, r_target);
+    return OXTWidgetAsBase(self) -> OnHitTest(p_location, r_target);
 }
 
-bool MCWidgetOnMouseEnter(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnMouseEnter(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseEnter(r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseEnter(r_bubble);
 }
 
-bool MCWidgetOnMouseLeave(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnMouseLeave(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseLeave(r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseLeave(r_bubble);
 }
 
-bool MCWidgetOnMouseMove(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnMouseMove(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseMove(r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseMove(r_bubble);
 }
 
-bool MCWidgetOnMouseDown(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnMouseDown(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseDown(r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseDown(r_bubble);
 }
 
-bool MCWidgetOnMouseUp(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnMouseUp(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseUp(r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseUp(r_bubble);
 }
 
-bool MCWidgetOnMouseCancel(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnMouseCancel(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseCancel(r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseCancel(r_bubble);
 }
 
-bool MCWidgetOnClick(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnClick(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnClick(r_bubble);
+    return OXTWidgetAsBase(self) -> OnClick(r_bubble);
 }
 
-bool MCWidgetOnMouseScroll(MCWidgetRef self, real32_t p_delta_x, real32_t p_delta_y, bool& r_bubble)
+bool OXTWidgetOnMouseScroll(OXTWidgetRef self, real32_t p_delta_x, real32_t p_delta_y, bool& r_bubble)
 {
-    return MCWidgetAsBase(self) -> OnMouseScroll(p_delta_x, p_delta_y, r_bubble);
+    return OXTWidgetAsBase(self) -> OnMouseScroll(p_delta_x, p_delta_y, r_bubble);
 }
 
 /* TOUCH MESSAGE METHODS */
 
-bool MCWidgetHandlesTouchEvents(MCWidgetRef self)
+bool OXTWidgetHandlesTouchEvents(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self)->HandlesTouchEvents();
+    return OXTWidgetAsBase(self)->HandlesTouchEvents();
 }
 
-bool MCWidgetOnTouchStart(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnTouchStart(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self)->OnTouchStart(r_bubble);
+    return OXTWidgetAsBase(self)->OnTouchStart(r_bubble);
 }
 
-bool MCWidgetOnTouchMove(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnTouchMove(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self)->OnTouchMove(r_bubble);
+    return OXTWidgetAsBase(self)->OnTouchMove(r_bubble);
 }
 
-bool MCWidgetOnTouchFinish(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnTouchFinish(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self)->OnTouchFinish(r_bubble);
+    return OXTWidgetAsBase(self)->OnTouchFinish(r_bubble);
 }
 
-bool MCWidgetOnTouchCancel(MCWidgetRef self, bool& r_bubble)
+bool OXTWidgetOnTouchCancel(OXTWidgetRef self, bool& r_bubble)
 {
-    return MCWidgetAsBase(self)->OnTouchCancel(r_bubble);
+    return OXTWidgetAsBase(self)->OnTouchCancel(r_bubble);
 }
 
-bool MCWidgetOnGeometryChanged(MCWidgetRef self)
+bool OXTWidgetOnGeometryChanged(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> OnGeometryChanged();
+    return OXTWidgetAsBase(self) -> OnGeometryChanged();
 }
 
-bool MCWidgetOnLayerChanged(MCWidgetRef self)
+bool OXTWidgetOnLayerChanged(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> OnLayerChanged();
+    return OXTWidgetAsBase(self) -> OnLayerChanged();
 }
 
-bool MCWidgetOnVisibilityChanged(MCWidgetRef self, bool p_visible)
+bool OXTWidgetOnVisibilityChanged(OXTWidgetRef self, bool p_visible)
 {
-    return MCWidgetAsBase(self) -> OnVisibilityChanged(p_visible);
+    return OXTWidgetAsBase(self) -> OnVisibilityChanged(p_visible);
 }
 
-bool MCWidgetOnParentPropertyChanged(MCWidgetRef self)
+bool OXTWidgetOnParentPropertyChanged(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> OnParentPropertyChanged();
+    return OXTWidgetAsBase(self) -> OnParentPropertyChanged();
 }
 
-bool MCWidgetOnToolChanged(MCWidgetRef self, Tool p_tool)
+bool OXTWidgetOnToolChanged(OXTWidgetRef self, Tool p_tool)
 {
-    return MCWidgetAsBase(self) -> OnToolChanged(p_tool);
+    return OXTWidgetAsBase(self) -> OnToolChanged(p_tool);
 }
 
-bool MCWidgetCopyAnnotation(MCWidgetRef self, MCNameRef p_annotation, MCValueRef& r_value)
+bool OXTWidgetCopyAnnotation(OXTWidgetRef self, OXTNameRef p_annotation, OXTValueRef& r_value)
 {
-    return MCWidgetAsBase(self) -> CopyAnnotation(p_annotation, r_value);
+    return OXTWidgetAsBase(self) -> CopyAnnotation(p_annotation, r_value);
 }
 
-bool MCWidgetSetAnnotation(MCWidgetRef self, MCNameRef p_annotation, MCValueRef p_value)
+bool OXTWidgetSetAnnotation(OXTWidgetRef self, OXTNameRef p_annotation, OXTValueRef p_value)
 {
-    return MCWidgetAsBase(self) -> SetAnnotation(p_annotation, p_value);
+    return OXTWidgetAsBase(self) -> SetAnnotation(p_annotation, p_value);
 }
 
-void MCWidgetRedrawAll(MCWidgetRef self)
+void OXTWidgetRedrawAll(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> RedrawRect(nil);
+    return OXTWidgetAsBase(self) -> RedrawRect(nil);
 }
 
-void MCWidgetTriggerAll(MCWidgetRef self)
+void OXTWidgetTriggerAll(OXTWidgetRef self)
 {
-    return MCWidgetAsBase(self) -> TriggerAll();
+    return OXTWidgetAsBase(self) -> TriggerAll();
 }
 
-bool MCWidgetPost(MCWidgetRef self, MCNameRef p_event, MCProperListRef p_args)
+bool OXTWidgetPost(OXTWidgetRef self, OXTNameRef p_event, OXTProperListRef p_args)
 {
-    return MCWidgetAsBase(self) -> Post(p_event, p_args);
+    return OXTWidgetAsBase(self) -> Post(p_event, p_args);
 }
 
-void MCWidgetScheduleTimerIn(MCWidgetRef self, double p_timeout)
+void OXTWidgetScheduleTimerIn(OXTWidgetRef self, double p_timeout)
 {
-    MCWidgetAsBase(self) -> ScheduleTimerIn(p_timeout);
+    OXTWidgetAsBase(self) -> ScheduleTimerIn(p_timeout);
 }
 
-void MCWidgetCancelTimer(MCWidgetRef self)
+void OXTWidgetCancelTimer(OXTWidgetRef self)
 {
-    MCWidgetAsBase(self) -> CancelTimer();
+    OXTWidgetAsBase(self) -> CancelTimer();
 }
 
-void MCWidgetCopyChildren(MCWidgetRef self, MCProperListRef& r_children)
+void OXTWidgetCopyChildren(OXTWidgetRef self, OXTProperListRef& r_children)
 {
-    MCWidgetAsBase(self) -> CopyChildren(r_children);
+    OXTWidgetAsBase(self) -> CopyChildren(r_children);
 }
 
-void MCWidgetPlaceWidget(MCWidgetRef self, MCWidgetRef p_child, MCWidgetRef p_relative_to, bool p_put_below)
+void OXTWidgetPlaceWidget(OXTWidgetRef self, OXTWidgetRef p_child, OXTWidgetRef p_relative_to, bool p_put_below)
 {
-    MCWidgetAsBase(self) -> PlaceWidget(p_child, p_relative_to, p_put_below);
+    OXTWidgetAsBase(self) -> PlaceWidget(p_child, p_relative_to, p_put_below);
 }
 
-void MCWidgetUnplaceWidget(MCWidgetRef self,  MCWidgetRef p_child)
+void OXTWidgetUnplaceWidget(OXTWidgetRef self,  OXTWidgetRef p_child)
 {
-    MCWidgetAsBase(self) -> UnplaceWidget(p_child);
+    OXTWidgetAsBase(self) -> UnplaceWidget(p_child);
 }
 
-MCGPoint MCWidgetMapPointToGlobal(MCWidgetRef self, MCGPoint p_point)
+OXTGPoint OXTWidgetMapPointToGlobal(OXTWidgetRef self, OXTGPoint p_point)
 {
-    return MCWidgetAsBase(self) -> MapPointToGlobal(p_point);
+    return OXTWidgetAsBase(self) -> MapPointToGlobal(p_point);
 }
 
-MCGPoint MCWidgetMapPointFromGlobal(MCWidgetRef self, MCGPoint p_point)
+OXTGPoint OXTWidgetMapPointFromGlobal(OXTWidgetRef self, OXTGPoint p_point)
 {
-    return MCWidgetAsBase(self) -> MapPointFromGlobal(p_point);
+    return OXTWidgetAsBase(self) -> MapPointFromGlobal(p_point);
 }
 
-MCGRectangle MCWidgetMapRectToGlobal(MCWidgetRef self, MCGRectangle p_rect)
+OXTGRectangle OXTWidgetMapRectToGlobal(OXTWidgetRef self, OXTGRectangle p_rect)
 {
-    return MCWidgetAsBase(self) -> MapRectToGlobal(p_rect);
+    return OXTWidgetAsBase(self) -> MapRectToGlobal(p_rect);
 }
 
-MCGRectangle MCWidgetMapRectFromGlobal(MCWidgetRef self, MCGRectangle p_rect)
+OXTGRectangle OXTWidgetMapRectFromGlobal(OXTWidgetRef self, OXTGRectangle p_rect)
 {
-    return MCWidgetAsBase(self) -> MapRectFromGlobal(p_rect);
+    return OXTWidgetAsBase(self) -> MapRectFromGlobal(p_rect);
 }
 
 //////////
 
-bool MCChildWidgetSetFrame(MCWidgetRef p_widget, MCGRectangle p_frame)
+bool OXTChildWidgetSetFrame(OXTWidgetRef p_widget, OXTGRectangle p_frame)
 {
-    return MCWidgetAsChild(p_widget) -> SetFrame(p_frame);
+    return OXTWidgetAsChild(p_widget) -> SetFrame(p_frame);
 }
 
-bool MCChildWidgetSetDisabled(MCWidgetRef p_widget, bool p_disabled)
+bool OXTChildWidgetSetDisabled(OXTWidgetRef p_widget, bool p_disabled)
 {
-    return MCWidgetAsChild(p_widget) -> SetDisabled(p_disabled);
+    return OXTWidgetAsChild(p_widget) -> SetDisabled(p_disabled);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetChild *MCWidgetAsChild(MCWidgetRef self)
+OXTWidgetChild *OXTWidgetAsChild(OXTWidgetRef self)
 {
-    MCWidgetBase *t_base;
-    t_base = (MCWidgetBase *)MCValueGetExtraBytesPtr(self);
-    MCAssert(!t_base -> IsRoot());
-    return static_cast<MCWidgetChild *>(t_base);
+    OXTWidgetBase *t_base;
+    t_base = (OXTWidgetBase *)OXTValueGetExtraBytesPtr(self);
+    OXTAssert(!t_base -> IsRoot());
+    return static_cast<OXTWidgetChild *>(t_base);
 }
 
-MCWidgetRoot *MCWidgetAsRoot(MCWidgetRef self)
+OXTWidgetRoot *OXTWidgetAsRoot(OXTWidgetRef self)
 {
-    MCWidgetBase *t_base;
-    t_base = (MCWidgetBase *)MCValueGetExtraBytesPtr(self);
-    MCAssert(t_base -> IsRoot());
-    return static_cast<MCWidgetRoot *>(t_base);
+    OXTWidgetBase *t_base;
+    t_base = (OXTWidgetBase *)OXTValueGetExtraBytesPtr(self);
+    OXTAssert(t_base -> IsRoot());
+    return static_cast<OXTWidgetRoot *>(t_base);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -111,17 +111,17 @@ static uint2 shift_keysyms[] =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::setmods()
+void OXTScreenDC::setmods()
 {
 	if (!m_event.live)
 		return;
-	MCInputSetModifiers(querymods());
+	OXTInputSetModifiers(querymods());
 }
 
-uint2 MCScreenDC::querymods()
+uint2 OXTScreenDC::querymods()
 {
 	if (lockmods)
-		return MCInputGetModifiers();
+		return OXTInputGetModifiers();
 	uint2 state = 0;
 	if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
 		state |= MS_CONTROL;
@@ -136,12 +136,12 @@ uint2 MCScreenDC::querymods()
 	return state;
 }
 
-KeySym MCScreenDC::getkeysym(WPARAM wParam, LPARAM lParam)
+KeySym OXTScreenDC::getkeysym(WPARAM wParam, LPARAM lParam)
 {
 	KeySym keysym;
 
 	// We need to update the modifier state here. If the current event being
-	// processed is not live then we must rely on the state of MCInputGetModifiers()
+	// processed is not live then we must rely on the state of OXTInputGetModifiers()
 	// as it is. Otherwise, we must fetch the synchronous key state.
 	if (m_event.live)
 	{
@@ -154,11 +154,11 @@ KeySym MCScreenDC::getkeysym(WPARAM wParam, LPARAM lParam)
 			t_state |= MS_SHIFT;
 		if (GetKeyState(VK_CAPITAL) & 0x0001)
 			t_state |= MS_CAPS_LOCK;
-		MCInputSetModifiers(t_state);
+		OXTInputSetModifiers(t_state);
 	}
 
 	if (wParam <= VK_LAST)
-		if (MCInputGetModifiers() & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
+		if (OXTInputGetModifiers() & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
 			keysym = shift_keysyms[wParam];
 		else
 			keysym = keysyms[wParam];
@@ -169,20 +169,20 @@ KeySym MCScreenDC::getkeysym(WPARAM wParam, LPARAM lParam)
 	return keysym;
 }
 
-bool MCScreenDC::getkeysdown(MCListRef& r_list)
+bool OXTScreenDC::getkeysdown(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(',', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(',', &t_list))
 		return false;
 
 	BYTE keystates[256];
 	if (GetKeyboardState((PBYTE)&keystates) == 0) // should use an async function?
 	{
-		r_list = MCValueRetain(kMCEmptyList);
+		r_list = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
 
-	MCInputSetModifiers(querymods());
+	OXTInputSetModifiers(querymods());
 	KeySym ksym;
 	uint2 i;
 	for (i = 0; i < 256; i++)
@@ -192,22 +192,22 @@ bool MCScreenDC::getkeysdown(MCListRef& r_list)
 			ksym = i;
 			if (i <= VK_LAST)
 			{
-				if (MCInputGetModifiers() & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
+				if (OXTInputGetModifiers() & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
 					ksym = shift_keysyms[i];
 				else
 					ksym = keysyms[i];
 			}
 			if (ksym > 0)
-				if (!MCListAppendInteger(*t_list, ksym))
+				if (!OXTListAppendInteger(*t_list, ksym))
 					return false;
 		}
 	}
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::HandleFocus(const MSG& p_message)
+void OXTScreenDC::HandleFocus(const MSG& p_message)
 {
 	if (!m_event.dispatch)
 	{
@@ -215,30 +215,30 @@ void MCScreenDC::HandleFocus(const MSG& p_message)
 		return;
 	}
 
-	if (!MCWindowsIsTraceWindow(p_message.hwnd))
+	if (!OXTWindowsIsTraceWindow(p_message.hwnd))
 	{
 		if (p_message.message == WM_SETFOCUS)
 		{
-			MCWindowsDrawable t_window(GetFocus());
-			MCdispatcher->wkfocus(&t_window);
+			OXTWindowsDrawable t_window(GetFocus());
+			OXTdispatcher->wkfocus(&t_window);
 		}
 		else
 		{
-			MCWindowsDrawable t_window(p_message.hwnd);
-			MCdispatcher->wkunfocus(&t_window);
+			OXTWindowsDrawable t_window(p_message.hwnd);
+			OXTdispatcher->wkunfocus(&t_window);
 		}
 	}
 	m_event.handled = True;
 }
 
-void MCScreenDC::settyped(UINT p_key, uint32_t p_typed)
+void OXTScreenDC::settyped(UINT p_key, uint32_t p_typed)
 {
 	if (p_key < 256)
 		m_keyboard.typed[p_key] = p_typed;
 }
 
 // SN-2014-09-12: [[ Bug 13423 ]] The next character typed will follow a dead char. Sets the flag.
-void MCScreenDC::HandleDeadChar(const MSG& p_message)
+void OXTScreenDC::HandleDeadChar(const MSG& p_message)
 {
 	if (!m_event.dispatch)
 	{
@@ -253,7 +253,7 @@ void MCScreenDC::HandleDeadChar(const MSG& p_message)
 }
 
 // UTF-16 or ANSI character has been received
-static void copy_input(const MSG& p_message, int4 p_codepage, MCStringRef& r_input)
+static void copy_input(const MSG& p_message, int4 p_codepage, OXTStringRef& r_input)
 {
 	WCHAR t_char;
 	t_char = LOWORD(p_message.wParam);
@@ -261,7 +261,7 @@ static void copy_input(const MSG& p_message, int4 p_codepage, MCStringRef& r_inp
 	if (IsWindowUnicode(p_message.hwnd))
 	{
 		// Window is Unicode; received characters are UTF-16
-		/* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)&t_char, 1, r_input);
+		/* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)&t_char, 1, r_input);
 	}
 	else if (p_message.message == WM_IME_CHAR)
 	{
@@ -273,9 +273,9 @@ static void copy_input(const MSG& p_message, int4 p_codepage, MCStringRef& r_inp
 		multibytechar[0] =  HIBYTE((WORD)p_message.wParam) ;
 		multibytechar[1] =  LOBYTE((WORD)p_message.wParam) ;
 		multibytechar[2] = '\0';
-		MCU_multibytetounicode(multibytechar, 2, (char *)&t_utf16, 4,
-			                     t_len,  MCS_langidtocharset(LOWORD(GetKeyboardLayout(0))));
-		/* UNCHECKED */ MCStringCreateWithChars(t_utf16, 2, r_input);
+		OXTU_multibytetounicode(multibytechar, 2, (char *)&t_utf16, 4,
+			                     t_len,  OXTS_langidtocharset(LOWORD(GetKeyboardLayout(0))));
+		/* UNCHECKED */ OXTStringCreateWithChars(t_utf16, 2, r_input);
 	}
 	else
 	{
@@ -283,11 +283,11 @@ static void copy_input(const MSG& p_message, int4 p_codepage, MCStringRef& r_inp
 		// Translate the characters to UTF-16
 		WCHAR t_utf16;
 		MultiByteToWideChar(p_codepage, 0, (const char *)&t_char, 1, &t_utf16, 1);
-		/* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)&t_utf16, 1, r_input);
+		/* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)&t_utf16, 1, r_input);
 	}
 }
 
-bool MCScreenDC::HandleChar(MSG& x_message)
+bool OXTScreenDC::HandleChar(MSG& x_message)
 {
 	// Don't bother processing if we're not dispatching
 	if (!m_event.dispatch)
@@ -318,8 +318,8 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 
 	// MW-2010-11-17: [[ Bug 3892 ]] Ctrl+Alt can be the same as AltGr.
 	//   If we have Ctrl+Alt set, we discard the modifiers
-	if ((MCInputGetModifiers() & (MS_CONTROL | MS_ALT)) == (MS_CONTROL | MS_ALT))
-		MCInputSetModifiers(0);
+	if ((OXTInputGetModifiers() & (MS_CONTROL | MS_ALT)) == (MS_CONTROL | MS_ALT))
+		OXTInputSetModifiers(0);
 
 	// A character that takes two halves comes as two characters. Scripts get it as one.
 	WCHAR t_first_half, t_half;
@@ -334,13 +334,13 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 		return true;
 	}
 
-	MCAutoStringRef t_input;
+	OXTAutoStringRef t_input;
 	bool t_is_pair;
 	t_is_pair = t_first_half != 0 && IS_LOW_SURROGATE(t_half);
 	if (t_is_pair)
 	{
 		const unichar_t t_pair[2] = {t_first_half, t_half};
-		/* UNCHECKED */ MCStringCreateWithChars(t_pair, 2, &t_input);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_pair, 2, &t_input);
 	}
 	else
 		copy_input(x_message, input_codepage, &t_input);
@@ -358,7 +358,7 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 	m_keyboard.deadcharfollower = False;
 
 	// Translate the input character into its corresponding keysym
-	codepoint_t t_codepoint = MCStringGetCodepointAtIndex(*t_input, 0);
+	codepoint_t t_codepoint = OXTStringGetCodepointAtIndex(*t_input, 0);
 	bool t_is_control;
 	t_is_control = !t_is_pair && iswcntrl(LOWORD(x_message.wParam));
 
@@ -392,9 +392,9 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 		t_keysym = t_codepoint;
 	}
 
-	if (!MCWindowsIsTraceWindow(x_message.hwnd))
+	if (!OXTWindowsIsTraceWindow(x_message.hwnd))
 	{
-		MCWindowsDrawable t_window(x_message.hwnd);
+		OXTWindowsDrawable t_window(x_message.hwnd);
 
 		// SN-2014-09-05: [[ Bug 13348 ]] Call the appropriate message
 		//	 [[ MERGE-6_7_RC_2 ]] and add the KeyDown/Up in case we follow
@@ -406,18 +406,18 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 			// Pressing Alt starts a number-typing sequence.
 			//  Otherwise, we are not in such a sequence - be it because a normal
 			//  char has been typed, or because the sequence is terminated.
-			m_keyboard.isInAltPlusSequence = (MCInputGetModifiers() == MS_ALT);
+			m_keyboard.isInAltPlusSequence = (OXTInputGetModifiers() == MS_ALT);
 
 			// We don't want to send any Key message for the "+" pressed
 			//  to start the Alt+<number> sequence
 			if (m_keyboard.isInAltPlusSequence
-					|| (!MCdispatcher->wkdown(&t_window, *t_input, t_keysym)
+					|| (!OXTdispatcher->wkdown(&t_window, *t_input, t_keysym)
 						&& x_message.message == WM_SYSCHAR))
 				return false;
 		}
 			
 		if (m_event.keymove == KM_KEY_UP || t_up_at_once)
-			MCdispatcher->wkup(&t_window, *t_input, t_keysym);
+			OXTdispatcher->wkup(&t_window, *t_input, t_keysym);
 
 		m_event.handled = m_event.reset = True;
 	}
@@ -427,22 +427,22 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 	return true;
 }
 
-bool MCScreenDC::HandleKeyDown(const MSG& p_message)
+bool OXTScreenDC::HandleKeyDown(const MSG& p_message)
 {
 	if (p_message.wParam == VK_CONTROL)
 		return true;
 
-	// Did the event come via MCScreenDC::handle?
+	// Did the event come via OXTScreenDC::handle?
 	KeySym keysym;
 	if (m_event.keysym == 0) // event came from some other dispatch
 		keysym = getkeysym(p_message.wParam, p_message.lParam);
 	else
 		keysym = m_event.keysym;
 
-	if (MCInputGetModifiers() & MS_CONTROL)
+	if (OXTInputGetModifiers() & MS_CONTROL)
 		if (p_message.wParam == VK_CANCEL || keysym == '.')
 		{
-			if (MCEngineInterruptScript())
+			if (OXTEngineInterruptScript())
 				m_event.abort = True;
 		}
 
@@ -461,10 +461,10 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 
 	// SN-2015-05-18: [[ Bug 15040 ]] We do not want to send any key
 	//  message if we are in an Alt+<number> sequence.
-	if (MCWindowsIsTraceWindow(p_message.hwnd) || m_keyboard.isInAltPlusSequence)
+	if (OXTWindowsIsTraceWindow(p_message.hwnd) || m_keyboard.isInAltPlusSequence)
 		return true;
 
-	MCWindowsDrawable t_window(p_message.hwnd);
+	OXTWindowsDrawable t_window(p_message.hwnd);
 
 	// The low word contains the repeat count
 	uint2 count = LOWORD(p_message.lParam);
@@ -477,7 +477,7 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 		// Parts of the engine that care about keystrokes examine the keysym member.
 		// Parts that want text only care about the string. Dispatch as stroke-only here.
 		bool t_handled;
-		t_handled = MCdispatcher->wkdown(&t_window, kMCEmptyString, keysym);
+		t_handled = OXTdispatcher->wkdown(&t_window, kOXTEmptyString, keysym);
 
 		// Some system key strokes have special behaviour provided by DefWindowProc
 		if (!t_handled && p_message.message == WM_SYSKEYDOWN)
@@ -485,13 +485,13 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 		
 		// If the repeat count was >1, simulate the corresponding key up messages
 		if (count || p_message.lParam & 0x40000000)
-			MCdispatcher->wkup(&t_window, kMCEmptyString, keysym);
+			OXTdispatcher->wkup(&t_window, kOXTEmptyString, keysym);
 	}
 	m_event.handled = m_event.reset = True;
 	return true;
 }
 
-void MCScreenDC::HandleKeyUp(const MSG& p_message)
+void OXTScreenDC::HandleKeyUp(const MSG& p_message)
 {
 	if (!m_event.dispatch)
 	{
@@ -504,7 +504,7 @@ void MCScreenDC::HandleKeyUp(const MSG& p_message)
 	if (keysym == 0) // event came from some other dispatch
 	{
 		keysym = getkeysym(p_message.wParam, p_message.lParam);
-		MCInputSetEventTime(GetMessageTime());
+		OXTInputSetEventTime(GetMessageTime());
 	}
 
 	// What the key typed when it went down: Windows does not say it again
@@ -519,27 +519,27 @@ void MCScreenDC::HandleKeyUp(const MSG& p_message)
 		t_typed = 0;
 	}
 
-	if (MCWindowsIsTraceWindow(p_message.hwnd))
+	if (OXTWindowsIsTraceWindow(p_message.hwnd))
 		return;
 
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	if (t_typed != 0)
 	{
 		unichar_t t_pair[2];
 		uindex_t t_char_count;
-		t_char_count = MCStringCodepointToSurrogates(t_typed, t_pair);
-		/* UNCHECKED */ MCStringCreateWithChars(t_pair, t_char_count, &t_string);
+		t_char_count = OXTStringCodepointToSurrogates(t_typed, t_pair);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_pair, t_char_count, &t_string);
 	}
 	else
-		t_string = kMCEmptyString;
+		t_string = kOXTEmptyString;
 
 	// SN-2015-05-18: [[ Bug 15040 ]] We don't send any key message
 	//  if we are in an Alt+<number> sequence.
-	m_keyboard.isInAltPlusSequence = (MCInputGetModifiers() == MS_ALT);
+	m_keyboard.isInAltPlusSequence = (OXTInputGetModifiers() == MS_ALT);
 	if (!m_keyboard.isInAltPlusSequence)
 	{
-		MCWindowsDrawable t_window(p_message.hwnd);
-		MCdispatcher->wkup(&t_window, *t_string, keysym);
+		OXTWindowsDrawable t_window(p_message.hwnd);
+		OXTdispatcher->wkup(&t_window, *t_string, keysym);
 	}
 	m_event.handled = m_event.reset = True;
 }
@@ -547,26 +547,26 @@ void MCScreenDC::HandleKeyUp(const MSG& p_message)
 ////////////////////////////////////////////////////////////////////////////////
 
 // What the input method has for the field: one of its two texts
-static void copy_composition(HIMC p_context, DWORD p_which, MCStringRef& r_string)
+static void copy_composition(HIMC p_context, DWORD p_which, OXTStringRef& r_string)
 {
 	LONG t_length;
 	unichar_t *t_chars;
 	t_length = ImmGetCompositionStringW(p_context, p_which, NULL, 0);
 	t_chars = new (nothrow) unichar_t[t_length/sizeof(unichar_t) + 1];
 	/* UNCHECKED */ ImmGetCompositionStringW(p_context, p_which, t_chars, t_length);
-	/* UNCHECKED */ MCStringCreateWithCharsAndRelease(t_chars, t_length/2, r_string);
+	/* UNCHECKED */ OXTStringCreateWithCharsAndRelease(t_chars, t_length/2, r_string);
 }
 
-bool MCScreenDC::HandleComposition(const MSG& p_message)
+bool OXTScreenDC::HandleComposition(const MSG& p_message)
 {
 	// Because the Win32-provided controls are not in use, proper display of IME
 	// text is the responsibility of the engine instead of the operating system.
-	if (!MCInterfaceControlSettings() . allow_inline_input)
+	if (!OXTInterfaceControlSettings() . allow_inline_input)
 		return false;
 	
 	// No point doing any IME work if there isn't an active field (IME is not
 	// allowed for shortcuts, accelerators, etc)
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (p_message.message != WM_IME_COMPOSITION || t_field == nil)
 		return true;
 
@@ -602,13 +602,13 @@ bool MCScreenDC::HandleComposition(const MSG& p_message)
 		// A result string has been provided. Stop composition and display it.
 		t_field->stopcomposition(True, False);
 		
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
 		copy_composition(hIMC, GCS_RESULTSTR, &t_string);
 		t_field->finsertnew(FT_IMEINSERT, *t_string, 0);
 
 		// (A handler of the messages about the text may have deleted the field, or
 		// gone to another one)
-		t_field = MCField::getactive();
+		t_field = OXTField::getactive();
 	}
 
 	if (p_message.lParam & GCS_COMPSTR && t_field != nil)
@@ -616,7 +616,7 @@ bool MCScreenDC::HandleComposition(const MSG& p_message)
 		// A composition string has been provided. Start composition
 		t_field->startcomposition();
 		
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
 		copy_composition(hIMC, GCS_COMPSTR, &t_string);
 		t_field->finsertnew(FT_IMEINSERT, *t_string, 0);
 	}
@@ -626,7 +626,7 @@ bool MCScreenDC::HandleComposition(const MSG& p_message)
 }
 
 // sent when IME opens windows: where they go
-void MCScreenDC::HandleInputMethodWindow(const MSG& p_message)
+void OXTScreenDC::HandleInputMethodWindow(const MSG& p_message)
 {
 	switch (p_message.wParam)
 	{
@@ -636,13 +636,13 @@ void MCScreenDC::HandleInputMethodWindow(const MSG& p_message)
 			DWORD imeprop = ImmGetProperty(GetKeyboardLayout(0), IGP_PROPERTY);
 			if (imeprop & IME_PROP_AT_CARET)
 			{
-				MCField *t_field = MCField::getactive();
+				OXTField *t_field = OXTField::getactive();
 				if (t_field != nil)
 				{
 					uint1 i;
 					for (i = 0; i < 4; i++)
 					{
-						MCRectangle r;
+						OXTRectangle r;
 						CANDIDATEFORM cdf;
 						cdf.dwIndex = i;
 						cdf.dwStyle = CFS_CANDIDATEPOS;
@@ -673,15 +673,15 @@ void MCScreenDC::HandleInputMethodWindow(const MSG& p_message)
 	}
 }
 
-void MCScreenDC::activateIME(Boolean activate)
+void OXTScreenDC::activateIME(Boolean activate)
 {}
 
-void MCScreenDC::clearIME(Window w)
+void OXTScreenDC::clearIME(Window w)
 {
 	HIMC hIMC = ImmGetContext((HWND)w->handle.window);
 	ImmNotifyIME(hIMC, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
 	ImmReleaseContext((HWND)w->handle.window,hIMC);
 }
 
-void MCScreenDC::closeIME()
+void OXTScreenDC::closeIME()
 {}

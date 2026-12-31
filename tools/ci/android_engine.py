@@ -51,7 +51,7 @@ those --abi names (which must then be there):
     for;
   - the engine has the section that the IDE's builder writes the stack
     into (.project), as the builder's deploy (engine/src/deploy_linux.cpp,
-    MCDeployToELF) requires it: the last section by address, in the last
+    OXTDeployToELF) requires it: the last section by address, in the last
     LOAD segment, which ends with it; and it exports JNI_OnLoad, which
     Android calls when the Java layer loads it;
   - beside the ABI folders: the Java layer (Classes, a jar) and the files
@@ -351,7 +351,7 @@ def check_relro(elf, name, page):
 
 
 def check_project_section(elf, name):
-    """What MCDeployToELF (engine/src/deploy_linux.cpp) asks of the engine's
+    """What OXTDeployToELF (engine/src/deploy_linux.cpp) asks of the engine's
     .project section, which the IDE's builder writes the stack into."""
     projects = [s for s in elf.sections if s['name'] == '.project']
     if not projects:

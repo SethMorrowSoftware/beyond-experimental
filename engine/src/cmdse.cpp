@@ -62,13 +62,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
-MCAccept::~MCAccept()
+OXTAccept::~OXTAccept()
 {
 	delete port;
 	delete message;
 }
 
-Parse_stat MCAccept::parse(MCScriptPoint &sp)
+Parse_stat OXTAccept::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_ACCEPT, TT_UNDEFINED, AC_SECURE) == PS_NORMAL)
@@ -118,7 +118,7 @@ Parse_stat MCAccept::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCAccept::exec_ctxt(MCExecContext &ctxt)
+void OXTAccept::exec_ctxt(OXTExecContext &ctxt)
 {
     
     uinteger_t t_port;
@@ -131,28 +131,28 @@ void MCAccept::exec_ctxt(MCExecContext &ctxt)
 		return;
 	}
 	
-    MCNewAutoNameRef t_message;
+    OXTNewAutoNameRef t_message;
     if (!ctxt . EvalExprAsNameRef(message, EE_ACCEPT_BADEXP, &t_message))
         return;
     
     if (datagram)
-		MCNetworkExecAcceptDatagramConnectionsOnPort(ctxt, uint16_t(t_port), *t_message);
+		OXTNetworkExecAcceptDatagramConnectionsOnPort(ctxt, uint16_t(t_port), *t_message);
 	else if (secure)
-		MCNetworkExecAcceptSecureConnectionsOnPort(ctxt, uint16_t(t_port), *t_message, secureverify == True);
+		OXTNetworkExecAcceptSecureConnectionsOnPort(ctxt, uint16_t(t_port), *t_message, secureverify == True);
 	else
-		MCNetworkExecAcceptConnectionsOnPort(ctxt, uint16_t(t_port), *t_message);
+		OXTNetworkExecAcceptConnectionsOnPort(ctxt, uint16_t(t_port), *t_message);
 }
 
-MCBeep::~MCBeep()
+OXTBeep::~OXTBeep()
 {
 	delete times;
 }
 
-Parse_stat MCBeep::parse(MCScriptPoint &sp)
+Parse_stat OXTBeep::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	MCScriptPoint oldsp(sp);
-	MCErrorsLocked t_locked;
+	OXTScriptPoint oldsp(sp);
+	OXTErrorsLocked t_locked;
 	if (sp.parseexp(False, True, &times) != PS_NORMAL)
 	{
 		sp = oldsp;
@@ -162,26 +162,26 @@ Parse_stat MCBeep::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCBeep::exec_ctxt(MCExecContext& ctxt)
+void OXTBeep::exec_ctxt(OXTExecContext& ctxt)
 {
 	uinteger_t t_count;
 	if (!ctxt . EvalOptionalExprAsUInt(times, 1, EE_BEEP_BADEXP, t_count))
 		return;
 	
-	MCInterfaceExecBeep(ctxt, t_count);
+	OXTInterfaceExecBeep(ctxt, t_count);
 }
 
-void MCBreakPoint::exec_ctxt(MCExecContext& ctxt)
+void OXTBreakPoint::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCDebuggingExecBreakpoint(ctxt, line, pos);
+    OXTDebuggingExecBreakpoint(ctxt, line, pos);
 }
 
-MCCancel::~MCCancel()
+OXTCancel::~OXTCancel()
 {
 	delete m_id;
 }
 
-Parse_stat MCCancel::parse(MCScriptPoint &sp)
+Parse_stat OXTCancel::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp . skip_token(SP_RESET, TT_UNDEFINED, RT_PRINTING) == PS_NORMAL)
@@ -196,27 +196,27 @@ Parse_stat MCCancel::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCCancel::exec_ctxt(MCExecContext& ctxt)
+void OXTCancel::exec_ctxt(OXTExecContext& ctxt)
 {
     if (m_id == NULL)
-		MCPrintingExecCancelPrinting(ctxt);
+		OXTPrintingExecCancelPrinting(ctxt);
 	
 	else
 	{
         integer_t t_id;
         if (!ctxt . EvalExprAsInt(m_id, EE_CANCEL_IDNAN, t_id))
             return;
-        MCEngineExecCancelMessage(ctxt, t_id);
+        OXTEngineExecCancelMessage(ctxt, t_id);
     }
 }
 
-MCClickCmd::~MCClickCmd()
+OXTClickCmd::~OXTClickCmd()
 {
 	delete button;
 	delete location;
 }
 
-Parse_stat MCClickCmd::parse(MCScriptPoint &sp)
+Parse_stat OXTClickCmd::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH);
@@ -243,28 +243,28 @@ if (sp.skip_token(SP_FACTOR, TT_PREP, PT_AT) != PS_NORMAL)
 	return PS_NORMAL;
 }
 
-void MCClickCmd::exec_ctxt(MCExecContext& ctxt)
+void OXTClickCmd::exec_ctxt(OXTExecContext& ctxt)
 {
     uinteger_t t_which;
     if (!ctxt . EvalOptionalExprAsUInt(button, which, EE_CLICK_BADBUTTON, t_which))
         return;
     which = t_which;
     
-    MCPoint t_location;
+    OXTPoint t_location;
     if (!ctxt . EvalExprAsPoint(location, EE_CLICK_BADLOCATION, t_location))
         return;
     
-    MCInterfaceExecClickCmd(ctxt, which, t_location, mstate);
+    OXTInterfaceExecClickCmd(ctxt, which, t_location, mstate);
 }
 
-MCDrag::~MCDrag()
+OXTDrag::~OXTDrag()
 {
 	delete button;
 	delete startloc;
 	delete endloc;
 }
 
-Parse_stat MCDrag::parse(MCScriptPoint &sp)
+Parse_stat OXTDrag::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH);
@@ -301,30 +301,30 @@ Parse_stat MCDrag::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCDrag::exec_ctxt(MCExecContext& ctxt)
+void OXTDrag::exec_ctxt(OXTExecContext& ctxt)
 {
     uinteger_t t_which;
     if (!ctxt . EvalOptionalExprAsUInt(button, which, EE_DRAG_BADBUTTON, t_which))
         return;
     which = t_which;
     
-    MCPoint t_start;
+    OXTPoint t_start;
     if (!ctxt . EvalExprAsPoint(startloc, EE_DRAG_BADSTARTLOC, t_start))
         return;
     
-    MCPoint t_end;
+    OXTPoint t_end;
     if (!ctxt . EvalExprAsPoint(endloc, EE_DRAG_BADENDLOC, t_end))
         return;
     
-    MCInterfaceExecDrag(ctxt, which, t_start, t_end, mstate);
+    OXTInterfaceExecDrag(ctxt, which, t_start, t_end, mstate);
 }
 
-MCFocus::~MCFocus()
+OXTFocus::~OXTFocus()
 {
 	delete object;
 }
 
-Parse_stat MCFocus::parse(MCScriptPoint &sp)
+Parse_stat OXTFocus::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	sp.skip_token(SP_FACTOR, TT_OF, PT_ON);
@@ -335,7 +335,7 @@ Parse_stat MCFocus::parse(MCScriptPoint &sp)
 		object = NULL;
 	else
 	{
-		object = new (nothrow) MCChunk(False);
+		object = new (nothrow) OXTChunk(False);
 		if (object->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_FOCUS_BADOBJECT);
@@ -345,30 +345,30 @@ Parse_stat MCFocus::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCFocus::exec_ctxt(MCExecContext &ctxt)
+void OXTFocus::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (object == NULL)
-		MCInterfaceExecFocusOnNothing(ctxt);
+		OXTInterfaceExecFocusOnNothing(ctxt);
 	else
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
         if (!object->getobj(ctxt, optr, parid, True) ||
-            !MCChunkTermIsControl(optr -> gettype()))
+            !OXTChunkTermIsControl(optr -> gettype()))
 		{
             ctxt . LegacyThrow(EE_FOCUS_BADOBJECT);
             return;
 		}
-		MCInterfaceExecFocusOn(ctxt, optr);
+		OXTInterfaceExecFocusOn(ctxt, optr);
     }
 }
 
-MCInsert::~MCInsert()
+OXTInsert::~OXTInsert()
 {
 	delete target;
 }
 
-Parse_stat MCInsert::parse(MCScriptPoint &sp)
+Parse_stat OXTInsert::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -382,7 +382,7 @@ Parse_stat MCInsert::parse(MCScriptPoint &sp)
 		sp.adderror(PE_INSERT_NOSCRIPT);
 		return PS_ERROR;
 	}
-	target = new (nothrow) MCChunk(False);
+	target = new (nothrow) OXTChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_INSERT_BADOBJECT);
@@ -403,9 +403,9 @@ Parse_stat MCInsert::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCInsert::exec_ctxt(MCExecContext &ctxt)
+void OXTInsert::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCObject *optr;
+	OXTObject *optr;
 	uint4 parid;
     if (!target->getobj(ctxt, optr, parid, True))
 	{
@@ -413,15 +413,15 @@ void MCInsert::exec_ctxt(MCExecContext &ctxt)
         return;
     }
 
-    MCEngineExecInsertScriptOfObjectInto(ctxt, optr, where == IP_FRONT);
+    OXTEngineExecInsertScriptOfObjectInto(ctxt, optr, where == IP_FRONT);
 }
 
 // MW-2008-11-05: [[ Dispatch Command ]] Implementation for the dispatch command.
-MCDispatchCmd::~MCDispatchCmd(void)
+OXTDispatchCmd::~OXTDispatchCmd(void)
 {
 	while(params != NULL)
 	{
-		MCParameter *t_param;
+		OXTParameter *t_param;
 		t_param = params;
 		params = params -> getnext();
 		delete t_param;
@@ -434,7 +434,7 @@ MCDispatchCmd::~MCDispatchCmd(void)
 // Syntax is:
 //   dispatch [ command | function ] <message: Expression> [ with <parameters: ParamList> ]
 //   dispatch [ command | function ] <message: Expression> [ to <target: Chunk> ] [ with <parameters: ParamList> ]
-Parse_stat MCDispatchCmd::parse(MCScriptPoint& sp)
+Parse_stat OXTDispatchCmd::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 
@@ -453,7 +453,7 @@ Parse_stat MCDispatchCmd::parse(MCScriptPoint& sp)
 	// MW-2008-12-04: Added 'to <target>' form to the syntax
 	if (sp.skip_token(SP_FACTOR, TT_TO) == PS_NORMAL)
 	{
-		target = new (nothrow) MCChunk(False);
+		target = new (nothrow) OXTChunk(False);
 		if (target -> parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_DISPATCH_BADTARGET);
@@ -480,16 +480,16 @@ Parse_stat MCDispatchCmd::parse(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-// This method follows along the same lines as MCComref::exec
-void MCDispatchCmd::exec_ctxt(MCExecContext &ctxt)
+// This method follows along the same lines as OXTComref::exec
+void OXTDispatchCmd::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCNewAutoNameRef t_message;
+    OXTNewAutoNameRef t_message;
     if (!ctxt . EvalExprAsNameRef(message, EE_DISPATCH_BADMESSAGEEXP, &t_message))
         return;
 	
 	// Evaluate the target object (if we parsed a 'target' chunk).
-	MCObjectPtr t_target;
-	MCObjectPtr *t_target_ptr;
+	OXTObjectPtr t_target;
+	OXTObjectPtr *t_target_ptr;
 	if (target != nil)
 	{
         if (!target->getobj(ctxt, t_target, True))
@@ -503,7 +503,7 @@ void MCDispatchCmd::exec_ctxt(MCExecContext &ctxt)
 		t_target_ptr = nil;
     
     /* Attempt to allocate the number of containers needed for the call. */
-    MCContainer *t_containers = MCContainer::createarray(container_count);
+    OXTContainer *t_containers = OXTContainer::createarray(container_count);
     if (t_containers == nullptr)
     {
         ctxt.LegacyThrow(EE_NO_MEMORY);
@@ -512,8 +512,8 @@ void MCDispatchCmd::exec_ctxt(MCExecContext &ctxt)
     
 	/* If the argument list is successfully evaluated, then do the dispatch,
 	 * unless a function in the list has deleted the target. */
-	MCObjectHandle t_there(t_target . object);
-	if (MCKeywordsExecSetupCommandOrFunction(ctxt,
+	OXTObjectHandle t_there(t_target . object);
+	if (OXTKeywordsExecSetupCommandOrFunction(ctxt,
                                              params,
                                              t_containers,
                                              line,
@@ -523,7 +523,7 @@ void MCDispatchCmd::exec_ctxt(MCExecContext &ctxt)
         if (!ctxt.HasError() && ctxt . EnsureObjectIsThere(t_there, EE_DISPATCH_BADTARGET))
         {
             ctxt.SetLineAndPos(line, pos);
-            MCEngineExecDispatch(ctxt,
+            OXTEngineExecDispatch(ctxt,
                                  is_function ? HT_FUNCTION : HT_MESSAGE,
                                  *t_message,
                                  t_target_ptr,
@@ -532,24 +532,24 @@ void MCDispatchCmd::exec_ctxt(MCExecContext &ctxt)
     }
     
     /* Clean up the evaluated argument list */
-    MCKeywordsExecTeardownCommandOrFunction(params);
+    OXTKeywordsExecTeardownCommandOrFunction(params);
     
     /* The arguments no longer refer to the containers, so release them. */
-    MCContainer::destroyarray(t_containers, container_count);
+    OXTContainer::destroyarray(t_containers, container_count);
 }
 
-MCLogCmd::~MCLogCmd(void)
+OXTLogCmd::~OXTLogCmd(void)
 {
     while(params != NULL)
     {
-        MCParameter *t_param;
+        OXTParameter *t_param;
         t_param = params;
         params = params -> getnext();
         delete t_param;
     }
 }
 
-Parse_stat MCLogCmd::parse(MCScriptPoint& sp)
+Parse_stat OXTLogCmd::parse(OXTScriptPoint& sp)
 {
     initpoint(sp);
     
@@ -569,17 +569,17 @@ Parse_stat MCLogCmd::parse(MCScriptPoint& sp)
     return PS_NORMAL;
 }
 
-// This method follows along the same lines as MCComref::exec
-void MCLogCmd::exec_ctxt(MCExecContext &ctxt)
+// This method follows along the same lines as OXTComref::exec
+void OXTLogCmd::exec_ctxt(OXTExecContext &ctxt)
 {
     // no-op if logMessage is empty
-    if (MCNameIsEmpty(MCDebuggingGetLogMessageName()))
+    if (OXTNameIsEmpty(OXTDebuggingGetLogMessageName()))
     {
         return;
     }
     
     /* Attempt to allocate the number of containers needed for the call. */
-    MCContainer *t_containers = MCContainer::createarray(container_count);
+    OXTContainer *t_containers = OXTContainer::createarray(container_count);
     if (t_containers == nullptr)
     {
         ctxt.LegacyThrow(EE_NO_MEMORY);
@@ -587,7 +587,7 @@ void MCLogCmd::exec_ctxt(MCExecContext &ctxt)
     }
     
     /* If the argument list is successfully evaluated, then do the dispatch. */
-    if (MCKeywordsExecSetupCommandOrFunction(ctxt,
+    if (OXTKeywordsExecSetupCommandOrFunction(ctxt,
                                              params,
                                              t_containers,
                                              line,
@@ -597,32 +597,32 @@ void MCLogCmd::exec_ctxt(MCExecContext &ctxt)
         if (!ctxt.HasError())
         {
             ctxt.SetLineAndPos(line, pos);
-            MCHandler * t_handler = nullptr;
+            OXTHandler * t_handler = nullptr;
             // (What it calls may set another one)
-            MCNewAutoNameRef t_message(MCDebuggingGetLogMessageName());
-            MCKeywordsExecResolveCommandOrFunction(ctxt, *t_message, false, t_handler);
-            MCKeywordsExecCommandOrFunction(ctxt, t_handler, params, *t_message, line, pos, false, false);
+            OXTNewAutoNameRef t_message(OXTDebuggingGetLogMessageName());
+            OXTKeywordsExecResolveCommandOrFunction(ctxt, *t_message, false, t_handler);
+            OXTKeywordsExecCommandOrFunction(ctxt, t_handler, params, *t_message, line, pos, false, false);
         }
     }
     
     /* Clean up the evaluated argument list */
-    MCKeywordsExecTeardownCommandOrFunction(params);
+    OXTKeywordsExecTeardownCommandOrFunction(params);
     
     /* The arguments no longer refer to the containers, so release them. */
-    MCContainer::destroyarray(t_containers, container_count);
+    OXTContainer::destroyarray(t_containers, container_count);
     
-    MCScriptResultFinishCommand(ctxt);
+    OXTScriptResultFinishCommand(ctxt);
 }
 
 
-Parse_stat MCMessage::parse(MCScriptPoint &sp)
+Parse_stat OXTMessage::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 
-    MCScriptPoint oldsp(sp);
+    OXTScriptPoint oldsp(sp);
     if (send && sp.skip_token(SP_FACTOR, TT_PROPERTY, P_SCRIPT) == PS_NORMAL)
     {
-        MCErrorsLocked t_locked;
+        OXTErrorsLocked t_locked;
         if (sp.parseexp(False, True, &(&message)) != PS_NORMAL)
         {
             sp = oldsp;
@@ -666,7 +666,7 @@ Parse_stat MCMessage::parse(MCScriptPoint &sp)
 	}
 	else
 	{
-		target = new (nothrow) MCChunk(False);
+		target = new (nothrow) OXTChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_SEND_BADTARGET);
@@ -685,40 +685,40 @@ Parse_stat MCMessage::parse(MCScriptPoint &sp)
 
 // OXT-Beyond: when a message is to be sent. (A function that says it can delete
 //   the target.)
-static MC_NOT_DURING_CALLS bool MCMessageEvalDelay(MCExecContext& ctxt, MCExpression *p_in, const MCObjectPtr& p_target, double& r_delay)
+static OXT_NOT_DURING_CALLS bool OXTMessageEvalDelay(OXTExecContext& ctxt, OXTExpression *p_in, const OXTObjectPtr& p_target, double& r_delay)
 {
-    MCObjectHandle t_there(p_target . object);
+    OXTObjectHandle t_there(p_target . object);
     return ctxt . EvalExprAsDouble(p_in, EE_SEND_BADINEXP, r_delay) &&
         ctxt . EnsureObjectIsThere(t_there, EE_SEND_BADTARGET);
 }
 
-void MCMessage::exec_ctxt(MCExecContext &ctxt)
+void OXTMessage::exec_ctxt(OXTExecContext &ctxt)
 {
 		
 	if (program)
 	{
-        MCAutoStringRef t_message;
+        OXTAutoStringRef t_message;
         if (!ctxt . EvalExprAsStringRef(*message, EE_SEND_BADEXP, &t_message))
             return;
 
-        MCAutoStringRef t_program;
+        OXTAutoStringRef t_program;
         if (!ctxt . EvalExprAsStringRef(*in, EE_SEND_BADPROGRAMEXP, &t_program))
             return;
 
-        MCAutoStringRef t_event_type;
+        OXTAutoStringRef t_event_type;
         if (!ctxt . EvalOptionalExprAsNullableStringRef(*eventtype, EE_SEND_BADEXP, &t_event_type))
             return;
 
-		MCScriptingExecSendToProgram(ctxt, *t_message, *t_program, *t_event_type, reply == True);
+		OXTScriptingExecSendToProgram(ctxt, *t_message, *t_program, *t_event_type, reply == True);
 	}
 	else
 	{
-        MCAutoStringRef t_message;
+        OXTAutoStringRef t_message;
         if (!ctxt . EvalExprAsStringRef(*message, EE_SEND_BADEXP, &t_message))
             return;
 		
-		MCObjectPtr t_target;
-		MCObjectPtr *t_target_ptr;
+		OXTObjectPtr t_target;
+		OXTObjectPtr *t_target_ptr;
 		if (*target != nil)
 		{
             if (!target -> getobj(ctxt, t_target, True))
@@ -734,10 +734,10 @@ void MCMessage::exec_ctxt(MCExecContext &ctxt)
 		if (*in != nil)
 		{
             double t_delay;
-            if (!MCMessageEvalDelay(ctxt, *in, t_target, t_delay))
+            if (!OXTMessageEvalDelay(ctxt, *in, t_target, t_delay))
                 return;
 
-            MCEngineExecSendInTime(ctxt, *t_message, t_target, t_delay, units);
+            OXTEngineExecSendInTime(ctxt, *t_message, t_target, t_delay, units);
 		}
         else
         {
@@ -745,19 +745,19 @@ void MCMessage::exec_ctxt(MCExecContext &ctxt)
             if (!script)
             {
                 if (!send)
-                    MCEngineExecCall(ctxt, *t_message, t_target_ptr);
+                    OXTEngineExecCall(ctxt, *t_message, t_target_ptr);
                 else
-                    MCEngineExecSend(ctxt, *t_message, t_target_ptr);
+                    OXTEngineExecSend(ctxt, *t_message, t_target_ptr);
             }
             else
             {
-                MCEngineExecSendScript(ctxt, *t_message, t_target_ptr);
+                OXTEngineExecSendScript(ctxt, *t_message, t_target_ptr);
             }
         }
     }
 }
 
-MCMove::~MCMove()
+OXTMove::~OXTMove()
 {
 	delete object;
 	delete startloc;
@@ -775,18 +775,18 @@ MCMove::~MCMove()
 // did (and still stops when it runs, as "file" is no object). From
 // HyperXTalk (Emily-Elizabeth Howard, commit 72be0fee, #538), without
 // making "trash" a word of the language
-static bool MCMoveParseToTrash(MCScriptPoint &sp, MCExpression *&r_path)
+static bool OXTMoveParseToTrash(OXTScriptPoint &sp, OXTExpression *&r_path)
 {
-	MCScriptPoint t_start(sp);
+	OXTScriptPoint t_start(sp);
 	if (sp.skip_token(SP_THERE, TT_UNDEFINED, TM_FILE) != PS_NORMAL &&
 		sp.skip_token(SP_THERE, TT_UNDEFINED, TM_DIRECTORY) != PS_NORMAL)
 		return false;
 
-	MCExpression *t_path = nullptr;
+	OXTExpression *t_path = nullptr;
 	Symbol_type t_type;
 	bool t_is_trash;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_is_trash = sp.parseexp(False, True, &t_path) == PS_NORMAL &&
 			sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL &&
 			sp.next(t_type) == PS_NORMAL && t_type == ST_ID &&
@@ -804,12 +804,12 @@ static bool MCMoveParseToTrash(MCScriptPoint &sp, MCExpression *&r_path)
 	return true;
 }
 
-Parse_stat MCMove::parse(MCScriptPoint &sp)
+Parse_stat OXTMove::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	if (MCMoveParseToTrash(sp, trash_path))
+	if (OXTMoveParseToTrash(sp, trash_path))
 		return PS_NORMAL;
-	object = new (nothrow) MCChunk(False);
+	object = new (nothrow) OXTChunk(False);
 	if (object->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_MOVE_BADOBJECT);
@@ -853,18 +853,18 @@ Parse_stat MCMove::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCMove::exec_ctxt(MCExecContext &ctxt)
+void OXTMove::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (trash_path != NULL)
 	{
-		MCAutoStringRef t_path;
+		OXTAutoStringRef t_path;
 		if (!ctxt . EvalExprAsStringRef(trash_path, EE_DELETE_BADFILEEXP, &t_path))
 			return;
-		MCFilesExecMoveToTrash(ctxt, *t_path);
+		OXTFilesExecMoveToTrash(ctxt, *t_path);
 		return;
 	}
 
-	MCObject *optr;
+	OXTObject *optr;
 	uint4 parid;
 
     if (!object->getobj(ctxt, optr, parid, True))
@@ -873,14 +873,14 @@ void MCMove::exec_ctxt(MCExecContext &ctxt)
         return;
 	}
 
-    MCObjectHandle t_there(optr);
+    OXTObjectHandle t_there(optr);
     real8 duration;
     if (!ctxt . EvalOptionalExprAsDouble(durationexp, 0.0, EE_MOVE_BADDURATION, duration))
         return;
 
 	if (startloc != NULL)
     {
-        MCPoint t_to, t_from;
+        OXTPoint t_to, t_from;
 
         if (!ctxt . EvalExprAsPoint(endloc, EE_MOVE_BADENDLOC, t_to))
             return;
@@ -889,27 +889,27 @@ void MCMove::exec_ctxt(MCExecContext &ctxt)
             !ctxt . EnsureObjectIsThere(t_there, EE_MOVE_BADOBJECT))
             return;
 
-		MCInterfaceExecMoveObjectBetween(ctxt, optr, t_from, t_to, duration, units, waiting == True, messages == True);
+		OXTInterfaceExecMoveObjectBetween(ctxt, optr, t_from, t_to, duration, units, waiting == True, messages == True);
 	}
 	else
 	{	
-		MCAutoArray<MCPoint> t_points;
-		MCAutoStringRef t_motion;
+		OXTAutoArray<OXTPoint> t_points;
+		OXTAutoStringRef t_motion;
         if (!ctxt . EvalExprAsStringRef(endloc, EE_MOVE_BADENDLOC, &t_motion) ||
             !ctxt . EnsureObjectIsThere(t_there, EE_MOVE_BADOBJECT))
             return;
 
-		if (!MCU_parsepoints(t_points.PtrRef(), t_points.SizeRef(), *t_motion))
+		if (!OXTU_parsepoints(t_points.PtrRef(), t_points.SizeRef(), *t_motion))
 		{
             ctxt . LegacyThrow(EE_MOVE_ENDNAP);
             return;
 		}
 
-		MCInterfaceExecMoveObjectAlong(ctxt, optr, t_points.Ptr(), t_points.Size(), relative == True, duration, units, waiting == True, messages == True);		
+		OXTInterfaceExecMoveObjectAlong(ctxt, optr, t_points.Ptr(), t_points.Size(), relative == True, duration, units, waiting == True, messages == True);		
    }
 }
 
-MCMM::~MCMM()
+OXTMM::~OXTMM()
 {
 	delete clip;
 	delete hcclip;
@@ -919,7 +919,7 @@ MCMM::~MCMM()
 	delete options;
 }
 
-Parse_stat MCMM::parse(MCScriptPoint &sp)
+Parse_stat OXTMM::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 
@@ -937,7 +937,7 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 		}
 		
 		sp.backup();
-		stack = new (nothrow) MCChunk(False);
+		stack = new (nothrow) OXTChunk(False);
 		if (stack->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_PLAY_BADSTACK);
@@ -989,7 +989,7 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 	//   the card's own fields and buttons in parentheses in a script; this
 	//   reaches the ones of another card it leaves as they are, and text
 	//   run by "do" (Christmas Carols plays each carol with do fld "song")
-	MCScriptPoint t_object_sp(sp);
+	OXTScriptPoint t_object_sp(sp);
 	t_object_sp . restore(sp);
 	bool t_object = false;
 	if (sp.skip_token(SP_SHOW, TT_UNDEFINED, SO_BACKGROUND) == PS_NORMAL)
@@ -1024,7 +1024,7 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 	sp.skip_token(SP_FACTOR, TT_CHUNK, CT_URL);
 	bool t_has_clip;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_has_clip = sp.parseexp(False, True, &clip) == PS_NORMAL;
 	}
 	if (!t_has_clip)
@@ -1039,11 +1039,11 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 	//   as it was; a sound's only, as HyperCard's play had no other
 	if (t_object && !video && !player)
 	{
-		MCScriptPoint t_clip_end(sp);
+		OXTScriptPoint t_clip_end(sp);
 		t_clip_end . restore(sp);
 		sp . restore(t_object_sp);
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
 			if (sp.parseexp(False, True, &hcclip) != PS_NORMAL
 			        || sp . getcurptr() != t_clip_end . getcurptr())
 			{
@@ -1055,7 +1055,7 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 	}
 	if (sp.skip_token(SP_FACTOR, TT_OF) == PS_NORMAL)
 	{
-		stack = new (nothrow) MCChunk(False);
+		stack = new (nothrow) OXTChunk(False);
 		if (stack->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_PLAY_BADSTACK);
@@ -1093,8 +1093,8 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 				return PS_ERROR;
 			}
 		}
-		MCScriptPoint notessp(sp);
-		MCErrorsLocked t_locked;
+		OXTScriptPoint notessp(sp);
+		OXTErrorsLocked t_locked;
 		if (sp.parseexp(False, True, &loc) != PS_NORMAL)
 		{
 			sp = notessp;
@@ -1107,52 +1107,52 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 
 // Whether p_object has the custom property set "uHyperCard", which the
 // HyperCard importer gives a stack built with a resource fork
-// (MCHcstak::storeinventory) and the instruments it synthesises
-static bool MCMMHasHyperCardSet(MCObject *p_object)
+// (OXTHcstak::storeinventory) and the instruments it synthesises
+static bool OXTMMHasHyperCardSet(OXTObject *p_object)
 {
 	if (p_object == nil)
 		return false;
-	MCExecContext ctxt(p_object, nil, nil);
+	OXTExecContext ctxt(p_object, nil, nil);
 	uindex_t t_count = 0;
-	MCStringRef *t_sets = nil;
+	OXTStringRef *t_sets = nil;
 	p_object -> GetCustomPropertySets(ctxt, t_count, t_sets);
 	bool t_found = false;
 	for (uindex_t i = 0; i < t_count; i++)
 	{
-		if (MCStringIsEqualToCString(t_sets[i], "uHyperCard", kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(t_sets[i], "uHyperCard", kOXTCompareCaseless))
 			t_found = true;
-		MCValueRelease(t_sets[i]);
+		OXTValueRelease(t_sets[i]);
 	}
-	MCMemoryDeleteArray(t_sets);
+	OXTMemoryDeleteArray(t_sets);
 	return t_found;
 }
 
 // A sound HyperCard's notes are played with: one in a stack imported
 // with its resource fork, or an instrument the importer synthesised
-static bool MCMMIsHyperCardSound(MCStack *p_stack, Chunk_term p_chunk_type, MCStringRef p_clip)
+static bool OXTMMIsHyperCardSound(OXTStack *p_stack, Chunk_term p_chunk_type, OXTStringRef p_clip)
 {
 	if (p_stack == nil)
 		return false;
-	if (MCMMHasHyperCardSet(p_stack))
+	if (OXTMMHasHyperCardSet(p_stack))
 		return true;
-	MCObject *t_clip = p_stack -> getAV(p_chunk_type, p_clip, CT_AUDIO_CLIP);
+	OXTObject *t_clip = p_stack -> getAV(p_chunk_type, p_clip, CT_AUDIO_CLIP);
 	if (t_clip == nil)
 	{
-		MCNewAutoNameRef t_name;
-		if (MCNameCreate(p_clip, &t_name))
+		OXTNewAutoNameRef t_name;
+		if (OXTNameCreate(p_clip, &t_name))
 			t_clip = p_stack -> getobjname(CT_AUDIO_CLIP, *t_name);
 	}
-	return t_clip != nil && MCMMHasHyperCardSet(t_clip);
+	return t_clip != nil && OXTMMHasHyperCardSet(t_clip);
 }
 
-void MCMM::exec_ctxt(MCExecContext &ctxt)
+void OXTMM::exec_ctxt(OXTExecContext &ctxt)
 {
 	ctxt . SetTheResultToEmpty();
 	
 	if (prepare && image)
 	{
 		uint4 parid;
-		MCObject *t_object;
+		OXTObject *t_object;
         if (!stack -> getobj(ctxt, t_object, parid, True) ||
 			t_object -> gettype() != CT_IMAGE)
 		{
@@ -1160,50 +1160,50 @@ void MCMM::exec_ctxt(MCExecContext &ctxt)
             return;
 		}
 		
-		MCGraphicsExecPrepareImage(ctxt, static_cast<MCImage *>(t_object));
+		OXTGraphicsExecPrepareImage(ctxt, static_cast<OXTImage *>(t_object));
 	}
 	else if (prepare && image_file)
     {
-		MCAutoStringRef t_filename;
+		OXTAutoStringRef t_filename;
         if (!ctxt . EvalExprAsStringRef(clip, EE_PLAY_BADCLIP, &t_filename))
             return;
 		
-		MCGraphicsExecPrepareImageFile(ctxt, *t_filename);
+		OXTGraphicsExecPrepareImageFile(ctxt, *t_filename);
 	}
 	else if (clip == NULL)
 	{
 		if (video)
 		{
 			if (stepforward)
-				MCMultimediaExecPlayLastVideoOperation(ctxt, PP_FORWARD);
+				OXTMultimediaExecPlayLastVideoOperation(ctxt, PP_FORWARD);
 			else if (stepback)
-				MCMultimediaExecPlayLastVideoOperation(ctxt, PP_BACK);
+				OXTMultimediaExecPlayLastVideoOperation(ctxt, PP_BACK);
 			else if (pause)
-				MCMultimediaExecPlayLastVideoOperation(ctxt, PP_PAUSE);
+				OXTMultimediaExecPlayLastVideoOperation(ctxt, PP_PAUSE);
 			else if (stop)
-				MCMultimediaExecPlayLastVideoOperation(ctxt, PP_STOP);
+				OXTMultimediaExecPlayLastVideoOperation(ctxt, PP_STOP);
 			else if (resume)
-				MCMultimediaExecPlayLastVideoOperation(ctxt, PP_RESUME);
+				OXTMultimediaExecPlayLastVideoOperation(ctxt, PP_RESUME);
 			else
-				MCMultimediaExecPlayLastVideoOperation(ctxt, PP_UNDEFINED);
+				OXTMultimediaExecPlayLastVideoOperation(ctxt, PP_UNDEFINED);
 		}
 		// AL-2014-09-12: [[ Bug 13428 ]] The only valid audio action without a clip is stop
 		else if (audio)
 		{
-			MCMultimediaExecStopPlaying(ctxt);
+			OXTMultimediaExecStopPlaying(ctxt);
 		}
 		
 		// PM-2015-09-23: [[ Bug 15994 ]] Calling 'play stop' on mobile should stop the currently played video
 		if (stop)
 		{
 #ifdef _MOBILE
-			MCMultimediaExecPlayVideoOperation(ctxt, nil, etype, kMCEmptyString, PP_STOP);
+			OXTMultimediaExecPlayVideoOperation(ctxt, nil, etype, kOXTEmptyString, PP_STOP);
 #endif
 		}
 	}
 	else
 	{
-		MCObject *optr = nil;
+		OXTObject *optr = nil;
 		if (stack != NULL)
 		{
 			uint4 parid;
@@ -1215,12 +1215,12 @@ void MCMM::exec_ctxt(MCExecContext &ctxt)
 			}
 		}
 		// OXT-Beyond: in a HyperCard stack, the sound the field or button
-		//   names, with the "card" or "background" before it (MCMM::parse)
-		MCExpression *t_clip = clip;
+		//   names, with the "card" or "background" before it (OXTMM::parse)
+		OXTExpression *t_clip = clip;
 		if (hcclip != NULL && ctxt . IsHyperTalkCompatible())
 			t_clip = hcclip;
-		MCAutoStringRef t_clip_name;
-		MCObjectHandle t_there(optr);
+		OXTAutoStringRef t_clip_name;
+		OXTObjectHandle t_there(optr);
         if (!ctxt . EvalExprAsStringRef(t_clip, EE_PLAY_BADCLIP, &t_clip_name) ||
             !ctxt . EnsureObjectIsThere(t_there, EE_PLAY_BADCLIP))
             return;
@@ -1228,47 +1228,47 @@ void MCMM::exec_ctxt(MCExecContext &ctxt)
 		if (player)
 		{
 			if (pause)
-				MCMultimediaExecPlayPlayerOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, ptype, PP_PAUSE);
+				OXTMultimediaExecPlayPlayerOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, ptype, PP_PAUSE);
 			else if (stepforward)
-				MCMultimediaExecPlayPlayerOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, ptype, PP_FORWARD);	
+				OXTMultimediaExecPlayPlayerOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, ptype, PP_FORWARD);	
 			else if (stepback)
-				MCMultimediaExecPlayPlayerOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, ptype, PP_BACK);			
+				OXTMultimediaExecPlayPlayerOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, ptype, PP_BACK);			
 			else if (stop)
-				MCMultimediaExecPlayPlayerOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, ptype, PP_STOP);
+				OXTMultimediaExecPlayPlayerOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, ptype, PP_STOP);
 			else if (resume)
-				MCMultimediaExecPlayPlayerOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, ptype, PP_RESUME);
+				OXTMultimediaExecPlayPlayerOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, ptype, PP_RESUME);
 			else
-				MCMultimediaExecPlayPlayerOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, ptype, PP_UNDEFINED);			
+				OXTMultimediaExecPlayPlayerOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, ptype, PP_UNDEFINED);			
 		}
 		else if (video)
 		{
 			if (pause)
-				MCMultimediaExecPlayVideoOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, PP_PAUSE);
+				OXTMultimediaExecPlayVideoOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, PP_PAUSE);
 			else if (stepforward)
-				MCMultimediaExecPlayVideoOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, PP_FORWARD);	
+				OXTMultimediaExecPlayVideoOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, PP_FORWARD);	
 			else if (stepback)
-				MCMultimediaExecPlayVideoOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, PP_BACK);			
+				OXTMultimediaExecPlayVideoOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, PP_BACK);			
 			else if (stop)
-				MCMultimediaExecPlayVideoOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, PP_STOP);
+				OXTMultimediaExecPlayVideoOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, PP_STOP);
 			else if (resume)
-				MCMultimediaExecPlayVideoOperation(ctxt, (MCStack *)optr, etype, *t_clip_name, PP_RESUME);
+				OXTMultimediaExecPlayVideoOperation(ctxt, (OXTStack *)optr, etype, *t_clip_name, PP_RESUME);
 			else
 			{
-                MCPoint t_loc;
-                MCPoint *t_loc_ptr = &t_loc;
+                OXTPoint t_loc;
+                OXTPoint *t_loc_ptr = &t_loc;
 
                 if (!ctxt . EvalOptionalExprAsPoint(loc, nil, EE_PLAY_BADLOC, t_loc_ptr))
                     return;
 
-				MCAutoStringRef t_options;
+				OXTAutoStringRef t_options;
                 if (!ctxt . EvalOptionalExprAsNullableStringRef(options, EE_PLAY_BADOPTIONS, &t_options) ||
                     !ctxt . EnsureObjectIsThere(t_there, EE_PLAY_BADCLIP))
                     return;
 
 				if (!prepare)
-					MCMultimediaExecPlayVideoClip(ctxt, (MCStack *)optr, etype, *t_clip_name, looping == True, t_loc_ptr, *t_options);
+					OXTMultimediaExecPlayVideoClip(ctxt, (OXTStack *)optr, etype, *t_clip_name, looping == True, t_loc_ptr, *t_options);
 				else
-					MCMultimediaExecPrepareVideoClip(ctxt, (MCStack *)optr, etype, *t_clip_name, looping == True, t_loc_ptr, *t_options);
+					OXTMultimediaExecPrepareVideoClip(ctxt, (OXTStack *)optr, etype, *t_clip_name, looping == True, t_loc_ptr, *t_options);
 			}
 		}
 		else
@@ -1276,9 +1276,9 @@ void MCMM::exec_ctxt(MCExecContext &ctxt)
 			// OXT-Beyond: HyperCard's `play "sound" tempo t "notes"` plays
 			// the notes with a sound from a HyperCard import. Elsewhere the
 			// tempo and the notes are not evaluated, as before.
-			MCAutoStringRef t_notes;
+			OXTAutoStringRef t_notes;
 			double t_tempo = 0.0;
-			if (loc != NULL && MCMMIsHyperCardSound(optr != nil ? (MCStack *)optr : MCDefaultStackGet(), etype, *t_clip_name))
+			if (loc != NULL && OXTMMIsHyperCardSound(optr != nil ? (OXTStack *)optr : OXTDefaultStackGet(), etype, *t_clip_name))
 			{
 				if (!ctxt . EvalExprAsStringRef(loc, EE_PLAY_BADLOC, &t_notes))
 					return;
@@ -1286,18 +1286,18 @@ void MCMM::exec_ctxt(MCExecContext &ctxt)
 					!ctxt . EnsureObjectIsThere(t_there, EE_PLAY_BADCLIP))
 					return;
 			}
-			MCMultimediaExecPlayAudioClip(ctxt, (MCStack *)optr, etype, *t_clip_name, looping == True, *t_notes, t_tempo);
+			OXTMultimediaExecPlayAudioClip(ctxt, (OXTStack *)optr, etype, *t_clip_name, looping == True, *t_notes, t_tempo);
 		}
     }
 }
 
-MCReply::~MCReply()
+OXTReply::~OXTReply()
 {
 	delete message;
 	delete keyword;
 }
 
-Parse_stat MCReply::parse(MCScriptPoint &sp)
+Parse_stat OXTReply::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_LOCK, TT_UNDEFINED, LC_ERRORS) == PS_NORMAL)
@@ -1319,13 +1319,13 @@ Parse_stat MCReply::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCReply::exec_ctxt(MCExecContext& ctxt)
+void OXTReply::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_message;
+    OXTAutoStringRef t_message;
     if (!ctxt . EvalExprAsStringRef(message, EE_REPLY_BADMESSAGEEXP, &t_message))
         return;
     
-    MCAutoStringRef t_keyword;
+    OXTAutoStringRef t_keyword;
     if (!error)
     {
         if (!ctxt . EvalOptionalExprAsNullableStringRef(keyword, EE_REPLY_BADKEYWORDEXP, &t_keyword))
@@ -1333,18 +1333,18 @@ void MCReply::exec_ctxt(MCExecContext& ctxt)
 	}
     
     if (!error)
-		MCScriptingExecReply(ctxt, *t_message, *t_keyword);
+		OXTScriptingExecReply(ctxt, *t_message, *t_keyword);
 	else
-		MCScriptingExecReplyError(ctxt, *t_message);
+		OXTScriptingExecReplyError(ctxt, *t_message);
 }
 
-MCRequest::~MCRequest()
+OXTRequest::~OXTRequest()
 {
 	delete message;
 	delete program;
 }
 
-Parse_stat MCRequest::parse(MCScriptPoint &sp)
+Parse_stat OXTRequest::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_AE, TT_UNDEFINED, AE_AE) == PS_NORMAL)
@@ -1391,37 +1391,37 @@ Parse_stat MCRequest::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRequest::exec_ctxt(MCExecContext& ctxt)
+void OXTRequest::exec_ctxt(OXTExecContext& ctxt)
 {
     if (ae != AE_UNDEFINED)
 	{
-		MCAutoStringRef t_program;
+		OXTAutoStringRef t_program;
         if (!ctxt . EvalOptionalExprAsNullableStringRef(program, EE_REQUEST_BADKEYWORDEXP, &t_program))
             return;
-		MCScriptingExecRequestAppleEvent(ctxt, ae, *t_program);
+		OXTScriptingExecRequestAppleEvent(ctxt, ae, *t_program);
 	}
     
     else
 	{
-		MCAutoStringRef t_message;
+		OXTAutoStringRef t_message;
         if (!ctxt . EvalExprAsStringRef(message, EE_REQUEST_BADMESSAGEEXP, &t_message))
             return;
         
-		MCAutoStringRef t_program;
+		OXTAutoStringRef t_program;
         if (!ctxt . EvalExprAsStringRef(program, EE_REQUEST_BADPROGRAMEXP, &t_program))
             return;
-        MCScriptingExecRequestFromProgram(ctxt, *t_message, *t_program);
+        OXTScriptingExecRequestFromProgram(ctxt, *t_message, *t_program);
 	}
 }
 
-MCStart::~MCStart()
+OXTStart::~OXTStart()
 {
 	delete target;
 	delete stack;
     delete font;
 }
 
-Parse_stat MCStart::parse(MCScriptPoint &sp)
+Parse_stat OXTStart::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1447,7 +1447,7 @@ Parse_stat MCStart::parse(MCScriptPoint &sp)
 		        || sp.skip_token(SP_FACTOR, TT_CHUNK, CT_THIS) == PS_NORMAL)
 		{
 			sp.backup();
-			target = new (nothrow) MCChunk(False);
+			target = new (nothrow) OXTChunk(False);
 			if (target->parse(sp, False) != PS_NORMAL)
 			{
 				sp.adderror(PE_START_BADCHUNK);
@@ -1488,7 +1488,7 @@ Parse_stat MCStart::parse(MCScriptPoint &sp)
 	{
 		if (mode == SC_PLAYER)
 			sp.backup();
-		target = new (nothrow) MCChunk(False);
+		target = new (nothrow) OXTChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_START_BADCHUNK);
@@ -1498,29 +1498,29 @@ Parse_stat MCStart::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-bool MCServerStartSession();
-void MCStart::exec_ctxt(MCExecContext &ctxt)
+bool OXTServerStartSession();
+void OXTStart::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (mode == SC_USING)
 	{
         // TD-2013-06-12: [[ DynamicFonts ]] Look for font.
         if (font != NULL)
         {
-            if (!MCSecureModeCanAccessDisk())
+            if (!OXTSecureModeCanAccessDisk())
             {
                 ctxt . LegacyThrow(EE_DISK_NOPERM);
                 return;
             }
             
-            MCAutoStringRef t_font;
+            OXTAutoStringRef t_font;
             if (!ctxt . EvalExprAsStringRef(font, EE_FONT_BADFILEEXP, &t_font))
                 return;
 
-            MCTextExecStartUsingFont(ctxt, *t_font, is_globally);
+            OXTTextExecStartUsingFont(ctxt, *t_font, is_globally);
         }
 		else if (target != NULL)
 		{
-			MCObject *optr;
+			OXTObject *optr;
 			uint4 parid;
             if (!target->getobj(ctxt, optr, parid, True)
 			        || optr->gettype() != CT_STACK)
@@ -1528,21 +1528,21 @@ void MCStart::exec_ctxt(MCExecContext &ctxt)
                 ctxt . LegacyThrow(EE_START_BADTARGET);
                 return;
 			}
-			MCEngineExecStartUsingStack(ctxt, (MCStack *)optr);
+			OXTEngineExecStartUsingStack(ctxt, (OXTStack *)optr);
 		}
 		else
         {
-			MCAutoStringRef t_name;
+			OXTAutoStringRef t_name;
             if (!ctxt . EvalExprAsStringRef(stack, EE_START_BADTARGET, &t_name))
                 return;
 
-			MCEngineExecStartUsingStackByName(ctxt, *t_name);
+			OXTEngineExecStartUsingStackByName(ctxt, *t_name);
 		}
 	}
 	else if (mode == SC_SESSION)
 	{
 #ifdef _SERVER
-		MCServerExecStartSession(ctxt);
+		OXTServerExecStartSession(ctxt);
 #else
         ctxt . LegacyThrow(EE_SESSION_BADCONTEXT);
         return;
@@ -1550,7 +1550,7 @@ void MCStart::exec_ctxt(MCExecContext &ctxt)
 	}
 	else
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
         if (!target->getobj(ctxt, optr, parid, True))
 		{
@@ -1559,7 +1559,7 @@ void MCStart::exec_ctxt(MCExecContext &ctxt)
 		}
 		if (optr->gettype() == CT_PLAYER)
 		{
-			MCMultimediaExecStartPlayer(ctxt, (MCPlayer *)optr);
+			OXTMultimediaExecStartPlayer(ctxt, (OXTPlayer *)optr);
 		}
 		else
 		{
@@ -1568,19 +1568,19 @@ void MCStart::exec_ctxt(MCExecContext &ctxt)
                 ctxt . LegacyThrow(EE_START_NOTABACKGROUND);
                 return;
 			}
-			MCInterfaceExecStartEditingGroup(ctxt, (MCGroup *)optr);
+			OXTInterfaceExecStartEditingGroup(ctxt, (OXTGroup *)optr);
 		}
     }
 }
 
-MCStop::~MCStop()
+OXTStop::~OXTStop()
 {
 	delete target;
 	delete stack;
     delete font;
 }
 
-Parse_stat MCStop::parse(MCScriptPoint &sp)
+Parse_stat OXTStop::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1608,7 +1608,7 @@ Parse_stat MCStop::parse(MCScriptPoint &sp)
 		        || sp.skip_token(SP_FACTOR, TT_CHUNK, CT_THIS) == PS_NORMAL)
 		{
 			sp.backup();
-			target = new (nothrow) MCChunk(False);
+			target = new (nothrow) OXTChunk(False);
 			if (target->parse(sp, False) != PS_NORMAL)
 			{
 				sp.adderror(PE_START_BADCHUNK);
@@ -1641,11 +1641,11 @@ Parse_stat MCStop::parse(MCScriptPoint &sp)
 	{
 		if (mode == SC_PLAYER)
 			sp.backup();
-		target = new (nothrow) MCChunk(False);
-		MCScriptPoint oldsp(sp);
+		target = new (nothrow) OXTChunk(False);
+		OXTScriptPoint oldsp(sp);
 		bool t_is_chunk;
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
 			t_is_chunk = target->parse(sp, False) == PS_NORMAL;
 		}
 		if (!t_is_chunk)
@@ -1667,11 +1667,11 @@ Parse_stat MCStop::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-bool MCServerStopSession();
+bool OXTServerStopSession();
 
-void MCStop::exec_ctxt(MCExecContext &ctxt)
+void OXTStop::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCObject *optr = NULL;
+	OXTObject *optr = NULL;
 	uint4 parid;
 
 	if (target != NULL)
@@ -1692,34 +1692,34 @@ void MCStop::exec_ctxt(MCExecContext &ctxt)
                 ctxt . LegacyThrow(EE_STOP_NOTABACKGROUND);
                 return;
 			}
-			MCInterfaceExecStopEditingGroup(ctxt, (MCGroup *)optr);
+			OXTInterfaceExecStopEditingGroup(ctxt, (OXTGroup *)optr);
 		}
 		else
-			MCInterfaceExecStopEditingDefaultStack(ctxt);
+			OXTInterfaceExecStopEditingDefaultStack(ctxt);
 		break;
 	case SC_MOVING:
-		MCInterfaceExecStopMovingObject(ctxt, optr);
+		OXTInterfaceExecStopMovingObject(ctxt, optr);
 		break;
 	case SC_PLAYER:
 	case SC_PLAYING:
 		if (optr == NULL)
-			MCMultimediaExecStopPlaying(ctxt);
+			OXTMultimediaExecStopPlaying(ctxt);
 		else
-			MCMultimediaExecStopPlayingObject(ctxt, optr);
+			OXTMultimediaExecStopPlayingObject(ctxt, optr);
 		break;
 	case SC_RECORDING:
-		MCMultimediaExecStopRecording(ctxt);
+		OXTMultimediaExecStopRecording(ctxt);
 		break;
     case SC_USING:
 		{
             // TD-2013-06-12: [[ DynamicFonts ]] Look for font.
             if (font != NULL)
             {
-                MCAutoStringRef t_font;
+                OXTAutoStringRef t_font;
                 if (!ctxt . EvalExprAsStringRef(font, EE_FONT_BADFILEEXP, &t_font))
                     return;
 
-                MCTextExecStopUsingFont(ctxt, *t_font);
+                OXTTextExecStopUsingFont(ctxt, *t_font);
             }
             else if (target != NULL)
 			{
@@ -1729,22 +1729,22 @@ void MCStop::exec_ctxt(MCExecContext &ctxt)
                     ctxt . LegacyThrow(EE_STOP_BADTARGET);
                     return;
 				}
-				MCEngineExecStopUsingStack(ctxt, (MCStack *)optr);
+				OXTEngineExecStopUsingStack(ctxt, (OXTStack *)optr);
 			}
 			else
             {
-                MCAutoStringRef t_name;
+                OXTAutoStringRef t_name;
                 if (!ctxt . EvalExprAsStringRef(stack, EE_STOP_BADTARGET, &t_name))
                     return;
 
-				MCEngineExecStopUsingStackByName(ctxt, *t_name);
+				OXTEngineExecStopUsingStackByName(ctxt, *t_name);
 			}
 		}
 		break;
 	case SC_SESSION:
 		{
 #ifdef _SERVER
-			MCServerExecStopSession(ctxt);
+			OXTServerExecStopSession(ctxt);
 #else
             ctxt . LegacyThrow(EE_SESSION_BADCONTEXT);
             return;
@@ -1755,12 +1755,12 @@ void MCStop::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCType::~MCType()
+OXTType::~OXTType()
 {
 	delete message;
 }
 
-Parse_stat MCType::parse(MCScriptPoint &sp)
+Parse_stat OXTType::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &message) != PS_NORMAL)
@@ -1773,11 +1773,11 @@ Parse_stat MCType::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCType::exec_ctxt(MCExecContext &ctxt)
+void OXTType::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCAutoStringRef t_typing;
+    OXTAutoStringRef t_typing;
     if (!ctxt . EvalExprAsStringRef(message, EE_TYPE_BADSTRINGEXP, &t_typing))
         return;
 
-    MCInterfaceExecType(ctxt, *t_typing, mstate);
+    OXTInterfaceExecType(ctxt, *t_typing, mstate);
 }

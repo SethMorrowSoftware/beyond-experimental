@@ -47,59 +47,59 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCResPlatformInitPixelScaling(void)
+void OXTResPlatformInitPixelScaling(void)
 {
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Pixel scaling not supported on server
-bool MCResPlatformSupportsPixelScaling(void)
-{
-	return false;
-}
-
-// IM-2014-01-31: [[ HiDPI ]] Pixel scaling not supported on server
-bool MCResPlatformCanChangePixelScaling(void)
+bool OXTResPlatformSupportsPixelScaling(void)
 {
 	return false;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Pixel scaling not supported on server
-bool MCResPlatformCanSetPixelScale(void)
+bool OXTResPlatformCanChangePixelScaling(void)
 {
 	return false;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Pixel scaling not supported on server
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
+bool OXTResPlatformCanSetPixelScale(void)
+{
+	return false;
+}
+
+// IM-2014-01-31: [[ HiDPI ]] Pixel scaling not supported on server
+OXTGFloat OXTResPlatformGetDefaultPixelScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-03-14: [[ HiDPI ]] Pixel scaling not supported on server
-MCGFloat MCResPlatformGetUIDeviceScale(void)
+OXTGFloat OXTResPlatformGetUIDeviceScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Pixel scaling not supported on server
-void MCResPlatformHandleScaleChange(void)
+void OXTResPlatformHandleScaleChange(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCStack::findstackd(Window w)
+OXTStack *OXTStack::findstackd(Window w)
 {
 	if (w == window)
 		return this;
 	if (substacks != NULL)
 	{
-		MCStack *tptr = substacks;
+		OXTStack *tptr = substacks;
 		do
 		{
 			if (w == tptr->window)
 				return tptr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != substacks);
 	}
@@ -107,110 +107,110 @@ MCStack *MCStack::findstackd(Window w)
 }
 
 
-void MCStack::realize(void)
+void OXTStack::realize(void)
 {
 	start_externals();
 }
 
-void MCStack::setsizehints(void)
+void OXTStack::setsizehints(void)
 {
 }
 
-void MCStack::sethints(void)
+void OXTStack::sethints(void)
 {
 }
 
-void MCStack::destroywindowshape(void)
+void OXTStack::destroywindowshape(void)
 {
 }
 
-bool MCStack::view_platform_dirtyviewonresize() const
+bool OXTStack::view_platform_dirtyviewonresize() const
 {
 	return false;
 }
 
-void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 {
 }
 
-void MCStack::setgeom(void)
+void OXTStack::setgeom(void)
 {
 	state &= ~CS_NEED_RESIZE;
 }
 
-void MCStack::start_externals()
+void OXTStack::start_externals()
 {
 	loadexternals();
 }
 
-void MCStack::stop_externals()
+void OXTStack::stop_externals()
 {
 	unloadexternals();
 }
 
-void MCStack::platform_openwindow(Boolean override)
+void OXTStack::platform_openwindow(Boolean override)
 {
-	MCscreen -> openwindow(window, override);
+	OXTscreen -> openwindow(window, override);
 }
 
-void MCStack::setopacity(unsigned char p_level)
+void OXTStack::setopacity(unsigned char p_level)
 {
 }
 
-void MCStack::updatemodifiedmark(void)
+void OXTStack::updatemodifiedmark(void)
 {
 }
 
 // MERG-2014-06-02: [[ IgnoreMouseEvents ]] Stub for ignoreMouseEvents.
-void MCStack::updateignoremouseevents(void)
+void OXTStack::updateignoremouseevents(void)
 {
 }
 
-void MCStack::view_platform_updatewindow(MCRegionRef region)
+void OXTStack::view_platform_updatewindow(OXTRegionRef region)
 {
 }
 
-void MCStack::clearscroll(void)
+void OXTStack::clearscroll(void)
 {
 }
 
-void MCStack::applyscroll(void)
+void OXTStack::applyscroll(void)
 {
 }
 
-void MCStack::effectrect(const MCRectangle& p_rect, Boolean& r_abort)
+void OXTStack::effectrect(const OXTRectangle& p_rect, Boolean& r_abort)
 {
 	// There are no visual effects in server mode
-	MCEffectsForget();
+	OXTEffectsForget();
 }
 
 // MM-2013-03-06: [[ RefactorGraphics ]] Added to allow server engines to compile.
-MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
+OXTRectangle OXTStack::view_platform_getwindowrect(OXTGAffineTransform&) const
 {
 	return rect;	
 }
 
-void MCStack::redrawicon(void)
+void OXTStack::redrawicon(void)
 {
 }
 
-void MCStack::enablewindow(bool enable)
+void OXTStack::enablewindow(bool enable)
 {
 }
 
 // MERG-2015-10-12: [[ DocumentFilename ]] Stub for documentFilename.
-void MCStack::updatedocumentfilename(void)
+void OXTStack::updatedocumentfilename(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStack::configure_window_buffer()
+bool OXTStack::configure_window_buffer()
 {
 	return true;
 }
 
-void MCStack::release_window_buffer()
+void OXTStack::release_window_buffer()
 {
 }
 

@@ -25,13 +25,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "aclipimport.h"
 #include "clipsound.h"
 
-double MCClipSamples::seconds(void) const
+double OXTClipSamples::seconds(void) const
 {
 	uint32_t t_each_second = rate * channels * width;
 	return t_each_second != 0 ? (double)size / t_each_second : 0.0;
 }
 
-void MCClipSamplesMakeQuieter(uint8_t *x_samples, size_t p_size, uint32_t p_width, uint32_t p_thousandths)
+void OXTClipSamplesMakeQuieter(uint8_t *x_samples, size_t p_size, uint32_t p_width, uint32_t p_thousandths)
 {
 	if (p_thousandths >= 1000)
 		return;
@@ -55,7 +55,7 @@ void MCClipSamplesMakeQuieter(uint8_t *x_samples, size_t p_size, uint32_t p_widt
 	}
 }
 
-uint2 MCClipSoundGetVolume(uint2 p_loudness)
+uint2 OXTClipSoundGetVolume(uint2 p_loudness)
 {
 	return (uint2)(p_loudness * 0xFFFF / 100);
 }
@@ -65,7 +65,7 @@ uint2 MCClipSoundGetVolume(uint2 p_loudness)
 // and a script that kept a playLoudness of 0 and set it again made a sound of it (inherited
 // from LiveCode). A volume that the system gives back two parts beside what it was set to is
 // still that hundredth.
-uint2 MCClipSoundGetLoudness(uint2 p_volume)
+uint2 OXTClipSoundGetLoudness(uint2 p_volume)
 {
 	const uint4 kBeside = 2 * 100;
 	uint4 t_hundredths = p_volume * 100U;
@@ -74,28 +74,28 @@ uint2 MCClipSoundGetLoudness(uint2 p_volume)
 	return (uint2)((t_hundredths - kBeside + 0xFFFF - 1) / 0xFFFF);
 }
 
-MCClipFile::MCClipFile(void)
+OXTClipFile::OXTClipFile(void)
 	: m_file(nil), m_size(0), m_samples()
 {
 }
 
-MCClipFile::~MCClipFile(void)
+OXTClipFile::~OXTClipFile(void)
 {
 	free(m_file);
 }
 
-bool MCClipFile::make(MCAudioFileContainer p_container, const MCClipSamples& p_samples)
+bool OXTClipFile::make(OXTAudioFileContainer p_container, const OXTClipSamples& p_samples)
 {
 	free(m_file);
 	m_file = nil;
-	if (!MCAudioEncodeFile(p_container, p_samples . data, p_samples . size, p_samples . format,
+	if (!OXTAudioEncodeFile(p_container, p_samples . data, p_samples . size, p_samples . format,
 	                       p_samples . channels, p_samples . width, p_samples . rate, m_file, m_size))
 		return false;
 
-	if (p_container == kMCAudioFileWave)
+	if (p_container == kOXTAudioFileWave)
 	{
-		MCAudioFileSound t_sound;
-		if (!MCAudioDecodeFile(m_file, m_size, t_sound))
+		OXTAudioFileSound t_sound;
+		if (!OXTAudioDecodeFile(m_file, m_size, t_sound))
 			return false;
 		m_samples . data = m_file + t_sound . start;
 		m_samples . size = (uint32_t)t_sound . size;
@@ -109,17 +109,17 @@ bool MCClipFile::make(MCAudioFileContainer p_container, const MCClipSamples& p_s
 
 #if !defined(_DESKTOP) && !defined(__EMSCRIPTEN__)
 
-MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping)
+OXTClipSound *OXTClipSound::play(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping)
 {
 	return nil;
 }
 
-uint2 MCClipSound::getplayloudness(MCClipSound *p_playing)
+uint2 OXTClipSound::getplayloudness(OXTClipSound *p_playing)
 {
 	return 0;
 }
 
-void MCClipSound::setplayloudness(MCClipSound *p_playing, uint2 p_loudness)
+void OXTClipSound::setplayloudness(OXTClipSound *p_playing, uint2 p_loudness)
 {
 }
 

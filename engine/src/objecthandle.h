@@ -22,34 +22,34 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // whether it is still there. What only remembers objects needs no more than this, and
 // not what an object is and does (object.h).
 
-#ifndef __MC_OBJECT_HANDLE__
-#define __MC_OBJECT_HANDLE__
+#ifndef __OXT_OBJECT_HANDLE__
+#define __OXT_OBJECT_HANDLE__
 
 #include "objdefs.h"
 
 #include <type_traits>
 #include <utility>
 
-// Forward declaration of MCObjectCast safe-casting utility function
+// Forward declaration of OXTObjectCast safe-casting utility function
 template <typename T>
-inline T* MCObjectCast(MCObject*);
+inline T* OXTObjectCast(OXTObject*);
 
 // Forward declaration of what an object gets its handles from (object.h)
 template <class T>
-class MCMixinObjectHandle;
+class OXTMixinObjectHandle;
 
 
-// Proxy allowing for weak references to MCObjects
+// Proxy allowing for weak references to OXTObjects
 //
 // OXT-Beyond: all of it is here, where the compiler can put it in place of a call: the
 // engine makes a handle for each reference to an object in a script, and asks one for
 // each control that it goes past
-class MCObjectProxyBase
+class OXTObjectProxyBase
 {
 public:
     
     // Create a proxy for the given object, which holds a reference to it
-    MCObjectProxyBase(MCObject* p_object) :
+    OXTObjectProxyBase(OXTObject* p_object) :
       m_refcount(1),
       m_object(p_object)
     {
@@ -71,13 +71,13 @@ public:
 protected:
     
     uint32_t    m_refcount;
-    MCObject*   m_object;
+    OXTObject*   m_object;
     
     // The proxy can only be deleted by itself
-    ~MCObjectProxyBase()
+    ~OXTObjectProxyBase()
     {
         // Shouldn't get deleted if there are references outstanding!
-        MCAssert(m_refcount == 0);
+        OXTAssert(m_refcount == 0);
     }
     
     void Retain()
@@ -89,15 +89,15 @@ protected:
     {
         // Sanity check to prevent over-releases (which implies a bug in the Handle
         // RAII class) as there shouldn't be another way to get a reference.
-        MCAssert(m_refcount > 0);
+        OXTAssert(m_refcount > 0);
         
         if (--m_refcount == 0)
             delete this;
     }
     
-    MCObject* Get()
+    OXTObject* Get()
     {
-        MCAssert(m_object != nullptr);
+        OXTAssert(m_object != nullptr);
         return m_object;
     }
     
@@ -108,8 +108,8 @@ protected:
 };
 
 
-template <class T = MCObject>
-class MCObjectProxy : public MCObjectProxyBase
+template <class T = OXTObject>
+class OXTObjectProxy : public OXTObjectProxyBase
 {
 public:
     
@@ -120,23 +120,23 @@ private:
     
     T* Get()
     {
-        return static_cast<T*>(MCObjectProxyBase::Get());
+        return static_cast<T*>(OXTObjectProxyBase::Get());
     }
 };
 
 
-// Slightly more readable name for handles to MCObjects
-typedef MCObjectProxy<MCObject>::Handle MCObjectHandle;
+// Slightly more readable name for handles to OXTObjects
+typedef OXTObjectProxy<OXTObject>::Handle OXTObjectHandle;
 
 // Automatic (RAII) class for storage of object handles
 template <class T>
-class MCObjectProxy<T>::Handle
+class OXTObjectProxy<T>::Handle
 {
 public:
     
 	constexpr Handle() = default;
     
-    Handle(MCObjectProxy* p_proxy)
+    Handle(OXTObjectProxy* p_proxy)
     {
         Set(p_proxy);
     }
@@ -158,7 +158,7 @@ public:
 
     constexpr Handle(decltype(nullptr)) {}
     
-    Handle& operator= (MCObjectProxy* p_proxy)
+    Handle& operator= (OXTObjectProxy* p_proxy)
     {
         Set(p_proxy);
         return *this;
@@ -215,7 +215,7 @@ public:
     // Pointer-like access
     T* Get() const
     {
-        MCAssert(!IsBound() || IsValid());
+        OXTAssert(!IsBound() || IsValid());
         
         if (!IsBound())
             return nullptr;
@@ -224,7 +224,7 @@ public:
     }
     T* operator-> () const
     {
-        MCAssert(IsValid());
+        OXTAssert(IsValid());
         return m_proxy->Get();
     }
     operator T* () const
@@ -249,7 +249,7 @@ public:
     template <typename U>
     U* GetAs() const
     {
-        return MCObjectCast<U> (Get());
+        return OXTObjectCast<U> (Get());
     }
     
     // Two Handles are the same if they use the same proxy
@@ -263,12 +263,12 @@ public:
     }
     
     template <class U>
-    bool operator==(const typename MCObjectProxy<U>::Handle& other) const
+    bool operator==(const typename OXTObjectProxy<U>::Handle& other) const
     {
         return m_proxy == other.m_proxy;
     }
     template <class U>
-    bool operator!=(const typename MCObjectProxy<U>::Handle& other) const
+    bool operator!=(const typename OXTObjectProxy<U>::Handle& other) const
     {
         return !(operator==(other));
     }
@@ -277,9 +277,9 @@ public:
     // is only provided for the use of the EventQueue and the ExternalV1
     // interface.
     // **DANGEROUS** Will lead to memory leaks if not balanced
-    MCObjectProxy* ExternalRetain()
+    OXTObjectProxy* ExternalRetain()
     {
-        MCAssert(IsBound());
+        OXTAssert(IsBound());
         m_proxy->Retain();
         return m_proxy;
     }
@@ -290,7 +290,7 @@ public:
     // **DANGEROUS** Will cause memory corruption if not balanced
     void ExternalRelease()
     {
-        MCAssert(IsBound());
+        OXTAssert(IsBound());
         m_proxy->Release();
     }
     
@@ -298,14 +298,14 @@ public:
     // [[ C++11 ]] Currently disabled due to lack of required C++11 support on all platforms
 #if NEEDS_CPP_11 && __cplusplus >= 201103L
     template <class U, class = typename std::enable_if<std::is_convertible<T*, U*>::value, void>::type>
-    operator typename MCObjectProxy<U>::Handle () const
+    operator typename OXTObjectProxy<U>::Handle () const
     {
-        return MCObjectProxy<U>::Handle(static_cast<MCObjectProxy<U>*>(m_proxy));
+        return OXTObjectProxy<U>::Handle(static_cast<OXTObjectProxy<U>*>(m_proxy));
     }
 #endif
 
     /* Swap the contents of two object handles. Allows std::swap() to be
-     * used on MCObjectHandle instances of exactly the same type. */
+     * used on OXTObjectHandle instances of exactly the same type. */
     void swap(Handle& x_other)
     {
         std::swap(m_proxy, x_other.m_proxy);
@@ -319,9 +319,9 @@ public:
 private:
     
     // The proxy for the object this is a handle to
-    MCObjectProxy*  m_proxy = nullptr;
+    OXTObjectProxy*  m_proxy = nullptr;
     
-    void Set(MCObjectProxy* p_proxy)
+    void Set(OXTObjectProxy* p_proxy)
     {
         if (m_proxy != p_proxy)
         {
@@ -335,14 +335,14 @@ private:
     
     void Set(decltype(nullptr))
     {
-        Set(static_cast<MCObjectProxy*>(nullptr));
+        Set(static_cast<OXTObjectProxy*>(nullptr));
     }
     
-    // For MCObject and derivatives. The object holds its proxy as long as it is there,
+    // For OXTObject and derivatives. The object holds its proxy as long as it is there,
     // so that no handle has to be made to ask for it
     void Set(const T* p_object)
     {
-        Set(p_object != nullptr ? p_object->MCMixinObjectHandle<T>::GetProxy() : nullptr);
+        Set(p_object != nullptr ? p_object->OXTMixinObjectHandle<T>::GetProxy() : nullptr);
     }
 };
 

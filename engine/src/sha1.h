@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SHA1__
-#define __MC_SHA1__
+#ifndef __OXT_SHA1__
+#define __OXT_SHA1__
 
 struct sha1_state_t
 {

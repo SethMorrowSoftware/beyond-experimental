@@ -64,9 +64,9 @@ char *said_of_language(nl_item p_item)
 	}
 }
 
-std::string text_of(MCStringRef p_string)
+std::string text_of(OXTStringRef p_string)
 {
-	MCAutoStringRefAsCString t_text;
+	OXTAutoStringRefAsCString t_text;
 	if (!t_text.Lock(p_string))
 		return "(no text)";
 	return *t_text;
@@ -77,15 +77,15 @@ class unix_date_locale : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 	}
 
 	// The short time, the long one, and the words for AM and PM
 	std::string TimesOf(const char *p_time, const char *p_morning, const char *p_evening)
 	{
 		s_language = { "%x", p_time, p_morning, p_evening };
-		MCDateTimeLocale t_locale;
-		MCUnixFetchDateTimeLocale(said_of_language, t_locale);
+		OXTDateTimeLocale t_locale;
+		OXTUnixFetchDateTimeLocale(said_of_language, t_locale);
 		EXPECT_EQ(text_of(*t_locale.time24_formats[0]), "!%H:%M");
 		EXPECT_EQ(text_of(*t_locale.time24_formats[1]), "!%H:%M:%S");
 		return text_of(*t_locale.time_formats[0]) + "|" + text_of(*t_locale.time_formats[1]) + "|" +
@@ -95,8 +95,8 @@ protected:
 	std::string DateOf(const char *p_date)
 	{
 		s_language = { p_date, "", "", "" };
-		MCDateTimeLocale t_locale;
-		MCUnixFetchDateTimeLocale(said_of_language, t_locale);
+		OXTDateTimeLocale t_locale;
+		OXTUnixFetchDateTimeLocale(said_of_language, t_locale);
 		return text_of(*t_locale.date_formats[0]);
 	}
 };
@@ -104,8 +104,8 @@ protected:
 TEST_F(unix_date_locale, names)
 {
 	s_language = { "%d.%m.%Y", "", "", "" };
-	MCDateTimeLocale t_locale;
-	MCUnixFetchDateTimeLocale(said_of_language, t_locale);
+	OXTDateTimeLocale t_locale;
+	OXTUnixFetchDateTimeLocale(said_of_language, t_locale);
 	EXPECT_EQ(text_of(*t_locale.weekday_names[0]), "Sontag");
 	EXPECT_EQ(text_of(*t_locale.weekday_names[6]), "Samstag");
 	EXPECT_EQ(text_of(*t_locale.abbrev_weekday_names[0]), "So");

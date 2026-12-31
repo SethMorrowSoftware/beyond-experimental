@@ -21,7 +21,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-/*uindex_t MCUnicodeCharsSharedPrefixExact(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_prefix, uindex_t p_prefix_length)
+/*uindex_t OXTUnicodeCharsSharedPrefixExact(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_prefix, uindex_t p_prefix_length)
 {
 	// TODO: use ICU
     // Unfortunately, this is less than trivial as ICU doesn't provide a
@@ -48,7 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 	return t_count;
 }
 
-uindex_t MCUnicodeCharsSharedPrefixCaseless(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_prefix, uindex_t p_prefix_length)
+uindex_t OXTUnicodeCharsSharedPrefixCaseless(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_prefix, uindex_t p_prefix_length)
 {
     // TODO: use ICU
     // Unfortunately, this is less than trivial as ICU doesn't provide a
@@ -62,7 +62,7 @@ uindex_t MCUnicodeCharsSharedPrefixCaseless(const unichar_t *p_string, uindex_t 
 			break;
 		
 		compare_t d;
-		d = MCUnicodeCharFold(*p_string++) - MCUnicodeCharFold(*p_prefix++);
+		d = OXTUnicodeCharFold(*p_string++) - OXTUnicodeCharFold(*p_prefix++);
 		if (d != 0)
 			break;
 		
@@ -75,7 +75,7 @@ uindex_t MCUnicodeCharsSharedPrefixCaseless(const unichar_t *p_string, uindex_t 
 	return t_count;
 }
 
-uindex_t MCUnicodeCharsSharedSuffixExact(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_suffix, uindex_t p_suffix_length)
+uindex_t OXTUnicodeCharsSharedSuffixExact(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_suffix, uindex_t p_suffix_length)
 {
     // TODO: use ICU
     // Unfortunately, this is less than trivial as ICU doesn't provide a
@@ -105,7 +105,7 @@ uindex_t MCUnicodeCharsSharedSuffixExact(const unichar_t *p_string, uindex_t p_s
 	return t_count;
 }
 
-uindex_t MCUnicodeCharsSharedSuffixCaseless(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_suffix, uindex_t p_suffix_length)
+uindex_t OXTUnicodeCharsSharedSuffixCaseless(const unichar_t *p_string, uindex_t p_string_length, const unichar_t *p_suffix, uindex_t p_suffix_length)
 {
     // TODO: use ICU
     // Unfortunately, this is less than trivial as ICU doesn't provide a
@@ -122,7 +122,7 @@ uindex_t MCUnicodeCharsSharedSuffixCaseless(const unichar_t *p_string, uindex_t 
 			break;
 		
 		compare_t d;
-		d = MCUnicodeCharFold(*--p_string) - MCUnicodeCharFold(*--p_suffix);
+		d = OXTUnicodeCharFold(*--p_string) - OXTUnicodeCharFold(*--p_suffix);
 		if (d != 0)
 			break;
 		
@@ -137,7 +137,7 @@ uindex_t MCUnicodeCharsSharedSuffixCaseless(const unichar_t *p_string, uindex_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-hash_t MCUnicodeCharsHashExact(const unichar_t *p_chars, uindex_t p_char_count)
+hash_t OXTUnicodeCharsHashExact(const unichar_t *p_chars, uindex_t p_char_count)
 {
 	hash_t t_value;
 	t_value = 0;
@@ -146,32 +146,32 @@ hash_t MCUnicodeCharsHashExact(const unichar_t *p_chars, uindex_t p_char_count)
 	return t_value;
 }
 
-hash_t MCUnicodeCharsHashCaseless(const unichar_t *p_chars, uindex_t p_char_count)
+hash_t OXTUnicodeCharsHashCaseless(const unichar_t *p_chars, uindex_t p_char_count)
 {
 	hash_t t_value;
 	t_value = 0;
 	while(p_char_count--)
-		t_value += (t_value << 3) + MCUnicodeCharFold(*p_chars++);
+		t_value += (t_value << 3) + OXTUnicodeCharFold(*p_chars++);
 	return t_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUnicodeCharsLowercase(unichar_t *p_chars, uindex_t p_char_count)
+void OXTUnicodeCharsLowercase(unichar_t *p_chars, uindex_t p_char_count)
 {
 	for(uindex_t i = 0; i < p_char_count; i++)
-		p_chars[i] = MCUnicodeCharFold(p_chars[i]);
+		p_chars[i] = OXTUnicodeCharFold(p_chars[i]);
 }
 
-void MCUnicodeCharsUppercase(unichar_t *p_chars, uindex_t p_char_count)
+void OXTUnicodeCharsUppercase(unichar_t *p_chars, uindex_t p_char_count)
 {
 	for(uindex_t i = 0; i < p_char_count; i++)
-		p_chars[i] = MCUnicodeCharUppercase(p_chars[i]);
+		p_chars[i] = OXTUnicodeCharUppercase(p_chars[i]);
 }
 */
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeCharsMapToNative(const unichar_t *p_uchars, uindex_t p_uchar_count, char_t *p_nchars, uindex_t& r_nchar_count, char_t p_invalid)
+bool OXTUnicodeCharsMapToNative(const unichar_t *p_uchars, uindex_t p_uchar_count, char_t *p_nchars, uindex_t& r_nchar_count, char_t p_invalid)
 {
 	bool t_lossy;
 	t_lossy = false;
@@ -181,7 +181,7 @@ bool MCUnicodeCharsMapToNative(const unichar_t *p_uchars, uindex_t p_uchar_count
 	for(uindex_t i = 0; i < p_uchar_count; i++)
 	{
 		uint8_t t_native_char;
-		if (!MCUnicodeCharMapToNative(p_uchars[i], t_native_char))
+		if (!OXTUnicodeCharMapToNative(p_uchars[i], t_native_char))
 		{
 			t_native_char = p_invalid;
 			t_lossy = true;	
@@ -192,27 +192,27 @@ bool MCUnicodeCharsMapToNative(const unichar_t *p_uchars, uindex_t p_uchar_count
 	return !t_lossy;
 }
 
-void MCUnicodeCharsMapFromNative(const char_t *p_chars, uindex_t p_char_count, unichar_t *p_uchars)
+void OXTUnicodeCharsMapFromNative(const char_t *p_chars, uindex_t p_char_count, unichar_t *p_uchars)
 {
 	for(uindex_t i = 0; i < p_char_count; i++)
-		p_uchars[i] = MCUnicodeCharMapFromNative(p_chars[i]);
+		p_uchars[i] = OXTUnicodeCharMapFromNative(p_chars[i]);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 /*
-unichar_t MCUnicodeCharFold(unichar_t p_char)
+unichar_t OXTUnicodeCharFold(unichar_t p_char)
 {
 	char_t t_native_char;
-	if (MCUnicodeCharMapToNative(p_char, t_native_char))
-		return MCUnicodeCharMapFromNative(MCNativeCharFold(t_native_char));
+	if (OXTUnicodeCharMapToNative(p_char, t_native_char))
+		return OXTUnicodeCharMapFromNative(OXTNativeCharFold(t_native_char));
 	return p_char;
 }
 
-unichar_t MCUnicodeCharUppercase(unichar_t p_char)
+unichar_t OXTUnicodeCharUppercase(unichar_t p_char)
 {
 	char_t t_native_char;
-	if (MCUnicodeCharMapToNative(p_char, t_native_char))
-		return MCUnicodeCharMapFromNative(MCNativeCharUppercase(t_native_char));
+	if (OXTUnicodeCharMapToNative(p_char, t_native_char))
+		return OXTUnicodeCharMapFromNative(OXTNativeCharUppercase(t_native_char));
 	return p_char;
 }
 */
@@ -423,30 +423,30 @@ static int32_t UnicodeToUTF8(const unichar_t *p_src, int32_t p_src_count, byte_t
 
 // If utf8bytes is nil, returns the number of bytes needed to convert the chars
 // If utf8bytes is not nil, does the conversion
-uindex_t MCUnicodeCharsMapToUTF8(const unichar_t *wchars, uindex_t wchar_count, byte_t *utf8bytes, uindex_t utf8byte_count)
+uindex_t OXTUnicodeCharsMapToUTF8(const unichar_t *wchars, uindex_t wchar_count, byte_t *utf8bytes, uindex_t utf8byte_count)
 {
     return UnicodeToUTF8(wchars, wchar_count * 2, utf8bytes, utf8byte_count);
 }
 
 // If wchars is nil, returns the size of the buffer (in wchars needed)
 // If wchars is not nil, does the conversion into wchars
-uindex_t MCUnicodeCharsMapFromUTF8(const byte_t *utf8bytes, uindex_t utf8byte_count, unichar_t *wchars, uindex_t wchar_count)
+uindex_t OXTUnicodeCharsMapFromUTF8(const byte_t *utf8bytes, uindex_t utf8byte_count, unichar_t *wchars, uindex_t wchar_count)
 {
     return UTF8ToUnicode(utf8bytes, utf8byte_count, wchars, wchar_count * 2) / 2;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-char_t MCUnicodeCharMapToNativeLossy(unichar_t p_uchar)
+char_t OXTUnicodeCharMapToNativeLossy(unichar_t p_uchar)
 {
 	char_t t_char;
-	if (MCUnicodeCharMapToNative(p_uchar, t_char))
+	if (OXTUnicodeCharMapToNative(p_uchar, t_char))
 		return t_char;
 	return '?';
 }
 		
 	
-bool MCUnicodeCharMapToNative(unichar_t p_uchar, char_t& r_nchar)
+bool OXTUnicodeCharMapToNative(unichar_t p_uchar, char_t& r_nchar)
 {
 #if defined(__WINDOWS_1252__)
 	static const uint32_t s_singletons[] =
@@ -531,18 +531,18 @@ bool MCUnicodeCharMapToNative(unichar_t p_uchar, char_t& r_nchar)
 	return false;
 }
 
-unichar_t MCUnicodeCharMapFromNative(char_t p_nchar)
+unichar_t OXTUnicodeCharMapFromNative(char_t p_nchar)
 {
 #if defined(__WINDOWS_1252__)
-	static const unichar_t kMCStringUnicodeFromWindows1252_Mapping[] =
+	static const unichar_t kOXTStringUnicodeFromWindows1252_Mapping[] =
 	{
 		0x20ac, 0x0081, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 
 		0x0152, 0x008d, 0x017d, 0x008f, 0x0090, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 
 		0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x009d, 0x017e, 0x0178
 	};
-	return p_nchar < 0x80 || p_nchar >= 0xA0 ? (unichar_t)p_nchar :  kMCStringUnicodeFromWindows1252_Mapping[p_nchar - 0x80];
+	return p_nchar < 0x80 || p_nchar >= 0xA0 ? (unichar_t)p_nchar :  kOXTStringUnicodeFromWindows1252_Mapping[p_nchar - 0x80];
 #elif defined(__MACROMAN__)
-	static const unichar_t kMCStringUnicodeFromMacRoman_Mapping[] =
+	static const unichar_t kOXTStringUnicodeFromMacRoman_Mapping[] =
 	{
 		0x00c4, 0x00c5, 0x00c7, 0x00c9, 0x00d1, 0x00d6, 0x00dc, 0x00e1, 0x00e0, 0x00e2, 0x00e4, 0x00e3, 
 		0x00e5, 0x00e7, 0x00e9, 0x00e8, 0x00ea, 0x00eb, 0x00ed, 0x00ec, 0x00ee, 0x00ef, 0x00f1, 0x00f3, 
@@ -556,7 +556,7 @@ unichar_t MCUnicodeCharMapFromNative(char_t p_nchar)
 		0x00cf, 0x00cc, 0x00d3, 0x00d4, 0xf8ff, 0x00d2, 0x00da, 0x00db, 0x00d9, 0x0131, 0x02c6, 0x02dc, 
 		0x00af, 0x02d8, 0x02d9, 0x02da, 0x00b8, 0x02dd, 0x02db, 0x02c7 
 	};
-	return p_nchar < 0x80 ? (unichar_t)p_nchar : kMCStringUnicodeFromMacRoman_Mapping[p_nchar - 0x80];
+	return p_nchar < 0x80 ? (unichar_t)p_nchar : kOXTStringUnicodeFromMacRoman_Mapping[p_nchar - 0x80];
 #elif defined(__ISO_8859_1__)
 	return (unichar_t)p_nchar;
 #else

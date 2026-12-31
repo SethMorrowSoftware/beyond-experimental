@@ -19,6 +19,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #define __DSKW32_H__
 
 // What the program was started with, after its name (dskw32main.cpp)
-MCStringRef MCWindowsGetCommandLine(void);
+OXTStringRef OXTWindowsGetCommandLine(void);
 
 #endif

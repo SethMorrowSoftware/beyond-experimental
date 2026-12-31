@@ -49,21 +49,21 @@ inline int32_t PointsToThousandthsInch(int32_t p_value)
 ///////////////////////////////////////////////////////////////////////////////
 
 // (empty if there is none)
-void WindowsGetDefaultPrinter(MCStringRef &r_printer);
+void WindowsGetDefaultPrinter(OXTStringRef &r_printer);
 
 // The settings of a printer, to be freed with free: its own, or those of p_indevmode
 // as its driver can take them. NULL if there is no such printer.
-DEVMODEW *WindowsGetPrinterInfo(MCStringRef p_printer_name, DEVMODEW *p_indevmode = NULL);
+DEVMODEW *WindowsGetPrinterInfo(OXTStringRef p_printer_name, DEVMODEW *p_indevmode = NULL);
 
 // The size of the paper that is set, in tenths of a millimeter
-bool WindowsGetPrinterPaperSize(MCStringRef p_name, DEVMODEW *p_devmode, POINT& r_point);
+bool WindowsGetPrinterPaperSize(OXTStringRef p_name, DEVMODEW *p_devmode, POINT& r_point);
 
 // The number that the driver has for paper of a size in points
-bool WindowsGetPrinterPaperIndex(MCStringRef p_name, DEVMODEW *p_devmode, uint32_t p_width_pts, uint32_t p_height_pts, uint32_t& r_index);
+bool WindowsGetPrinterPaperIndex(OXTStringRef p_name, DEVMODEW *p_devmode, uint32_t p_width_pts, uint32_t p_height_pts, uint32_t& r_index);
 
-MCPrinterFeatureSet WindowsGetPrinterFeatures(MCStringRef p_name, DEVMODEW *p_devmode);
+OXTPrinterFeatureSet WindowsGetPrinterFeatures(OXTStringRef p_name, DEVMODEW *p_devmode);
 
 // Where on the paper the printer can print, in points
-MCRectangle WindowsGetPrinterRectangle(MCStringRef p_name, DEVMODEW *p_devmode);
+OXTRectangle WindowsGetPrinterRectangle(OXTStringRef p_name, DEVMODEW *p_devmode);
 
 #endif

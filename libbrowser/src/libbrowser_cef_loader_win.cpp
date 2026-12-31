@@ -27,101 +27,101 @@
 #include "libbrowser_cef_dll.h"
 
 // The engine's (engine/src/util.cpp)
-extern "C" void *MCSupportLibraryLoad(const char *p_path);
-extern "C" void MCSupportLibraryUnload(void *p_handle);
-extern "C" char *MCSupportLibraryCopyNativePath(void *p_handle);
-extern "C" void *MCSupportLibraryLookupSymbol(void *p_handle, const char *p_symbol);
+extern "C" void *OXTSupportLibraryLoad(const char *p_path);
+extern "C" void OXTSupportLibraryUnload(void *p_handle);
+extern "C" char *OXTSupportLibraryCopyNativePath(void *p_handle);
+extern "C" void *OXTSupportLibraryLookupSymbol(void *p_handle, const char *p_symbol);
 
-static bool MCBrowserCefListCreate(MCBrowserListRef &r_list, uint32_t p_size)
+static bool OXTBrowserCefListCreate(OXTBrowserListRef &r_list, uint32_t p_size)
 {
-	return MCBrowserListCreate(r_list, p_size);
+	return OXTBrowserListCreate(r_list, p_size);
 }
 
-static bool MCBrowserCefDictionaryCreate(MCBrowserDictionaryRef &r_dict, uint32_t p_size)
+static bool OXTBrowserCefDictionaryCreate(OXTBrowserDictionaryRef &r_dict, uint32_t p_size)
 {
-	return MCBrowserDictionaryCreate(r_dict, p_size);
+	return OXTBrowserDictionaryCreate(r_dict, p_size);
 }
 
 static void *s_cef_library = nullptr;
-static MCBrowserCefCreateFactoryFunc s_create_factory = nullptr;
+static OXTBrowserCefCreateFactoryFunc s_create_factory = nullptr;
 
-static bool MCBrowserCefLoadLibrary()
+static bool OXTBrowserCefLoadLibrary()
 {
 	if (s_create_factory != nullptr)
 		return true;
 
-	// The order __MCCefGetLibraryPath looks for libcef in
+	// The order __OXTCefGetLibraryPath looks for libcef in
 	const char *t_paths[] =
 	{
-		"./CEF/" kMCBrowserCefLibraryName,
-		"./Externals/CEF/" kMCBrowserCefLibraryName,
+		"./CEF/" kOXTBrowserCefLibraryName,
+		"./Externals/CEF/" kOXTBrowserCefLibraryName,
 	};
 
 	for (const char *t_path : t_paths)
 	{
-		void *t_library = MCSupportLibraryLoad(t_path);
+		void *t_library = OXTSupportLibraryLoad(t_path);
 		if (t_library == nullptr)
 			continue;
 
-		void *t_symbol = MCSupportLibraryLookupSymbol(t_library, kMCBrowserCefCreateFactoryName);
+		void *t_symbol = OXTSupportLibraryLookupSymbol(t_library, kOXTBrowserCefCreateFactoryName);
 		if (t_symbol == nullptr)
 		{
-			MCSupportLibraryUnload(t_library);
+			OXTSupportLibraryUnload(t_library);
 			continue;
 		}
 
 		// Kept loaded for the life of the process: CEF cannot be started
 		// again in one process once it has shut down
 		s_cef_library = t_library;
-		s_create_factory = reinterpret_cast<MCBrowserCefCreateFactoryFunc>(t_symbol);
+		s_create_factory = reinterpret_cast<OXTBrowserCefCreateFactoryFunc>(t_symbol);
 		return true;
 	}
 
 	return false;
 }
 
-bool MCCefBrowserFactoryCreate(MCBrowserFactoryRef &r_factory)
+bool OXTCefBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory)
 {
-	if (!MCBrowserCefLoadLibrary())
+	if (!OXTBrowserCefLoadLibrary())
 		return false;
 
-	MCBrowserCefHost t_host = {};
-	t_host.version = kMCBrowserCefHostVersion;
-	t_host.size = sizeof(MCBrowserCefHost);
+	OXTBrowserCefHost t_host = {};
+	t_host.version = kOXTBrowserCefHostVersion;
+	t_host.size = sizeof(OXTBrowserCefHost);
 
-	t_host.memory_allocate = MCBrowserMemoryAllocate;
-	t_host.memory_reallocate = MCBrowserMemoryReallocate;
-	t_host.memory_deallocate = MCBrowserMemoryDeallocate;
+	t_host.memory_allocate = OXTBrowserMemoryAllocate;
+	t_host.memory_reallocate = OXTBrowserMemoryReallocate;
+	t_host.memory_deallocate = OXTBrowserMemoryDeallocate;
 
-	t_host.add_runloop_action = MCBrowserAddRunloopAction;
-	t_host.remove_runloop_action = MCBrowserRemoveRunloopAction;
-	t_host.runloop_wait = MCBrowserRunloopWait;
-	t_host.runloop_break_wait = MCBrowserRunloopBreakWait;
+	t_host.add_runloop_action = OXTBrowserAddRunloopAction;
+	t_host.remove_runloop_action = OXTBrowserRemoveRunloopAction;
+	t_host.runloop_wait = OXTBrowserRunloopWait;
+	t_host.runloop_break_wait = OXTBrowserRunloopBreakWait;
 
-	t_host.list_create = MCBrowserCefListCreate;
-	t_host.list_retain = MCBrowserListRetain;
-	t_host.list_release = MCBrowserListRelease;
-	t_host.list_set_boolean = MCBrowserListSetBoolean;
-	t_host.list_set_integer = MCBrowserListSetInteger;
-	t_host.list_set_double = MCBrowserListSetDouble;
-	t_host.list_set_utf8_string = MCBrowserListSetUTF8String;
-	t_host.list_set_list = MCBrowserListSetList;
-	t_host.list_set_dictionary = MCBrowserListSetDictionary;
-	t_host.dictionary_create = MCBrowserCefDictionaryCreate;
-	t_host.dictionary_release = MCBrowserDictionaryRelease;
-	t_host.dictionary_set_boolean = MCBrowserDictionarySetBoolean;
-	t_host.dictionary_set_integer = MCBrowserDictionarySetInteger;
-	t_host.dictionary_set_double = MCBrowserDictionarySetDouble;
-	t_host.dictionary_set_utf8_string = MCBrowserDictionarySetUTF8String;
-	t_host.dictionary_set_list = MCBrowserDictionarySetList;
-	t_host.dictionary_set_dictionary = MCBrowserDictionarySetDictionary;
+	t_host.list_create = OXTBrowserCefListCreate;
+	t_host.list_retain = OXTBrowserListRetain;
+	t_host.list_release = OXTBrowserListRelease;
+	t_host.list_set_boolean = OXTBrowserListSetBoolean;
+	t_host.list_set_integer = OXTBrowserListSetInteger;
+	t_host.list_set_double = OXTBrowserListSetDouble;
+	t_host.list_set_utf8_string = OXTBrowserListSetUTF8String;
+	t_host.list_set_list = OXTBrowserListSetList;
+	t_host.list_set_dictionary = OXTBrowserListSetDictionary;
+	t_host.dictionary_create = OXTBrowserCefDictionaryCreate;
+	t_host.dictionary_release = OXTBrowserDictionaryRelease;
+	t_host.dictionary_set_boolean = OXTBrowserDictionarySetBoolean;
+	t_host.dictionary_set_integer = OXTBrowserDictionarySetInteger;
+	t_host.dictionary_set_double = OXTBrowserDictionarySetDouble;
+	t_host.dictionary_set_utf8_string = OXTBrowserDictionarySetUTF8String;
+	t_host.dictionary_set_list = OXTBrowserDictionarySetList;
+	t_host.dictionary_set_dictionary = OXTBrowserDictionarySetDictionary;
 
-	t_host.library_load = MCSupportLibraryLoad;
-	t_host.library_unload = MCSupportLibraryUnload;
-	t_host.library_copy_native_path = MCSupportLibraryCopyNativePath;
-	t_host.library_lookup_symbol = MCSupportLibraryLookupSymbol;
+	t_host.library_load = OXTSupportLibraryLoad;
+	t_host.library_unload = OXTSupportLibraryUnload;
+	t_host.library_copy_native_path = OXTSupportLibraryCopyNativePath;
+	t_host.library_lookup_symbol = OXTSupportLibraryLookupSymbol;
 
-	MCBrowserFactoryRef t_factory = nullptr;
+	OXTBrowserFactoryRef t_factory = nullptr;
 	if (!s_create_factory(&t_host, &t_factory) || t_factory == nullptr)
 		return false;
 

@@ -41,69 +41,69 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * The fonts of a web page
  * ================================================================ */
 
-class MCEmscriptenFonts: public MCSystemFonts
+class OXTEmscriptenFonts: public OXTSystemFonts
 {
 public:
-	void make(MCNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, MCFontStruct& r_font) override;
-	void unmake(MCFontStruct& p_font) override;
+	void make(OXTNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, OXTFontStruct& r_font) override;
+	void unmake(OXTFontStruct& p_font) override;
 
 	NoSize nosize(void) const override { return kNoSizeIsAnyOfTheStyle; }
 
-	bool listnames(MCStringRef p_type, MCListRef& r_names) override;
-	bool listsizes(MCStringRef p_name, MCListRef& r_sizes) override;
-	bool liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles) override;
-	bool listfaces(MCStringRef p_name, MCListRef& r_faces) override;
+	bool listnames(OXTStringRef p_type, OXTListRef& r_names) override;
+	bool listsizes(OXTStringRef p_name, OXTListRef& r_sizes) override;
+	bool liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles) override;
+	bool listfaces(OXTStringRef p_name, OXTListRef& r_faces) override;
 };
 
-MCSystemFonts *
-MCSystemFonts::open(void)
+OXTSystemFonts *
+OXTSystemFonts::open(void)
 {
-	return new (nothrow) MCEmscriptenFonts;
+	return new (nothrow) OXTEmscriptenFonts;
 }
 
 void
-MCEmscriptenFonts::make(MCNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, MCFontStruct& r_font)
+OXTEmscriptenFonts::make(OXTNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, OXTFontStruct& r_font)
 {
-	MCAutoStringRef t_name;
-	/* UNCHECKED */ MCFontNameWithoutEncoding(p_name, &t_name);
+	OXTAutoStringRef t_name;
+	/* UNCHECKED */ OXTFontNameWithoutEncoding(p_name, &t_name);
 
-	MCSkiaFont *t_font = static_cast<MCSkiaFont *>(MCEmscriptenFontCreate(*t_name, p_size, (p_style & FA_WEIGHT) > 0x05, (p_style & FA_ITALIC) != 0));
-	r_font.fid = (MCSysFontHandle)t_font;
+	OXTSkiaFont *t_font = static_cast<OXTSkiaFont *>(OXTEmscriptenFontCreate(*t_name, p_size, (p_style & FA_WEIGHT) > 0x05, (p_style & FA_ITALIC) != 0));
+	r_font.fid = (OXTSysFontHandle)t_font;
 	r_font.typeface = t_font->typeface;
 	r_font.synthetic_italic = t_font->synthetic_italic;
-	MCEmscriptenFontGetMetrics(t_font, r_font.m_ascent, r_font.m_descent, r_font.m_leading, r_font.m_xheight);
+	OXTEmscriptenFontGetMetrics(t_font, r_font.m_ascent, r_font.m_descent, r_font.m_leading, r_font.m_xheight);
 }
 
 void
-MCEmscriptenFonts::unmake(MCFontStruct& p_font)
+OXTEmscriptenFonts::unmake(OXTFontStruct& p_font)
 {
-	MCEmscriptenFontDestroy(p_font.fid);
+	OXTEmscriptenFontDestroy(p_font.fid);
 }
 
 bool
-MCEmscriptenFonts::listnames(MCStringRef p_type, MCListRef& r_names)
+OXTEmscriptenFonts::listnames(OXTStringRef p_type, OXTListRef& r_names)
 {
-	return MCEmscriptenListFontFamilies(r_names);
+	return OXTEmscriptenListFontFamilies(r_names);
 }
 
 /* All fonts are scalable on Emscripten, so return 0 */
 bool
-MCEmscriptenFonts::listsizes(MCStringRef p_name, MCListRef& r_sizes)
+OXTEmscriptenFonts::listsizes(OXTStringRef p_name, OXTListRef& r_sizes)
 {
-	return MCFontListAnySize(r_sizes);
+	return OXTFontListAnySize(r_sizes);
 }
 
 bool
-MCEmscriptenFonts::liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles)
+OXTEmscriptenFonts::liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles)
 {
-	return MCEmscriptenListFontsForFamily(p_name, p_size, r_styles);
+	return OXTEmscriptenListFontsForFamily(p_name, p_size, r_styles);
 }
 
 // OXT-Beyond: fontStyles(name, size, "faces"). This platform lists no faces
 //   by name (fontNames("faces") gives its fontNames), so the list is empty.
 bool
-MCEmscriptenFonts::listfaces(MCStringRef p_name, MCListRef& r_faces)
+OXTEmscriptenFonts::listfaces(OXTStringRef p_name, OXTListRef& r_faces)
 {
-	r_faces = MCValueRetain(kMCEmptyList);
+	r_faces = OXTValueRetain(kOXTEmptyList);
 	return true;
 }

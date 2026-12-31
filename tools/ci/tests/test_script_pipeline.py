@@ -92,24 +92,24 @@ class ScriptPipeline(unittest.TestCase):
     def test_no_name_of_the_engine_stands_without_a_file(self):
         """An engine's name (MC..., ES_...) has its file somewhere on the page"""
         placed = {name for name, _ in names(self.page)}
-        tables = set(re.findall(r'\bES_\w+', self.page)) | {'MCResult'}
+        tables = set(re.findall(r'\bES_\w+', self.page)) | {'OXTResult'}
         for name in sorted(set(re.findall(r'`(MC\w+(?:::\w+)?)`', self.page)) - tables):
             with self.subTest(name=name):
                 self.assertIn(name, placed)
 
     def test_it_would_see_what_has_moved(self):
-        page = ('reads it: `MCObject::message` and `MCObject::nothing` (`object.cpp`), or not (`MCgone`, `globals.h`)\n'
-                '\n| Variable | What it is |\n| --- | --- |\n| `MCone`, `MCtwo` (`globals.h`) | `MCno` |\n'
-                '| `MCthree` (`debug.h`) | |\n')
-        self.assertEqual(names(page), {('MCObject::message', 'object.cpp'), ('MCObject::nothing', 'object.cpp'),
-                                       ('MCgone', 'globals.h'), ('MCone', 'globals.h'), ('MCtwo', 'globals.h'),
-                                       ('MCthree', 'debug.h')})
-        source = '// MCgone\nExec_stat MCObject::message(MCNameRef mess)\n{\n}\nclass MCThing\n{\n\tvoid go();\n};\n'
-        self.assertTrue(has(source, 'MCObject::message', 'object.cpp'))
-        self.assertTrue(has(source, 'MCThing::go', 'thing.h'))
-        for name in ('MCObject::nothing', 'MCThing::message', 'MCgone'):
+        page = ('reads it: `OXTObject::message` and `OXTObject::nothing` (`object.cpp`), or not (`OXTgone`, `globals.h`)\n'
+                '\n| Variable | What it is |\n| --- | --- |\n| `OXTone`, `OXTtwo` (`globals.h`) | `OXTno` |\n'
+                '| `OXTthree` (`debug.h`) | |\n')
+        self.assertEqual(names(page), {('OXTObject::message', 'object.cpp'), ('OXTObject::nothing', 'object.cpp'),
+                                       ('OXTgone', 'globals.h'), ('OXTone', 'globals.h'), ('OXTtwo', 'globals.h'),
+                                       ('OXTthree', 'debug.h')})
+        source = '// OXTgone\nExec_stat OXTObject::message(OXTNameRef mess)\n{\n}\nclass OXTThing\n{\n\tvoid go();\n};\n'
+        self.assertTrue(has(source, 'OXTObject::message', 'object.cpp'))
+        self.assertTrue(has(source, 'OXTThing::go', 'thing.h'))
+        for name in ('OXTObject::nothing', 'OXTThing::message', 'OXTgone'):
             self.assertFalse(has(source, name, 'object.cpp'), name)
-        self.assertFalse(has('class MCThing;\n', 'MCThing', 'thing.h'))
+        self.assertFalse(has('class OXTThing;\n', 'OXTThing', 'thing.h'))
 
 
 if __name__ == '__main__':

@@ -40,51 +40,51 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCCustomPrinterBlendModeFromInk(uint1 p_function, MCCustomPrinterBlendMode& r_mode)
+static bool OXTCustomPrinterBlendModeFromInk(uint1 p_function, OXTCustomPrinterBlendMode& r_mode)
 {
 	switch(p_function)
 	{
-	case GXcopy: r_mode = kMCCustomPrinterBlendSrcOver; break;
-	case GXblendSrc: r_mode = kMCCustomPrinterBlendSrc; break;
-	case GXblendDst: r_mode = kMCCustomPrinterBlendDst; break;
-	case GXblendSrcOver: r_mode = kMCCustomPrinterBlendSrcOver; break;
-	case GXblendDstOver: r_mode = kMCCustomPrinterBlendDstOver; break;
-	case GXblendSrcIn: r_mode = kMCCustomPrinterBlendSrcIn; break;
-	case GXblendDstIn: r_mode = kMCCustomPrinterBlendDstIn; break;
-	case GXblendSrcOut: r_mode = kMCCustomPrinterBlendSrcOut; break;
-	case GXblendDstOut: r_mode = kMCCustomPrinterBlendDstOut; break;
-	case GXblendSrcAtop: r_mode = kMCCustomPrinterBlendSrcAtop; break;
-	case GXblendDstAtop: r_mode = kMCCustomPrinterBlendDstAtop; break;
-	case GXblendXor: r_mode = kMCCustomPrinterBlendXor; break;
-	case GXblendPlus: r_mode = kMCCustomPrinterBlendPlus; break;
-	case GXblendMultiply: r_mode = kMCCustomPrinterBlendMultiply; break;
-	case GXblendScreen: r_mode = kMCCustomPrinterBlendScreen; break;
-	case GXblendOverlay: r_mode = kMCCustomPrinterBlendOverlay; break;
-	case GXblendDarken: r_mode = kMCCustomPrinterBlendDarken; break;
-	case GXblendLighten: r_mode = kMCCustomPrinterBlendLighten; break;
-	case GXblendDodge: r_mode = kMCCustomPrinterBlendDodge; break;
-	case GXblendBurn: r_mode = kMCCustomPrinterBlendBurn; break;
-	case GXblendHardLight: r_mode = kMCCustomPrinterBlendHardLight; break;
-	case GXblendSoftLight: r_mode = kMCCustomPrinterBlendSoftLight; break;
-	case GXblendDifference: r_mode = kMCCustomPrinterBlendDifference; break;
-	case GXblendExclusion: r_mode = kMCCustomPrinterBlendExclusion; break;
+	case GXcopy: r_mode = kOXTCustomPrinterBlendSrcOver; break;
+	case GXblendSrc: r_mode = kOXTCustomPrinterBlendSrc; break;
+	case GXblendDst: r_mode = kOXTCustomPrinterBlendDst; break;
+	case GXblendSrcOver: r_mode = kOXTCustomPrinterBlendSrcOver; break;
+	case GXblendDstOver: r_mode = kOXTCustomPrinterBlendDstOver; break;
+	case GXblendSrcIn: r_mode = kOXTCustomPrinterBlendSrcIn; break;
+	case GXblendDstIn: r_mode = kOXTCustomPrinterBlendDstIn; break;
+	case GXblendSrcOut: r_mode = kOXTCustomPrinterBlendSrcOut; break;
+	case GXblendDstOut: r_mode = kOXTCustomPrinterBlendDstOut; break;
+	case GXblendSrcAtop: r_mode = kOXTCustomPrinterBlendSrcAtop; break;
+	case GXblendDstAtop: r_mode = kOXTCustomPrinterBlendDstAtop; break;
+	case GXblendXor: r_mode = kOXTCustomPrinterBlendXor; break;
+	case GXblendPlus: r_mode = kOXTCustomPrinterBlendPlus; break;
+	case GXblendMultiply: r_mode = kOXTCustomPrinterBlendMultiply; break;
+	case GXblendScreen: r_mode = kOXTCustomPrinterBlendScreen; break;
+	case GXblendOverlay: r_mode = kOXTCustomPrinterBlendOverlay; break;
+	case GXblendDarken: r_mode = kOXTCustomPrinterBlendDarken; break;
+	case GXblendLighten: r_mode = kOXTCustomPrinterBlendLighten; break;
+	case GXblendDodge: r_mode = kOXTCustomPrinterBlendDodge; break;
+	case GXblendBurn: r_mode = kOXTCustomPrinterBlendBurn; break;
+	case GXblendHardLight: r_mode = kOXTCustomPrinterBlendHardLight; break;
+	case GXblendSoftLight: r_mode = kOXTCustomPrinterBlendSoftLight; break;
+	case GXblendDifference: r_mode = kOXTCustomPrinterBlendDifference; break;
+	case GXblendExclusion: r_mode = kOXTCustomPrinterBlendExclusion; break;
 	default:
 		return false;
 	}
 	return true;
 }
 
-static bool MCCustomPrinterGradientFromMCGradient(MCGradientFillKind p_kind, MCCustomPrinterGradientType& r_type)
+static bool OXTCustomPrinterGradientFromOXTGradient(OXTGradientFillKind p_kind, OXTCustomPrinterGradientType& r_type)
 {
 	switch(p_kind)
 	{
-	case kMCGradientKindLinear: r_type = kMCCustomPrinterGradientLinear; break;
-	case kMCGradientKindRadial: r_type = kMCCustomPrinterGradientRadial; break;
-	case kMCGradientKindConical: r_type = kMCCustomPrinterGradientConical; break;
-	case kMCGradientKindDiamond: r_type = kMCCustomPrinterGradientDiamond; break;
-	case kMCGradientKindSpiral: r_type = kMCCustomPrinterGradientSpiral; break;
-	case kMCGradientKindXY: r_type = kMCCustomPrinterGradientXY; break;
-	case kMCGradientKindSqrtXY: r_type = kMCCustomPrinterGradientSqrtXY; break;
+	case kOXTGradientKindLinear: r_type = kOXTCustomPrinterGradientLinear; break;
+	case kOXTGradientKindRadial: r_type = kOXTCustomPrinterGradientRadial; break;
+	case kOXTGradientKindConical: r_type = kOXTCustomPrinterGradientConical; break;
+	case kOXTGradientKindDiamond: r_type = kOXTCustomPrinterGradientDiamond; break;
+	case kOXTGradientKindSpiral: r_type = kOXTCustomPrinterGradientSpiral; break;
+	case kOXTGradientKindXY: r_type = kOXTCustomPrinterGradientXY; break;
+	case kOXTGradientKindSqrtXY: r_type = kOXTCustomPrinterGradientSqrtXY; break;
 	default:
 		return false;
 	}
@@ -94,9 +94,9 @@ static bool MCCustomPrinterGradientFromMCGradient(MCGradientFillKind p_kind, MCC
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCCustomPrinterTransform MCCustomPrinterTransformFromMCGAffineTransform(const MCGAffineTransform &p_transform)
+static OXTCustomPrinterTransform OXTCustomPrinterTransformFromOXTGAffineTransform(const OXTGAffineTransform &p_transform)
 {
-	MCCustomPrinterTransform t_transform;
+	OXTCustomPrinterTransform t_transform;
 	t_transform.scale_x = p_transform.a;
 	t_transform.skew_x = p_transform.c;
 	t_transform.translate_x = p_transform.tx;
@@ -109,10 +109,10 @@ static MCCustomPrinterTransform MCCustomPrinterTransformFromMCGAffineTransform(c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCustomPrinterImageFromMCGImage(MCGImageRef p_image, MCCustomPrinterImage &r_image, void *&r_pixel_cache)
+bool OXTCustomPrinterImageFromOXTGImage(OXTGImageRef p_image, OXTCustomPrinterImage &r_image, void *&r_pixel_cache)
 {
-	MCGRaster t_raster;
-	if (!MCGImageGetRaster(p_image, t_raster))
+	OXTGRaster t_raster;
+	if (!OXTGImageGetRaster(p_image, t_raster))
 		return false;
 	
 	void *t_pixels;
@@ -121,10 +121,10 @@ bool MCCustomPrinterImageFromMCGImage(MCGImageRef p_image, MCCustomPrinterImage 
 	void *t_pixel_cache;
 	t_pixel_cache = nil;
 
-#if kMCCustomPrinterImagePixelFormat == kMCGPixelFormatNative
+#if kOXTCustomPrinterImagePixelFormat == kOXTGPixelFormatNative
     t_pixels = t_raster.pixels;
 #else
-    if (!MCMemoryAllocate(t_raster.stride * t_raster.height, t_pixel_cache))
+    if (!OXTMemoryAllocate(t_raster.stride * t_raster.height, t_pixel_cache))
         return false;
     
     uint8_t *t_src;
@@ -142,7 +142,7 @@ bool MCCustomPrinterImageFromMCGImage(MCGImageRef p_image, MCCustomPrinterImage 
         t_dst_row = (uint32_t*)t_dst;
         
 		for (uint32_t j = 0; j < t_raster.width; j++)
-			*t_dst_row++ = MCGPixelFromNative(kMCCustomPrinterImagePixelFormat, *t_src_row++);
+			*t_dst_row++ = OXTGPixelFromNative(kOXTCustomPrinterImagePixelFormat, *t_src_row++);
 		
         t_src += t_raster.stride;
         t_dst += t_raster.stride;
@@ -156,10 +156,10 @@ bool MCCustomPrinterImageFromMCGImage(MCGImageRef p_image, MCCustomPrinterImage 
 	r_image.height = t_raster.height;
 	
 	bool t_mask, t_alpha;
-	t_mask = !MCGImageIsOpaque(p_image);
-	t_alpha = t_mask && MCGImageHasPartialTransparency(p_image);
+	t_mask = !OXTGImageIsOpaque(p_image);
+	t_alpha = t_mask && OXTGImageHasPartialTransparency(p_image);
 	// IM-2014-06-26: [[ Bug 12699 ]] Set image type appropriately.
-	r_image . type = t_alpha ? kMCCustomPrinterImageRawARGB : (t_mask ? kMCCustomPrinterImageRawMRGB : kMCCustomPrinterImageRawXRGB);
+	r_image . type = t_alpha ? kOXTCustomPrinterImageRawARGB : (t_mask ? kOXTCustomPrinterImageRawMRGB : kOXTCustomPrinterImageRawXRGB);
 	r_image . id = (uint32_t)(intptr_t)p_image;
 	r_image . data = t_pixels;
 	r_image . data_size = t_raster.stride * t_raster.height;
@@ -171,22 +171,22 @@ bool MCCustomPrinterImageFromMCGImage(MCGImageRef p_image, MCCustomPrinterImage 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCustomMetaContext::MCCustomMetaContext(const MCRectangle& p_page)
-	: MCMetaContext(p_page)
+OXTCustomMetaContext::OXTCustomMetaContext(const OXTRectangle& p_page)
+	: OXTMetaContext(p_page)
 {
 	m_composite_context = nil;
 }
 
-MCCustomMetaContext::~MCCustomMetaContext(void)
+OXTCustomMetaContext::~OXTCustomMetaContext(void)
 {
-	MCGContextRelease(m_composite_context);
+	OXTGContextRelease(m_composite_context);
 }
 
-bool MCCustomMetaContext::render(MCCustomPrintingDevice *p_device, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, const MCPrinterRectangle& p_page_rect)
+bool OXTCustomMetaContext::render(OXTCustomPrintingDevice *p_device, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, const OXTPrinterRectangle& p_page_rect)
 {
 	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
 	//   is. (There is no scale for that. The job failed, with all its pages.)
-	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
+	if (OXTPrinterRectangleIsEmpty(p_src_rect) || OXTPrinterRectangleIsEmpty(p_dst_rect))
 		return true;
 
 	m_execute_error = false;
@@ -204,7 +204,7 @@ bool MCCustomMetaContext::render(MCCustomPrintingDevice *p_device, const MCPrint
 	return !m_execute_error;
 }
 
-bool MCCustomMetaContext::candomark(MCMark *p_mark)
+bool OXTCustomMetaContext::candomark(OXTMark *p_mark)
 {
 	// If an error has occurred during this execution, just return true to minimize
 	// unnecessary rasterization (this is to make up for a lack of error handling
@@ -223,15 +223,15 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 	case MARK_TYPE_ARC:
 	case MARK_TYPE_PATH:
 		{
-			MCCustomPrinterPaint t_paint;
+			OXTCustomPrinterPaint t_paint;
 
 			// Check to see if its a gradient
 			if (p_mark -> fill -> gradient != nil)
 			{
-				if (!MCCustomPrinterGradientFromMCGradient((MCGradientFillKind)p_mark -> fill -> gradient -> kind, t_paint . gradient . type))
+				if (!OXTCustomPrinterGradientFromOXTGradient((OXTGradientFillKind)p_mark -> fill -> gradient -> kind, t_paint . gradient . type))
 					return false;
 
-				t_paint . type = kMCCustomPrinterPaintGradient;
+				t_paint . type = kOXTCustomPrinterPaintGradient;
 
 				return m_device -> CanRenderPaint(t_paint);
 			}
@@ -239,8 +239,8 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 			// Check to see if its a pattern
 			if (p_mark -> fill -> style == FillTiled)
 			{
-				t_paint . type = kMCCustomPrinterPaintPattern;
-				t_paint . pattern . image . type = kMCCustomPrinterImageRawARGB;
+				t_paint . type = kOXTCustomPrinterPaintPattern;
+				t_paint . pattern . image . type = kOXTCustomPrinterImageRawARGB;
 				return m_device -> CanRenderPaint(t_paint);
 			}
 
@@ -253,19 +253,19 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 			// Devices have to support unmasked images (otherwise we couldn't
 			// rasterize!).
 			bool t_mask, t_alpha;
-			t_mask = !MCGImageIsOpaque(p_mark->image.descriptor.image);
-			t_alpha = t_mask && MCGImageHasPartialTransparency(p_mark->image.descriptor.image);
+			t_mask = !OXTGImageIsOpaque(p_mark->image.descriptor.image);
+			t_alpha = t_mask && OXTGImageHasPartialTransparency(p_mark->image.descriptor.image);
 
 			if (!t_mask)
 				return true;
 
 			// Now check to see if the appropriate type of masked (raw) image
 			// is supported.
-			MCCustomPrinterImage t_image;
+			OXTCustomPrinterImage t_image;
 			if (t_alpha)
-				t_image . type = kMCCustomPrinterImageRawARGB;
+				t_image . type = kOXTCustomPrinterImageRawARGB;
 			else
-				t_image . type = kMCCustomPrinterImageRawMRGB;
+				t_image . type = kOXTCustomPrinterImageRawMRGB;
 
 			return m_device -> CanRenderImage(t_image);
 		}
@@ -280,12 +280,12 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 
 			// If the blend mode isn't a custom printer supported one, we can't
 			// do it.
-			MCCustomPrinterBlendMode t_blend_mode;
-			if (!MCCustomPrinterBlendModeFromInk(p_mark -> group . function, t_blend_mode))
+			OXTCustomPrinterBlendMode t_blend_mode;
+			if (!OXTCustomPrinterBlendModeFromInk(p_mark -> group . function, t_blend_mode))
 				return false;
 
 			// Otherwise fill in the custom group struct and ask our device
-			MCCustomPrinterGroup t_group;
+			OXTCustomPrinterGroup t_group;
 			t_group . blend_mode = t_blend_mode;
 			t_group . opacity = p_mark -> group . opacity / 255.0;
 			return m_device -> CanRenderGroup(t_group);
@@ -298,19 +298,19 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 		return false;
 	}
 
-	MCUnreachableReturn(false);
+	OXTUnreachableReturn(false);
 }
 
-MCRectangle MCCustomPrinterInsetRectangle(const MCRectangle &p_rect, uint32_t p_inset)
+OXTRectangle OXTCustomPrinterInsetRectangle(const OXTRectangle &p_rect, uint32_t p_inset)
 {
 	/* TODO - fix half pixels lost when insetting by odd integers */
-	return MCRectangleMake(p_rect.x + p_inset / 2,
+	return OXTRectangleMake(p_rect.x + p_inset / 2,
 							 p_rect.y + p_inset / 2,
-							 MCMax(0, (int32_t)p_rect.width - p_inset),
-							 MCMax(0, (int32_t)p_rect.height - p_inset));
+							 OXTMax(0, (int32_t)p_rect.width - p_inset),
+							 OXTMax(0, (int32_t)p_rect.height - p_inset));
 }
 
-void MCCustomMetaContext::domark(MCMark *p_mark)
+void OXTCustomMetaContext::domark(OXTMark *p_mark)
 {
 	// If an error has occurred, we do nothing.
 	if (m_execute_error)
@@ -320,8 +320,8 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 	{
 	case MARK_TYPE_LINE:
 		{
-			MCPath *t_path;
-			t_path = MCPath::create_line(p_mark -> line . start . x, p_mark -> line . start . y, p_mark -> line . end . x, p_mark -> line . end . y, true);
+			OXTPath *t_path;
+			t_path = OXTPath::create_line(p_mark -> line . start . x, p_mark -> line . start . y, p_mark -> line . end . x, p_mark -> line . end . y, true);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -333,11 +333,11 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_POLYGON:
 		{
-			MCPath *t_path;
+			OXTPath *t_path;
 			if (p_mark -> polygon . closed)
-				t_path = MCPath::create_polygon(p_mark -> polygon . vertices, p_mark -> polygon . count, true);
+				t_path = OXTPath::create_polygon(p_mark -> polygon . vertices, p_mark -> polygon . count, true);
 			else
-				t_path = MCPath::create_polyline(p_mark -> polygon . vertices, p_mark -> polygon . count, true);
+				t_path = OXTPath::create_polyline(p_mark -> polygon . vertices, p_mark -> polygon . count, true);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -352,16 +352,16 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_RECTANGLE:
 		{
-			MCRectangle t_bounds;
-			t_bounds = MCCustomPrinterInsetRectangle(p_mark -> rectangle . bounds, p_mark -> rectangle . inset);
+			OXTRectangle t_bounds;
+			t_bounds = OXTCustomPrinterInsetRectangle(p_mark -> rectangle . bounds, p_mark -> rectangle . inset);
 			
-			MCPath *t_path;
+			OXTPath *t_path;
 			if (p_mark -> stroke != nil && t_bounds . height == 1)
-				t_path = MCPath::create_line(t_bounds . x, t_bounds . y, t_bounds . x + t_bounds . width - 1, t_bounds . y, true);
+				t_path = OXTPath::create_line(t_bounds . x, t_bounds . y, t_bounds . x + t_bounds . width - 1, t_bounds . y, true);
 			else if (p_mark -> stroke != nil && t_bounds . width == 1)
-				t_path = MCPath::create_line(t_bounds . x, t_bounds . y, t_bounds . x, t_bounds . y + t_bounds . height - 1, true);
+				t_path = OXTPath::create_line(t_bounds . x, t_bounds . y, t_bounds . x, t_bounds . y + t_bounds . height - 1, true);
 			else
-				t_path = MCPath::create_rectangle(t_bounds, p_mark -> stroke != nil);
+				t_path = OXTPath::create_rectangle(t_bounds, p_mark -> stroke != nil);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -373,11 +373,11 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_ROUND_RECTANGLE:
 		{
-			MCRectangle t_bounds;
-			t_bounds = MCCustomPrinterInsetRectangle(p_mark -> round_rectangle . bounds, p_mark -> round_rectangle . inset);
+			OXTRectangle t_bounds;
+			t_bounds = OXTCustomPrinterInsetRectangle(p_mark -> round_rectangle . bounds, p_mark -> round_rectangle . inset);
 			
-			MCPath *t_path;
-			t_path = MCPath::create_rounded_rectangle(t_bounds, p_mark -> round_rectangle . radius / 2, p_mark -> stroke != nil);
+			OXTPath *t_path;
+			t_path = OXTPath::create_rounded_rectangle(t_bounds, p_mark -> round_rectangle . radius / 2, p_mark -> stroke != nil);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -389,14 +389,14 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_ARC:
 		{
-			MCRectangle t_bounds;
-			t_bounds = MCCustomPrinterInsetRectangle(p_mark -> arc . bounds, p_mark -> arc . inset);
+			OXTRectangle t_bounds;
+			t_bounds = OXTCustomPrinterInsetRectangle(p_mark -> arc . bounds, p_mark -> arc . inset);
 			
-			MCPath *t_path;
+			OXTPath *t_path;
 			if (p_mark -> arc . complete)
-				t_path = MCPath::create_segment(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
+				t_path = OXTPath::create_segment(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
 			else
-				t_path = MCPath::create_arc(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
+				t_path = OXTPath::create_arc(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -417,14 +417,14 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 	case MARK_TYPE_GROUP:
 		{
 			// Work out the custom group properties
-			MCCustomPrinterGroup t_group;
-			MCCustomPrinterBlendModeFromInk(p_mark -> group . function, t_group . blend_mode);
+			OXTCustomPrinterGroup t_group;
+			OXTCustomPrinterBlendModeFromInk(p_mark -> group . function, t_group . blend_mode);
 			t_group . opacity = p_mark -> group . opacity / 255.0;
 			compute_clip(p_mark -> clip, t_group . region);
 
 			// If the opacity if not 1, or the blend mode is not srcOver then we
 			// generate a group. Otherwise, there's no need.
-			if (t_group . opacity != 1.0 || t_group . blend_mode != kMCCustomPrinterBlendSrcOver)
+			if (t_group . opacity != 1.0 || t_group . blend_mode != kOXTCustomPrinterBlendSrcOver)
 			{
 				if (!m_execute_error &&
 					!m_device -> BeginGroup(t_group))
@@ -451,37 +451,37 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 	}
 }
 
-void MCCustomMetaContext::doimagemark(MCMark *p_mark)
+void OXTCustomMetaContext::doimagemark(OXTMark *p_mark)
 {
 	// See if we can render the image using the original text
-	MCCustomPrinterImageType t_image_type;
-	t_image_type = kMCCustomPrinterImageNone;
-	if (p_mark -> image . descriptor . data_type != kMCImageDataNone)
+	OXTCustomPrinterImageType t_image_type;
+	t_image_type = kOXTCustomPrinterImageNone;
+	if (p_mark -> image . descriptor . data_type != kOXTImageDataNone)
 	{
 		switch(p_mark -> image . descriptor . data_type)
 		{
-		case kMCImageDataGIF: t_image_type = kMCCustomPrinterImageGIF; break;
-		case kMCImageDataPNG: t_image_type = kMCCustomPrinterImagePNG; break;
-		case kMCImageDataJPEG: t_image_type = kMCCustomPrinterImageJPEG; break;
+		case kOXTImageDataGIF: t_image_type = kOXTCustomPrinterImageGIF; break;
+		case kOXTImageDataPNG: t_image_type = kOXTCustomPrinterImagePNG; break;
+		case kOXTImageDataJPEG: t_image_type = kOXTCustomPrinterImageJPEG; break;
 		default: assert(false);
 		}
 
-		MCCustomPrinterImage t_image;
+		OXTCustomPrinterImage t_image;
 		t_image . type = t_image_type;
 		if (!m_device -> CanRenderImage(t_image))
-			t_image_type = kMCCustomPrinterImageNone;
+			t_image_type = kOXTCustomPrinterImageNone;
 	}
 
 	void *t_pixel_cache;
 	t_pixel_cache = nil;
 	
 	// Fill in the printer image info
-	MCCustomPrinterImage t_image;
+	OXTCustomPrinterImage t_image;
 	if (!m_execute_error)
 	{
-		if (t_image_type == kMCCustomPrinterImageNone)
+		if (t_image_type == kOXTCustomPrinterImageNone)
 		{
-			if (!MCCustomPrinterImageFromMCGImage(p_mark -> image . descriptor . image, t_image, t_pixel_cache))
+			if (!OXTCustomPrinterImageFromOXTGImage(p_mark -> image . descriptor . image, t_image, t_pixel_cache))
 				m_execute_error = true;
 		}
 		else
@@ -490,8 +490,8 @@ void MCCustomMetaContext::doimagemark(MCMark *p_mark)
 			t_image . id = (uint32_t)(intptr_t)p_mark -> image . descriptor . data_bits;
 			t_image . data = p_mark -> image . descriptor . data_bits;
 			t_image . data_size = p_mark -> image . descriptor . data_size;
-			t_image . width = MCGImageGetWidth(p_mark -> image . descriptor . image);
-			t_image . height = MCGImageGetHeight(p_mark -> image . descriptor . image);
+			t_image . width = OXTGImageGetWidth(p_mark -> image . descriptor . image);
+			t_image . height = OXTGImageGetHeight(p_mark -> image . descriptor . image);
 		}
 	}
 	
@@ -500,44 +500,44 @@ void MCCustomMetaContext::doimagemark(MCMark *p_mark)
 		// Compute the transform that is needed - this transform goes from image
 		// space to page space.
 		// IM-2014-06-26: [[ Bug 12699 ]] Rework to ensure transforms are applied in the correct order - page transform -> image offset -> image transform
-		MCGAffineTransform t_transform;
-		t_transform = MCGAffineTransformMake(m_scale_x, 0, 0, m_scale_y, m_translate_x, m_translate_y);
-		t_transform = MCGAffineTransformConcat(t_transform, MCGAffineTransformMakeTranslation(p_mark -> image . dx - p_mark -> image . sx, p_mark -> image . dy - p_mark -> image . sy));
+		OXTGAffineTransform t_transform;
+		t_transform = OXTGAffineTransformMake(m_scale_x, 0, 0, m_scale_y, m_translate_x, m_translate_y);
+		t_transform = OXTGAffineTransformConcat(t_transform, OXTGAffineTransformMakeTranslation(p_mark -> image . dx - p_mark -> image . sx, p_mark -> image . dy - p_mark -> image . sy));
 		if (p_mark -> image . descriptor . has_transform)
-			t_transform = MCGAffineTransformConcat(t_transform, p_mark -> image . descriptor . transform);
+			t_transform = OXTGAffineTransformConcat(t_transform, p_mark -> image . descriptor . transform);
 
 		// OXT-Beyond: an image with two pixels to a point was printed twice as large
-		t_transform = MCGAffineTransformConcat(t_transform, MCGAffineTransformMakeScale(1 / p_mark -> image . xscale(), 1 / p_mark -> image . yscale()));
+		t_transform = OXTGAffineTransformConcat(t_transform, OXTGAffineTransformMakeScale(1 / p_mark -> image . xscale(), 1 / p_mark -> image . yscale()));
 
 		// Compute the clip that is needed - the mark alreay has the appropriate clip set.
-		MCCustomPrinterRectangle t_clip;
+		OXTCustomPrinterRectangle t_clip;
 		compute_clip(p_mark -> clip, t_clip);
 
 		// Render the primitive
-		if (!m_device -> DrawImage(t_image, MCCustomPrinterTransformFromMCGAffineTransform(t_transform), t_clip))
+		if (!m_device -> DrawImage(t_image, OXTCustomPrinterTransformFromOXTGAffineTransform(t_transform), t_clip))
 			m_execute_error = true;
 	}
 	
 	if (t_pixel_cache != nil)
-		MCMemoryDeallocate(t_pixel_cache);
+		OXTMemoryDeallocate(t_pixel_cache);
 }
 
-void MCCustomMetaContext::dolinkmark(MCMark *p_mark)
+void OXTCustomMetaContext::dolinkmark(OXTMark *p_mark)
 {
-	MCCustomPrinterRectangle t_region;
+	OXTCustomPrinterRectangle t_region;
 	compute_clip(p_mark -> link . region, t_region);
 	if (p_mark -> link . text == NULL ||
-		!m_device -> MakeLink(t_region, p_mark -> link . text, kMCCustomPrinterLinkUnspecified))
+		!m_device -> MakeLink(t_region, p_mark -> link . text, kOXTCustomPrinterLinkUnspecified))
 		m_execute_error = true;
 }
 
 #define SCALE 4
 
-bool MCCustomMetaContext::begincomposite(const MCRectangle &p_mark_clip, MCGContextRef &r_context)
+bool OXTCustomMetaContext::begincomposite(const OXTRectangle &p_mark_clip, OXTGContextRef &r_context)
 {
 	bool t_success = true;
 
-	MCGContextRef t_gcontext = nil;
+	OXTGContextRef t_gcontext = nil;
 
 	// TODO: Make the rasterization scale depend in some way on current scaling,
 	//   after all there's no point in making a large rasterized bitmap if it ends
@@ -549,12 +549,12 @@ bool MCCustomMetaContext::begincomposite(const MCRectangle &p_mark_clip, MCGCont
 	uint32_t t_height = p_mark_clip.height * t_scale;
 
 	if (t_success)
-		t_success = MCGContextCreate(t_width, t_height, true, t_gcontext);
+		t_success = OXTGContextCreate(t_width, t_height, true, t_gcontext);
 
 	if (t_success)
 	{
-		MCGContextScaleCTM(t_gcontext, t_scale, t_scale);
-		MCGContextTranslateCTM(t_gcontext, -(MCGFloat)p_mark_clip . x, -(MCGFloat)p_mark_clip . y);
+		OXTGContextScaleCTM(t_gcontext, t_scale, t_scale);
+		OXTGContextTranslateCTM(t_gcontext, -(OXTGFloat)p_mark_clip . x, -(OXTGFloat)p_mark_clip . y);
 		
 		m_composite_context = t_gcontext;
 		m_composite_rect = p_mark_clip;
@@ -568,26 +568,26 @@ bool MCCustomMetaContext::begincomposite(const MCRectangle &p_mark_clip, MCGCont
 	return t_success;
 }
 
-bool MCCustomMetaContext::cancompositeclear(void)
+bool OXTCustomMetaContext::cancompositeclear(void)
 {
-	MCCustomPrinterImage t_image;
-	t_image . type = kMCCustomPrinterImageRawARGB;
+	OXTCustomPrinterImage t_image;
+	t_image . type = kOXTCustomPrinterImageRawARGB;
 	return m_device -> CanRenderImage(t_image);
 }
 
-void MCCustomMetaContext::endcomposite(void)
+void OXTCustomMetaContext::endcomposite(void)
 {
 	bool t_success = true;
 	
-	MCGImageRef t_image;
+	OXTGImageRef t_image;
 	t_image = nil;
 	
 	t_success = nil != m_composite_context;
 	
 	if (t_success)
-		t_success = MCGContextCopyImage(m_composite_context, t_image);
+		t_success = OXTGContextCopyImage(m_composite_context, t_image);
 	
-	MCGContextRelease(m_composite_context);
+	OXTGContextRelease(m_composite_context);
 	m_composite_context = nil;
 	
 	void *t_pixel_cache;
@@ -597,11 +597,11 @@ void MCCustomMetaContext::endcomposite(void)
 	{
 		// The picture hides only what is behind the things that are in it, which how clear
 		// each pixel is says
-		MCCustomPrinterImage t_img_data;
+		OXTCustomPrinterImage t_img_data;
 		
-		t_success = MCCustomPrinterImageFromMCGImage(t_image, t_img_data, t_pixel_cache);
+		t_success = OXTCustomPrinterImageFromOXTGImage(t_image, t_img_data, t_pixel_cache);
 		
-		MCCustomPrinterTransform t_img_transform;
+		OXTCustomPrinterTransform t_img_transform;
 		t_img_transform . scale_x = m_scale_x / m_composite_scale;
 		t_img_transform . scale_y = m_scale_y / m_composite_scale;
 		t_img_transform . skew_x = 0.0;
@@ -609,7 +609,7 @@ void MCCustomMetaContext::endcomposite(void)
 		t_img_transform . translate_x = m_scale_x * m_composite_rect . x + m_translate_x;
 		t_img_transform . translate_y = m_scale_y * m_composite_rect . y + m_translate_y;
 		
-		MCCustomPrinterRectangle t_img_clip;
+		OXTCustomPrinterRectangle t_img_clip;
 		compute_clip(m_composite_rect, t_img_clip);
 		
 		if (t_success)
@@ -617,28 +617,28 @@ void MCCustomMetaContext::endcomposite(void)
 	}
 
 	if (t_image != nil)
-		MCGImageRelease(t_image);
+		OXTGImageRelease(t_image);
 	
 	if (t_pixel_cache != nil)
-		MCMemoryDeallocate(t_pixel_cache);
+		OXTMemoryDeallocate(t_pixel_cache);
 	
 	m_execute_error = !t_success;
 }
 
-void MCCustomMetaContext::dopathmark(MCMark *p_mark, MCPath *p_path)
+void OXTCustomMetaContext::dopathmark(OXTMark *p_mark, OXTPath *p_path)
 {
 	uint32_t t_command_count, t_point_count;
 	p_path -> get_lengths(t_command_count, t_point_count);
 	dorawpathmark(p_mark, p_path -> get_commands(), t_command_count, p_path -> get_ordinates(), t_point_count, false);
 }
 
-void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count, bool p_evenodd)
+void OXTCustomMetaContext::dorawpathmark(OXTMark *p_mark, uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count, bool p_evenodd)
 {
-	MCCustomPrinterPathCommand *t_out_commands;
-	t_out_commands = new (nothrow) MCCustomPrinterPathCommand[p_command_count];
+	OXTCustomPrinterPathCommand *t_out_commands;
+	t_out_commands = new (nothrow) OXTCustomPrinterPathCommand[p_command_count];
 
-	MCCustomPrinterPoint *t_out_coords;
-	t_out_coords = new (nothrow) MCCustomPrinterPoint[p_point_count];
+	OXTCustomPrinterPoint *t_out_coords;
+	t_out_coords = new (nothrow) OXTCustomPrinterPoint[p_point_count];
 
 	if (t_out_commands != nil && t_out_coords != nil)
 	{
@@ -646,22 +646,22 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 			switch(p_commands[i])
 			{
 			case PATH_COMMAND_END:
-				t_out_commands[i] = kMCCustomPrinterPathEnd;
+				t_out_commands[i] = kOXTCustomPrinterPathEnd;
 				break;
 			case PATH_COMMAND_MOVE_TO:
-				t_out_commands[i] = kMCCustomPrinterPathMoveTo;
+				t_out_commands[i] = kOXTCustomPrinterPathMoveTo;
 				t_out_coords[j] . x = p_ordinates[j * 2] / 256.0;
 				t_out_coords[j] . y = p_ordinates[j * 2 + 1] / 256.0;
 				j++;
 				break;
 			case PATH_COMMAND_LINE_TO:
-				t_out_commands[i] = kMCCustomPrinterPathLineTo;
+				t_out_commands[i] = kOXTCustomPrinterPathLineTo;
 				t_out_coords[j] . x = p_ordinates[j * 2] / 256.0;
 				t_out_coords[j] . y = p_ordinates[j * 2 + 1] / 256.0;
 				j++;
 				break;
 			case PATH_COMMAND_CUBIC_TO:
-				t_out_commands[i] = kMCCustomPrinterPathCubicTo;
+				t_out_commands[i] = kOXTCustomPrinterPathCubicTo;
 				t_out_coords[j] . x = p_ordinates[j * 2] / 256.0;
 				t_out_coords[j] . y = p_ordinates[j * 2 + 1] / 256.0;
 				j++;
@@ -673,7 +673,7 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 				j++;
 				break;
 			case PATH_COMMAND_QUADRATIC_TO:
-				t_out_commands[i] = kMCCustomPrinterPathQuadraticTo;
+				t_out_commands[i] = kOXTCustomPrinterPathQuadraticTo;
 				t_out_coords[j] . x = p_ordinates[j * 2] / 256.0;
 				t_out_coords[j] . y = p_ordinates[j * 2 + 1] / 256.0;
 				j++;
@@ -682,26 +682,26 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 				j++;
 				break;
 			case PATH_COMMAND_CLOSE:
-				t_out_commands[i] = kMCCustomPrinterPathClose;
+				t_out_commands[i] = kOXTCustomPrinterPathClose;
 				break;
 			default:
 				break;
 			}
 
 		// First construct the printer path.
-		MCCustomPrinterPath t_path;
+		OXTCustomPrinterPath t_path;
 		t_path . commands = t_out_commands;
 		t_path . coords = t_out_coords;
 
 		// Now construct the printer paint.
-		MCCustomPrinterPaint t_paint;
-		t_paint . type = kMCCustomPrinterPaintNone;
+		OXTCustomPrinterPaint t_paint;
+		t_paint . type = kOXTCustomPrinterPaintNone;
 
 		// This is a temporary array containing the gradient stops (if any).
-		MCCustomPrinterGradientStop *t_paint_stops;
+		OXTCustomPrinterGradientStop *t_paint_stops;
 		t_paint_stops = nil;
 
-		MCGImageRef t_image;
+		OXTGImageRef t_image;
 		t_image = nil;
 		
 		void *t_pixel_cache;
@@ -711,12 +711,12 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 		// a fill style and is indicated by the gradient field not being nil.
 		if (p_mark -> fill -> gradient != nil)
 		{
-			t_paint . type = kMCCustomPrinterPaintGradient;
+			t_paint . type = kOXTCustomPrinterPaintGradient;
 			t_paint . gradient . mirror = p_mark -> fill -> gradient -> mirror != 0;
 			t_paint . gradient . wrap = p_mark -> fill -> gradient -> wrap != 0;
 			t_paint . gradient . repeat = p_mark -> fill -> gradient -> repeat;
 
-			MCCustomPrinterGradientFromMCGradient((MCGradientFillKind)p_mark->fill->gradient->kind, t_paint.gradient.type);
+			OXTCustomPrinterGradientFromOXTGradient((OXTGradientFillKind)p_mark->fill->gradient->kind, t_paint.gradient.type);
 
 			// compute the affine transform of the gradient from the origin/primary/secondary points.
 
@@ -728,7 +728,7 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 			t_paint . gradient . transform . translate_y = p_mark->fill->gradient->origin.y;
 
 			// Map the paint stops appropriately
-			t_paint_stops = new (nothrow) MCCustomPrinterGradientStop[p_mark -> fill -> gradient -> ramp_length];
+			t_paint_stops = new (nothrow) OXTCustomPrinterGradientStop[p_mark -> fill -> gradient -> ramp_length];
 			if (t_paint_stops != nil)
 			{
 				for(uint32_t i = 0; i < p_mark -> fill -> gradient -> ramp_length; i++)
@@ -747,7 +747,7 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 		}
 		else if (p_mark -> fill -> style == FillSolid)
 		{
-			t_paint . type = kMCCustomPrinterPaintSolid;
+			t_paint . type = kOXTCustomPrinterPaintSolid;
 			t_paint . solid . red = p_mark -> fill -> colour . red / 65535.0;
 			t_paint . solid . green = p_mark -> fill -> colour . green / 65535.0;
 			t_paint . solid . blue = p_mark -> fill -> colour . blue / 65535.0;
@@ -756,24 +756,24 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 		{
 			// Fetch the size of the tile, and its data.
 			
-			MCGAffineTransform t_transform;
+			OXTGAffineTransform t_transform;
 			
 			// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
-			if (MCPatternLockForContextTransform(p_mark->fill->pattern, MCGAffineTransformMakeIdentity(), t_image, t_transform))
+			if (OXTPatternLockForContextTransform(p_mark->fill->pattern, OXTGAffineTransformMakeIdentity(), t_image, t_transform))
 			{
-				MCGRaster t_tile_raster;
-				/* UNCHECKED */ MCGImageGetRaster(t_image, t_tile_raster);
+				OXTGRaster t_tile_raster;
+				/* UNCHECKED */ OXTGImageGetRaster(t_image, t_tile_raster);
 				
-				t_transform = MCGAffineTransformPreTranslate(t_transform, p_mark->fill->origin.x, p_mark->fill->origin.y);
+				t_transform = OXTGAffineTransformPreTranslate(t_transform, p_mark->fill->origin.x, p_mark->fill->origin.y);
 				
 				// Construct the paint pattern.
-				t_paint . type = kMCCustomPrinterPaintPattern;
-				t_paint . pattern . transform = MCCustomPrinterTransformFromMCGAffineTransform(t_transform);
-				if (!MCCustomPrinterImageFromMCGImage(t_image, t_paint . pattern . image, t_pixel_cache))
+				t_paint . type = kOXTCustomPrinterPaintPattern;
+				t_paint . pattern . transform = OXTCustomPrinterTransformFromOXTGAffineTransform(t_transform);
+				if (!OXTCustomPrinterImageFromOXTGImage(t_image, t_paint . pattern . image, t_pixel_cache))
 					m_execute_error = true;
 				
-				MCGImageRetain(t_image);
-				MCPatternUnlock(p_mark->fill->pattern, t_image);
+				OXTGImageRetain(t_image);
+				OXTPatternUnlock(p_mark->fill->pattern, t_image);
 			}
 			else
 				m_execute_error = true;
@@ -784,7 +784,7 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 			// Compute the transform for the path. The path must be transformed by
 			// the printing device because it needs to happen *after* a stroke has
 			// been applied.
-			MCCustomPrinterTransform t_transform;
+			OXTCustomPrinterTransform t_transform;
 			t_transform . scale_x = m_scale_x;
 			t_transform . scale_y = m_scale_y;
 			t_transform . skew_x = 0.0;
@@ -794,36 +794,36 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 
 			// Compute the clip for the path - the clip is in page-space, so we
 			// transform here.
-			MCCustomPrinterRectangle t_clip;
+			OXTCustomPrinterRectangle t_clip;
 			compute_clip(p_mark -> clip, t_clip);
 
 			if (p_mark -> stroke == nil)
 			{
-				if (!m_device -> FillPath(t_path, p_evenodd ? kMCCustomPrinterFillEvenOdd : kMCCustomPrinterFillNonZero, t_paint, t_transform, t_clip))
+				if (!m_device -> FillPath(t_path, p_evenodd ? kOXTCustomPrinterFillEvenOdd : kOXTCustomPrinterFillNonZero, t_paint, t_transform, t_clip))
 					m_execute_error = true;
 			}
 			else
 			{
-				MCCustomPrinterStroke t_stroke;
+				OXTCustomPrinterStroke t_stroke;
 
 				// MW-2010-02-01: [[ Bug 8564 ]] If the width of the stroke is zero width, then the stroke
 				//   parameters are: thickness == 1, cap == butt, join == miter.
 				if (p_mark -> stroke -> width != 0)
 				{
 					t_stroke . thickness = p_mark -> stroke -> width;
-					t_stroke . cap_style = p_mark -> stroke -> cap == CapButt ? kMCCustomPrinterCapButt :
-											(p_mark -> stroke -> cap == CapRound ? kMCCustomPrinterCapRound :
-												kMCCustomPrinterCapSquare);
-					t_stroke . join_style = p_mark -> stroke -> join == JoinBevel ? kMCCustomPrinterJoinBevel :
-												(p_mark -> stroke -> join == JoinRound ? kMCCustomPrinterJoinRound :
-													kMCCustomPrinterJoinMiter);
+					t_stroke . cap_style = p_mark -> stroke -> cap == CapButt ? kOXTCustomPrinterCapButt :
+											(p_mark -> stroke -> cap == CapRound ? kOXTCustomPrinterCapRound :
+												kOXTCustomPrinterCapSquare);
+					t_stroke . join_style = p_mark -> stroke -> join == JoinBevel ? kOXTCustomPrinterJoinBevel :
+												(p_mark -> stroke -> join == JoinRound ? kOXTCustomPrinterJoinRound :
+													kOXTCustomPrinterJoinMiter);
 					t_stroke . miter_limit = p_mark -> stroke -> miter_limit;
 				}
 				else
 				{
 					t_stroke . thickness = 1.0;
-					t_stroke . cap_style = kMCCustomPrinterCapButt;
-					t_stroke . join_style = kMCCustomPrinterJoinMiter;
+					t_stroke . cap_style = kOXTCustomPrinterCapButt;
+					t_stroke . join_style = kOXTCustomPrinterJoinMiter;
 					t_stroke . miter_limit = 10;
 				}
 
@@ -859,10 +859,10 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 			delete[] t_paint_stops;
 		
 		if (t_image != nil)
-			MCGImageRelease(t_image);
+			OXTGImageRelease(t_image);
 		
 		if (t_pixel_cache != nil)
-			MCMemoryDeallocate(t_pixel_cache);
+			OXTMemoryDeallocate(t_pixel_cache);
 	}
 	else
 		m_execute_error = true;
@@ -873,7 +873,7 @@ void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint3
 
 //////////
 
-void MCCustomMetaContext::transform_rect(const MCRectangle& p_rect, MCCustomPrinterRectangle& r_out_rect)
+void OXTCustomMetaContext::transform_rect(const OXTRectangle& p_rect, OXTCustomPrinterRectangle& r_out_rect)
 {
 	r_out_rect . left = p_rect . x * m_scale_x + m_translate_x;
 	r_out_rect . top = p_rect . y * m_scale_y + m_translate_y;
@@ -881,12 +881,12 @@ void MCCustomMetaContext::transform_rect(const MCRectangle& p_rect, MCCustomPrin
 	r_out_rect . bottom = r_out_rect . top + p_rect . height * m_scale_y;
 }
 
-void MCCustomMetaContext::compute_clip(const MCRectangle& p_rect, MCCustomPrinterRectangle& r_out_rect)
+void OXTCustomMetaContext::compute_clip(const OXTRectangle& p_rect, OXTCustomPrinterRectangle& r_out_rect)
 {
 	transform_rect(p_rect, r_out_rect);
 
-	r_out_rect . left = MCMax(r_out_rect . left, m_page_rect . left);
-	r_out_rect . top = MCMax(r_out_rect . top, m_page_rect . top);
-	r_out_rect . right = MCMin(r_out_rect . right, m_page_rect . right);
-	r_out_rect . bottom = MCMin(r_out_rect . bottom, m_page_rect . bottom);
+	r_out_rect . left = OXTMax(r_out_rect . left, m_page_rect . left);
+	r_out_rect . top = OXTMax(r_out_rect . top, m_page_rect . top);
+	r_out_rect . right = OXTMin(r_out_rect . right, m_page_rect . right);
+	r_out_rect . bottom = OXTMin(r_out_rect . bottom, m_page_rect . bottom);
 }

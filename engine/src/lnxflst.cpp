@@ -61,10 +61,10 @@ extern "C" int initialise_weak_link_gobject();
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSystemFonts *MCSystemFonts::open(void)
+OXTSystemFonts *OXTSystemFonts::open(void)
 {
-	MCLinuxFonts *t_fonts;
-	t_fonts = new (nothrow) MCLinuxFonts;
+	OXTLinuxFonts *t_fonts;
+	t_fonts = new (nothrow) OXTLinuxFonts;
 	
 	// MW-2013-12-19: [[ Bug 11559 ]] There are none if the libraries that they
 	//   need cannot be loaded.
@@ -77,7 +77,7 @@ MCSystemFonts *MCSystemFonts::open(void)
 	return t_fonts;
 }
 
-MCLinuxFonts::~MCLinuxFonts(void)
+OXTLinuxFonts::~OXTLinuxFonts(void)
 {
     // The font map object is owned by Pango so we don't release it
     
@@ -87,7 +87,7 @@ MCLinuxFonts::~MCLinuxFonts(void)
 		g_object_unref(m_pango);
 }
 
-bool MCLinuxFonts::create(void)
+bool OXTLinuxFonts::create(void)
 {
 #ifdef _SERVER
 	// Unlike on desktop, the server build does not require GLib to run so it
@@ -126,38 +126,38 @@ bool MCLinuxFonts::create(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLinuxFonts::make(MCNameRef p_family, uint2 p_size, uint2 p_style, bool p_printer, MCFontStruct& r_font)
+void OXTLinuxFonts::make(OXTNameRef p_family, uint2 p_size, uint2 p_style, bool p_printer, OXTFontStruct& r_font)
 {
     // If the font name identifies one of the special fonts, resolve it
-    MCAutoStringRef t_family_name;
-    if (MCNameIsEqualToCaseless(p_family, MCN_font_usertext))
-        MCPlatformGetControlThemePropString(kMCPlatformControlTypeInputField, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyTextFont, &t_family_name);
-    else if (MCNameIsEqualToCaseless(p_family, MCN_font_menutext))
-        MCPlatformGetControlThemePropString(kMCPlatformControlTypeMenu, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyTextFont, &t_family_name);
-    else if (MCNameIsEqualToCaseless(p_family, MCN_font_content))
-        MCPlatformGetControlThemePropString(kMCPlatformControlTypeInputField, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyTextFont, &t_family_name);
-    else if (MCNameIsEqualToCaseless(p_family, MCN_font_message))
-        MCPlatformGetControlThemePropString(kMCPlatformControlTypeButton, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyTextFont, &t_family_name);
-    else if (MCNameIsEqualToCaseless(p_family, MCN_font_tooltip))
-        MCPlatformGetControlThemePropString(kMCPlatformControlTypeLabel, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyTextFont, &t_family_name);
-    else if (MCNameIsEqualToCaseless(p_family, MCN_font_system))
-        MCPlatformGetControlThemePropString(kMCPlatformControlTypeGeneric, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyTextFont, &t_family_name);
+    OXTAutoStringRef t_family_name;
+    if (OXTNameIsEqualToCaseless(p_family, OXTN_font_usertext))
+        OXTPlatformGetControlThemePropString(kOXTPlatformControlTypeInputField, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyTextFont, &t_family_name);
+    else if (OXTNameIsEqualToCaseless(p_family, OXTN_font_menutext))
+        OXTPlatformGetControlThemePropString(kOXTPlatformControlTypeMenu, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyTextFont, &t_family_name);
+    else if (OXTNameIsEqualToCaseless(p_family, OXTN_font_content))
+        OXTPlatformGetControlThemePropString(kOXTPlatformControlTypeInputField, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyTextFont, &t_family_name);
+    else if (OXTNameIsEqualToCaseless(p_family, OXTN_font_message))
+        OXTPlatformGetControlThemePropString(kOXTPlatformControlTypeButton, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyTextFont, &t_family_name);
+    else if (OXTNameIsEqualToCaseless(p_family, OXTN_font_tooltip))
+        OXTPlatformGetControlThemePropString(kOXTPlatformControlTypeLabel, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyTextFont, &t_family_name);
+    else if (OXTNameIsEqualToCaseless(p_family, OXTN_font_system))
+        OXTPlatformGetControlThemePropString(kOXTPlatformControlTypeGeneric, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyTextFont, &t_family_name);
     else
-        /* UNCHECKED */ MCFontNameWithoutEncoding(p_family, &t_family_name);
+        /* UNCHECKED */ OXTFontNameWithoutEncoding(p_family, &t_family_name);
 
     // The special names above take their family from the GTK theme, which
     // has none to give when there is no screen (-ui, as the IDE compile
-    // check runs the engine) or no GTK: MCPlatformGetControlThemePropString
+    // check runs the engine) or no GTK: OXTPlatformGetControlThemePropString
     // then fails and leaves t_family_name nil (or empty, for a theme font
     // without a family), and converting nil below crashes the engine. So
     // any stack whose textFont is "(System)" (the Quick Dictionary plugin)
     // killed a headless engine as soon as it was loaded. Fall back to the
-    // default family, as MCPlatformGetControlThemePropFont does when there
+    // default family, as OXTPlatformGetControlThemePropFont does when there
     // is no theme; fontconfig maps it to the system's sans-serif font.
-    if (*t_family_name == nil || MCStringIsEmpty(*t_family_name))
-        t_family_name.Reset(MCSTR(DEFAULT_TEXT_FONT));
+    if (*t_family_name == nil || OXTStringIsEmpty(*t_family_name))
+        t_family_name.Reset(OXTSTR(DEFAULT_TEXT_FONT));
 
-    MCAutoStringRefAsSysString t_font_family;
+    OXTAutoStringRefAsSysString t_font_family;
     /* UNCHECKED */ t_font_family.Lock(*t_family_name);
 
 	// OXT-Beyond: a name that is no family but a family and one of its
@@ -194,7 +194,7 @@ void MCLinuxFonts::make(MCNameRef p_family, uint2 p_size, uint2 p_style, bool p_
 		else if ((p_style & FA_EXPAND) < 0x50)
 			pango_font_description_set_stretch(t_description, PANGO_STRETCH_CONDENSED);
 	}
-	r_font . fid = (MCSysFontHandle)t_description;
+	r_font . fid = (OXTSysFontHandle)t_description;
 	r_font . typeface = t_description;
 
 	PangoFont *t_p_font;
@@ -235,7 +235,7 @@ void MCLinuxFonts::make(MCNameRef p_family, uint2 p_size, uint2 p_style, bool p_
 	g_object_unref(t_p_font);
 }
 
-void MCLinuxFonts::unmake(MCFontStruct& p_font)
+void OXTLinuxFonts::unmake(OXTFontStruct& p_font)
 {
 	pango_font_description_free((PangoFontDescription *)p_font . fid);
 }
@@ -274,7 +274,7 @@ static bool lnx_face_is_regular(const char *p_face)
 	return false;
 }
 
-PangoFontFamily *MCLinuxFonts::findfamily(const char *p_name, PangoFontFamily **p_families, int p_count)
+PangoFontFamily *OXTLinuxFonts::findfamily(const char *p_name, PangoFontFamily **p_families, int p_count)
 {
 	for(int i = 0; i < p_count; i++)
 		if (lnx_names_equal_caseless(p_name, pango_font_family_get_name(p_families[i])))
@@ -287,7 +287,7 @@ PangoFontFamily *MCLinuxFonts::findfamily(const char *p_name, PangoFontFamily **
 // family, or that no family and face make. The longest family the name
 // begins with is tried first ("Noto Sans Mono Bold" is Noto Sans Mono's Bold,
 // not a face "Mono Bold" of Noto Sans).
-PangoFontDescription *MCLinuxFonts::findface(const char *p_name)
+PangoFontDescription *OXTLinuxFonts::findface(const char *p_name)
 {
 	if (p_name == nil || *p_name == '\0')
 		return nil;
@@ -328,17 +328,17 @@ PangoFontDescription *MCLinuxFonts::findface(const char *p_name)
 	return t_description;
 }
 
-static compare_t lnx_compare_names(const MCValueRef *p_left, const MCValueRef *p_right)
+static compare_t lnx_compare_names(const OXTValueRef *p_left, const OXTValueRef *p_right)
 {
-	return MCStringCompareTo((MCStringRef)*p_left, (MCStringRef)*p_right, kMCStringOptionCompareCaseless);
+	return OXTStringCompareTo((OXTStringRef)*p_left, (OXTStringRef)*p_right, kOXTStringOptionCompareCaseless);
 }
 
 // Every family and the faces fontNames("faces") adds, sorted with no name
 // twice.
-static bool lnx_get_face_names(PangoContext *p_pango, MCListRef& r_names)
+static bool lnx_get_face_names(PangoContext *p_pango, OXTListRef& r_names)
 {
-	MCAutoProperListRef t_names;
-	if (!MCProperListCreateMutable(&t_names))
+	OXTAutoProperListRef t_names;
+	if (!OXTProperListCreateMutable(&t_names))
 		return false;
 
 	bool t_success = true;
@@ -348,9 +348,9 @@ static bool lnx_get_face_names(PangoContext *p_pango, MCListRef& r_names)
 	for (int i = 0; t_success && i < t_family_count; i++)
 	{
 		const char *t_family = pango_font_family_get_name(t_families[i]);
-		MCAutoStringRef t_family_string;
-		t_success = MCStringCreateWithSysString(t_family, &t_family_string) &&
-			MCProperListPushElementOntoBack(*t_names, *t_family_string);
+		OXTAutoStringRef t_family_string;
+		t_success = OXTStringCreateWithSysString(t_family, &t_family_string) &&
+			OXTProperListPushElementOntoBack(*t_names, *t_family_string);
 
 		PangoFontFace **t_faces;
 		int t_face_count;
@@ -360,45 +360,45 @@ static bool lnx_get_face_names(PangoContext *p_pango, MCListRef& r_names)
 			const char *t_face = pango_font_face_get_face_name(t_faces[j]);
 			if (t_face == nil || pango_font_face_is_synthesized(t_faces[j]) || lnx_face_is_regular(t_face))
 				continue;
-			MCAutoStringRef t_face_string, t_name;
-			t_success = MCStringCreateWithSysString(t_face, &t_face_string) &&
-				MCStringFormat(&t_name, "%@ %@", *t_family_string, *t_face_string) &&
-				MCProperListPushElementOntoBack(*t_names, *t_name);
+			OXTAutoStringRef t_face_string, t_name;
+			t_success = OXTStringCreateWithSysString(t_face, &t_face_string) &&
+				OXTStringFormat(&t_name, "%@ %@", *t_family_string, *t_face_string) &&
+				OXTProperListPushElementOntoBack(*t_names, *t_name);
 		}
 		g_free(t_faces);
 	}
 	g_free(t_families);
 
 	if (t_success)
-		t_success = MCProperListSort(*t_names, false, lnx_compare_names);
+		t_success = OXTProperListSort(*t_names, false, lnx_compare_names);
 
-	MCAutoListRef t_list;
+	OXTAutoListRef t_list;
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_list);
+		t_success = OXTListCreateMutable('\n', &t_list);
 
-	MCStringRef t_last = nil;
+	OXTStringRef t_last = nil;
 	uintptr_t t_index = 0;
-	MCValueRef t_element;
-	while (t_success && MCProperListIterate(*t_names, t_index, t_element))
+	OXTValueRef t_element;
+	while (t_success && OXTProperListIterate(*t_names, t_index, t_element))
 	{
-		if (t_last != nil && MCStringIsEqualTo(t_last, (MCStringRef)t_element, kMCStringOptionCompareCaseless))
+		if (t_last != nil && OXTStringIsEqualTo(t_last, (OXTStringRef)t_element, kOXTStringOptionCompareCaseless))
 			continue;
-		t_success = MCListAppend(*t_list, t_element);
-		t_last = (MCStringRef)t_element;
+		t_success = OXTListAppend(*t_list, t_element);
+		t_last = (OXTStringRef)t_element;
 	}
 
 	if (t_success)
-		t_success = MCListCopy(*t_list, r_names);
+		t_success = OXTListCopy(*t_list, r_names);
 	return t_success;
 }
 
-bool MCLinuxFonts::listfaces(MCStringRef p_name, MCListRef& r_faces)
+bool OXTLinuxFonts::listfaces(OXTStringRef p_name, OXTListRef& r_faces)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	MCAutoStringRefAsSysString t_name;
+	OXTAutoStringRefAsSysString t_name;
 	if (!t_name.Lock(p_name))
 		return false;
 
@@ -428,27 +428,27 @@ bool MCLinuxFonts::listfaces(MCStringRef p_name, MCListRef& r_faces)
 		for (int j = 0; t_success && j < t_face_count; j++)
 			if (!pango_font_face_is_synthesized(t_faces[j]))
 			{
-				MCAutoStringRef t_face;
-				t_success = MCStringCreateWithSysString(pango_font_face_get_face_name(t_faces[j]), &t_face) &&
-					MCListAppend(*t_list, *t_face);
+				OXTAutoStringRef t_face;
+				t_success = OXTStringCreateWithSysString(pango_font_face_get_face_name(t_faces[j]), &t_face) &&
+					OXTListAppend(*t_list, *t_face);
 			}
 		g_free(t_faces);
 	}
 	g_free(t_families);
 
 	if (t_success)
-		t_success = MCListCopy(*t_list, r_faces);
+		t_success = OXTListCopy(*t_list, r_faces);
 	return t_success;
 }
 
-bool MCLinuxFonts::listnames(MCStringRef p_type, MCListRef& r_names)
+bool OXTLinuxFonts::listnames(OXTStringRef p_type, OXTListRef& r_names)
 {
 	// OXT-Beyond: fontNames("faces"); any other type is as it was
-	if (MCStringIsEqualToCString(p_type, "faces", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_type, "faces", kOXTCompareCaseless))
 		return lnx_get_face_names(m_pango, r_names);
 
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return true;
 
 	bool t_success = true;
@@ -457,19 +457,19 @@ bool MCLinuxFonts::listnames(MCStringRef p_type, MCListRef& r_names)
 	int t_family_count;
 	pango_context_list_families(m_pango, &t_families, &t_family_count);
 	for(int i = 0; t_success && i < t_family_count; i++)
-		t_success = MCListAppendCString(*t_list, pango_font_family_get_name(t_families[i]));
+		t_success = OXTListAppendCString(*t_list, pango_font_family_get_name(t_families[i]));
 
 	g_free(t_families);
 
 	if (t_success)
-		t_success = MCListCopy(*t_list, r_names);
+		t_success = OXTListCopy(*t_list, r_names);
 	return t_success;
 }
 
-bool MCLinuxFonts::listsizes(MCStringRef p_name, MCListRef& r_sizes)
+bool OXTLinuxFonts::listsizes(OXTStringRef p_name, OXTListRef& r_sizes)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	bool t_success = true;
@@ -478,7 +478,7 @@ bool MCLinuxFonts::listsizes(MCStringRef p_name, MCListRef& r_sizes)
 	int t_family_count;
 	pango_context_list_families(m_pango, &t_families, &t_family_count);
 	for(int i = 0; t_success && i < t_family_count; i++)
-		if (MCStringIsEqualToCString(p_name, pango_font_family_get_name(t_families[i]), kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_name, pango_font_family_get_name(t_families[i]), kOXTCompareCaseless))
 		{
 			PangoFontFace **t_faces;
 			int t_face_count;
@@ -489,11 +489,11 @@ bool MCLinuxFonts::listsizes(MCStringRef p_name, MCListRef& r_sizes)
 				int t_size_count;
 				pango_font_face_list_sizes(t_faces[0], &t_sizes, &t_size_count);
 				if (t_sizes == nil)
-					t_success = MCListAppendInteger(*t_list, 0);
+					t_success = OXTListAppendInteger(*t_list, 0);
 				else
 				{
 					for(int i = 0; t_success && i < t_size_count; i++)
-						t_success = MCListAppendInteger(*t_list, t_sizes[i] / PANGO_SCALE);
+						t_success = OXTListAppendInteger(*t_list, t_sizes[i] / PANGO_SCALE);
 					g_free(t_sizes);
 				}
 				g_free(t_faces);
@@ -503,33 +503,33 @@ bool MCLinuxFonts::listsizes(MCStringRef p_name, MCListRef& r_sizes)
 	g_free(t_families);
 
 	if (t_success)
-		t_success = MCListCopy(*t_list, r_sizes);
+		t_success = OXTListCopy(*t_list, r_sizes);
 	return t_success;
 }
 
-bool MCLinuxFonts::liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles)
+bool OXTLinuxFonts::liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 	bool t_success = true;
 	PangoFontFamily **t_families;
 	int t_family_count;
 	pango_context_list_families(m_pango, &t_families, &t_family_count);
 	for(int i = 0; t_success && i < t_family_count; i++)
-		if (MCStringIsEqualToCString(p_name, pango_font_family_get_name(t_families[i]), kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_name, pango_font_family_get_name(t_families[i]), kOXTCompareCaseless))
 		{
 			PangoFontFace **t_faces;
 			int t_face_count;
 			pango_font_family_list_faces(t_families[i], &t_faces, &t_face_count);
 			for(int i = 0; t_success && i < t_face_count; i++)
-				t_success = MCListAppendCString(*t_list, pango_font_face_get_face_name(t_faces[i]));
+				t_success = OXTListAppendCString(*t_list, pango_font_face_get_face_name(t_faces[i]));
 			g_free(t_faces);
 		}
 
 	g_free(t_families);
 	if (t_success)
-		t_success = MCListCopy(*t_list, r_styles);
+		t_success = OXTListCopy(*t_list, r_styles);
 	return t_success;
 }
 

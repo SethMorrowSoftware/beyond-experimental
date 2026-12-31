@@ -30,46 +30,46 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemNFCIsAvailable(void)
+bool OXTSystemNFCIsAvailable(void)
 {
 	bool t_available;
-	MCAndroidEngineRemoteCall("isNFCAvailable", "b", &t_available);
+	OXTAndroidEngineRemoteCall("isNFCAvailable", "b", &t_available);
 	return t_available;
 }
 
-bool MCSystemNFCIsEnabled(void)
+bool OXTSystemNFCIsEnabled(void)
 {
 	bool t_enabled;
-	MCAndroidEngineRemoteCall("isNFCEnabled", "b", &t_enabled);
+	OXTAndroidEngineRemoteCall("isNFCEnabled", "b", &t_enabled);
 	return t_enabled;
 }
 
-void MCSystemEnableNFCDispatch(void)
+void OXTSystemEnableNFCDispatch(void)
 {
-	MCAndroidEngineRemoteCall("enableNFCDispatch", "v", nil);
+	OXTAndroidEngineRemoteCall("enableNFCDispatch", "v", nil);
 }
 
-void MCSystemDisableNFCDispatch(void)
+void OXTSystemDisableNFCDispatch(void)
 {
-	MCAndroidEngineRemoteCall("disableNFCDispatch", "v", nil);
+	OXTAndroidEngineRemoteCall("disableNFCDispatch", "v", nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCNFCTagReceivedEvent: public MCCustomEvent
+class OXTNFCTagReceivedEvent: public OXTCustomEvent
 {
 private:
-	MCArrayRef m_tag;
+	OXTArrayRef m_tag;
 	
 public:
-	MCNFCTagReceivedEvent (MCArrayRef p_tag)
+	OXTNFCTagReceivedEvent (OXTArrayRef p_tag)
 	{
-		m_tag = MCValueRetain(p_tag);
+		m_tag = OXTValueRetain(p_tag);
 	}
 	
-	~MCNFCTagReceivedEvent()
+	~OXTNFCTagReceivedEvent()
 	{
-		MCValueRelease(m_tag);
+		OXTValueRelease(m_tag);
 	}
 	
 	void Destroy(void)
@@ -79,26 +79,26 @@ public:
 	
 	void Dispatch(void)
 	{
-		MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_nfc_tag_received, m_tag);
+		OXTDefaultStackGet() -> getcurcard() -> message_with_valueref_args(OXTM_nfc_tag_received, m_tag);
 	}
 };
 
-bool MCNFCPostTagReceived(MCArrayRef p_tag)
+bool OXTNFCPostTagReceived(OXTArrayRef p_tag)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCNFCTagReceivedEvent *t_event;
+	OXTNFCTagReceivedEvent *t_event;
 	t_event = nil;
 	
 	if (t_success)
 	{
-		t_event = new (nothrow) MCNFCTagReceivedEvent(p_tag);
+		t_event = new (nothrow) OXTNFCTagReceivedEvent(p_tag);
 		t_success = t_event != nil;
 	}
 	
 	if (t_success)
-	t_success = MCEventQueuePostCustom(t_event);
+	t_success = OXTEventQueuePostCustom(t_event);
 	
 	if (!t_success)
 	{
@@ -113,10 +113,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_NFCModule_doTagReceive
 JNIEXPORT void JNICALL Java_com_runrev_android_NFCModule_doTagReceived(JNIEnv *env, jobject object, jobject tagMap)
 {
 	bool t_success;
-	MCAutoArrayRef t_tag;
-	t_success = MCJavaMapToArrayRef(env, tagMap, &t_tag);
+	OXTAutoArrayRef t_tag;
+	t_success = OXTJavaMapToArrayRef(env, tagMap, &t_tag);
 	if (t_success)
-		MCNFCPostTagReceived(*t_tag);
+		OXTNFCPostTagReceived(*t_tag);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

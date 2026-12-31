@@ -80,32 +80,32 @@ class EngineGivesTheKeyboardOn(unittest.TestCase):
         self.keys = self.method('HandleKey')
 
     def method(self, name):
-        """The text of a method of MCScreenDC, from its first line to its end."""
-        m = re.search(r'^void MCScreenDC::%s\(.*?^\}' % name, self.text, re.M | re.S)
-        self.assertIsNotNone(m, 'no MCScreenDC::%s' % name)
+        """The text of a method of OXTScreenDC, from its first line to its end."""
+        m = re.search(r'^void OXTScreenDC::%s\(.*?^\}' % name, self.text, re.M | re.S)
+        self.assertIsNotNone(m, 'no OXTScreenDC::%s' % name)
         return m.group(0)
 
     def test_focus_in_backdrop_goes_on_to_a_stack(self):
         gained = self.method('HandleFocusIn')
         self.assertRegex(gained, r'p_event\.window == backdrop')
-        self.assertIn('MCLinuxGetFocusOfBackdrop()', gained)
+        self.assertIn('OXTLinuxGetFocusOfBackdrop()', gained)
         self.assertIn('setinputfocus(t_target)', gained)
         # and the stack has the keyboard focus at once, whether or not the
         # window manager hands the X focus on (Mutter and xfwm4 keep it in a
         # backdrop that was clicked)
-        self.assertIn('MCdispatcher->wkfocus(t_target)', gained)
+        self.assertIn('OXTdispatcher->wkfocus(t_target)', gained)
         # still told to the dispatcher first, as before
-        self.assertLess(gained.index('MCdispatcher->wkfocus'), gained.index('MCLinuxGetFocusOfBackdrop()'))
+        self.assertLess(gained.index('OXTdispatcher->wkfocus'), gained.index('OXTLinuxGetFocusOfBackdrop()'))
 
     def test_keys_of_backdrop_go_to_a_stack(self):
-        self.assertIn('MCLinuxGetFocusOfBackdrop()', self.keys)
-        self.assertIn('MCdispatcher->wkdown(t_window', self.keys)
-        self.assertIn('MCdispatcher->wkup(t_window', self.keys)
-        self.assertNotIn('MCdispatcher->wkdown(p_event.window', self.keys)
+        self.assertIn('OXTLinuxGetFocusOfBackdrop()', self.keys)
+        self.assertIn('OXTdispatcher->wkdown(t_window', self.keys)
+        self.assertIn('OXTdispatcher->wkup(t_window', self.keys)
+        self.assertNotIn('OXTdispatcher->wkdown(p_event.window', self.keys)
 
     def test_target_only_when_a_stack_is_on_the_screen(self):
         text = read(BACKDROP)
-        target = re.search(r'\nWindow MCLinuxGetFocusOfBackdrop\(void\)\n\{(.*?)\n\}', text, re.S).group(1)
+        target = re.search(r'\nWindow OXTLinuxGetFocusOfBackdrop\(void\)\n\{(.*?)\n\}', text, re.S).group(1)
         # nothing on the screen: nil, and the keys stay where they were
         self.assertIn('Window t_palette = nil;', target)
         self.assertIn('return t_palette;', target)

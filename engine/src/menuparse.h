@@ -22,10 +22,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define MENUITEM_H
 
 
-struct MCMenuItem
+struct OXTMenuItem
 {
 	int4 depth;
-	MCStringRef label;
+	OXTStringRef label;
 	bool is_disabled: 1;
 	bool is_radio: 1;
 	bool is_hilited: 1;
@@ -36,50 +36,50 @@ struct MCMenuItem
 	// with room for its ticks (ButtonMenuCallback, button.cpp)
 	bool has_mark: 1;
 	uint4 accelerator;
-	MCStringRef accelerator_name;
+	OXTStringRef accelerator_name;
 	uint1 modifiers;
 	uint4 mnemonic;
-	MCStringRef tag;
+	OXTStringRef tag;
 	uint1 menumode;
 	
-	MCMenuItem()
+	OXTMenuItem()
 	{
 		depth = 0;
-		label = MCValueRetain(kMCEmptyString);
+		label = OXTValueRetain(kOXTEmptyString);
 		is_disabled = 0;
 		is_radio = 0;
 		is_hilited = 0;
 		accelerator = 0;
-		accelerator_name = MCValueRetain(kMCEmptyString);
+		accelerator_name = OXTValueRetain(kOXTEmptyString);
 		modifiers = 0;
 		mnemonic = 0;
-		tag = MCValueRetain(kMCEmptyString);
+		tag = OXTValueRetain(kOXTEmptyString);
         // SN-2014-07-29: [[ Bug 12998 ]] has_tag member put back
         has_tag = false;
 		has_mark = false;
 		menumode = 0;
 	}
 	
-	~MCMenuItem()
+	~OXTMenuItem()
 	{
-		MCValueRelease(label);
-		MCValueRelease(accelerator_name);
-		MCValueRelease(tag);
+		OXTValueRelease(label);
+		OXTValueRelease(accelerator_name);
+		OXTValueRelease(tag);
 	}
 	
-	void assignFrom(MCMenuItem *p_from);
+	void assignFrom(OXTMenuItem *p_from);
 };
 
 class IParseMenuCallback
 {
 public:
 	virtual bool Start() {return false;}
-	virtual bool ProcessItem(MCMenuItem *p_menuitem) = 0;
+	virtual bool ProcessItem(OXTMenuItem *p_menuitem) = 0;
 	virtual bool End(bool p_has_tags) {return false;}
 };
 
-extern void MCParseMenuString(MCStringRef p_string, IParseMenuCallback *p_callback, uint1 p_menumode);
-extern uint4 MCLookupAcceleratorKeysym(MCStringRef p_name);
-extern const char *MCLookupAcceleratorName(uint4 p_keysym);
+extern void OXTParseMenuString(OXTStringRef p_string, IParseMenuCallback *p_callback, uint1 p_menumode);
+extern uint4 OXTLookupAcceleratorKeysym(OXTStringRef p_name);
+extern const char *OXTLookupAcceleratorName(uint4 p_keysym);
 
 #endif

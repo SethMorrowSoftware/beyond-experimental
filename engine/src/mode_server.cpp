@@ -66,12 +66,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  Property tables specific to SERVER mode
 //
 
-MCPropertyInfo MCProperty::kModeProperties[] =
+OXTPropertyInfo OXTProperty::kModeProperties[] =
 {
-	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}
+	{ P_UNDEFINED, false, kOXTPropertyTypeAny, nil, nil, nil, false, false, kOXTPropertyInfoChunkTypeNone}
 };
 
-MCPropertyTable MCProperty::kModePropertyTable =
+OXTPropertyTable OXTProperty::kModePropertyTable =
 {
 	0,
 	nil,
@@ -79,16 +79,16 @@ MCPropertyTable MCProperty::kModePropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  Implementation of MCDispatch::startup method for SERVER mode.
+//  Implementation of OXTDispatch::startup method for SERVER mode.
 //
 
-IO_stat MCDispatch::startup(void)
+IO_stat OXTDispatch::startup(void)
 {
-	stacks = new (nothrow) MCServerScript;
+	stacks = new (nothrow) OXTServerScript;
 	stacks -> setname_cstring("Home");
 	stacks -> setparent(this);
 
-	MCDefaultStackSetForGood(stacks);
+	OXTDefaultStackSetForGood(stacks);
 
 	stacks -> open();
 
@@ -102,11 +102,11 @@ IO_stat MCDispatch::startup(void)
 
 // In standalone mode, the standalone stack built into the engine cannot
 // be saved.
-IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
+IO_stat OXTModeCheckSaveStack(OXTStack *sptr, const OXTStringRef filename)
 {
-	if (sptr == MCdispatcher -> getstacks())
+	if (sptr == OXTdispatcher -> getstacks())
 	{
-		MCScriptResultSet("can't save into standalone");
+		OXTScriptResultSet("can't save into standalone");
 		return IO_ERROR;
 	}
 
@@ -114,63 +114,63 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 }
 
 // In server mode, we say what went wrong.
-void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
+void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_caption, OXTStringRef& r_text)
 {
-	r_caption = MCValueRetain(MCSTR("Initialization Error"));
-	r_text = MCValueRetain(p_reason);
+	r_caption = OXTValueRetain(OXTSTR("Initialization Error"));
+	r_text = OXTValueRetain(p_reason);
 }
 
 // The standalone mode causes a relaunch message.
-bool MCModeHandleRelaunch(MCStringRef & r_id)
+bool OXTModeHandleRelaunch(OXTStringRef & r_id)
 {
 	return false;
 }
 
-MCStatement *MCModeNewCommand(int2 which)
+OXTStatement *OXTModeNewCommand(int2 which)
 {
 	return NULL;
 }
 
-MCExpression *MCModeNewFunction(int2 which)
+OXTExpression *OXTModeNewFunction(int2 which)
 {
 	return NULL;
 }
 
-bool MCModeShouldQueueOpeningStacks(void)
+bool OXTModeShouldQueueOpeningStacks(void)
 {
 	return false;
 }
 
-Window MCModeGetParentWindow(void)
+Window OXTModeGetParentWindow(void)
 {
 	return NULL;
 }
 
-void MCModeQueueEvents(void)
+void OXTModeQueueEvents(void)
 {
 }
 
-void MCModeActivateIme(MCStack *p_stack, bool p_activate)
+void OXTModeActivateIme(OXTStack *p_stack, bool p_activate)
 {
 }
 
-void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
+void OXTModeConfigureIme(OXTStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 {
 }
 
 // Pixel scaling is disabled on the server.
-bool MCModeCanEnablePixelScaling()
+bool OXTModeCanEnablePixelScaling()
 {
 	return false;
 }
 
 // IM-2014-08-08: [[ Bug 12372 ]] Pixel scaling is disabled on the server.
-bool MCModeGetPixelScalingEnabled(void)
+bool OXTModeGetPixelScalingEnabled(void)
 {
 	return false;
 }
 
-void MCModeFinalize(void)
+void OXTModeFinalize(void)
 {
     
 }

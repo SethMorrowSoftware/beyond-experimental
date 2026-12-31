@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SERVER_DEBUG__
-#define __MC_SERVER_DEBUG__
+#ifndef __OXT_SERVER_DEBUG__
+#define __OXT_SERVER_DEBUG__
 
 ////////////////////////////////////////////////////////////////////////
 //
@@ -26,24 +26,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 
 // Attempt to connect to the server-side debugger for the given site and url
-extern bool MCServerDebugConnect(MCStringRef p_site, MCStringRef p_url);
+extern bool OXTServerDebugConnect(OXTStringRef p_site, OXTStringRef p_url);
 
 // Disconnect from the server-side debugger (this does nothing if we were
 // never connected).
-extern void MCServerDebugDisconnect(void);
+extern void OXTServerDebugDisconnect(void);
 
 // Notify the debugger interface that a SIGINT was received (called from
 // within the signal handler and used to 'wake up' the debugger to update
 // itself).
-extern void MCServerDebugInterrupt(void);
+extern void OXTServerDebugInterrupt(void);
 
 // Notify the server-side debugger of various script-events.
-extern void MCServerDebugTrace(MCExecContext &ctxt, uint2 line, uint2 pos);
-extern void MCServerDebugBreak(MCExecContext &ctxt, uint2 line, uint2 pos);
-extern void MCServerDebugError(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id);
+extern void OXTServerDebugTrace(OXTExecContext &ctxt, uint2 line, uint2 pos);
+extern void OXTServerDebugBreak(OXTExecContext &ctxt, uint2 line, uint2 pos);
+extern void OXTServerDebugError(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id);
 
 // Notify the server-side debugger that the given variable has changed.
-extern void MCServerDebugVariableChanged(MCExecContext &ctxt, MCNameRef name);
+extern void OXTServerDebugVariableChanged(OXTExecContext &ctxt, OXTNameRef name);
 
 ////////////////////////////////////////////////////////////////////////
 //
@@ -55,19 +55,19 @@ extern void MCServerDebugVariableChanged(MCExecContext &ctxt, MCNameRef name);
 
 // Perform one of the following actions:
 //   stop, pause, step over, step into, step out
-extern void MCServerDebugAction(MCStringRef p_action);
+extern void OXTServerDebugAction(OXTStringRef p_action);
 
 // Manipulate the given breakpoint (either add or remove).
-extern void MCServerDebugBreakpoint(MCStringRef p_action, MCStringRef p_file, uint32_t p_row, uint32_t p_column);
+extern void OXTServerDebugBreakpoint(OXTStringRef p_action, OXTStringRef p_file, uint32_t p_row, uint32_t p_column);
 
 // Get one of a handful of current state variables
-void MCServerDebugGet(MCStringRef p_property, MCStringRef& r_result);
+void OXTServerDebugGet(OXTStringRef p_property, OXTStringRef& r_result);
 
 // Set one of a handful of current state variables
-void MCServerDebugPut(MCStringRef p_property, MCStringRef value);
+void OXTServerDebugPut(OXTStringRef p_property, OXTStringRef value);
 
 // Configure the variable viewing window
-void MCServerDebugConfigureView(uint32_t scroll, uint32_t height);
-void MCServerDebugConfigureVariable(uint32_t index, const char *state);
+void OXTServerDebugConfigureView(uint32_t scroll, uint32_t height);
+void OXTServerDebugConfigureVariable(uint32_t index, const char *state);
 
 #endif

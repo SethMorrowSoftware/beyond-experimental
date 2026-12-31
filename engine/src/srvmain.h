@@ -18,13 +18,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SERVER_MAIN__
-#define __MC_SERVER_MAIN__
+#ifndef __OXT_SERVER_MAIN__
+#define __OXT_SERVER_MAIN__
 
-class MCServerScript;
+class OXTServerScript;
 
 // The script that runs the page and what it includes. There is none before
 // the main loop begins.
-MCServerScript *MCServerGetScript(void);
+OXTServerScript *OXTServerGetScript(void);
 
 #endif

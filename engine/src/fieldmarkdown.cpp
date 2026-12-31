@@ -18,7 +18,7 @@ You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // fieldmarkdown.cpp
-// Import and export of CommonMark-subset Markdown for MCField.
+// Import and export of CommonMark-subset Markdown for OXTField.
 //
 // Supported on import (setter):
 //   Block: ATX headings (#–######), unordered lists (-, *, +), ordered lists
@@ -39,7 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // OXT-Beyond: the markdownText is no word of the language here. A field's
 // markdownText is reached as a custom property is, and only when the field
-// holds no custom property of that name (MCChunk::getsetmarkdowntext in
+// holds no custom property of that name (OXTChunk::getsetmarkdowntext in
 // chunk.cpp), so that a stack that kept a custom property "markdownText"
 // keeps it. What differs from HyperXTalk's file, each marked "OXT-Beyond":
 //   - a backslash that escapes nothing ("C:\Users") no longer stops the
@@ -102,16 +102,16 @@ static uint32_t md_size_to_heading_level(uint16_t p_size)
 
 struct import_md_t
 {
-    MCField        *field;
-    MCParagraph    *paragraphs;     // circular list being built
+    OXTField        *field;
+    OXTParagraph    *paragraphs;     // circular list being built
     bool            need_paragraph; // true when we need a new paragraph before the next block
 
     // Style for the paragraph currently being assembled.
-    MCFieldParagraphStyle para_style;
+    OXTFieldParagraphStyle para_style;
     bool                  has_para_style;
 
     // Style for the current character run.
-    MCFieldCharacterStyle char_style;
+    OXTFieldCharacterStyle char_style;
 
     // Raw byte buffer for the current run.
     // When is_unicode is false: native (single-byte) encoding.
@@ -135,7 +135,7 @@ static bool import_md_ensure_bytes(import_md_t& ctxt, uint32_t p_amount)
     if (ctxt.byte_count + p_amount > ctxt.byte_capacity)
     {
         uint32_t t_new = (ctxt.byte_count + p_amount + 4096u) & ~4095u;
-        if (!MCMemoryResizeArray(t_new, ctxt.bytes, ctxt.byte_capacity))
+        if (!OXTMemoryResizeArray(t_new, ctxt.bytes, ctxt.byte_capacity))
             return false;
     }
     return true;
@@ -185,12 +185,12 @@ static void import_md_append_utf8(import_md_t& ctxt, const char *p, uint32_t len
         while (len > 0 && (unsigned char)*q >= 128) { q++; len--; }
         if (q > p)
         {
-            // Decode the UTF-8 sequence to a temporary MCStringRef (UTF-16).
-            MCAutoStringRef t_str;
-            /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)p, (uint32_t)(q - p),
-                                                    kMCStringEncodingUTF8, false, &t_str);
-            uindex_t t_len = MCStringGetLength(*t_str);
-            const unichar_t *t_chars = MCStringGetCharPtr(*t_str);
+            // Decode the UTF-8 sequence to a temporary OXTStringRef (UTF-16).
+            OXTAutoStringRef t_str;
+            /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p, (uint32_t)(q - p),
+                                                    kOXTStringEncodingUTF8, false, &t_str);
+            uindex_t t_len = OXTStringGetLength(*t_str);
+            const unichar_t *t_chars = OXTStringGetCharPtr(*t_str);
             for (uindex_t i = 0; i < t_len; i++)
                 import_md_append_unicode_char(ctxt, t_chars[i]);
         }
@@ -224,8 +224,8 @@ static void import_md_end_paragraph(import_md_t& ctxt)
 }
 
 static void import_md_begin_paragraph(import_md_t& ctxt,
-                                       const MCFieldParagraphStyle *p_para,
-                                       const MCFieldCharacterStyle *p_char)
+                                       const OXTFieldParagraphStyle *p_para,
+                                       const OXTFieldCharacterStyle *p_char)
 {
     import_md_end_paragraph(ctxt);
 
@@ -249,12 +249,12 @@ static void import_md_begin_paragraph(import_md_t& ctxt,
 // Forward declaration – inline() is mutually recursive with itself for nested spans.
 static void import_md_inline(import_md_t& ctxt,
                               const char *p, uint32_t len,
-                              const MCFieldCharacterStyle& base_style);
+                              const OXTFieldCharacterStyle& base_style);
 
 // Emit a plain text segment, escaping nothing (raw bytes, native encoding).
 static void import_md_emit_plain(import_md_t& ctxt,
                                   const char *p, uint32_t len,
-                                  const MCFieldCharacterStyle& style)
+                                  const OXTFieldCharacterStyle& style)
 {
     if (len == 0)
         return;
@@ -327,7 +327,7 @@ static const char *find_closing(const char *p_search, const char *p_end,
 
 static void import_md_inline(import_md_t& ctxt,
                               const char *p, uint32_t len,
-                              const MCFieldCharacterStyle& base_style)
+                              const OXTFieldCharacterStyle& base_style)
 {
     const char *end = p + len;
 
@@ -381,9 +381,9 @@ static void import_md_inline(import_md_t& ctxt,
             if (close != nil)
             {
                 // Emit code span in Courier.
-                MCFieldCharacterStyle code_style = base_style;
+                OXTFieldCharacterStyle code_style = base_style;
                 code_style.has_text_font = true;
-                code_style.text_font = MCValueRetain(MCNAME("Courier"));
+                code_style.text_font = OXTValueRetain(OXTNAME("Courier"));
 
                 // Strip a single leading/trailing space (CommonMark rule).
                 uint32_t content_len = (uint32_t)(close - content_start);
@@ -395,7 +395,7 @@ static void import_md_inline(import_md_t& ctxt,
                 }
 
                 import_md_emit_plain(ctxt, content, content_len, code_style);
-                MCValueRelease(code_style.text_font);
+                OXTValueRelease(code_style.text_font);
                 p = close + tick_count;
                 continue;
             }
@@ -435,7 +435,7 @@ static void import_md_inline(import_md_t& ctxt,
                 //   bold by its weight alone, as the htmlText importer does
                 //   (import_html_add_textstyle_to_style): italic alone had no
                 //   weight at all
-                MCFieldCharacterStyle span_style = base_style;
+                OXTFieldCharacterStyle span_style = base_style;
                 span_style.has_text_style = true;
                 uint32_t t_style = base_style.has_text_style ? base_style.text_style : FA_DEFAULT_STYLE;
                 if (try_len >= 2) t_style = (t_style & ~FA_WEIGHT) | (FA_BOLD & FA_WEIGHT);
@@ -470,14 +470,14 @@ static void import_md_inline(import_md_t& ctxt,
                 while (url_end < end && *url_end != ')') url_end++;
                 if (url_end < end)
                 {
-                    MCFieldCharacterStyle link_style = base_style;
+                    OXTFieldCharacterStyle link_style = base_style;
                     link_style.has_link_text = true;
-                    /* UNCHECKED */ MCStringCreateWithBytes(
+                    /* UNCHECKED */ OXTStringCreateWithBytes(
                         (const byte_t *)url_start, (uint32_t)(url_end - url_start),
-                        kMCStringEncodingUTF8, false, link_style.link_text);
+                        kOXTStringEncodingUTF8, false, link_style.link_text);
 
                     import_md_inline(ctxt, p + 1, (uint32_t)(text_end - p - 1), link_style);
-                    MCValueRelease(link_style.link_text);
+                    OXTValueRelease(link_style.link_text);
                     p = url_end + 1;
                     continue;
                 }
@@ -507,11 +507,11 @@ static void import_md_inline(import_md_t& ctxt,
 // character base styles.
 static void import_md_paragraph(import_md_t& ctxt,
                                   const char *content, uint32_t content_len,
-                                  const MCFieldParagraphStyle *para_style,
-                                  const MCFieldCharacterStyle *char_style)
+                                  const OXTFieldParagraphStyle *para_style,
+                                  const OXTFieldCharacterStyle *char_style)
 {
     import_md_begin_paragraph(ctxt, para_style, char_style);
-    MCFieldCharacterStyle base;
+    OXTFieldCharacterStyle base;
     if (char_style != nil)
         base = *char_style;
     else
@@ -527,10 +527,10 @@ static void import_md_paragraph(import_md_t& ctxt,
 static void import_md_code_paragraph(import_md_t& ctxt,
                                      const char *content, uint32_t content_len)
 {
-    MCFieldCharacterStyle cs;
+    OXTFieldCharacterStyle cs;
     memset(&cs, 0, sizeof(cs));
     cs.has_text_font = true;
-    cs.text_font = MCValueRetain(MCNAME("Courier"));
+    cs.text_font = OXTValueRetain(OXTNAME("Courier"));
     import_md_begin_paragraph(ctxt, nil, &cs);
     if (content_len == 0 && ctxt.need_paragraph)
     {
@@ -539,7 +539,7 @@ static void import_md_code_paragraph(import_md_t& ctxt,
     }
     import_md_emit_plain(ctxt, content, content_len, cs);
     import_md_end_paragraph(ctxt);
-    MCValueRelease(cs.text_font);
+    OXTValueRelease(cs.text_font);
 }
 
 // Strip trailing whitespace from a line (in-place via adjusting length).
@@ -550,16 +550,16 @@ static uint32_t rtrim(const char *p, uint32_t len)
     return len;
 }
 
-MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
+OXTParagraph *OXTField::importmarkdowntext(OXTStringRef p_text)
 {
     // Work in UTF-8 throughout.
-    MCAutoMallocPointer<char> t_utf8;
+    OXTAutoMallocPointer<char> t_utf8;
     uindex_t t_utf8_len;
-    if (!MCStringConvertToUTF8(p_text, &t_utf8, t_utf8_len))
+    if (!OXTStringConvertToUTF8(p_text, &t_utf8, t_utf8_len))
     {
         // OXT-Beyond: one empty paragraph rather than none, which
         //   setparagraphs does not take
-        MCParagraph *t_empty = nil;
+        OXTParagraph *t_empty = nil;
         importparagraph(t_empty, nil);
         return t_empty;
     }
@@ -671,10 +671,10 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
                     content_len = t_closed;
                 content_len = rtrim(content, content_len);
 
-                MCFieldParagraphStyle para;
+                OXTFieldParagraphStyle para;
                 memset(&para, 0, sizeof(para));
 
-                MCFieldCharacterStyle cs;
+                OXTFieldCharacterStyle cs;
                 memset(&cs, 0, sizeof(cs));
                 cs.has_text_style = true;
                 cs.text_style     = FA_BOLD;
@@ -695,7 +695,7 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
             if (content < line_end && *content == ' ') content++;
             uint32_t content_len = (uint32_t)(line_end - content);
 
-            MCFieldParagraphStyle para;
+            OXTFieldParagraphStyle para;
             memset(&para, 0, sizeof(para));
             para.has_left_indent = true;
             para.left_indent     = 30;
@@ -728,10 +728,10 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
                 const char *content     = p + 2;
                 uint32_t    content_len = (uint32_t)(line_end - content);
 
-                MCFieldParagraphStyle para;
+                OXTFieldParagraphStyle para;
                 memset(&para, 0, sizeof(para));
                 para.has_list_style = true;
-                para.list_style     = kMCParagraphListStyleDisc;
+                para.list_style     = kOXTParagraphListStyleDisc;
                 para.list_depth     = 0;
 
                 import_md_paragraph(ctxt, content, content_len, &para, nil);
@@ -751,10 +751,10 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
                 const char *content     = np + 2;
                 uint32_t    content_len = (uint32_t)(line_end - content);
 
-                MCFieldParagraphStyle para;
+                OXTFieldParagraphStyle para;
                 memset(&para, 0, sizeof(para));
                 para.has_list_style = true;
-                para.list_style     = kMCParagraphListStyleNumeric;
+                para.list_style     = kOXTParagraphListStyleNumeric;
                 para.list_depth     = 0;
                 para.has_list_index = true;
                 para.list_index     = (uint16_t)idx;
@@ -792,7 +792,7 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
                 if (only_hr && hr_count >= 3)
                 {
                     // Emit an empty paragraph as a visual separator.
-                    MCFieldParagraphStyle para;
+                    OXTFieldParagraphStyle para;
                     memset(&para, 0, sizeof(para));
                     import_md_begin_paragraph(ctxt, &para, nil);
                     import_md_end_paragraph(ctxt);
@@ -822,10 +822,10 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
                 {
                     uint32_t level = (uc == '=') ? 1 : 2;
 
-                    MCFieldParagraphStyle para;
+                    OXTFieldParagraphStyle para;
                     memset(&para, 0, sizeof(para));
 
-                    MCFieldCharacterStyle cs;
+                    OXTFieldCharacterStyle cs;
                     memset(&cs, 0, sizeof(cs));
                     cs.has_text_style = true;
                     cs.text_style     = FA_BOLD;
@@ -851,14 +851,14 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
         {
             if (ctxt.need_paragraph)
             {
-                MCFieldParagraphStyle para;
+                OXTFieldParagraphStyle para;
                 memset(&para, 0, sizeof(para));
                 ctxt.para_style     = para;
                 ctxt.has_para_style = false;
                 memset(&ctxt.char_style, 0, sizeof(ctxt.char_style));
             }
 
-            MCFieldCharacterStyle base;
+            OXTFieldCharacterStyle base;
             memset(&base, 0, sizeof(base));
             import_md_inline(ctxt, p, trimmed_len, base);
             import_md_end_paragraph(ctxt);
@@ -874,12 +874,12 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
     // Guarantee at least one paragraph.
     if (ctxt.paragraphs == nil)
     {
-        MCFieldParagraphStyle para;
+        OXTFieldParagraphStyle para;
         memset(&para, 0, sizeof(para));
         importparagraph(ctxt.paragraphs, &para);
     }
 
-    MCMemoryDeleteArray(ctxt.bytes, ctxt.byte_capacity);
+    OXTMemoryDeleteArray(ctxt.bytes, ctxt.byte_capacity);
     return ctxt.paragraphs;
 }
 
@@ -889,7 +889,7 @@ MCParagraph *MCField::importmarkdowntext(MCStringRef p_text)
 
 struct export_md_t
 {
-    MCStringRef m_text;         // output buffer
+    OXTStringRef m_text;         // output buffer
     uint32_t    ordered_index;  // running counter for ordered list items
     bool        at_line_start;  // whether we are at the start of a line
     bool        is_first_para;  // whether this is the first paragraph emitted
@@ -960,17 +960,17 @@ struct export_md_scan_t
 };
 
 static bool export_md_scan_paragraphs(void *p_context,
-                                      MCFieldExportEventType p_event,
-                                      const MCFieldExportEventData& p_data)
+                                      OXTFieldExportEventType p_event,
+                                      const OXTFieldExportEventData& p_data)
 {
     export_md_scan_t& scan = *(export_md_scan_t *)p_context;
 
-    if (p_event == kMCFieldExportEventBeginParagraph)
+    if (p_event == kOXTFieldExportEventBeginParagraph)
     {
         if (scan.count == scan.capacity)
         {
             uindex_t t_capacity = scan.capacity;
-            if (!MCMemoryResizeArray(t_capacity == 0 ? 16 : t_capacity * 2, scan.paras, t_capacity))
+            if (!OXTMemoryResizeArray(t_capacity == 0 ? 16 : t_capacity * 2, scan.paras, t_capacity))
                 return false;
             scan.capacity = t_capacity;
         }
@@ -982,7 +982,7 @@ static bool export_md_scan_paragraphs(void *p_context,
 
         // A list item (or a paragraph that goes on from one) and a quote
         // keep their own prefixes: never code
-        const MCFieldParagraphStyle& ps = p_data.paragraph_style;
+        const OXTFieldParagraphStyle& ps = p_data.paragraph_style;
         if (p_data.has_paragraph_style &&
             (ps.has_list_style || (ps.has_left_indent && ps.left_indent > 0)))
             t_para.kind = kMDParaOther;
@@ -991,17 +991,17 @@ static bool export_md_scan_paragraphs(void *p_context,
         return true;
     }
 
-    if ((p_event != kMCFieldExportEventNativeRun &&
-         p_event != kMCFieldExportEventUnicodeRun) || scan.count == 0)
+    if ((p_event != kOXTFieldExportEventNativeRun &&
+         p_event != kOXTFieldExportEventUnicodeRun) || scan.count == 0)
         return true;
 
     export_md_para_t& t_para = scan.paras[scan.count - 1];
     if (t_para.kind == kMDParaOther)
         return true;
 
-    const MCFieldCharacterStyle& cs = p_data.character_style;
+    const OXTFieldCharacterStyle& cs = p_data.character_style;
     if (!p_data.has_character_style || !cs.has_text_font || cs.has_link_text ||
-        !MCNameIsEqualToCaseless(cs.text_font, MCNAME("Courier")))
+        !OXTNameIsEqualToCaseless(cs.text_font, OXTNAME("Courier")))
     {
         t_para.kind = kMDParaOther;
         return true;
@@ -1010,7 +1010,7 @@ static bool export_md_scan_paragraphs(void *p_context,
     t_para.kind = kMDParaCode;
     for (uindex_t i = p_data.m_range.offset; t_para.ticks_open && i < p_data.m_range.offset + p_data.m_range.length; i++)
     {
-        if (MCStringGetCharAtIndex(p_data.m_text, i) == '`')
+        if (OXTStringGetCharAtIndex(p_data.m_text, i) == '`')
             t_para.ticks++;
         else
             t_para.ticks_open = false;
@@ -1058,17 +1058,17 @@ static void export_md_find_blocks(export_md_scan_t& scan)
 // Append a C-string literal to the output.
 static void export_md_append(export_md_t& ctxt, const char *p_cstr)
 {
-    /* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "%s", p_cstr);
+    /* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "%s", p_cstr);
 }
 
 // Emit a substring of the field text, escaping Markdown special characters.
 static void export_md_emit_text(export_md_t& ctxt,
-                                 MCStringRef p_text, MCRange p_range,
+                                 OXTStringRef p_text, OXTRange p_range,
                                  bool p_in_code)
 {
     for (uindex_t i = p_range.offset; i < p_range.offset + p_range.length; i++)
     {
-        unichar_t ch = MCStringGetCharAtIndex(p_text, i);
+        unichar_t ch = OXTStringGetCharAtIndex(p_text, i);
 
         if (!p_in_code)
         {
@@ -1077,7 +1077,7 @@ static void export_md_emit_text(export_md_t& ctxt,
             {
                 case '\\': case '*': case '_': case '`':
                 case '[':  case ']': case '(':  case ')':
-                    /* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\%c", (char)ch);
+                    /* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\%c", (char)ch);
                     continue;
                 default:
                     break;
@@ -1091,7 +1091,7 @@ static void export_md_emit_text(export_md_t& ctxt,
             ctxt.escape_dot_at = UINDEX_MAX;
         }
 
-        /* UNCHECKED */ MCStringAppendChar(ctxt.m_text, ch);
+        /* UNCHECKED */ OXTStringAppendChar(ctxt.m_text, ch);
     }
 }
 
@@ -1104,21 +1104,21 @@ static void export_md_emit_text(export_md_t& ctxt,
 // itself. (Four spaces or a tab, the start of a code block, have no escape
 // in Markdown, and are left as they are.)
 static void export_md_escape_block_start(export_md_t& ctxt,
-                                          MCStringRef p_text, MCRange p_range)
+                                          OXTStringRef p_text, OXTRange p_range)
 {
-    if (MCStringGetLength(ctxt.m_text) != ctxt.para_start || p_range.length == 0)
+    if (OXTStringGetLength(ctxt.m_text) != ctxt.para_start || p_range.length == 0)
         return;
     ctxt.para_start = UINDEX_MAX;
 
     uindex_t t_start = p_range.offset;
     uindex_t t_end = p_range.offset + p_range.length;
-    unichar_t t_first = MCStringGetCharAtIndex(p_text, t_start);
+    unichar_t t_first = OXTStringGetCharAtIndex(p_text, t_start);
 
     // How many of the first character there are, and what follows them
     uindex_t t_run = t_start;
-    while (t_run < t_end && MCStringGetCharAtIndex(p_text, t_run) == t_first)
+    while (t_run < t_end && OXTStringGetCharAtIndex(p_text, t_run) == t_first)
         t_run++;
-    unichar_t t_after = t_run < t_end ? MCStringGetCharAtIndex(p_text, t_run) : 0;
+    unichar_t t_after = t_run < t_end ? OXTStringGetCharAtIndex(p_text, t_run) : 0;
 
     bool t_escape = false;
     if (t_first == '>')
@@ -1140,7 +1140,7 @@ static void export_md_escape_block_start(export_md_t& ctxt,
             t_escape = true;
             for (uindex_t i = t_start; i < t_end; i++)
             {
-                unichar_t t_char = MCStringGetCharAtIndex(p_text, i);
+                unichar_t t_char = OXTStringGetCharAtIndex(p_text, i);
                 if (t_char == '-')
                     t_dashes++;
                 else if (t_char != ' ' && t_char != '\t')
@@ -1155,9 +1155,9 @@ static void export_md_escape_block_start(export_md_t& ctxt,
     else if (t_first >= '1' && t_first <= '9')
     {
         uindex_t i = t_start;
-        while (i < t_end && MCStringGetCharAtIndex(p_text, i) >= '0' && MCStringGetCharAtIndex(p_text, i) <= '9')
+        while (i < t_end && OXTStringGetCharAtIndex(p_text, i) >= '0' && OXTStringGetCharAtIndex(p_text, i) <= '9')
             i++;
-        if (i + 1 < t_end && MCStringGetCharAtIndex(p_text, i) == '.' && MCStringGetCharAtIndex(p_text, i + 1) == ' ')
+        if (i + 1 < t_end && OXTStringGetCharAtIndex(p_text, i) == '.' && OXTStringGetCharAtIndex(p_text, i + 1) == ' ')
             ctxt.escape_dot_at = i;
     }
 
@@ -1168,11 +1168,11 @@ static void export_md_escape_block_start(export_md_t& ctxt,
 // Simpler emit that appends the substring directly (for code spans where we
 // already decided no escaping is needed inside backticks).
 static void export_md_emit_code_text(export_md_t& ctxt,
-                                      MCStringRef p_text, MCRange p_range)
+                                      OXTStringRef p_text, OXTRange p_range)
 {
-    MCAutoStringRef t_sub;
-    if (MCStringCopySubstring(p_text, p_range, &t_sub))
-        /* UNCHECKED */ MCStringAppend(ctxt.m_text, *t_sub);
+    OXTAutoStringRef t_sub;
+    if (OXTStringCopySubstring(p_text, p_range, &t_sub))
+        /* UNCHECKED */ OXTStringAppend(ctxt.m_text, *t_sub);
 }
 
 // OXT-Beyond: a code span whose run of backticks is longer than any in its
@@ -1181,13 +1181,13 @@ static void export_md_emit_code_text(export_md_t& ctxt,
 //   so that the text comes back as it was (HyperXTalk put one backtick on
 //   each side of any text)
 static void export_md_emit_code_span(export_md_t& ctxt,
-                                     MCStringRef p_text, MCRange p_range)
+                                     OXTStringRef p_text, OXTRange p_range)
 {
     uindex_t t_longest = 0;
     uindex_t t_run = 0;
     for (uindex_t i = p_range.offset; i < p_range.offset + p_range.length; i++)
     {
-        if (MCStringGetCharAtIndex(p_text, i) == '`')
+        if (OXTStringGetCharAtIndex(p_text, i) == '`')
         {
             if (++t_run > t_longest)
                 t_longest = t_run;
@@ -1199,21 +1199,21 @@ static void export_md_emit_code_span(export_md_t& ctxt,
     bool t_pad = false;
     if (p_range.length > 0)
     {
-        unichar_t t_first = MCStringGetCharAtIndex(p_text, p_range.offset);
-        unichar_t t_last = MCStringGetCharAtIndex(p_text, p_range.offset + p_range.length - 1);
+        unichar_t t_first = OXTStringGetCharAtIndex(p_text, p_range.offset);
+        unichar_t t_last = OXTStringGetCharAtIndex(p_text, p_range.offset + p_range.length - 1);
         t_pad = t_first == '`' || t_last == '`' ||
                 (p_range.length >= 2 && t_first == ' ' && t_last == ' ');
     }
 
     for (uindex_t i = 0; i <= t_longest; i++)
-        MCStringAppendChar(ctxt.m_text, '`');
+        OXTStringAppendChar(ctxt.m_text, '`');
     if (t_pad)
-        MCStringAppendChar(ctxt.m_text, ' ');
+        OXTStringAppendChar(ctxt.m_text, ' ');
     export_md_emit_code_text(ctxt, p_text, p_range);
     if (t_pad)
-        MCStringAppendChar(ctxt.m_text, ' ');
+        OXTStringAppendChar(ctxt.m_text, ' ');
     for (uindex_t i = 0; i <= t_longest; i++)
-        MCStringAppendChar(ctxt.m_text, '`');
+        OXTStringAppendChar(ctxt.m_text, '`');
 }
 
 // Close any open inline markers.
@@ -1233,12 +1233,12 @@ static void export_md_close_inline(export_md_t& ctxt)
 }
 
 static bool export_md_emit_paragraphs(void *p_context,
-                                       MCFieldExportEventType p_event,
-                                       const MCFieldExportEventData& p_data)
+                                       OXTFieldExportEventType p_event,
+                                       const OXTFieldExportEventData& p_data)
 {
     export_md_t& ctxt = *(export_md_t *)p_context;
 
-    if (p_event == kMCFieldExportEventBeginParagraph)
+    if (p_event == kOXTFieldExportEventBeginParagraph)
     {
         uint8_t t_block = kMDBlockNone;
         uint32_t t_fence = 0;
@@ -1259,13 +1259,13 @@ static bool export_md_emit_paragraphs(void *p_context,
         if (p_data.has_paragraph_style && p_data.paragraph_style.has_list_style)
             switch (p_data.paragraph_style.list_style)
             {
-                case kMCParagraphListStyleSkip:
+                case kOXTParagraphListStyleSkip:
                     break;
-                case kMCParagraphListStyleNumeric:
-                case kMCParagraphListStyleLowerCase:
-                case kMCParagraphListStyleUpperCase:
-                case kMCParagraphListStyleLowerRoman:
-                case kMCParagraphListStyleUpperRoman:
+                case kOXTParagraphListStyleNumeric:
+                case kOXTParagraphListStyleLowerCase:
+                case kOXTParagraphListStyleUpperCase:
+                case kOXTParagraphListStyleLowerRoman:
+                case kOXTParagraphListStyleUpperRoman:
                     t_list_kind = 2;
                     break;
                 default:
@@ -1286,7 +1286,7 @@ static bool export_md_emit_paragraphs(void *p_context,
         ctxt.italic_open    = false;
         ctxt.code_open      = false;
         ctxt.at_line_start  = true;
-        ctxt.para_start     = MCStringGetLength(ctxt.m_text);
+        ctxt.para_start     = OXTStringGetLength(ctxt.m_text);
         ctxt.escape_dot_at  = UINDEX_MAX;
 
         // OXT-Beyond: a line of a block of code, written as it is
@@ -1297,7 +1297,7 @@ static bool export_md_emit_paragraphs(void *p_context,
             {
                 ctxt.fence_len = t_fence;
                 for (uint32_t i = 0; i < ctxt.fence_len; i++)
-                    MCStringAppendChar(ctxt.m_text, '`');
+                    OXTStringAppendChar(ctxt.m_text, '`');
                 export_md_append(ctxt, "\n");
             }
             ctxt.ordered_index = 0;
@@ -1310,22 +1310,22 @@ static bool export_md_emit_paragraphs(void *p_context,
         if (!p_data.has_paragraph_style)
             return true;
 
-        const MCFieldParagraphStyle& ps = p_data.paragraph_style;
+        const OXTFieldParagraphStyle& ps = p_data.paragraph_style;
 
         // List items.
         if (ps.has_list_style)
         {
-            if (ps.list_style == kMCParagraphListStyleSkip)
+            if (ps.list_style == kOXTParagraphListStyleSkip)
                 return true; // continuation paragraph inside a list — no prefix
             ctxt.para_start = UINDEX_MAX;
-            if (ps.list_style == kMCParagraphListStyleNumeric ||
-                ps.list_style == kMCParagraphListStyleLowerCase ||
-                ps.list_style == kMCParagraphListStyleUpperCase ||
-                ps.list_style == kMCParagraphListStyleLowerRoman ||
-                ps.list_style == kMCParagraphListStyleUpperRoman)
+            if (ps.list_style == kOXTParagraphListStyleNumeric ||
+                ps.list_style == kOXTParagraphListStyleLowerCase ||
+                ps.list_style == kOXTParagraphListStyleUpperCase ||
+                ps.list_style == kOXTParagraphListStyleLowerRoman ||
+                ps.list_style == kOXTParagraphListStyleUpperRoman)
             {
                 // OXT-Beyond: the number the field shows (the engine's own
-                //   count, kMCFieldExportNumbering), so an item after one
+                //   count, kOXTFieldExportNumbering), so an item after one
                 //   with a listIndex goes on from it: HyperXTalk counted
                 //   from 1 past an explicit index ("5." then "1."). With no
                 //   number from the engine (a chunk that starts within a
@@ -1338,7 +1338,7 @@ static bool export_md_emit_paragraphs(void *p_context,
                 else
                     idx = ctxt.ordered_index + 1;
                 ctxt.ordered_index = idx;
-                /* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "%u. ", idx);
+                /* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "%u. ", idx);
             }
             else // disc, circle, square → unordered
             {
@@ -1359,7 +1359,7 @@ static bool export_md_emit_paragraphs(void *p_context,
             ctxt.para_start = UINDEX_MAX;
         }
     }
-    else if (p_event == kMCFieldExportEventEndParagraph)
+    else if (p_event == kOXTFieldExportEventEndParagraph)
     {
         export_md_close_inline(ctxt);
         export_md_append(ctxt, "\n");
@@ -1371,13 +1371,13 @@ static bool export_md_emit_paragraphs(void *p_context,
             ctxt.paras[ctxt.para_index - 1].block == kMDBlockLast)
         {
             for (uint32_t i = 0; i < ctxt.fence_len; i++)
-                MCStringAppendChar(ctxt.m_text, '`');
+                OXTStringAppendChar(ctxt.m_text, '`');
             export_md_append(ctxt, "\n");
             ctxt.in_code_block = false;
         }
     }
-    else if (p_event == kMCFieldExportEventNativeRun ||
-             p_event == kMCFieldExportEventUnicodeRun)
+    else if (p_event == kOXTFieldExportEventNativeRun ||
+             p_event == kOXTFieldExportEventUnicodeRun)
     {
         // OXT-Beyond: in a block of code, the text as it is
         if (ctxt.in_code_block)
@@ -1395,11 +1395,11 @@ static bool export_md_emit_paragraphs(void *p_context,
             return true;
         }
 
-        const MCFieldCharacterStyle& cs = p_data.character_style;
+        const OXTFieldCharacterStyle& cs = p_data.character_style;
 
         bool want_bold   = cs.has_text_style && (cs.text_style & FA_WEIGHT) == (FA_BOLD & FA_WEIGHT);
         bool want_italic = cs.has_text_style && (cs.text_style & (FA_ITALIC | FA_OBLIQUE)) != 0;
-        bool want_code   = cs.has_text_font  && MCNameIsEqualToCaseless(cs.text_font, MCNAME("Courier"));
+        bool want_code   = cs.has_text_font  && OXTNameIsEqualToCaseless(cs.text_font, OXTNAME("Courier"));
         bool want_link   = cs.has_link_text;
 
         // Heading detection: emit the ATX prefix before the first run of a
@@ -1410,8 +1410,8 @@ static bool export_md_emit_paragraphs(void *p_context,
             if (level > 0)
             {
                 for (uint32_t i = 0; i < level; i++)
-                    MCStringAppendChar(ctxt.m_text, '#');
-                MCStringAppendChar(ctxt.m_text, ' ');
+                    OXTStringAppendChar(ctxt.m_text, '#');
+                OXTStringAppendChar(ctxt.m_text, ' ');
                 // Headings don't get bold markers — the # prefix conveys it.
                 want_bold = false;
             }
@@ -1425,7 +1425,7 @@ static bool export_md_emit_paragraphs(void *p_context,
             export_md_append(ctxt, "[");
             export_md_emit_text(ctxt, p_data.m_text, p_data.m_range, false);
             export_md_append(ctxt, "](");
-            /* UNCHECKED */ MCStringAppend(ctxt.m_text, cs.link_text);
+            /* UNCHECKED */ OXTStringAppend(ctxt.m_text, cs.link_text);
             export_md_append(ctxt, ")");
             return true;
         }
@@ -1454,33 +1454,33 @@ static bool export_md_emit_paragraphs(void *p_context,
     return true;
 }
 
-bool MCField::exportasmarkdowntext(uint32_t p_part_id,
+bool OXTField::exportasmarkdowntext(uint32_t p_part_id,
                                     int32_t p_start, int32_t p_finish,
-                                    MCStringRef& r_text)
+                                    OXTStringRef& r_text)
 {
     return exportasmarkdowntext(resolveparagraphs(p_part_id), p_start, p_finish, r_text);
 }
 
-bool MCField::exportasmarkdowntext(MCParagraph *p_paragraphs,
+bool OXTField::exportasmarkdowntext(OXTParagraph *p_paragraphs,
                                     int32_t p_start, int32_t p_finish,
-                                    MCStringRef& r_text)
+                                    OXTStringRef& r_text)
 {
     export_md_t ctxt;
     memset(&ctxt, 0, sizeof(export_md_t));
-    /* UNCHECKED */ MCStringCreateMutable(0, ctxt.m_text);
+    /* UNCHECKED */ OXTStringCreateMutable(0, ctxt.m_text);
     ctxt.is_first_para = true;
 
-    uint32_t t_flags = kMCFieldExportParagraphs | kMCFieldExportRuns |
-                       kMCFieldExportParagraphStyles | kMCFieldExportCharacterStyles |
-                       kMCFieldExportNumbering;
+    uint32_t t_flags = kOXTFieldExportParagraphs | kOXTFieldExportRuns |
+                       kOXTFieldExportParagraphStyles | kOXTFieldExportCharacterStyles |
+                       kOXTFieldExportNumbering;
 
     // OXT-Beyond: the first pass, which finds the blocks of code (the
     //   same paragraphs and runs as the second, over the same range); if
     //   it could not finish, no paragraph is written as a block
     export_md_scan_t t_scan;
     memset(&t_scan, 0, sizeof(export_md_scan_t));
-    if (doexport(kMCFieldExportParagraphs | kMCFieldExportRuns |
-                 kMCFieldExportParagraphStyles | kMCFieldExportCharacterStyles,
+    if (doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns |
+                 kOXTFieldExportParagraphStyles | kOXTFieldExportCharacterStyles,
                  p_paragraphs, p_start, p_finish,
                  export_md_scan_paragraphs, &t_scan))
     {
@@ -1492,8 +1492,8 @@ bool MCField::exportasmarkdowntext(MCParagraph *p_paragraphs,
     doexport(t_flags, p_paragraphs, p_start, p_finish,
              export_md_emit_paragraphs, &ctxt);
 
-    MCMemoryDeleteArray(t_scan.paras);
+    OXTMemoryDeleteArray(t_scan.paras);
 
     // OXT-Beyond: an immutable copy, as the other exporters give
-    return MCStringCopyAndRelease(ctxt.m_text, r_text);
+    return OXTStringCopyAndRelease(ctxt.m_text, r_text);
 }

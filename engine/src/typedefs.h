@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_TYPEDEFS__
-#define __MC_TYPEDEFS__
+#ifndef __OXT_TYPEDEFS__
+#define __OXT_TYPEDEFS__
 
 // Old-style integer definitions and limits
 

@@ -19,131 +19,131 @@
 
 static bool TryToInitializeJava()
 {
-	if (!MCJavaVMInitialize())
-		return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason",
-                                     MCSTR("could not initialize java"),
+	if (!OXTJavaVMInitialize())
+		return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason",
+                                     OXTSTR("could not initialize java"),
                                      nullptr);
 
 	return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCJavaObjectTypeInfo() { return MCJavaGetObjectTypeInfo(); }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTJavaObjectTypeInfo() { return OXTJavaGetObjectTypeInfo(); }
 
-bool MCJavaErrorThrow(MCTypeInfoRef p_error_type)
+bool OXTJavaErrorThrow(OXTTypeInfoRef p_error_type)
 {
-    MCAutoErrorRef t_error;
-    if (!MCErrorCreate(p_error_type, nil, &t_error))
+    OXTAutoErrorRef t_error;
+    if (!OXTErrorCreate(p_error_type, nil, &t_error))
         return false;
     
-    return MCErrorThrow(*t_error);
+    return OXTErrorThrow(*t_error);
 }
 
-MC_DLLEXPORT MCTypeInfoRef kMCJavaCouldNotConvertStringToJStringErrorTypeInfo;
-MC_DLLEXPORT MCTypeInfoRef kMCJavaCouldNotConvertJStringToStringErrorTypeInfo;
-MC_DLLEXPORT MCTypeInfoRef kMCJavaCouldNotConvertDataToJByteArrayErrorTypeInfo;
-MC_DLLEXPORT MCTypeInfoRef kMCJavaCouldNotConvertJByteArrayToDataErrorTypeInfo;
-MC_DLLEXPORT MCTypeInfoRef kMCJavaCouldNotGetObjectClassNameErrorTypeInfo;
-MC_DLLEXPORT MCTypeInfoRef kMCJavaCouldNotCreateJObjectErrorTypeInfo;
+OXT_DLLEXPORT OXTTypeInfoRef kOXTJavaCouldNotConvertStringToJStringErrorTypeInfo;
+OXT_DLLEXPORT OXTTypeInfoRef kOXTJavaCouldNotConvertJStringToStringErrorTypeInfo;
+OXT_DLLEXPORT OXTTypeInfoRef kOXTJavaCouldNotConvertDataToJByteArrayErrorTypeInfo;
+OXT_DLLEXPORT OXTTypeInfoRef kOXTJavaCouldNotConvertJByteArrayToDataErrorTypeInfo;
+OXT_DLLEXPORT OXTTypeInfoRef kOXTJavaCouldNotGetObjectClassNameErrorTypeInfo;
+OXT_DLLEXPORT OXTTypeInfoRef kOXTJavaCouldNotCreateJObjectErrorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaStringFromJString(MCJavaObjectRef p_object, MCStringRef &r_string)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaStringFromJString(OXTJavaObjectRef p_object, OXTStringRef &r_string)
 {
 	if (!TryToInitializeJava())
 		return;
 	
-    if (!MCJavaConvertJStringToStringRef(p_object, r_string))
-        MCJavaErrorThrow(kMCJavaCouldNotConvertJStringToStringErrorTypeInfo);
+    if (!OXTJavaConvertJStringToStringRef(p_object, r_string))
+        OXTJavaErrorThrow(kOXTJavaCouldNotConvertJStringToStringErrorTypeInfo);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaStringToJString(MCStringRef p_string, MCJavaObjectRef &r_object)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaStringToJString(OXTStringRef p_string, OXTJavaObjectRef &r_object)
 {
 	if (!TryToInitializeJava())
 		return;
 	
-    if (!MCJavaConvertStringRefToJString(p_string, r_object))
-        MCJavaErrorThrow(kMCJavaCouldNotConvertStringToJStringErrorTypeInfo);
+    if (!OXTJavaConvertStringRefToJString(p_string, r_object))
+        OXTJavaErrorThrow(kOXTJavaCouldNotConvertStringToJStringErrorTypeInfo);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaDataFromJByteArray(MCJavaObjectRef p_object, MCDataRef &r_data)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaDataFromJByteArray(OXTJavaObjectRef p_object, OXTDataRef &r_data)
 {
     if (!TryToInitializeJava())
         return;
     
-    if (!MCJavaConvertJByteArrayToDataRef(p_object, r_data))
-        MCJavaErrorThrow(kMCJavaCouldNotConvertJByteArrayToDataErrorTypeInfo);
+    if (!OXTJavaConvertJByteArrayToDataRef(p_object, r_data))
+        OXTJavaErrorThrow(kOXTJavaCouldNotConvertJByteArrayToDataErrorTypeInfo);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaDataToJByteArray(MCDataRef p_data, MCJavaObjectRef &r_object)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaDataToJByteArray(OXTDataRef p_data, OXTJavaObjectRef &r_object)
 {
     if (!TryToInitializeJava())
         return;
     
-    if (!MCJavaConvertDataRefToJByteArray(p_data, r_object))
-        MCJavaErrorThrow(kMCJavaCouldNotConvertDataToJByteArrayErrorTypeInfo);
+    if (!OXTJavaConvertDataRefToJByteArray(p_data, r_object))
+        OXTJavaErrorThrow(kOXTJavaCouldNotConvertDataToJByteArrayErrorTypeInfo);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaGetClassName(MCJavaObjectRef p_obj, MCStringRef &r_string)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaGetClassName(OXTJavaObjectRef p_obj, OXTStringRef &r_string)
 {
     if (!TryToInitializeJava())
         return;
     
-    if (!MCJavaGetJObjectClassName(p_obj, r_string))
-        MCJavaErrorThrow(kMCJavaCouldNotGetObjectClassNameErrorTypeInfo);
+    if (!OXTJavaGetJObjectClassName(p_obj, r_string))
+        OXTJavaErrorThrow(kOXTJavaCouldNotGetObjectClassNameErrorTypeInfo);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaUnwrapJObject(MCJavaObjectRef p_obj, void*&r_pointer)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaUnwrapJObject(OXTJavaObjectRef p_obj, void*&r_pointer)
 {
-    r_pointer = MCJavaObjectGetObject(p_obj);
+    r_pointer = OXTJavaObjectGetObject(p_obj);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCJavaWrapJObject(void *p_pointer, MCJavaObjectRef& r_obj)
+extern "C" OXT_DLLEXPORT_DEF void OXTJavaWrapJObject(void *p_pointer, OXTJavaObjectRef& r_obj)
 {
-    if (!MCJavaObjectCreate(p_pointer, r_obj))
-        MCJavaErrorThrow(kMCJavaCouldNotCreateJObjectErrorTypeInfo);
+    if (!OXTJavaObjectCreate(p_pointer, r_obj))
+        OXTJavaErrorThrow(kOXTJavaCouldNotCreateJObjectErrorTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaErrorsInitialize()
+bool OXTJavaErrorsInitialize()
 {
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.java.ConvertFromStringError"), MCNAME("java"), MCSTR("Could not convert String to Java string"), kMCJavaCouldNotConvertStringToJStringErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.java.ConvertFromStringError"), OXTNAME("java"), OXTSTR("Could not convert String to Java string"), kOXTJavaCouldNotConvertStringToJStringErrorTypeInfo))
         return false;
     
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.java.ConvertToStringError"), MCNAME("java"), MCSTR("Could not convert Java byte array to Data"), kMCJavaCouldNotConvertJStringToStringErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.java.ConvertToStringError"), OXTNAME("java"), OXTSTR("Could not convert Java byte array to Data"), kOXTJavaCouldNotConvertJStringToStringErrorTypeInfo))
         return false;
     
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.java.ConvertFromDataError"), MCNAME("java"), MCSTR("Could not convert Java byte array to Data"), kMCJavaCouldNotConvertDataToJByteArrayErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.java.ConvertFromDataError"), OXTNAME("java"), OXTSTR("Could not convert Java byte array to Data"), kOXTJavaCouldNotConvertDataToJByteArrayErrorTypeInfo))
         return false;
     
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.java.ConvertToDataError"), MCNAME("java"), MCSTR("Could not convert Java byte array to Data"), kMCJavaCouldNotConvertJByteArrayToDataErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.java.ConvertToDataError"), OXTNAME("java"), OXTSTR("Could not convert Java byte array to Data"), kOXTJavaCouldNotConvertJByteArrayToDataErrorTypeInfo))
         return false;
         
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.java.FetchJavaClassNameError"), MCNAME("java"), MCSTR("Could not get Java object class name"), kMCJavaCouldNotGetObjectClassNameErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.java.FetchJavaClassNameError"), OXTNAME("java"), OXTSTR("Could not get Java object class name"), kOXTJavaCouldNotGetObjectClassNameErrorTypeInfo))
         return false;
 
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.java.CreateJObjectError"), MCNAME("java"), MCSTR("Could not create JObject from Pointer"), kMCJavaCouldNotCreateJObjectErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("com.livecode.java.CreateJObjectError"), OXTNAME("java"), OXTSTR("Could not create JObject from Pointer"), kOXTJavaCouldNotCreateJObjectErrorTypeInfo))
         return false;
     
     return true;
 }
 
-void MCJavaErrorsFinalize()
+void OXTJavaErrorsFinalize()
 {
-    MCValueRelease(kMCJavaCouldNotConvertStringToJStringErrorTypeInfo);
-    MCValueRelease(kMCJavaCouldNotConvertJStringToStringErrorTypeInfo);
-    MCValueRelease(kMCJavaCouldNotConvertDataToJByteArrayErrorTypeInfo);
-    MCValueRelease(kMCJavaCouldNotConvertJByteArrayToDataErrorTypeInfo);
-    MCValueRelease(kMCJavaCouldNotGetObjectClassNameErrorTypeInfo);
-    MCValueRelease(kMCJavaCouldNotCreateJObjectErrorTypeInfo);
+    OXTValueRelease(kOXTJavaCouldNotConvertStringToJStringErrorTypeInfo);
+    OXTValueRelease(kOXTJavaCouldNotConvertJStringToStringErrorTypeInfo);
+    OXTValueRelease(kOXTJavaCouldNotConvertDataToJByteArrayErrorTypeInfo);
+    OXTValueRelease(kOXTJavaCouldNotConvertJByteArrayToDataErrorTypeInfo);
+    OXTValueRelease(kOXTJavaCouldNotGetObjectClassNameErrorTypeInfo);
+    OXTValueRelease(kOXTJavaCouldNotCreateJObjectErrorTypeInfo);
 }
 
 extern "C" bool com_livecode_java_Initialize(void)
 {
-    if (!MCJavaErrorsInitialize())
+    if (!OXTJavaErrorsInitialize())
         return false;
     
-    if (!MCJavaCreateJavaObjectTypeInfo())
+    if (!OXTJavaCreateJavaObjectTypeInfo())
         return false;
     
     return true;
@@ -151,7 +151,7 @@ extern "C" bool com_livecode_java_Initialize(void)
 
 extern "C" void com_livecode_java_Finalize(void)
 {
-    MCJavaErrorsFinalize();
+    OXTJavaErrorsFinalize();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

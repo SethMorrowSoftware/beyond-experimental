@@ -62,7 +62,7 @@ def read(path):
 
 def engine_lists(text):
     """The three lists of em-xtalk-web.cpp, each in the order written"""
-    declared = re.findall(r'__attribute__\(\(weak\)\) const MCSLibraryStaticExport \*(\w+)_web_exports\(void\);', text)
+    declared = re.findall(r'__attribute__\(\(weak\)\) const OXTSLibraryStaticExport \*(\w+)_web_exports\(void\);', text)
     names = re.findall(r'\{ nullptr, "(\w+)", nullptr \},', text)
     table = text[text.index('t_exports[])(void) ='):]
     table = table[:table.index('};')]
@@ -185,7 +185,7 @@ class ImageMembersTest(unittest.TestCase):
                      'void ZXing::QRCode::Foo<int>(int)', 'ZBarcode_Encode', 'zint_code128'):
             self.assertTrue(any(fnmatch.fnmatchcase(name, p) for p in names), name)
         # and nothing of the engine's own is taken with them
-        for name in ('MCScreenDC::wait(double, bool, bool)', 'MCImage::setimagedata', 'main', 'MCWebpSomething'):
+        for name in ('OXTScreenDC::wait(double, bool, bool)', 'OXTImage::setimagedata', 'main', 'OXTWebpSomething'):
             self.assertFalse(any(fnmatch.fnmatchcase(name, p) for p in names
                                  if p in ('wpx_*', 'WebP*', 'VP8*', 'SharpYuv*', 'bcx_*', '*ZXing::*',
                                           '*librscpp::*', 'ZBarcode_*', 'zint_*', 'gs1_*', 'zueci_*')), name)

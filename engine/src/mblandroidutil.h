@@ -18,18 +18,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_MOBILE_ANDROID_UTIL__
-#define __MC_MOBILE_ANDROID_UTIL__
+#ifndef __OXT_MOBILE_ANDROID_UTIL__
+#define __OXT_MOBILE_ANDROID_UTIL__
 
 #include <jni.h>
 
 // This method causes a current wait on the engine thread to be broken.
-// In particular, the given MCScreenDC::wait() invocation will be exited if
+// In particular, the given OXTScreenDC::wait() invocation will be exited if
 // 'anyevent' was specified.
 //
 // ONLY CALL THIS FROM THE ANDROID UI THREAD
 //
-void MCAndroidBreakWait();
+void OXTAndroidBreakWait();
 
 // This method executes a (non-static) Java method of the Engine instance
 // to be invoked. The Remote form does a context switch to the UI thread.
@@ -40,9 +40,9 @@ void MCAndroidBreakWait();
 // Here the 'signature' is a sequence of chars as follows:
 //   'v' : void return value
 //   's' : const char * in native encoding -> String object type
-//   'S' : const MCString * in native encoding -> String object type
-//   'U' : const MCString * in unicode encoding -> String object type
-//   'd' : MCDataRef containing binary data -> byte[] object type
+//   'S' : const OXTString * in native encoding -> String object type
+//   'U' : const OXTString * in unicode encoding -> String object type
+//   'd' : OXTDataRef containing binary data -> byte[] object type
 //   'i' : int32_t -> int type
 //   'j' : int64_t -> int type
 //   'b' : bool -> boolean type
@@ -59,20 +59,20 @@ void MCAndroidBreakWait();
 // to the appropriate type.
 //
 // If the return-type is a char *, it must be freed by the caller using
-// MCCStringFree.
+// OXTCStringFree.
 //
-void MCAndroidEngineCall(const char *method, const char *signature, void *return_value, ...);
-void MCAndroidEngineRemoteCall(const char *method, const char *signature, void *return_value, ...);
-void MCAndroidObjectCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
-void MCAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
+void OXTAndroidEngineCall(const char *method, const char *signature, void *return_value, ...);
+void OXTAndroidEngineRemoteCall(const char *method, const char *signature, void *return_value, ...);
+void OXTAndroidObjectCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
+void OXTAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
 
-bool MCAndroidGetBuildInfo(MCStringRef t_key, MCStringRef &r_value);
-extern "C" MC_DLLEXPORT
-bool MCAndroidCheckRuntimePermission(MCStringRef p_permission);
-extern "C" MC_DLLEXPORT
-bool MCAndroidCheckPermissionExists(MCStringRef p_permission);
-extern "C" MC_DLLEXPORT
-bool MCAndroidHasPermission(MCStringRef p_permission);
+bool OXTAndroidGetBuildInfo(OXTStringRef t_key, OXTStringRef &r_value);
+extern "C" OXT_DLLEXPORT
+bool OXTAndroidCheckRuntimePermission(OXTStringRef p_permission);
+extern "C" OXT_DLLEXPORT
+bool OXTAndroidCheckPermissionExists(OXTStringRef p_permission);
+extern "C" OXT_DLLEXPORT
+bool OXTAndroidHasPermission(OXTStringRef p_permission);
 
 // this method reads the device configuration file from a standard location
 // within the apk package, containing device specific information not
@@ -80,12 +80,12 @@ bool MCAndroidHasPermission(MCStringRef p_permission);
 // device fingerprint, that entry is parsed and kept
 // currently this contains the screen rotation -> orientation mapping
 // for devices with non-standard orientations
-bool MCAndroidLoadDeviceConfiguration();
+bool OXTAndroidLoadDeviceConfiguration();
 
 // That mapping: the rotation for each of the four orientations. nil on a device with the usual
 // ones
-const int *MCAndroidGetOrientationMap(void);
+const int *OXTAndroidGetOrientationMap(void);
 
-void MCAndroidInitEngine();
+void OXTAndroidInitEngine();
 
 #endif

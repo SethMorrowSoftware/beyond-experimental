@@ -18,11 +18,11 @@
 between.
 
 A window update on macOS 11 and later runs the run loop for a moment
-(MCMacPlatformWindow::DoUpdate, engine/src/mac-window.mm), and a message
+(OXTMacPlatformWindow::DoUpdate, engine/src/mac-window.mm), and a message
 that comes in there runs its handler at once. Every handler starts by
 emptying the result, which is also where a function's value waits for its
 caller. Since 0.2.4 an update a script asked for can come after a later
-statement (MCRedrawIsScreenUpdateDue, engine/src/redraw.cpp), so also right
+statement (OXTRedrawIsScreenUpdateDue, engine/src/redraw.cpp), so also right
 after a return: the IDE tour stopped once on "invalid_type: general",
 because the IDE's list of its metadata types had come back empty while its
 menu bar was being restored (#821's run on Apple silicon), and the windows
@@ -31,7 +31,7 @@ it shows took the focus from one another.
 So an update on a Mac keeps the result, and what kind of result it is. It
 sets the value aside, not the variable, because externals are given the
 result through a container on it that is made once
-(MCExternalContextQuery, engine/src/externalv1.cpp); engine/test/
+(OXTExternalContextQuery, engine/src/externalv1.cpp); engine/test/
 test_variable.cpp tries that exchange. The IDE tour's step result-kept
 (tools/ci/ui-tour.livecodescript) minimizes and restores a window on a real
 Mac, so that the focus moves while a function and a command return. This
@@ -64,53 +64,53 @@ class AnUpdateKeepsTheResult(unittest.TestCase):
         self.source = read('engine', 'src', 'redraw.cpp')
 
     def test_every_update_of_a_mac_does(self):
-        update = between(self.source, '\nvoid MCRedrawDoUpdateScreen(void)\n', '\n}\n')
-        kept = update.index('MCScriptResultKeeper t_keep_result;')
+        update = between(self.source, '\nvoid OXTRedrawDoUpdateScreen(void)\n', '\n}\n')
+        kept = update.index('OXTScriptResultKeeper t_keep_result;')
         # on the Mac alone, where an update lets messages in
         self.assertEqual(update[:kept].rstrip().splitlines()[-1], '#if defined(_MAC_DESKTOP)')
         # before the first window is updated, for the whole of the update
-        self.assertLess(kept, update.index('MCOpenStacksGet('))
+        self.assertLess(kept, update.index('OXTOpenStacksGet('))
         self.assertLess(kept, update.index('sptr->openrect('))
         self.assertLess(kept, update.index('sptr -> applyupdates()'))
         # and the function has no other way to the windows
         self.assertEqual(self.source.count('applyupdates()'), 1)
 
     def test_what_is_kept_comes_back(self):
-        keep = between(read('engine', 'src', 'scriptresult.cpp'), '\nMCScriptResultKeeper::MCScriptResultKeeper(void)\n', '\n////')
-        start, end = keep.split('MCScriptResultKeeper::~MCScriptResultKeeper(void)')
+        keep = between(read('engine', 'src', 'scriptresult.cpp'), '\nOXTScriptResultKeeper::OXTScriptResultKeeper(void)\n', '\n////')
+        start, end = keep.split('OXTScriptResultKeeper::~OXTScriptResultKeeper(void)')
         # what runs in the update starts with no result
-        self.assertRegex(start, r': m_mode\(s_mode\)\s*\{\s*m_value \. type = kMCExecValueTypeNone;')
-        self.assertRegex(start, r's_result->exchangevalue\(m_value\);\s*s_mode = kMCExecResultModeReturn;\s*\}')
+        self.assertRegex(start, r': m_mode\(s_mode\)\s*\{\s*m_value \. type = kOXTExecValueTypeNone;')
+        self.assertRegex(start, r's_result->exchangevalue\(m_value\);\s*s_mode = kOXTExecResultModeReturn;\s*\}')
         # and what it leaves goes, when the script's own is back
-        self.assertRegex(end, r's_result->exchangevalue\(m_value\);\s*s_mode = static_cast<MCExecResultMode>\(m_mode\);'
-                              r'\s*\}\s*MCExecTypeRelease\(m_value\);\s*\}')
+        self.assertRegex(end, r's_result->exchangevalue\(m_value\);\s*s_mode = static_cast<OXTExecResultMode>\(m_mode\);'
+                              r'\s*\}\s*OXTExecTypeRelease\(m_value\);\s*\}')
 
     def test_the_result_stays_the_same_variable(self):
         # An external keeps a container on the variable that the result was
         # when the first external asked for it
         external = read('engine', 'src', 'externalv1.cpp')
         self.assertRegex(external, r'if \(s_external_v1_result == nil\)\s*\{\s*s_external_v1_result_container = '
-                                   r'new \(nothrow\) MCContainer\(MCScriptResultGetVariable\(\)\);')
-        self.assertNotIn('MCScriptResultGetVariable', self.source)
+                                   r'new \(nothrow\) OXTContainer\(OXTScriptResultGetVariable\(\)\);')
+        self.assertNotIn('OXTScriptResultGetVariable', self.source)
         # and nothing makes the result another variable, but where the engine
         # starts and stops
         places = re.findall(r'\n(\w[^\n]*\))\n\{((?:(?!\n\}).)*(?:\bs_result\s*=[^=]|delete s_result|, s_result\))'
                             r'(?:(?!\n\}).)*)\n\}', read('engine', 'src', 'scriptresult.cpp'), re.S)
         self.assertEqual([place[0] for place in places],
-                         ['bool MCScriptResultInitialize(void)', 'void MCScriptResultFinalize(void)'])
+                         ['bool OXTScriptResultInitialize(void)', 'void OXTScriptResultFinalize(void)'])
 
     def test_a_value_is_exchanged_and_not_copied(self):
-        body = between(read('engine', 'src', 'variable.cpp'), '\nvoid MCVariable::exchangevalue(MCExecValue& x_value)\n', '\n}\n')
+        body = between(read('engine', 'src', 'variable.cpp'), '\nvoid OXTVariable::exchangevalue(OXTExecValue& x_value)\n', '\n}\n')
         self.assertEqual([line.strip() for line in body.strip().splitlines()[2:]],
-                         ['MCExecValue t_value = value;', 'value = x_value;', 'x_value = t_value;'])
+                         ['OXTExecValue t_value = value;', 'value = x_value;', 'x_value = t_value;'])
 
     def test_a_statement_is_what_an_update_can_follow(self):
         # the reason for it: the update comes after the return, and the
         # caller reads the value only then
-        handler = between(read('engine', 'src', 'handler.cpp'), '\nExec_stat MCHandler::exec(', '\n}\n')
-        self.assertLess(handler.index('tspr->exec_ctxt(ctxt);'), handler.index('MCActionsRunAfterStatement();'))
-        call = between(read('engine', 'src', 'keywords.cpp'), '\nvoid MCFuncref::eval_ctxt(', '\n}\n')
-        self.assertLess(call.index('function.exec(ctxt'), call.index('MCScriptResultFinishFunction('))
+        handler = between(read('engine', 'src', 'handler.cpp'), '\nExec_stat OXTHandler::exec(', '\n}\n')
+        self.assertLess(handler.index('tspr->exec_ctxt(ctxt);'), handler.index('OXTActionsRunAfterStatement();'))
+        call = between(read('engine', 'src', 'keywords.cpp'), '\nvoid OXTFuncref::eval_ctxt(', '\n}\n')
+        self.assertLess(call.index('function.exec(ctxt'), call.index('OXTScriptResultFinishFunction('))
 
 
 class TheTourTriesIt(unittest.TestCase):
@@ -147,7 +147,7 @@ class TheTourTriesIt(unittest.TestCase):
         changes = int(re.search(r'repeat with tChange = 1 to (\d+)\n\s*'
                                 r'set the text of field "Count" of stack kKeptScreen to [^\n]*\n\s*'
                                 r'end repeat\n', loop).group(1))
-        early = int(re.search(r'kMCRedrawEarlyUpdates = (\d+);', read('engine', 'src', 'redraw.cpp')).group(1))
+        early = int(re.search(r'kOXTRedrawEarlyUpdates = (\d+);', read('engine', 'src', 'redraw.cpp')).group(1))
         self.assertGreater(changes, 1 + early)
         # then the window is minimized or restored, and the call is next, so
         # that the first update after it, which moves the focus, is the one
@@ -170,7 +170,7 @@ class TheTourTriesIt(unittest.TestCase):
             body = between(self.tour, '\n%s %s pBytes\n' % (kind, name), '\nend %s\n' % name).strip().splitlines()[1:]
             self.assertEqual([line.strip() for line in body],
                              ['return char 1 to 4 of ("kept"%s)' % (' & md5Digest(pBytes)' * digests)], name)
-        longest = float(re.search(r's_screen_update_due = t_finished \+ MCMin\(MCMax\([^;]*, ([\d.]+)\);',
+        longest = float(re.search(r's_screen_update_due = t_finished \+ OXTMin\(OXTMax\([^;]*, ([\d.]+)\);',
                                   read('engine', 'src', 'redraw.cpp')).group(1))
         works = int(re.search(r'if the milliseconds - tStarted >= (\d+) then exit repeat',
                               between(self.tour, '\nfunction tourKeptBytes\n', '\nend tourKeptBytes\n')).group(1))

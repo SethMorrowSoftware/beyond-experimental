@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_ARRAY_ENCODE__
-#define __MC_EXEC_ARRAY_ENCODE__
+#ifndef __OXT_EXEC_ARRAY_ENCODE__
+#define __OXT_EXEC_ARRAY_ENCODE__
 
 // arrayEncode and arrayDecode: an array as the bytes that a stack file would have for it.
 
@@ -29,9 +29,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCArraysEvalArrayEncode(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef version, MCDataRef& r_encoding);
-void MCArraysEvalArrayDecode(MCExecContext& ctxt, MCDataRef p_encoding, MCArrayRef& r_array);
+void OXTArraysEvalArrayEncode(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef version, OXTDataRef& r_encoding);
+void OXTArraysEvalArrayDecode(OXTExecContext& ctxt, OXTDataRef p_encoding, OXTArrayRef& r_array);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_ARRAY_ENCODE__
+#endif // __OXT_EXEC_ARRAY_ENCODE__

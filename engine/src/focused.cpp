@@ -38,65 +38,65 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Which control has the keyboard, and which one the pointer is over: a card and a group know it of
 // what is on them
 
-MCControlHandle MCControl::focused;
+OXTControlHandle OXTControl::focused;
 
-MCControl *MCCard::getkfocused()
+OXTControl *OXTCard::getkfocused()
 {
 	if (kfocused == NULL)
 		return NULL;
-	MCControl *cptr = kfocused->getref();
+	OXTControl *cptr = kfocused->getref();
 	while (cptr != NULL && cptr->gettype() == CT_GROUP)
 	{
-		MCGroup *gptr = (MCGroup *)cptr;
+		OXTGroup *gptr = (OXTGroup *)cptr;
 		cptr = gptr->getkfocused();
 	}
 	return cptr;
 }
 
-MCControl *MCCard::getmfocused()
+OXTControl *OXTCard::getmfocused()
 {
 	if (mfocused == NULL)
 		return NULL;
-	MCControl *cptr = mfocused->getref();
+	OXTControl *cptr = mfocused->getref();
 	while (cptr != NULL && cptr->gettype() == CT_GROUP)
 	{
-		MCGroup *gptr = (MCGroup *)cptr;
+		OXTGroup *gptr = (OXTGroup *)cptr;
 		cptr = gptr->getmfocused();
 	}
 	return cptr;
 }
 
-MCControl *MCGroup::getkfocused()
+OXTControl *OXTGroup::getkfocused()
 {
 	return kfocused;
 }
 
-MCControl *MCGroup::getmfocused()
+OXTControl *OXTGroup::getmfocused()
 {
 	return mfocused;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OK-2009-01-19: Created to ensure MCMouseControl::eval behaves the same as MCProperty::eval where the property
+// OK-2009-01-19: Created to ensure OXTMouseControl::eval behaves the same as OXTProperty::eval where the property
 // is a property of the mouseControl. Will return NULL if no mouseControl exists.
-MCControl *MCCard::getmousecontrol(void)
+OXTControl *OXTCard::getmousecontrol(void)
 {
-	if (MCInputGetMouseStack() == nil)
+	if (OXTInputGetMouseStack() == nil)
 		return nil;
 
-	MCControl *t_focused;
-	t_focused = MCInputGetMouseStack() -> getcard() -> getmfocused();
+	OXTControl *t_focused;
+	t_focused = OXTInputGetMouseStack() -> getcard() -> getmfocused();
 
 	if (t_focused != NULL)
 		return t_focused;
 
 	// OK-2008-12-11: [[Bug 7259]] - If focus has just been moved from an ungrouped control
 	// to a grouped one, the mouseMove message will be sent before the card has had a chance
-	// to update its mfocused member. This means that MCCard::getmfocused() will return null
+	// to update its mfocused member. This means that OXTCard::getmfocused() will return null
 	// even though the mouse is over the grouped control.
-	t_focused = MCControl::getfocused();
-	if (t_focused != NULL && t_focused -> getcard() == MCInputGetMouseStack() -> getcard())
+	t_focused = OXTControl::getfocused();
+	if (t_focused != NULL && t_focused -> getcard() == OXTInputGetMouseStack() -> getcard())
 		return t_focused;
 
 	return NULL;

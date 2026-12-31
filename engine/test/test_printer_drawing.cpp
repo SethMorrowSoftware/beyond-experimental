@@ -82,12 +82,12 @@ CardPicture printed(const Drawing& p_draw)
 		HGDIOBJ t_old_bitmap = SelectObject(t_dc, t_bitmap);
 		memset(t_pixels, 0xff, k_width * k_height * k_scale * k_scale * 4);
 		{
-			MCGDIMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height));
+			OXTGDIMetaContext t_card(OXTRectangleMake(0, 0, k_width, k_height));
 			p_draw(t_card);
 			// (Paper is measured in points. The little that is added is for the division.)
-			MCPrinterRectangle t_paper = {0, 0,
+			OXTPrinterRectangle t_paper = {0, 0,
 				k_width * k_scale * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSX) + 0.01, k_height * k_scale * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSY) + 0.01};
-			t_card . render(t_dc, MCPrinterRectangle{0, 0, k_width, k_height}, t_paper);
+			t_card . render(t_dc, OXTPrinterRectangle{0, 0, k_width, k_height}, t_paper);
 		}
 		GdiFlush();
 		t_picture = picture(k_width * k_scale, k_height * k_scale, t_pixels);
@@ -114,9 +114,9 @@ CardPicture printed(const Drawing& p_draw)
 		// (How soft the pixels of a picture get on paper is for the printer to say)
 		CGContextSetInterpolationQuality(t_paper, kCGInterpolationNone);
 		{
-			MCQuartzMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height), k_width, k_height);
+			OXTQuartzMetaContext t_card(OXTRectangleMake(0, 0, k_width, k_height), k_width, k_height);
 			p_draw(t_card);
-			t_card . render(t_paper, MCPrinterRectangle{0, 0, k_width, k_height}, MCPrinterRectangle{0, 0, k_width, k_height}, true);
+			t_card . render(t_paper, OXTPrinterRectangle{0, 0, k_width, k_height}, OXTPrinterRectangle{0, 0, k_width, k_height}, true);
 		}
 		CGContextFlush(t_paper);
 		CGContextRelease(t_paper);
@@ -141,8 +141,8 @@ int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, int
 					for(int u = x - p_reach; u <= x + p_reach; u++)
 					{
 						int t_value = p_other . pixels[v * p_other . width + u] >> t_shift & 255;
-						t_least = MCMin(t_least, t_value);
-						t_most = MCMax(t_most, t_value);
+						t_least = OXTMin(t_least, t_value);
+						t_most = OXTMax(t_most, t_value);
 					}
 				int t_value = p_picture . pixels[y * p_picture . width + x] >> t_shift & 255;
 				if (t_value >= t_least - 24 && t_value <= t_most + 24)
@@ -163,12 +163,12 @@ std::string unlike(const Drawing& p_draw, int p_reach = k_reach, int p_few = k_f
 {
 	// (As every card, it begins with its own colour, which what is seen through or has an ink
 	// is mixed with)
-	Drawing t_card = [&p_draw](MCContext& x_card)
+	Drawing t_card = [&p_draw](OXTContext& x_card)
 	{
-		draw_with_defaults(x_card, [](MCContext& c)
+		draw_with_defaults(x_card, [](OXTContext& c)
 		{
 			c . setforeground(colour_of(255, 255, 255));
-			c . fillrect(MCRectangleMake(0, 0, k_width, k_height), false);
+			c . fillrect(OXTRectangleMake(0, 0, k_width, k_height), false);
 		});
 		draw_with_defaults(x_card, p_draw);
 	};
@@ -193,13 +193,13 @@ protected:
 		EngineWithObjects::SetUp();
 		// (As in an engine that is started with -ui: Windows takes the device context of a
 		// picture from the screen if there is one, and that of these tests has none)
-		m_has_ui = MCStartupHasUI();
-		MCStartupSetHasUI(false);
+		m_has_ui = OXTStartupHasUI();
+		OXTStartupSetHasUI(false);
 	}
 
 	void TearDown() override
 	{
-		MCStartupSetHasUI(m_has_ui);
+		OXTStartupSetHasUI(m_has_ui);
 		EngineWithObjects::TearDown();
 	}
 
@@ -217,9 +217,9 @@ TEST_F(printer_drawing, paper_has_what_the_screen_shows)
 	for(auto& t_drawing : t_card . drawings)
 	{
 		std::string t_name = t_drawing . name;
-		std::string t_unlike = unlike([&](MCContext& c)
+		std::string t_unlike = unlike([&](OXTContext& c)
 		{
-			// (A graphic with a gradient is a group on a printer, see MCGraphic::draw)
+			// (A graphic with a gradient is a group on a printer, see OXTGraphic::draw)
 			c . begin(t_name == "gradients");
 			t_drawing . draw(c);
 			c . end();
@@ -232,7 +232,7 @@ TEST_F(printer_drawing, paper_has_what_the_screen_shows)
 TEST_F(printer_drawing, a_line_too_many_is_seen)
 {
 	bool t_on_screen = false;
-	EXPECT_NE(unlike([&t_on_screen](MCContext& c)
+	EXPECT_NE(unlike([&t_on_screen](OXTContext& c)
 	{
 		c . setforeground(k_red);
 		c . drawline(5, 5, 30, 5);
@@ -248,11 +248,11 @@ TEST_F(printer_drawing, corners)
 {
 	for(bool t_closed : {false, true})
 		for(double t_limit : {1.0, 2.0, 10.0})
-			EXPECT_EQ(unlike([=](MCContext& c)
+			EXPECT_EQ(unlike([=](OXTContext& c)
 			{
-				MCPoint t_points[] = {{6, 24}, {20, 6}, {34, 24}};
+				OXTPoint t_points[] = {{6, 24}, {20, 6}, {34, 24}};
 				c . setlineatts(4, LineSolid, CapButt, JoinMiter);
-				c . setmiterlimit((MCGFloat)t_limit);
+				c . setmiterlimit((OXTGFloat)t_limit);
 				c . drawlines(t_points, 3, t_closed);
 			}), "") << (t_closed ? "closed" : "open") << ", miterLimit " << t_limit;
 }
@@ -261,16 +261,16 @@ TEST_F(printer_drawing, corners)
 // by side have nothing between them, and nothing looks out of the line around one.
 TEST_F(printer_drawing, filled_shapes_have_their_size)
 {
-	const MCRectangle k_bounds[] = {MCRectangleMake(4, 3, 32, 24), MCRectangleMake(7, 5, 13, 9), MCRectangleMake(30, 20, 1, 1)};
-	for(const MCRectangle& r : k_bounds)
+	const OXTRectangle k_bounds[] = {OXTRectangleMake(4, 3, 32, 24), OXTRectangleMake(7, 5, 13, 9), OXTRectangleMake(30, 20, 1, 1)};
+	for(const OXTRectangle& r : k_bounds)
 		// (0 is a shape without a line around it)
 		for(int t_line : {0, 1, 2, 3, 6})
 		{
 			if (t_line >= r . width || t_line >= r . height)
 				continue;
-			auto t_fill = [=](const std::function<void(MCContext&, bool)>& p_fill) -> Drawing
+			auto t_fill = [=](const std::function<void(OXTContext&, bool)>& p_fill) -> Drawing
 			{
-				return [=](MCContext& c)
+				return [=](OXTContext& c)
 				{
 					c . setforeground(k_red);
 					if (t_line != 0)
@@ -279,10 +279,10 @@ TEST_F(printer_drawing, filled_shapes_have_their_size)
 				};
 			};
 			std::string t_where = std::to_string(r . width) + " by " + std::to_string(r . height) + ", in a line of " + std::to_string(t_line);
-			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillrect(r, p_inside); }), 0, 0), "") << "a box of " << t_where;
-			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillroundrect(r, 9, p_inside); }), k_near, 4), "") << "a round box of " << t_where;
-			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillarc(r, 0, 360, p_inside); }), k_near, 4), "") << "an oval of " << t_where;
-			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillarc(r, 30, 200, p_inside); }), k_near, 4), "") << "a piece of an oval of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](OXTContext& c, bool p_inside) { c . fillrect(r, p_inside); }), 0, 0), "") << "a box of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](OXTContext& c, bool p_inside) { c . fillroundrect(r, 9, p_inside); }), k_near, 4), "") << "a round box of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](OXTContext& c, bool p_inside) { c . fillarc(r, 0, 360, p_inside); }), k_near, 4), "") << "an oval of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](OXTContext& c, bool p_inside) { c . fillarc(r, 30, 200, p_inside); }), k_near, 4), "") << "a piece of an oval of " << t_where;
 		}
 }
 
@@ -292,9 +292,9 @@ TEST_F(printer_drawing, line_around_a_piece_of_an_oval)
 	for(int t_line : {1, 3, 4, 5})
 		for(bool t_closed : {true, false})
 			for(int t_angle : {30, 90, 200, 300})
-				EXPECT_EQ(unlike([=](MCContext& c)
+				EXPECT_EQ(unlike([=](OXTContext& c)
 				{
-					MCRectangle r = MCRectangleMake(5, 3, 30, 24);
+					OXTRectangle r = OXTRectangleMake(5, 3, 30, 24);
 					c . setforeground(k_blue);
 					c . setlineatts(t_line, LineSolid, CapButt, JoinBevel);
 					if (t_closed)
@@ -304,7 +304,7 @@ TEST_F(printer_drawing, line_around_a_piece_of_an_oval)
 				}, k_near, 8), "") << t_angle << " degrees, " << (t_closed ? "closed" : "open") << ", a line of " << t_line;
 
 	// (and of none of it there is nothing)
-	EXPECT_EQ(unlike([](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinBevel); c . drawsegment(MCRectangleMake(5, 3, 30, 24), 20, 0, true); }, 0, 0), "");
+	EXPECT_EQ(unlike([](OXTContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinBevel); c . drawsegment(OXTRectangleMake(5, 3, 30, 24), 20, 0, true); }, 0, 0), "");
 }
 
 // (An odd number of dashes and gaps goes round twice, and a system has room for a few of them)
@@ -314,21 +314,21 @@ TEST_F(printer_drawing, dashes)
 	const std::vector<uint8_t> k_dashes[] = {{5}, {8, 3}, {8, 3, 2}, {1, 2, 3, 4, 5, 6}, t_many};
 	for(const std::vector<uint8_t>& t_dashes : k_dashes)
 		for(uint32_t t_from : {0u, 4u})
-			EXPECT_EQ(unlike([&](MCContext& c)
+			EXPECT_EQ(unlike([&](OXTContext& c)
 			{
 				c . setforeground(k_blue);
 				c . setdashes(t_from, &t_dashes[0], (uint32_t)t_dashes . size());
 				c . setlineatts(3, LineOnOffDash, CapButt, JoinMiter);
 				c . setmiterlimit(10);
 				c . drawline(3, 5, 37, 5);
-				c . drawrect(MCRectangleMake(4, 12, 30, 14), true);
+				c . drawrect(OXTRectangleMake(4, 12, 30, 14), true);
 			}), "") << t_dashes . size() << " dashes, from " << t_from;
 }
 
 TEST_F(printer_drawing, one_page_after_another)
 {
-	Drawing t_square = [](MCContext& c) { c . setforeground(k_red); c . fillrect(MCRectangleMake(10, 10, 12, 10), false); };
-	Drawing t_lines = [](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawrect(MCRectangleMake(3, 3, 30, 20), true); };
+	Drawing t_square = [](OXTContext& c) { c . setforeground(k_red); c . fillrect(OXTRectangleMake(10, 10, 12, 10), false); };
+	Drawing t_lines = [](OXTContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawrect(OXTRectangleMake(3, 3, 30, 20), true); };
 	// Nothing of a page is left for the next one: no colour, no line and no part of the paper
 	EXPECT_EQ(unlike(t_square), "");
 	EXPECT_EQ(unlike(t_lines), "");
@@ -350,11 +350,11 @@ Filled filled(const Drawing& p_draw, double p_dots)
 	HDC t_dc = CreateEnhMetaFileW(NULL, NULL, NULL, NULL);
 	EXPECT_NE(t_dc, (HDC)NULL);
 	{
-		MCGDIMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height));
+		OXTGDIMetaContext t_card(OXTRectangleMake(0, 0, k_width, k_height));
 		draw_with_defaults(t_card, p_draw);
-		MCPrinterRectangle t_paper = {0, 0,
+		OXTPrinterRectangle t_paper = {0, 0,
 			k_width * p_dots * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSX) + 0.01, k_height * p_dots * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSY) + 0.01};
-		t_card . render(t_dc, MCPrinterRectangle{0, 0, k_width, k_height}, t_paper);
+		t_card . render(t_dc, OXTPrinterRectangle{0, 0, k_width, k_height}, t_paper);
 	}
 	HENHMETAFILE t_file = CloseEnhMetaFile(t_dc);
 
@@ -376,25 +376,25 @@ Filled filled(const Drawing& p_draw, double p_dots)
 
 TEST_F(printer_drawing, shapes_are_filled_as_gdi_does)
 {
-	EXPECT_EQ(filled([](MCContext& c) { c . fillrect(MCRectangleMake(4, 3, 32, 24), false); }, 1) . modes, "w");
-	EXPECT_EQ(filled([](MCContext& c) { c . fillroundrect(MCRectangleMake(4, 3, 32, 24), 9, false); }, 1) . modes, "w");
-	EXPECT_EQ(filled([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 0, 360, false); }, 1) . modes, "w");
-	EXPECT_EQ(filled([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 30, 200, false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](OXTContext& c) { c . fillrect(OXTRectangleMake(4, 3, 32, 24), false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](OXTContext& c) { c . fillroundrect(OXTRectangleMake(4, 3, 32, 24), 9, false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](OXTContext& c) { c . fillarc(OXTRectangleMake(4, 3, 32, 24), 0, 360, false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](OXTContext& c) { c . fillarc(OXTRectangleMake(4, 3, 32, 24), 30, 200, false); }, 1) . modes, "w");
 }
 
 // A box has the dots from its left and top edges up to those before its right and bottom ones,
 // so that two of them that lie side by side have no dot between them and none in common
 TEST_F(printer_drawing, a_box_begins_and_ends_with_a_dot)
 {
-	Drawing t_box = [](MCContext& c) { c . fillrect(MCRectangleMake(5, 3, 10, 7), false); };
+	Drawing t_box = [](OXTContext& c) { c . fillrect(OXTRectangleMake(5, 3, 10, 7), false); };
 	EXPECT_EQ(filled(t_box, 1) . points, "5,3 15,3 15,10 5,10 ");
 	EXPECT_EQ(filled(t_box, 1.5) . points, "8,5 23,5 23,15 8,15 ");
 	EXPECT_EQ(filled(t_box, 2.25) . points, "12,7 34,7 34,23 12,23 ");
 	// (within a line that is one wide, half of which it has)
-	EXPECT_EQ(filled([](MCContext& c)
+	EXPECT_EQ(filled([](OXTContext& c)
 	{
 		c . setlineatts(1, LineSolid, CapButt, JoinMiter);
-		c . fillrect(MCRectangleMake(5, 3, 10, 7), true);
+		c . fillrect(OXTRectangleMake(5, 3, 10, 7), true);
 	}, 3) . points, "17,11 44,11 44,29 17,29 ");
 }
 

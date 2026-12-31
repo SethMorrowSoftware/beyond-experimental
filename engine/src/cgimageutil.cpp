@@ -30,7 +30,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-09-29: [[ Bug 13451 ]] return the sRGB colorspace (as a CGColorSpaceRef).
-bool MCImageGetCGColorSpace(CGColorSpaceRef &r_colorspace)
+bool OXTImageGetCGColorSpace(CGColorSpaceRef &r_colorspace)
 {
 	CGColorSpaceRef t_colorspace;
 	
@@ -50,33 +50,33 @@ bool MCImageGetCGColorSpace(CGColorSpaceRef &r_colorspace)
 
 void __CGDataProviderDeallocate(void *info, const void *data, size_t size)
 {
-	MCMemoryDeallocate(const_cast<void*>(data));
+	OXTMemoryDeallocate(const_cast<void*>(data));
 }
 
 // IM-2013-08-21: [[ RefactorGraphics ]] Refactor CGImage creation code to be pixel-format independent
-CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha)
+CGBitmapInfo OXTGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha)
 {
 	CGBitmapInfo t_bm_info;
 	
 	bool t_alpha_first;
 	switch (p_pixel_format)
 	{
-		case kMCGPixelFormatBGRA:
+		case kOXTGPixelFormatBGRA:
 			t_bm_info = kCGBitmapByteOrder32Little;
 			t_alpha_first = true;
 			break;
 			
-		case kMCGPixelFormatABGR:
+		case kOXTGPixelFormatABGR:
 			t_bm_info = kCGBitmapByteOrder32Little;
 			t_alpha_first = false;
 			break;
 			
-		case kMCGPixelFormatRGBA:
+		case kOXTGPixelFormatRGBA:
 			t_bm_info = kCGBitmapByteOrder32Big;
 			t_alpha_first = false;
 			break;
 			
-		case kMCGPixelFormatARGB:
+		case kOXTGPixelFormatARGB:
 			t_bm_info = kCGBitmapByteOrder32Big;
 			t_alpha_first = true;
 			break;
@@ -92,17 +92,17 @@ CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline void *MCGRasterGetPixelPtr(const MCGRaster &p_raster, uint32_t x, uint32_t y)
+inline void *OXTGRasterGetPixelPtr(const OXTGRaster &p_raster, uint32_t x, uint32_t y)
 {
-	MCAssert(x < p_raster.width && y < p_raster.height);
+	OXTAssert(x < p_raster.width && y < p_raster.height);
 	return (uint8_t*)p_raster.pixels + y * p_raster.stride + x * sizeof(uint32_t);
 }
 
-bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRectangle &p_src_rect, bool p_copy, bool p_invert, CGDataProviderRef &r_data_provider, uint32_t &r_stride)
+bool OXTGRasterCreateCGDataProvider(const OXTGRaster &p_raster, const OXTGIntegerRectangle &p_src_rect, bool p_copy, bool p_invert, CGDataProviderRef &r_data_provider, uint32_t &r_stride)
 {
-	MCAssert(p_src_rect.origin.x >= 0 && p_src_rect.origin.y >= 0);
-	MCAssert(p_src_rect.origin.x + p_src_rect.size.width <= p_raster.width);
-	MCAssert(p_src_rect.origin.y + p_src_rect.size.height <= p_raster.height);
+	OXTAssert(p_src_rect.origin.x >= 0 && p_src_rect.origin.y >= 0);
+	OXTAssert(p_src_rect.origin.x + p_src_rect.size.width <= p_raster.width);
+	OXTAssert(p_src_rect.origin.y + p_src_rect.size.height <= p_raster.height);
 	
 	bool t_success = true;
 	
@@ -113,7 +113,7 @@ bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRe
 	t_width = p_src_rect.size.width;
 	t_height = p_src_rect.size.height;
 	
-	uint8_t *t_src_ptr = (uint8_t*)MCGRasterGetPixelPtr(p_raster, t_x, t_y);
+	uint8_t *t_src_ptr = (uint8_t*)OXTGRasterGetPixelPtr(p_raster, t_x, t_y);
 	
 	uint32_t t_dst_stride;
 	
@@ -127,7 +127,7 @@ bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRe
 		t_data_provider = CGDataProviderCreateWithData(nil, t_src_ptr, t_height * p_raster.stride, __CGDataProviderDeallocate);
 		t_success = t_data_provider != nil;
         if (!t_success)
-            MCMemoryDeallocate(t_src_ptr);
+            OXTMemoryDeallocate(t_src_ptr);
 	}
 	else
 	{
@@ -135,7 +135,7 @@ bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRe
 		
 		t_dst_stride = t_width * sizeof(uint32_t);
 		uindex_t t_buffer_size = t_height * t_dst_stride;
-		t_success = MCMemoryAllocate(t_buffer_size, t_buffer);
+		t_success = OXTMemoryAllocate(t_buffer_size, t_buffer);
 		
 		if (t_success)
 		{
@@ -154,7 +154,7 @@ bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRe
 			
 			for (uindex_t y = 0; y < t_height; y++)
 			{
-				MCMemoryCopy(t_dst_ptr, t_src_ptr, t_dst_stride);
+				OXTMemoryCopy(t_dst_ptr, t_src_ptr, t_dst_stride);
 				t_dst_ptr += t_dst_stride;
 				t_src_ptr += t_src_stride;
 			}
@@ -166,7 +166,7 @@ bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRe
 		}
 		
 		if (!t_success)
-			MCMemoryDeallocate(t_buffer);
+			OXTMemoryDeallocate(t_buffer);
 	}
 	
 	if (t_success)
@@ -178,7 +178,7 @@ bool MCGRasterCreateCGDataProvider(const MCGRaster &p_raster, const MCGIntegerRe
 	return t_success;
 }
 
-bool MCGRasterToCGImage(const MCGRaster &p_raster, const MCGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_copy, bool p_invert, CGImageRef &r_image)
+bool OXTGRasterToCGImage(const OXTGRaster &p_raster, const OXTGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_copy, bool p_invert, CGImageRef &r_image)
 {
 	bool t_success = true;
 	
@@ -187,15 +187,15 @@ bool MCGRasterToCGImage(const MCGRaster &p_raster, const MCGIntegerRectangle &p_
 	uint32_t t_dst_stride;
 
 	if (t_success)
-		t_success = MCGRasterCreateCGDataProvider(p_raster, p_src_rect, p_copy, p_invert, t_data_provider, t_dst_stride);
+		t_success = OXTGRasterCreateCGDataProvider(p_raster, p_src_rect, p_copy, p_invert, t_data_provider, t_dst_stride);
 	
 	// IM-2014-05-20: [[ GraphicsPerformance ]] Opaque rasters should indicate no alpha in the bitmap info
 	bool t_alpha;
-	t_alpha = p_raster.format != kMCGRasterFormat_xRGB;
+	t_alpha = p_raster.format != kOXTGRasterFormat_xRGB;
 	
 	// IM-2013-08-21: [[ RefactorGraphics ]] Refactor CGImage creation code to be pixel-format independent
 	CGBitmapInfo t_bm_info;
-	t_bm_info = MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, t_alpha);
+	t_bm_info = OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, t_alpha);
 	
 	if (t_success)
 	{
@@ -213,25 +213,25 @@ bool MCGRasterToCGImage(const MCGRaster &p_raster, const MCGIntegerRectangle &p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGImageDataProviderReleaseDataCallback(void *p_info, const void *p_data, size_t p_size)
+void OXTGImageDataProviderReleaseDataCallback(void *p_info, const void *p_data, size_t p_size)
 {
-	MCGImageRef t_image;
-	t_image = (MCGImageRef)p_info;
+	OXTGImageRef t_image;
+	t_image = (OXTGImageRef)p_info;
 	
-	MCGImageRelease(t_image);
+	OXTGImageRelease(t_image);
 }
 
-bool MCGImageCreateCGDataProvider(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, CGDataProviderRef &r_data_provider)
+bool OXTGImageCreateCGDataProvider(OXTGImageRef p_src, const OXTGIntegerRectangle &p_src_rect, CGDataProviderRef &r_data_provider)
 {
-	MCAssert(p_src_rect.origin.x >= 0 && p_src_rect.origin.y >= 0);
-	MCAssert(p_src_rect.origin.x + p_src_rect.size.width <= (uint32_t)MCGImageGetWidth(p_src));
-	MCAssert(p_src_rect.origin.y + p_src_rect.size.height <= (uint32_t)MCGImageGetHeight(p_src));
+	OXTAssert(p_src_rect.origin.x >= 0 && p_src_rect.origin.y >= 0);
+	OXTAssert(p_src_rect.origin.x + p_src_rect.size.width <= (uint32_t)OXTGImageGetWidth(p_src));
+	OXTAssert(p_src_rect.origin.y + p_src_rect.size.height <= (uint32_t)OXTGImageGetHeight(p_src));
 	
 	bool t_success = true;
 	
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	if (t_success)
-		t_success = MCGImageGetRaster(p_src, t_raster);
+		t_success = OXTGImageGetRaster(p_src, t_raster);
 	
 	CGDataProviderRef t_data_provider;
 	t_data_provider = nil;
@@ -239,46 +239,46 @@ bool MCGImageCreateCGDataProvider(MCGImageRef p_src, const MCGIntegerRectangle &
 	if (t_success)
 	{
 		const void *t_src_ptr;
-		t_src_ptr = MCGRasterGetPixelPtr(t_raster, p_src_rect.origin.x, p_src_rect.origin.y);
+		t_src_ptr = OXTGRasterGetPixelPtr(t_raster, p_src_rect.origin.x, p_src_rect.origin.y);
 		
-		t_data_provider = CGDataProviderCreateWithData(p_src, t_src_ptr, p_src_rect.size.height * t_raster.stride, MCGImageDataProviderReleaseDataCallback);
+		t_data_provider = CGDataProviderCreateWithData(p_src, t_src_ptr, p_src_rect.size.height * t_raster.stride, OXTGImageDataProviderReleaseDataCallback);
 		t_success = t_data_provider != nil;
 	}
 	
 	if (t_success)
 	{
-		MCGImageRetain(p_src);
+		OXTGImageRetain(p_src);
 		r_data_provider = t_data_provider;
 	}
 	
 	return t_success;
 }
 
-bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_invert, CGImageRef &r_image)
+bool OXTGImageToCGImage(OXTGImageRef p_src, const OXTGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_invert, CGImageRef &r_image)
 {
-	MCGRaster t_raster;
-	if (!MCGImageGetRaster(p_src, t_raster))
+	OXTGRaster t_raster;
+	if (!OXTGImageGetRaster(p_src, t_raster))
 		return false;
 	
 	if (p_invert)
 	{
-		return MCGRasterToCGImage(t_raster, p_src_rect, p_colorspace, true, true, r_image);
+		return OXTGRasterToCGImage(t_raster, p_src_rect, p_colorspace, true, true, r_image);
 	}
 	
-	// If we don't need to modify the data then create image with data provider that references the MCGImageRef
+	// If we don't need to modify the data then create image with data provider that references the OXTGImageRef
 	bool t_success = true;
 	
 	CGImageRef t_image = nil;
 	CGDataProviderRef t_data_provider = nil;
 	
 	if (t_success)
-		t_success = MCGImageCreateCGDataProvider(p_src, p_src_rect, t_data_provider);
+		t_success = OXTGImageCreateCGDataProvider(p_src, p_src_rect, t_data_provider);
 	
 	bool t_alpha;
-	t_alpha = !MCGImageIsOpaque(p_src);
+	t_alpha = !OXTGImageIsOpaque(p_src);
 	
 	CGBitmapInfo t_bm_info;
-	t_bm_info = MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, t_alpha);
+	t_bm_info = OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, t_alpha);
 	
 	if (t_success)
 	{
@@ -294,46 +294,46 @@ bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect,
 	return t_success;
 }
 
-bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image)
+bool OXTGImageToCGImage(OXTGImageRef p_src, const OXTGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image)
 {
 	bool t_success = true;
 	
 	/* OVERHAUL - REVISIT: for a grayscale image this should be CGColorSpaceCreateDeviceGray() */
 	CGColorSpaceRef t_colorspace = nil;
 	if (t_success)
-		t_success = MCImageGetCGColorSpace(t_colorspace);
+		t_success = OXTImageGetCGColorSpace(t_colorspace);
 	
 	if (t_success)
-		t_success = MCGImageToCGImage(p_src, p_src_rect, t_colorspace, p_invert, r_image);
+		t_success = OXTGImageToCGImage(p_src, p_src_rect, t_colorspace, p_invert, r_image);
 	
 	CGColorSpaceRelease(t_colorspace);
 	
 	return t_success;
 }
 
-bool MCImageBitmapToCGImage(MCImageBitmap *p_bitmap, CGColorSpaceRef p_colorspace, bool p_copy, bool p_invert, CGImageRef &r_image)
+bool OXTImageBitmapToCGImage(OXTImageBitmap *p_bitmap, CGColorSpaceRef p_colorspace, bool p_copy, bool p_invert, CGImageRef &r_image)
 {
     if (p_bitmap == nil)
         return false;
 	bool t_mask;
-	t_mask = MCImageBitmapHasTransparency(p_bitmap);
+	t_mask = OXTImageBitmapHasTransparency(p_bitmap);
 	
-	MCGRaster t_raster;
-	t_raster = MCImageBitmapGetMCGRaster(p_bitmap, true);
+	OXTGRaster t_raster;
+	t_raster = OXTImageBitmapGetOXTGRaster(p_bitmap, true);
 	
-	return MCGRasterToCGImage(t_raster, MCGIntegerRectangleMake(0, 0, p_bitmap->width, p_bitmap->height), p_colorspace, p_copy, p_invert, r_image);
+	return OXTGRasterToCGImage(t_raster, OXTGIntegerRectangleMake(0, 0, p_bitmap->width, p_bitmap->height), p_colorspace, p_copy, p_invert, r_image);
 }
 
-bool MCImageBitmapToCGImage(MCImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image)
+bool OXTImageBitmapToCGImage(OXTImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image)
 {
 	bool t_success = true;
 	
 	CGColorSpaceRef t_colorspace = nil;
 	if (t_success)
-		t_success = MCImageGetCGColorSpace(t_colorspace);
+		t_success = OXTImageGetCGColorSpace(t_colorspace);
 	
 	if (t_success)
-		t_success = MCImageBitmapToCGImage(p_bitmap, t_colorspace, p_copy, p_invert, r_image);
+		t_success = OXTImageBitmapToCGImage(p_bitmap, t_colorspace, p_copy, p_invert, r_image);
 	
 	CGColorSpaceRelease(t_colorspace);
 	

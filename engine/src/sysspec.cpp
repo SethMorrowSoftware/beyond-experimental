@@ -48,14 +48,14 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCSystemLaunchUrl(MCStringRef p_document);
-extern char *MCSystemGetVersion(void);
-extern char *MCSystemGetAddress(void);
-extern uint32_t MCSystemPerformTextConversion(const char *string, uint32_t string_length, char *buffer, uint32_t buffer_length, uint1 from_charset, uint1 to_charset);
+extern bool OXTSystemLaunchUrl(OXTStringRef p_document);
+extern char *OXTSystemGetVersion(void);
+extern char *OXTSystemGetAddress(void);
+extern uint32_t OXTSystemPerformTextConversion(const char *string, uint32_t string_length, char *buffer, uint32_t buffer_length, uint1 from_charset, uint1 to_charset);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSystemInterface *MCsystem;
+OXTSystemInterface *OXTsystem;
 
 IO_handle IO_stdin;
 IO_handle IO_stdout;
@@ -65,134 +65,134 @@ IO_handle IO_stderr;
 
 static real8 s_last_time;
 
-real8 MCS_time(void)
+real8 OXTS_time(void)
 {
-	s_last_time = MCsystem -> GetCurrentTime();
+	s_last_time = OXTsystem -> GetCurrentTime();
 	return s_last_time;
 }
 
-real8 MCS_lasttime(void)
+real8 OXTS_lasttime(void)
 {
 	return s_last_time;
 }
 
-void MCS_setenv(MCStringRef p_name_string, MCStringRef p_value_string)
+void OXTS_setenv(OXTStringRef p_name_string, OXTStringRef p_value_string)
 {
-	MCsystem -> SetEnv(p_name_string, p_value_string);
+	OXTsystem -> SetEnv(p_name_string, p_value_string);
 }
 
-void MCS_unsetenv(MCStringRef p_name_string)
+void OXTS_unsetenv(OXTStringRef p_name_string)
 {
-	MCsystem -> SetEnv(p_name_string, NULL);
+	OXTsystem -> SetEnv(p_name_string, NULL);
 }
 
-bool MCS_getenv(MCStringRef p_name_string, MCStringRef& r_result)
+bool OXTS_getenv(OXTStringRef p_name_string, OXTStringRef& r_result)
 {
-    return MCsystem -> GetEnv(p_name_string, r_result);
+    return OXTsystem -> GetEnv(p_name_string, r_result);
 }
 
-real8 MCS_getfreediskspace(void)
+real8 OXTS_getfreediskspace(void)
 {
-    return MCsystem -> GetFreeDiskSpace();
+    return OXTsystem -> GetFreeDiskSpace();
 }
 
-void MCS_launch_document(MCStringRef p_document)
+void OXTS_launch_document(OXTStringRef p_document)
 {
-    MCsystem -> LaunchDocument(p_document);
+    OXTsystem -> LaunchDocument(p_document);
 }
 
-void MCS_launch_url(MCStringRef p_document_string)
+void OXTS_launch_url(OXTStringRef p_document_string)
 {
-    MCsystem -> LaunchUrl(p_document_string);
+    OXTsystem -> LaunchUrl(p_document_string);
 }
 
 /* WRAPPER */
-Boolean MCS_getspecialfolder(MCNameRef p_type, MCStringRef& r_path)
+Boolean OXTS_getspecialfolder(OXTNameRef p_type, OXTStringRef& r_path)
 {
-    MCAutoStringRef t_path;
-    if (!MCsystem -> GetStandardFolder(p_type, &t_path))
+    OXTAutoStringRef t_path;
+    if (!OXTsystem -> GetStandardFolder(p_type, &t_path))
         return False;
     
-    return MCS_pathfromnative(*t_path, r_path);
+    return OXTS_pathfromnative(*t_path, r_path);
 }
 
-void MCS_doalternatelanguage(MCStringRef p_script, MCStringRef p_language)
+void OXTS_doalternatelanguage(OXTStringRef p_script, OXTStringRef p_language)
 {
-    MCsystem -> DoAlternateLanguage(p_script, p_language);
+    OXTsystem -> DoAlternateLanguage(p_script, p_language);
 }
 
-bool MCS_alternatelanguages(MCListRef& r_list)
+bool OXTS_alternatelanguages(OXTListRef& r_list)
 {
-    return MCsystem -> AlternateLanguages(r_list);
+    return OXTsystem -> AlternateLanguages(r_list);
 }
 
-void MCS_nativetoutf16(const char *p_native, uint4 p_native_length, unsigned short *&r_utf16, uint4& r_utf16_length)
+void OXTS_nativetoutf16(const char *p_native, uint4 p_native_length, unsigned short *&r_utf16, uint4& r_utf16_length)
 {
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)p_native, p_native_length, kMCStringEncodingNative, false, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_native, p_native_length, kOXTStringEncodingNative, false, &t_string);
     byte_t *t_bytes;
     uindex_t t_len;
-    /* UNCHECKED */ MCStringConvertToBytes(*t_string, kMCStringEncodingUTF16, false, t_bytes, t_len);
+    /* UNCHECKED */ OXTStringConvertToBytes(*t_string, kOXTStringEncodingUTF16, false, t_bytes, t_len);
     r_utf16 = (unsigned short *)t_bytes;
     r_utf16_length = (uint4) t_len;
 }
 
-void MCS_utf16tonative(const unsigned short *p_utf16, uint4 p_utf16_length, char *&r_native, uint4& r_native_length)
+void OXTS_utf16tonative(const unsigned short *p_utf16, uint4 p_utf16_length, char *&r_native, uint4& r_native_length)
 {
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)p_utf16, p_utf16_length, kMCStringEncodingUTF16, false, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_utf16, p_utf16_length, kOXTStringEncodingUTF16, false, &t_string);
     byte_t *t_bytes;
     uindex_t t_len;
-    /* UNCHECKED */ MCStringConvertToBytes(*t_string, kMCStringEncodingNative, false, t_bytes, t_len);
+    /* UNCHECKED */ OXTStringConvertToBytes(*t_string, kOXTStringEncodingNative, false, t_bytes, t_len);
     r_native = (char *)t_bytes;
     r_native_length = (uint4)t_len;
 }
 
-void MCS_nativetoutf8(const char *p_native, uint4 p_native_length, char *&r_utf8, uint4& r_utf8_length)
+void OXTS_nativetoutf8(const char *p_native, uint4 p_native_length, char *&r_utf8, uint4& r_utf8_length)
 {
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)p_native, p_native_length, kMCStringEncodingNative, false, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_native, p_native_length, kOXTStringEncodingNative, false, &t_string);
     byte_t *t_bytes;
     uindex_t t_len;
-    /* UNCHECKED */ MCStringConvertToBytes(*t_string, kMCStringEncodingUTF8, false, t_bytes, t_len);
+    /* UNCHECKED */ OXTStringConvertToBytes(*t_string, kOXTStringEncodingUTF8, false, t_bytes, t_len);
     r_utf8 = (char *)t_bytes;
     r_utf8_length = (uint4) t_len;
 }
 
-void MCS_utf8tonative(const char *p_utf8, uint4 p_utf8_length, char *&r_native, uint4& r_native_length)
+void OXTS_utf8tonative(const char *p_utf8, uint4 p_utf8_length, char *&r_native, uint4& r_native_length)
 {
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)p_utf8, p_utf8_length, kMCStringEncodingUTF8, false, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_utf8, p_utf8_length, kOXTStringEncodingUTF8, false, &t_string);
     byte_t *t_bytes;
     uindex_t t_len;
-    /* UNCHECKED */ MCStringConvertToBytes(*t_string, kMCStringEncodingNative, false, t_bytes, t_len);
+    /* UNCHECKED */ OXTStringConvertToBytes(*t_string, kOXTStringEncodingNative, false, t_bytes, t_len);
     r_native = (char *)t_bytes;
     r_native_length = (uint4)t_len;
 }
 
-void MCS_seterrno(int value)
+void OXTS_seterrno(int value)
 {
-    MCsystem -> SetErrno(value);
+    OXTsystem -> SetErrno(value);
 }
 
-int MCS_geterrno(void)
+int OXTS_geterrno(void)
 {
-    return MCsystem -> GetErrno();
+    return OXTsystem -> GetErrno();
 }
 
-void MCS_sleep(real8 p_delay)
+void OXTS_sleep(real8 p_delay)
 {
-	MCsystem -> Sleep(p_delay);
+	OXTsystem -> Sleep(p_delay);
 }
 
-void MCS_alarm(real8 p_delay)
+void OXTS_alarm(real8 p_delay)
 {
-	MCsystem -> Alarm(p_delay);
+	OXTsystem -> Alarm(p_delay);
 }
 
-uint32_t MCS_getpid(void)
+uint32_t OXTS_getpid(void)
 {
-	return MCsystem -> GetProcessId();
+	return OXTsystem -> GetProcessId();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -201,374 +201,374 @@ uint32_t MCS_getpid(void)
 // the system interface we just implement them as is in srvwindows.cpp, providing
 // the default 'dummy' functions here.
 
-// Fixed by using MCServiceInterface
-bool MCS_query_registry(MCStringRef p_key, MCValueRef& r_value, MCStringRef& r_type, MCStringRef& r_error)
+// Fixed by using OXTServiceInterface
+bool OXTS_query_registry(OXTStringRef p_key, OXTValueRef& r_value, OXTStringRef& r_type, OXTStringRef& r_error)
 {
-    MCWindowsSystemServiceInterface *t_service;
-    t_service = (MCWindowsSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeWindowsSystem);
+    OXTWindowsSystemServiceInterface *t_service;
+    t_service = (OXTWindowsSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeWindowsSystem);
     
     if (t_service != nil)
         return t_service -> QueryRegistry(p_key, r_value, r_type, r_error);
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_set_registry(MCStringRef p_key, MCValueRef p_value, MCSRegistryValueType p_type, MCStringRef& r_error)
+bool OXTS_set_registry(OXTStringRef p_key, OXTValueRef p_value, OXTSRegistryValueType p_type, OXTStringRef& r_error)
 {
-    MCWindowsSystemServiceInterface *t_service;
-    t_service = (MCWindowsSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeWindowsSystem);
+    OXTWindowsSystemServiceInterface *t_service;
+    t_service = (OXTWindowsSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeWindowsSystem);
     
 if (t_service != nil)
         return t_service -> SetRegistry(p_key, p_value, p_type, r_error);
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_delete_registry(MCStringRef p_key, MCStringRef& r_error)
+bool OXTS_delete_registry(OXTStringRef p_key, OXTStringRef& r_error)
 {
-    MCWindowsSystemServiceInterface *t_service;
-    t_service = (MCWindowsSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeWindowsSystem);
+    OXTWindowsSystemServiceInterface *t_service;
+    t_service = (OXTWindowsSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeWindowsSystem);
     
     if (t_service != nil)
         return t_service -> DeleteRegistry(p_key, r_error);
 		
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_list_registry(MCStringRef p_path, MCListRef& r_list, MCStringRef& r_error)
+bool OXTS_list_registry(OXTStringRef p_path, OXTListRef& r_list, OXTStringRef& r_error)
 {
-    MCWindowsSystemServiceInterface *t_service;
-    t_service = (MCWindowsSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeWindowsSystem);
+    OXTWindowsSystemServiceInterface *t_service;
+    t_service = (OXTWindowsSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeWindowsSystem);
     
     if (t_service != nil)
     {
 		// SN-2014-12-15: [[ Bug 14219 ]] The path to keys must have 
 		//  backslashes, not slashes
-        //MCAutoStringRef t_native_path;
-        //if (!MCS_pathtonative(p_path, &t_native_path))
+        //OXTAutoStringRef t_native_path;
+        //if (!OXTS_pathtonative(p_path, &t_native_path))
         //    return false;
         
         return t_service -> ListRegistry(p_path, r_list, r_error);        
     }
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
 #ifndef __WINDOWS__
 
 // For Win32, this function is implemented in dskw32.cpp
-MCSRegistryValueType MCS_registry_type_from_string(MCStringRef)
+OXTSRegistryValueType OXTS_registry_type_from_string(OXTStringRef)
 {
-	return kMCSRegistryValueTypeNone;
+	return kOXTSRegistryValueTypeNone;
 }
 
 #endif
 
-void MCS_reset_time(void)
+void OXTS_reset_time(void)
 {
-    MCWindowsSystemServiceInterface *t_service;
-    t_service = (MCWindowsSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeWindowsSystem);
+    OXTWindowsSystemServiceInterface *t_service;
+    t_service = (OXTWindowsSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeWindowsSystem);
     
     if (t_service != nil)
     {
 		t_service -> ResetTime();
 	}
 
-//	MCScriptResultSet("not supported");
+//	OXTScriptResultSet("not supported");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_getsystemversion(MCStringRef& r_string)
+bool OXTS_getsystemversion(OXTStringRef& r_string)
 {
-	return MCsystem->GetVersion(r_string);
+	return OXTsystem->GetVersion(r_string);
 }
 
-bool MCS_getprocessor(MCStringRef& r_string)
+bool OXTS_getprocessor(OXTStringRef& r_string)
 {
-    return MCSInfoGetArchitecture(r_string);
+    return OXTSInfoGetArchitecture(r_string);
 }
 
-bool MCS_getmachine(MCStringRef& r_string)
+bool OXTS_getmachine(OXTStringRef& r_string)
 {
-	return MCsystem->GetMachine(r_string);
+	return OXTsystem->GetMachine(r_string);
 }
 
-bool MCS_getaddress(MCStringRef& r_address)
+bool OXTS_getaddress(OXTStringRef& r_address)
 {
-	return MCsystem -> GetAddress(r_address);
+	return OXTsystem -> GetAddress(r_address);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCS_mkdir(MCStringRef p_path)
+Boolean OXTS_mkdir(OXTStringRef p_path)
 {
-    MCAutoStringRef t_native_path;
-	MCAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
     
-    if (!MCS_resolvepath(p_path, &t_resolved_path))
+    if (!OXTS_resolvepath(p_path, &t_resolved_path))
         return False;
     
-    if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+    if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
         return False;
     
-	if (MCsystem -> CreateFolder(*t_native_path) == False)
+	if (OXTsystem -> CreateFolder(*t_native_path) == False)
         return False;
 
 	return True;
 }
 
-Boolean MCS_rmdir(MCStringRef p_path)
+Boolean OXTS_rmdir(OXTStringRef p_path)
 {
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path;
     
-	if (!MCS_resolvepath(p_path, &t_resolved_path))
+	if (!OXTS_resolvepath(p_path, &t_resolved_path))
         return False;
     
-    if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+    if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
         return False;
 	
-	return MCsystem -> DeleteFolder(*t_native_path);
+	return OXTsystem -> DeleteFolder(*t_native_path);
 }
 
-Boolean MCS_rename(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTS_rename(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-	MCAutoStringRef t_old_resolved_path, t_new_resolved_path;
-    MCAutoStringRef t_old_native_path, t_new_native_path;
+	OXTAutoStringRef t_old_resolved_path, t_new_resolved_path;
+    OXTAutoStringRef t_old_native_path, t_new_native_path;
     
-	if (!MCS_resolvepath(p_old_name, &t_old_resolved_path) || !MCS_resolvepath(p_new_name, &t_new_resolved_path))
+	if (!OXTS_resolvepath(p_old_name, &t_old_resolved_path) || !OXTS_resolvepath(p_new_name, &t_new_resolved_path))
         return False;
     
-    if (!MCS_pathtonative(*t_old_resolved_path, &t_old_native_path) || !MCS_pathtonative(*t_new_resolved_path, &t_new_native_path))
+    if (!OXTS_pathtonative(*t_old_resolved_path, &t_old_native_path) || !OXTS_pathtonative(*t_new_resolved_path, &t_new_native_path))
         return False;
 	
-	return MCsystem -> RenameFileOrFolder(*t_old_native_path, *t_new_native_path);
+	return OXTsystem -> RenameFileOrFolder(*t_old_native_path, *t_new_native_path);
 }
 
 /* LEGACY */
-bool MCS_unlink(const char *p_path)
+bool OXTS_unlink(const char *p_path)
 {
-	MCAutoStringRef t_resolved_path;
-	if (!MCStringCreateWithCString(p_path, &t_resolved_path))
+	OXTAutoStringRef t_resolved_path;
+	if (!OXTStringCreateWithCString(p_path, &t_resolved_path))
         return false;
 	
-	return MCS_unlink(*t_resolved_path) == True;
+	return OXTS_unlink(*t_resolved_path) == True;
 }
 
-Boolean MCS_unlink(MCStringRef p_path)
+Boolean OXTS_unlink(OXTStringRef p_path)
 {
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path;
     
-	if (!MCS_resolvepath(p_path, &t_resolved_path))
+	if (!OXTS_resolvepath(p_path, &t_resolved_path))
         return False;
     
-    if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+    if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
         return False;
 	
-	return MCsystem -> DeleteFile(*t_native_path);
+	return OXTsystem -> DeleteFile(*t_native_path);
 }
 
 // OXT-Beyond: "move file <path> to trash" and "show <path> in finder"
-// (MCFilesExecMoveToTrash and MCFilesExecRevealFile)
-bool MCS_movetotrash(MCStringRef p_path)
+// (OXTFilesExecMoveToTrash and OXTFilesExecRevealFile)
+bool OXTS_movetotrash(OXTStringRef p_path)
 {
-	MCAutoStringRef t_resolved_path;
-	MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
+	OXTAutoStringRef t_native_path;
 
 #ifndef _WIN32
 	// A symbolic link goes to the trash itself, never the file or folder it
-	// points to: MCS_resolvepath puts a link's target in its place when the
+	// points to: OXTS_resolvepath puts a link's target in its place when the
 	// last part of the path is a link (realpath on Linux and macOS), so
 	// here only the folder that holds it is resolved and its name is put
 	// back. (HyperXTalk resolved the whole path, so trashing a link to a
 	// folder trashed the folder and left the link pointing at nothing.)
 	// Windows resolves a path by its letters alone and follows no link.
-	uindex_t t_length = MCStringGetLength(p_path);
-	while (t_length > 1 && MCStringGetCharAtIndex(p_path, t_length - 1) == '/')
+	uindex_t t_length = OXTStringGetLength(p_path);
+	while (t_length > 1 && OXTStringGetCharAtIndex(p_path, t_length - 1) == '/')
 		t_length--;
 
 	uindex_t t_slash;
-	bool t_has_slash = MCStringLastIndexOfChar(p_path, '/', t_length, kMCStringOptionCompareExact, t_slash);
+	bool t_has_slash = OXTStringLastIndexOfChar(p_path, '/', t_length, kOXTStringOptionCompareExact, t_slash);
 	uindex_t t_leaf_start = t_has_slash ? t_slash + 1 : 0;
 
-	MCAutoStringRef t_leaf;
-	if (!MCStringCopySubstring(p_path, MCRangeMakeMinMax(t_leaf_start, t_length), &t_leaf))
+	OXTAutoStringRef t_leaf;
+	if (!OXTStringCopySubstring(p_path, OXTRangeMakeMinMax(t_leaf_start, t_length), &t_leaf))
 		return false;
 
 	// "~" or "~name" alone is a home folder, and "." or ".." no name of
 	// its own: those are resolved whole, as before
-	bool t_split = !MCStringIsEmpty(*t_leaf) &&
-		!MCStringIsEqualToCString(*t_leaf, ".", kMCStringOptionCompareExact) &&
-		!MCStringIsEqualToCString(*t_leaf, "..", kMCStringOptionCompareExact) &&
-		(t_has_slash || MCStringGetCharAtIndex(p_path, 0) != '~');
+	bool t_split = !OXTStringIsEmpty(*t_leaf) &&
+		!OXTStringIsEqualToCString(*t_leaf, ".", kOXTStringOptionCompareExact) &&
+		!OXTStringIsEqualToCString(*t_leaf, "..", kOXTStringOptionCompareExact) &&
+		(t_has_slash || OXTStringGetCharAtIndex(p_path, 0) != '~');
 
 	if (t_split)
 	{
-		MCAutoStringRef t_folder, t_resolved_folder;
+		OXTAutoStringRef t_folder, t_resolved_folder;
 		if (t_has_slash && t_slash == 0)
-			t_folder = MCSTR("/");
+			t_folder = OXTSTR("/");
 		else if (t_has_slash)
 		{
-			if (!MCStringCopySubstring(p_path, MCRangeMakeMinMax(0, t_slash), &t_folder))
+			if (!OXTStringCopySubstring(p_path, OXTRangeMakeMinMax(0, t_slash), &t_folder))
 				return false;
 		}
 		else
-			t_folder = kMCEmptyString;
+			t_folder = kOXTEmptyString;
 
-		if (!MCS_resolvepath(*t_folder, &t_resolved_folder))
+		if (!OXTS_resolvepath(*t_folder, &t_resolved_folder))
 			return false;
 
-		uindex_t t_folder_length = MCStringGetLength(*t_resolved_folder);
+		uindex_t t_folder_length = OXTStringGetLength(*t_resolved_folder);
 		bool t_ends_with_slash = t_folder_length > 0 &&
-			MCStringGetCharAtIndex(*t_resolved_folder, t_folder_length - 1) == '/';
-		if (!MCStringFormat(&t_resolved_path, t_ends_with_slash ? "%@%@" : "%@/%@", *t_resolved_folder, *t_leaf))
+			OXTStringGetCharAtIndex(*t_resolved_folder, t_folder_length - 1) == '/';
+		if (!OXTStringFormat(&t_resolved_path, t_ends_with_slash ? "%@%@" : "%@/%@", *t_resolved_folder, *t_leaf))
 			return false;
 	}
 	else
 #endif
-	if (!MCS_resolvepath(p_path, &t_resolved_path))
+	if (!OXTS_resolvepath(p_path, &t_resolved_path))
 		return false;
 
-	if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+	if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
 		return false;
 
-	return MCsystem -> MoveToTrash(*t_native_path);
+	return OXTsystem -> MoveToTrash(*t_native_path);
 }
 
-bool MCS_revealfile(MCStringRef p_path)
+bool OXTS_revealfile(OXTStringRef p_path)
 {
-	MCAutoStringRef t_resolved_path;
-	MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
+	OXTAutoStringRef t_native_path;
 
-	if (!MCS_resolvepath(p_path, &t_resolved_path))
+	if (!OXTS_resolvepath(p_path, &t_resolved_path))
 		return false;
 
-	if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+	if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
 		return false;
 
-	return MCsystem -> RevealInFileManager(*t_native_path);
+	return OXTsystem -> RevealInFileManager(*t_native_path);
 }
 
-Boolean MCS_backup(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTS_backup(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-    MCAutoStringRef t_old_resolved, t_new_resolved;
-    MCAutoStringRef t_old_native, t_new_native;
+    OXTAutoStringRef t_old_resolved, t_new_resolved;
+    OXTAutoStringRef t_old_native, t_new_native;
     
-    if (!MCS_resolvepath(p_old_name, &t_old_resolved) || !MCS_resolvepath(p_new_name, &t_new_resolved))
+    if (!OXTS_resolvepath(p_old_name, &t_old_resolved) || !OXTS_resolvepath(p_new_name, &t_new_resolved))
         return False;
     
-    if (!MCS_pathtonative(*t_old_resolved, &t_old_native) || !MCS_pathtonative(*t_new_resolved, &t_new_native))
+    if (!OXTS_pathtonative(*t_old_resolved, &t_old_native) || !OXTS_pathtonative(*t_new_resolved, &t_new_native))
         return False;
         
-	return MCsystem -> BackupFile(*t_old_native, *t_new_native);
+	return OXTsystem -> BackupFile(*t_old_native, *t_new_native);
 }
 
-Boolean MCS_unbackup(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTS_unbackup(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-    MCAutoStringRef t_old_resolved, t_new_resolved;
-    MCAutoStringRef t_old_native, t_new_native;
+    OXTAutoStringRef t_old_resolved, t_new_resolved;
+    OXTAutoStringRef t_old_native, t_new_native;
     
-    if (!MCS_resolvepath(p_old_name, &t_old_resolved) || !MCS_resolvepath(p_new_name, &t_new_resolved))
+    if (!OXTS_resolvepath(p_old_name, &t_old_resolved) || !OXTS_resolvepath(p_new_name, &t_new_resolved))
         return False;
     
-    if (!MCS_pathtonative(*t_old_resolved, &t_old_native) || !MCS_pathtonative(*t_new_resolved, &t_new_native))
+    if (!OXTS_pathtonative(*t_old_resolved, &t_old_native) || !OXTS_pathtonative(*t_new_resolved, &t_new_native))
         return False;
     
-	return MCsystem -> UnbackupFile(*t_old_resolved, *t_new_resolved);
+	return OXTsystem -> UnbackupFile(*t_old_resolved, *t_new_resolved);
 }
 
-Boolean MCS_createalias(MCStringRef p_target, MCStringRef p_alias)
+Boolean OXTS_createalias(OXTStringRef p_target, OXTStringRef p_alias)
 {
-    MCAutoStringRef t_target_resolved, t_alias_resolved;
-    MCAutoStringRef t_target_native, t_alias_native;
+    OXTAutoStringRef t_target_resolved, t_alias_resolved;
+    OXTAutoStringRef t_target_native, t_alias_native;
     
-    if (!MCS_resolvepath(p_target, &t_target_resolved) || !MCS_resolvepath(p_alias, &t_alias_resolved))
+    if (!OXTS_resolvepath(p_target, &t_target_resolved) || !OXTS_resolvepath(p_alias, &t_alias_resolved))
         return False;
     
-    if (!MCS_pathtonative(*t_target_resolved, &t_target_native) || !MCS_pathtonative(*t_alias_resolved, &t_alias_native))
+    if (!OXTS_pathtonative(*t_target_resolved, &t_target_native) || !OXTS_pathtonative(*t_alias_resolved, &t_alias_native))
         return False;
     
-	return MCsystem -> CreateAlias(*t_target_native, *t_alias_native);
+	return OXTsystem -> CreateAlias(*t_target_native, *t_alias_native);
 }
 
-Boolean MCS_resolvealias(MCStringRef p_path, MCStringRef& r_resolved)
+Boolean OXTS_resolvealias(OXTStringRef p_path, OXTStringRef& r_resolved)
 {
-    MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
+    OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path;
     
-    if (!MCS_resolvepath(p_path, &t_resolved_path))
+    if (!OXTS_resolvepath(p_path, &t_resolved_path))
         return False;
     
-    if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+    if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
         return False;
     
-	return MCsystem -> ResolveAlias(*t_native_path, r_resolved);
+	return OXTsystem -> ResolveAlias(*t_native_path, r_resolved);
 }
 
-bool MCS_setresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name,
-							MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_error)
+bool OXTS_setresource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name,
+							OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_error)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_native_path;
+        OXTAutoStringRef t_native_path;
         
-        if (!MCS_pathtonative(p_source, &t_native_path))
+        if (!OXTS_pathtonative(p_source, &t_native_path))
             return false;
         
         return t_service -> SetResource(*t_native_path, p_type, p_id, p_name, p_flags, p_value, r_error);
     }
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_getresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value, MCStringRef& r_error)
+bool OXTS_getresource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value, OXTStringRef& r_error)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_native_path;
+        OXTAutoStringRef t_native_path;
         
-        if (!MCS_pathtonative(p_source, &t_native_path))
+        if (!OXTS_pathtonative(p_source, &t_native_path))
             return false;
         
         return t_service -> GetResource(*t_native_path, p_type, p_name, r_value, r_error);
     }
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_copyresource(MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type,
-					  MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_error)
+bool OXTS_copyresource(OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type,
+					  OXTStringRef p_name, OXTStringRef p_newid, OXTStringRef& r_error)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_native_source, t_native_dest;
+        OXTAutoStringRef t_native_source, t_native_dest;
         
-        if (!MCS_pathtonative(p_source, &t_native_source) || !MCS_pathtonative(p_dest, &t_native_dest))
+        if (!OXTS_pathtonative(p_source, &t_native_source) || !OXTS_pathtonative(p_dest, &t_native_dest))
             return false;
         
         return t_service -> CopyResource(*t_native_source, *t_native_dest, p_type, p_name, p_newid, r_error);
     }
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-void MCS_copyresourcefork(MCStringRef p_source, MCStringRef p_dst)
+void OXTS_copyresourcefork(OXTStringRef p_source, OXTStringRef p_dst)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_native_source, t_native_dest;
+        OXTAutoStringRef t_native_source, t_native_dest;
         
-        if (!MCS_pathtonative(p_source, &t_native_source) || !MCS_pathtonative(p_dst, &t_native_dest))
+        if (!OXTS_pathtonative(p_source, &t_native_source) || !OXTS_pathtonative(p_dst, &t_native_dest))
             return;
         
         t_service -> CopyResourceFork(*t_native_source, *t_native_dest);
@@ -576,115 +576,115 @@ void MCS_copyresourcefork(MCStringRef p_source, MCStringRef p_dst)
 		return;
     }
     
-//    MCScriptResultSet("not supported");
+//    OXTScriptResultSet("not supported");
 }
 
-bool MCS_deleteresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_error)
+bool OXTS_deleteresource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_error)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_native_source;
+        OXTAutoStringRef t_native_source;
         
-        if (!MCS_pathtonative(p_source, &t_native_source))
+        if (!OXTS_pathtonative(p_source, &t_native_source))
             return false;
         
         return t_service -> DeleteResource(*t_native_source, p_type, p_name, r_error);
     }
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_getresources(MCStringRef p_source, MCStringRef p_type, MCListRef& r_list, MCStringRef& r_error)
+bool OXTS_getresources(OXTStringRef p_source, OXTStringRef p_type, OXTListRef& r_list, OXTStringRef& r_error)
 {
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
+    OXTMacSystemServiceInterface *t_service;
+    t_service = (OXTMacSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeMacSystem);
     if (t_service != nil)
     {
-        MCAutoStringRef t_native_path;
+        OXTAutoStringRef t_native_path;
         
-        if (!MCS_pathtonative(p_source, &t_native_path))
+        if (!OXTS_pathtonative(p_source, &t_native_path))
             return false;
         
         return t_service -> GetResources(*t_native_path, p_type, r_list, r_error);
     }
     
-	return MCStringCreateWithCString("not supported", r_error);
+	return OXTStringCreateWithCString("not supported", r_error);
 }
 
-bool MCS_longfilepath(MCStringRef p_path, MCStringRef& r_long_path)
+bool OXTS_longfilepath(OXTStringRef p_path, OXTStringRef& r_long_path)
 {
-    MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path, t_native_long_path;
+    OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path, t_native_long_path;
     
-    if (!(MCS_resolvepath(p_path, &t_resolved_path) &&
-          MCS_pathtonative(*t_resolved_path, &t_native_path)))
+    if (!(OXTS_resolvepath(p_path, &t_resolved_path) &&
+          OXTS_pathtonative(*t_resolved_path, &t_native_path)))
         return false;
     
-    if (!MCsystem->LongFilePath(*t_native_path, &t_native_long_path))
+    if (!OXTsystem->LongFilePath(*t_native_path, &t_native_long_path))
         return false;
     
-    return MCS_pathfromnative(*t_native_long_path, r_long_path);
+    return OXTS_pathfromnative(*t_native_long_path, r_long_path);
 }
 
-bool MCS_shortfilepath(MCStringRef p_path, MCStringRef& r_short_path)
+bool OXTS_shortfilepath(OXTStringRef p_path, OXTStringRef& r_short_path)
 {
-    MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path, t_native_long_path;
+    OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path, t_native_long_path;
     
-    if (!(MCS_resolvepath(p_path, &t_resolved_path) &&
-          MCS_pathtonative(*t_resolved_path, &t_native_path)))
+    if (!(OXTS_resolvepath(p_path, &t_resolved_path) &&
+          OXTS_pathtonative(*t_resolved_path, &t_native_path)))
         return false;
     
-    if (!MCsystem->ShortFilePath(*t_native_path, &t_native_long_path))
+    if (!OXTsystem->ShortFilePath(*t_native_path, &t_native_long_path))
         return false;
     
-    return MCS_pathfromnative(*t_native_long_path, r_short_path);
+    return OXTS_pathfromnative(*t_native_long_path, r_short_path);
 }
 
-Boolean MCS_setcurdir(MCStringRef p_path)
+Boolean OXTS_setcurdir(OXTStringRef p_path)
 {
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path;
     
-	if (!MCS_resolvepath(p_path, &t_resolved_path))
+	if (!OXTS_resolvepath(p_path, &t_resolved_path))
         return False;
     
-    if (!MCS_pathtonative(*t_resolved_path, &t_native_path))
+    if (!OXTS_pathtonative(*t_resolved_path, &t_native_path))
         return False;
     
-    return MCsystem -> SetCurrentFolder(*t_native_path);
+    return OXTsystem -> SetCurrentFolder(*t_native_path);
 }
 
-void MCS_getcurdir(MCStringRef& r_path)
+void OXTS_getcurdir(OXTStringRef& r_path)
 {
-	MCAutoStringRef t_current_native;
-    if (!MCsystem->GetCurrentFolder(&t_current_native))
+	OXTAutoStringRef t_current_native;
+    if (!OXTsystem->GetCurrentFolder(&t_current_native))
     {
-        r_path = MCValueRetain(kMCEmptyString);
+        r_path = OXTValueRetain(kOXTEmptyString);
         return;
     }
     
-    if (!MCsystem->PathFromNative(*t_current_native, r_path))
-        r_path = MCValueRetain(kMCEmptyString);
+    if (!OXTsystem->PathFromNative(*t_current_native, r_path))
+        r_path = OXTValueRetain(kOXTEmptyString);
 }
 
-struct MCS_getentries_state
+struct OXTS_getentries_state
 {
 	bool files;
 	bool details;
     bool utf8;
-	MCListRef list;
+	OXTListRef list;
 };
 
-static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *p_entry)
+static bool OXTS_getentries_callback(void *p_context, const OXTSystemFolderEntry *p_entry)
 {
-	MCS_getentries_state *t_state;
-	t_state = static_cast<MCS_getentries_state *>(p_context);
+	OXTS_getentries_state *t_state;
+	t_state = static_cast<OXTS_getentries_state *>(p_context);
 
     // We never list '..', if the OS / filesystem lets us get it
-    if (MCStringIsEqualToCString(p_entry -> name, "..", kMCStringOptionCompareExact))
+    if (OXTStringIsEqualToCString(p_entry -> name, "..", kOXTStringOptionCompareExact))
         return true;
 	
 	// If we're looking for files and entry is a folder (or vice versa) then skip to next entry.
@@ -693,7 +693,7 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
 	
 	if (t_state -> details)
 	{
-        MCAutoStringRef t_details;
+        OXTAutoStringRef t_details;
 		
 		// The current expectation is that urlEncode maps to and from the native
 		// encoding. This causes a problem on Mac where filenames are stored in
@@ -701,14 +701,14 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
 		// no representation when urlEncoded via the native encoding, it does no
 		// harm to first normalize to NFC - i.e. decomposed strings won't work now
 		// but at least these means some strings will work.
-		MCAutoStringRef t_normalized;
-		if (!MCStringNormalizedCopyNFC(p_entry -> name, &t_normalized))
+		OXTAutoStringRef t_normalized;
+		if (!OXTStringNormalizedCopyNFC(p_entry -> name, &t_normalized))
 			return false;
         
         // SN-2015-01-22: [[ Bug 14412 ]] the detailed files should return
         //   URL-encoded filenames
-        MCAutoStringRef t_url_encoded;
-        if (!MCFiltersUrlEncode(*t_normalized, t_state -> utf8, &t_url_encoded))
+        OXTAutoStringRef t_url_encoded;
+        if (!OXTFiltersUrlEncode(*t_normalized, t_state -> utf8, &t_url_encoded))
 			return false;
         
 		// The times are 64-bit (Year 2038): format them as unsigned long long,
@@ -716,7 +716,7 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
 		// 64-bit Linux). %ld or %u read only 32 bits of each and, where the
 		// argument slots are not 64 bits wide, the wrong slots after it.
 #ifdef _WIN32
-		if (!MCStringFormat(&t_details,
+		if (!OXTStringFormat(&t_details,
 							"%@,%I64d,,%llu,%llu,%llu,,,,%03o,",
 							*t_url_encoded,
 							p_entry -> data_size,
@@ -726,7 +726,7 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
 							p_entry -> permissions))
 			return false;
 #elif defined(_MACOSX)
-		if (!MCStringFormat(&t_details,
+		if (!OXTStringFormat(&t_details,
 							"%@,%lld,%lld,%llu,%llu,%llu,%llu,%d,%d,%03o,%.8s",
 							*t_url_encoded,
 							p_entry -> data_size,
@@ -741,7 +741,7 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
 							p_entry -> file_type))
 			return false;
 #else
-		if (!MCStringFormat(&t_details,
+		if (!OXTStringFormat(&t_details,
 							"%@,%lld,,,%llu,%llu,,%d,%d,%03o,",
 							*t_url_encoded,
 							p_entry -> data_size,
@@ -754,38 +754,38 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
         
 #endif
 
-		if (!MCListAppend(t_state->list, *t_details))
+		if (!OXTListAppend(t_state->list, *t_details))
 			return false;
 	}
 	else
 	{
-		if (!MCListAppendFormat(t_state->list, "%@", p_entry -> name))
+		if (!OXTListAppendFormat(t_state->list, "%@", p_entry -> name))
 			return false;
 	}
 	
 	return true;
 }
 
-bool MCS_getentries(MCStringRef p_folder,
+bool OXTS_getentries(OXTStringRef p_folder,
                     bool p_files,
                     bool p_detailed,
                     bool p_utf8,
-                    MCListRef& r_list)
+                    OXTListRef& r_list)
 {
-	MCAutoStringRef t_resolved_folder;
-	MCAutoStringRef t_native_folder;
+	OXTAutoStringRef t_resolved_folder;
+	OXTAutoStringRef t_native_folder;
 	if (p_folder != nil)
 	{
-		if (!(MCS_resolvepath(p_folder, &t_resolved_folder) &&
-			  MCS_pathtonative(*t_resolved_folder, &t_native_folder)))
+		if (!(OXTS_resolvepath(p_folder, &t_resolved_folder) &&
+			  OXTS_pathtonative(*t_resolved_folder, &t_native_folder)))
 			return false;
 	}
 	
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	MCS_getentries_state t_state;	
+	OXTS_getentries_state t_state;	
 	t_state.files = p_files;
 	t_state.details = p_detailed;
     t_state.utf8 = p_utf8;
@@ -795,62 +795,62 @@ bool MCS_getentries(MCStringRef p_folder,
     // if we ask for folders.
     if (!p_files)
 	{
-		if (!MCListAppendCString(*t_list, ".."))
+		if (!OXTListAppendCString(*t_list, ".."))
 			return false;
 	}
     
-	if (!MCsystem -> ListFolderEntries(*t_native_folder, MCS_getentries_callback, (void*)&t_state))
+	if (!OXTsystem -> ListFolderEntries(*t_native_folder, OXTS_getentries_callback, (void*)&t_state))
 		return false;
     
-	if (!MCListCopy(*t_list, r_list))
+	if (!OXTListCopy(*t_list, r_list))
         return false;
     
     return true;
 }
 
-Boolean MCS_chmod(MCStringRef p_path, uint2 p_mask)
+Boolean OXTS_chmod(OXTStringRef p_path, uint2 p_mask)
 {
-    MCAutoStringRef t_resolved;
-    MCAutoStringRef t_native;
+    OXTAutoStringRef t_resolved;
+    OXTAutoStringRef t_native;
     
-    if (!(MCS_resolvepath(p_path, &t_resolved) &&
-          MCS_pathtonative(*t_resolved, &t_native)))
+    if (!(OXTS_resolvepath(p_path, &t_resolved) &&
+          OXTS_pathtonative(*t_resolved, &t_native)))
         return False;
     
-	return MCsystem -> ChangePermissions(*t_native, p_mask);
+	return OXTsystem -> ChangePermissions(*t_native, p_mask);
 }
 
-int4 MCS_getumask(void)
+int4 OXTS_getumask(void)
 {
 	int4 t_old_mask;
-	t_old_mask = MCsystem -> UMask(0);
-	MCsystem -> UMask(t_old_mask);
+	t_old_mask = OXTsystem -> UMask(0);
+	OXTsystem -> UMask(t_old_mask);
 	return t_old_mask;
 }
 
-void MCS_setumask(uint2 p_mask)
+void OXTS_setumask(uint2 p_mask)
 {
-    MCsystem -> UMask(p_mask);
+    OXTsystem -> UMask(p_mask);
 }
 
 /* WRAPPER */
-Boolean MCS_exists(MCStringRef p_path, bool p_is_file)
+Boolean OXTS_exists(OXTStringRef p_path, bool p_is_file)
 {
-	// Shortcut: this is necessary because MCS_resolvepath turns an empty path
+	// Shortcut: this is necessary because OXTS_resolvepath turns an empty path
     // into the path to the current directory, which is really not wanted here.
-    if (MCStringIsEmpty(p_path))
+    if (OXTStringIsEmpty(p_path))
         return False;
     
-    MCAutoStringRef t_resolved;
-    MCAutoStringRef t_native;
-	if (!(MCS_resolvepath(p_path, &t_resolved) && MCS_pathtonative(*t_resolved, &t_native)))
+    OXTAutoStringRef t_resolved;
+    OXTAutoStringRef t_native;
+	if (!(OXTS_resolvepath(p_path, &t_resolved) && OXTS_pathtonative(*t_resolved, &t_native)))
 		return False;
     
     Boolean t_success;
 	if (p_is_file)
-		t_success = MCsystem->FileExists(*t_native);
+		t_success = OXTsystem->FileExists(*t_native);
 	else
-		t_success = MCsystem->FolderExists(*t_native);
+		t_success = OXTsystem->FolderExists(*t_native);
     
     if (!t_success)
         return False;
@@ -858,78 +858,78 @@ Boolean MCS_exists(MCStringRef p_path, bool p_is_file)
     return True;
 }
 
-Boolean MCS_noperm(MCStringRef p_path)
+Boolean OXTS_noperm(OXTStringRef p_path)
 {
-    MCAutoStringRef t_resolved;
-    MCAutoStringRef t_native;
-    if (!(MCS_resolvepath(p_path, &t_resolved) && MCS_pathtonative(*t_resolved, &t_native)))
+    OXTAutoStringRef t_resolved;
+    OXTAutoStringRef t_native;
+    if (!(OXTS_resolvepath(p_path, &t_resolved) && OXTS_pathtonative(*t_resolved, &t_native)))
         return False;
     
-	return MCsystem -> FileNotAccessible(*t_native);
+	return OXTsystem -> FileNotAccessible(*t_native);
 }
 
-Boolean MCS_getdrives(MCStringRef& r_drives)
+Boolean OXTS_getdrives(OXTStringRef& r_drives)
 {
-    return MCsystem -> GetDrives(r_drives);
+    return OXTsystem -> GetDrives(r_drives);
 }
 
-Boolean MCS_getdevices(MCStringRef& r_devices)
+Boolean OXTS_getdevices(OXTStringRef& r_devices)
 {
-    return MCsystem -> GetDevices(r_devices);
+    return OXTsystem -> GetDevices(r_devices);
 }
 
-bool MCS_resolvepath(MCStringRef p_path, MCStringRef& r_resolved)
+bool OXTS_resolvepath(OXTStringRef p_path, OXTStringRef& r_resolved)
 {
-    MCAutoStringRef t_native;
-    MCAutoStringRef t_native_resolved;
-    MCAutoStringRef t_std_resolved;
+    OXTAutoStringRef t_native;
+    OXTAutoStringRef t_native_resolved;
+    OXTAutoStringRef t_std_resolved;
     
-    if (!MCS_pathtonative(p_path, &t_native))
+    if (!OXTS_pathtonative(p_path, &t_native))
         return false;
     
-	if (!MCsystem -> ResolvePath(*t_native, &t_native_resolved))
+	if (!OXTsystem -> ResolvePath(*t_native, &t_native_resolved))
         return false;
     
-    if (!MCS_pathfromnative(*t_native_resolved, &t_std_resolved))
+    if (!OXTS_pathfromnative(*t_native_resolved, &t_std_resolved))
         return false;
     
-    MCU_fix_path(*t_std_resolved, r_resolved);
+    OXTU_fix_path(*t_std_resolved, r_resolved);
     return true;
 }
 
-bool MCS_pathtonative(MCStringRef p_livecode_path, MCStringRef& r_native_path)
+bool OXTS_pathtonative(OXTStringRef p_livecode_path, OXTStringRef& r_native_path)
 {
-    return MCsystem -> PathToNative(p_livecode_path, r_native_path);
+    return OXTsystem -> PathToNative(p_livecode_path, r_native_path);
 }
 
-bool MCS_pathfromnative(MCStringRef p_native_path, MCStringRef& r_livecode_path)
+bool OXTS_pathfromnative(OXTStringRef p_native_path, OXTStringRef& r_livecode_path)
 {
-    return MCsystem -> PathFromNative(p_native_path, r_livecode_path);
+    return OXTsystem -> PathFromNative(p_native_path, r_livecode_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_handle MCS_fakeopen(const void *p_data, uindex_t p_size)
+IO_handle OXTS_fakeopen(const void *p_data, uindex_t p_size)
 {
-	MCMemoryFileHandle *t_handle;
-    t_handle = new (nothrow) MCMemoryFileHandle(p_data, p_size);
+	OXTMemoryFileHandle *t_handle;
+    t_handle = new (nothrow) OXTMemoryFileHandle(p_data, p_size);
 	return t_handle;
 }
 
-IO_handle MCS_fakeopenwrite(void)
+IO_handle OXTS_fakeopenwrite(void)
 {
-	MCMemoryFileHandle *t_handle;
-	t_handle = new (nothrow) MCMemoryFileHandle();
+	OXTMemoryFileHandle *t_handle;
+	t_handle = new (nothrow) OXTMemoryFileHandle();
 	return t_handle;
 }
 
-IO_stat MCS_closetakingbuffer(IO_handle& p_stream, void*& r_buffer, size_t& r_length)
+IO_stat OXTS_closetakingbuffer(IO_handle& p_stream, void*& r_buffer, size_t& r_length)
 {
     bool t_success;
 
     t_success = p_stream -> TakeBuffer(r_buffer, r_length);
 	
-	MCS_close(p_stream);
+	OXTS_close(p_stream);
 	
     if (!t_success)
         return IO_ERROR;
@@ -937,11 +937,11 @@ IO_stat MCS_closetakingbuffer(IO_handle& p_stream, void*& r_buffer, size_t& r_le
 	return IO_NORMAL;
 }
 
-IO_stat MCS_closetakingbuffer_uint32(IO_handle& p_stream, void*& r_buffer, uint32_t& r_length)
+IO_stat OXTS_closetakingbuffer_uint32(IO_handle& p_stream, void*& r_buffer, uint32_t& r_length)
 {
     size_t t_size;
     void *t_buffer;
-    if (MCS_closetakingbuffer(p_stream, t_buffer, t_size) != IO_NORMAL)
+    if (OXTS_closetakingbuffer(p_stream, t_buffer, t_size) != IO_NORMAL)
         return IO_ERROR;
     
     if (t_size > UINT32_MAX)
@@ -956,20 +956,20 @@ IO_stat MCS_closetakingbuffer_uint32(IO_handle& p_stream, void*& r_buffer, uint3
 	return IO_NORMAL;
 }
 
-IO_stat MCS_writeat(const void *p_buffer, uint32_t p_size, uint32_t p_pos, IO_handle p_stream)
+IO_stat OXTS_writeat(const void *p_buffer, uint32_t p_size, uint32_t p_pos, IO_handle p_stream)
 {
     uint64_t t_old_pos;
     bool t_success;
     
     t_old_pos = p_stream -> Tell();
     
-    t_success = p_stream -> Seek(p_pos, kMCSystemFileSeekSet);
+    t_success = p_stream -> Seek(p_pos, kOXTSystemFileSeekSet);
     
     if (t_success)
         t_success = p_stream -> Write(p_buffer, p_size);
     
     if (t_success)
-        t_success = p_stream -> Seek(t_old_pos, kMCSystemFileSeekSet);
+        t_success = p_stream -> Seek(t_old_pos, kOXTSystemFileSeekSet);
     
     if (!t_success)
         return IO_ERROR;
@@ -977,43 +977,43 @@ IO_stat MCS_writeat(const void *p_buffer, uint32_t p_size, uint32_t p_pos, IO_ha
     return IO_NORMAL;
 }
 
-bool MCS_tmpnam(MCStringRef& r_path)
+bool OXTS_tmpnam(OXTStringRef& r_path)
 {
-	return MCsystem->GetTemporaryFileName(r_path);
+	return OXTsystem->GetTemporaryFileName(r_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_handle MCS_fakeopencustom(MCFakeOpenCallbacks *p_callbacks, void *p_state)
+IO_handle OXTS_fakeopencustom(OXTFakeOpenCallbacks *p_callbacks, void *p_state)
 {
-	MCSystemFileHandle *t_handle;
-	t_handle = new (nothrow) MCCustomFileHandle(p_callbacks, p_state);
+	OXTSystemFileHandle *t_handle;
+	t_handle = new (nothrow) OXTCustomFileHandle(p_callbacks, p_state);
 	return t_handle;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_handle MCS_deploy_open(MCStringRef path, intenum_t p_mode)
+IO_handle OXTS_deploy_open(OXTStringRef path, intenum_t p_mode)
 {
-    return MCsystem -> DeployOpen(path, p_mode);
+    return OXTsystem -> DeployOpen(path, p_mode);
 }
 
-IO_handle MCS_open(MCStringRef path, intenum_t p_mode, Boolean p_map, Boolean p_driver, uint32_t p_offset)
+IO_handle OXTS_open(OXTStringRef path, intenum_t p_mode, Boolean p_map, Boolean p_driver, uint32_t p_offset)
 {
-	MCAutoStringRef t_resolved;
-    MCAutoStringRef t_native;
+	OXTAutoStringRef t_resolved;
+    OXTAutoStringRef t_native;
     
-	if (!(MCS_resolvepath(path, &t_resolved) && MCS_pathtonative(*t_resolved, &t_native)))
+	if (!(OXTS_resolvepath(path, &t_resolved) && OXTS_pathtonative(*t_resolved, &t_native)))
         return NULL;
 	
 	IO_handle t_handle;
 	if (!p_driver)
     {
-		t_handle = MCsystem -> OpenFile(*t_native, p_mode, p_map && MCStartupMapsFiles());
+		t_handle = OXTsystem -> OpenFile(*t_native, p_mode, p_map && OXTStartupMapsFiles());
     }
 	else
 	{
-        t_handle = MCsystem -> OpenDevice(*t_native, p_mode);
+        t_handle = OXTsystem -> OpenDevice(*t_native, p_mode);
 	}
 	
 	// MW-2011-06-12: Fix memory leak - make sure we delete the resolved path.
@@ -1022,20 +1022,20 @@ IO_handle MCS_open(MCStringRef path, intenum_t p_mode, Boolean p_map, Boolean p_
 	if (t_handle == NULL)
 		return NULL;
 
-    if (p_mode == kMCOpenFileModeAppend)
-        t_handle -> Seek(0, kMCSystemFileSeekEnd);
+    if (p_mode == kOXTOpenFileModeAppend)
+        t_handle -> Seek(0, kOXTSystemFileSeekEnd);
     else if (p_offset > 0)
-        t_handle -> Seek(p_offset, kMCSystemFileSeekSet);
+        t_handle -> Seek(p_offset, kOXTSystemFileSeekSet);
 	
 	return t_handle;
 }
 
-void MCS_close(IO_handle &x_stream)
+void OXTS_close(IO_handle &x_stream)
 {
 	x_stream -> Close();
 }
 
-MCFileEncodingType MCS_resolve_BOM_from_bytes(byte_t *p_bytes, uindex_t p_size, uint32_t &r_size)
+OXTFileEncodingType OXTS_resolve_BOM_from_bytes(byte_t *p_bytes, uindex_t p_size, uint32_t &r_size)
 {
     if (p_size > 3)
     {
@@ -1045,7 +1045,7 @@ MCFileEncodingType MCS_resolve_BOM_from_bytes(byte_t *p_bytes, uindex_t p_size, 
             && p_bytes[3] == 0x0)
         {
             r_size = 4;
-            return kMCFileEncodingUTF32LE;
+            return kOXTFileEncodingUTF32LE;
         }
         else if (p_bytes[0] == 0x0
                  && p_bytes[1] == 0x0
@@ -1053,7 +1053,7 @@ MCFileEncodingType MCS_resolve_BOM_from_bytes(byte_t *p_bytes, uindex_t p_size, 
                  && p_bytes[3] == 0xFF)
         {
             r_size = 4;
-            return kMCFileEncodingUTF32BE;
+            return kOXTFileEncodingUTF32BE;
         }
     }
     
@@ -1062,12 +1062,12 @@ MCFileEncodingType MCS_resolve_BOM_from_bytes(byte_t *p_bytes, uindex_t p_size, 
         if (p_bytes[0] == 0xFE && p_bytes[1] == 0xFF)
         {
             r_size = 2;
-            return kMCFileEncodingUTF16BE;
+            return kOXTFileEncodingUTF16BE;
         }
         else if (p_bytes[0] == 0xFF && p_bytes[1] == 0xFE)
         {
             r_size = 2;
-            return kMCFileEncodingUTF16LE;
+            return kOXTFileEncodingUTF16LE;
         }
     }
     
@@ -1078,16 +1078,16 @@ MCFileEncodingType MCS_resolve_BOM_from_bytes(byte_t *p_bytes, uindex_t p_size, 
             && p_bytes[2] == 0xBF)
         {
             r_size = 3;
-            return kMCFileEncodingUTF8;
+            return kOXTFileEncodingUTF8;
         }
     }
     
     r_size = 0;
-    return kMCFileEncodingNative;
+    return kOXTFileEncodingNative;
 }
 
 // Inspects the BOM of a text file to retrieve its encoding
-MCFileEncodingType MCS_resolve_BOM(IO_handle &x_stream, uint32_t &r_size)
+OXTFileEncodingType OXTS_resolve_BOM(IO_handle &x_stream, uint32_t &r_size)
 {
     byte_t t_BOM[4];
     int64_t t_size = x_stream -> GetFileSize();
@@ -1098,11 +1098,11 @@ MCFileEncodingType MCS_resolve_BOM(IO_handle &x_stream, uint32_t &r_size)
 
     x_stream -> Seek(0, 1);
     
-    uint32_t t_to_read = MCMin(4, t_size);
+    uint32_t t_to_read = OXTMin(4, t_size);
     x_stream -> Read(t_BOM, t_to_read, t_size_read);
     
-    MCFileEncodingType t_encoding =
-        MCS_resolve_BOM_from_bytes(t_BOM, t_size_read, t_bom_size);
+    OXTFileEncodingType t_encoding =
+        OXTS_resolve_BOM_from_bytes(t_BOM, t_size_read, t_bom_size);
     
     x_stream -> Seek(t_position, 1);
     
@@ -1110,60 +1110,60 @@ MCFileEncodingType MCS_resolve_BOM(IO_handle &x_stream, uint32_t &r_size)
     return t_encoding;
 }
 
-MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
+OXTStringEncoding OXTS_file_to_string_encoding(OXTFileEncodingType p_encoding)
 {
     switch(p_encoding)
     {
-    case kMCFileEncodingUTF8:
-        return kMCStringEncodingUTF8;
+    case kOXTFileEncodingUTF8:
+        return kOXTStringEncodingUTF8;
 
-    case kMCFileEncodingUTF16:
-        return kMCStringEncodingUTF16;
+    case kOXTFileEncodingUTF16:
+        return kOXTStringEncodingUTF16;
 
-    case kMCFileEncodingUTF16LE:
-        return kMCStringEncodingUTF16LE;
+    case kOXTFileEncodingUTF16LE:
+        return kOXTStringEncodingUTF16LE;
 
-    case kMCFileEncodingUTF16BE:
-        return kMCStringEncodingUTF16BE;
+    case kOXTFileEncodingUTF16BE:
+        return kOXTStringEncodingUTF16BE;
             
-    case kMCFileEncodingUTF32:
-        return kMCStringEncodingUTF32;
+    case kOXTFileEncodingUTF32:
+        return kOXTStringEncodingUTF32;
             
-    case kMCFileEncodingUTF32BE:
-        return kMCStringEncodingUTF32BE;
+    case kOXTFileEncodingUTF32BE:
+        return kOXTStringEncodingUTF32BE;
             
-    case kMCFileEncodingUTF32LE:
-        return kMCStringEncodingUTF32LE;
+    case kOXTFileEncodingUTF32LE:
+        return kOXTStringEncodingUTF32LE;
 
     default:
-        return kMCStringEncodingNative;
+        return kOXTStringEncodingNative;
     }
 }
 
-IO_stat MCS_putback(char p_char, IO_handle p_stream)
+IO_stat OXTS_putback(char p_char, IO_handle p_stream)
 {
 	if (!p_stream -> PutBack(p_char))
 		return IO_ERROR;
 	return IO_NORMAL;
 }
 
-IO_stat MCS_seek_cur(IO_handle p_stream, int64_t p_offset)
+IO_stat OXTS_seek_cur(IO_handle p_stream, int64_t p_offset)
 {
-    if (!p_stream -> Seek(p_offset, kMCSystemFileSeekCurrent))
+    if (!p_stream -> Seek(p_offset, kOXTSystemFileSeekCurrent))
         return IO_ERROR;
     return IO_NORMAL;
 }
 
-IO_stat MCS_seek_set(IO_handle p_stream, int64_t p_offset)
+IO_stat OXTS_seek_set(IO_handle p_stream, int64_t p_offset)
 {
-    if (!p_stream -> Seek(p_offset, kMCSystemFileSeekSet))
+    if (!p_stream -> Seek(p_offset, kOXTSystemFileSeekSet))
         return IO_ERROR;
     return IO_NORMAL;
 }
 
-IO_stat MCS_seek_end(IO_handle p_stream, int64_t p_offset)
+IO_stat OXTS_seek_end(IO_handle p_stream, int64_t p_offset)
 {
-    if (!p_stream -> Seek(p_offset, kMCSystemFileSeekEnd))
+    if (!p_stream -> Seek(p_offset, kOXTSystemFileSeekEnd))
         return IO_ERROR;
     return IO_NORMAL;
 }
@@ -1172,7 +1172,7 @@ IO_stat MCS_seek_end(IO_handle p_stream, int64_t p_offset)
 // than 4 GB. Of a larger file it is the start, as much of it as the low 32 bits
 // of its size say, as it always was: r_is_part is for the result, which said
 // nothing of it
-static uint32_t MCS_sizetoload(IO_handle p_file, bool& r_is_part)
+static uint32_t OXTS_sizetoload(IO_handle p_file, bool& r_is_part)
 {
 	uint64_t t_size;
 	t_size = p_file -> GetFileSize();
@@ -1181,60 +1181,60 @@ static uint32_t MCS_sizetoload(IO_handle p_file, bool& r_is_part)
 }
 
 // Opens a file that is read or written as a whole
-static MCSWholeFileOutcome MCS_openwholefile(MCStringRef p_filename, intenum_t p_mode, IO_handle& r_file)
+static OXTSWholeFileOutcome OXTS_openwholefile(OXTStringRef p_filename, intenum_t p_mode, IO_handle& r_file)
 {
-	if (!MCSecureModeCanAccessDisk())
-		return kMCSWholeFileNotOpened;
+	if (!OXTSecureModeCanAccessDisk())
+		return kOXTSWholeFileNotOpened;
 	
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_native_path;
 	
-	if (!(MCS_resolvepath(p_filename, &t_resolved_path) && MCS_pathtonative(*t_resolved_path, &t_native_path)))
-        return kMCSWholeFileNoPath;
+	if (!(OXTS_resolvepath(p_filename, &t_resolved_path) && OXTS_pathtonative(*t_resolved_path, &t_native_path)))
+        return kOXTSWholeFileNoPath;
 	
     // MW-2014-10-24: [[ Bug 13797 ]] Don't create executable file.
-    r_file = MCsystem -> OpenFile(*t_native_path, p_mode, false);
+    r_file = OXTsystem -> OpenFile(*t_native_path, p_mode, false);
 	
-	return r_file != NULL ? kMCSWholeFileDone : kMCSWholeFileNotOpened;
+	return r_file != NULL ? kOXTSWholeFileDone : kOXTSWholeFileNotOpened;
 }
 
-MCSWholeFileOutcome MCS_readtextfile(MCStringRef p_filename, MCStringRef& r_text)
+OXTSWholeFileOutcome OXTS_readtextfile(OXTStringRef p_filename, OXTStringRef& r_text)
 {
 	IO_handle t_file;
-	MCSWholeFileOutcome t_outcome;
-	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeRead, t_file);
-	if (t_outcome != kMCSWholeFileDone)
+	OXTSWholeFileOutcome t_outcome;
+	t_outcome = OXTS_openwholefile(p_filename, kOXTOpenFileModeRead, t_file);
+	if (t_outcome != kOXTSWholeFileDone)
 		return t_outcome;
 	
     bool t_success;
 	uint32_t t_size;
 	bool t_is_part;
-	t_size = MCS_sizetoload(t_file, t_is_part);
+	t_size = OXTS_sizetoload(t_file, t_is_part);
 	
-	MCAutoNativeCharArray t_buffer;
+	OXTAutoNativeCharArray t_buffer;
 	t_success = t_buffer . New(t_size);
 	
 	if (t_success)
-        t_success = MCS_readfixed(t_buffer.Chars(), t_size, t_file) == IO_NORMAL;
+        t_success = OXTS_readfixed(t_buffer.Chars(), t_size, t_file) == IO_NORMAL;
 
     if (t_success)
     {
-        MCFileEncodingType t_file_encoding;
-        MCAutoStringRef t_text;
+        OXTFileEncodingType t_file_encoding;
+        OXTAutoStringRef t_text;
 
         t_buffer . Shrink(t_size);
 
         uindex_t t_bom_size;
-        t_file_encoding = MCS_resolve_BOM(t_file, t_bom_size);
+        t_file_encoding = OXTS_resolve_BOM(t_file, t_bom_size);
         
         if (t_success)
-            t_success =  MCStringCreateWithBytes((byte_t*)t_buffer.Chars() + t_bom_size, t_buffer.CharCount() - t_bom_size, MCS_file_to_string_encoding(t_file_encoding), false, &t_text);
+            t_success =  OXTStringCreateWithBytes((byte_t*)t_buffer.Chars() + t_bom_size, t_buffer.CharCount() - t_bom_size, OXTS_file_to_string_encoding(t_file_encoding), false, &t_text);
         
         if (t_success)
-            t_success = MCStringNormalizeLineEndings(*t_text, 
-                                                     kMCStringLineEndingStyleLF, 
-                                                     kMCStringLineEndingOptionNormalizePSToLineEnding |
-                                                     kMCStringLineEndingOptionNormalizeLSToVT, 
+            t_success = OXTStringNormalizeLineEndings(*t_text, 
+                                                     kOXTStringLineEndingStyleLF, 
+                                                     kOXTStringLineEndingOptionNormalizePSToLineEnding |
+                                                     kOXTStringLineEndingOptionNormalizeLSToVT, 
                                                      r_text, 
                                                      nullptr);
     }
@@ -1242,29 +1242,29 @@ MCSWholeFileOutcome MCS_readtextfile(MCStringRef p_filename, MCStringRef& r_text
 	t_file -> Close();
     
 	if (!t_success)
-		return kMCSWholeFileNotRead;
+		return kOXTSWholeFileNotRead;
 	
-	return t_is_part ? kMCSWholeFilePartRead : kMCSWholeFileDone;
+	return t_is_part ? kOXTSWholeFilePartRead : kOXTSWholeFileDone;
 }
 
-MCSWholeFileOutcome MCS_readbinaryfile(MCStringRef p_filename, MCDataRef& r_data)
+OXTSWholeFileOutcome OXTS_readbinaryfile(OXTStringRef p_filename, OXTDataRef& r_data)
 {
 	IO_handle t_file;
-	MCSWholeFileOutcome t_outcome;
-	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeRead, t_file);
-	if (t_outcome != kMCSWholeFileDone)
+	OXTSWholeFileOutcome t_outcome;
+	t_outcome = OXTS_openwholefile(p_filename, kOXTOpenFileModeRead, t_file);
+	if (t_outcome != kOXTSWholeFileDone)
 		return t_outcome;
 	
     bool t_success;
 	uint32_t t_size;
 	bool t_is_part;
-	t_size = MCS_sizetoload(t_file, t_is_part);
+	t_size = OXTS_sizetoload(t_file, t_is_part);
 	
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	t_success = t_buffer . New(t_size);
 	
 	if (t_success)
-        t_success = MCS_readfixed(t_buffer.Bytes(), t_size, t_file) == IO_NORMAL;
+        t_success = OXTS_readfixed(t_buffer.Bytes(), t_size, t_file) == IO_NORMAL;
     
     if (t_success)
     {
@@ -1275,69 +1275,69 @@ MCSWholeFileOutcome MCS_readbinaryfile(MCStringRef p_filename, MCDataRef& r_data
 	t_file -> Close();
     
 	if (!t_success)
-		return kMCSWholeFileNotRead;
+		return kOXTSWholeFileNotRead;
 	
-	return t_is_part ? kMCSWholeFilePartRead : kMCSWholeFileDone;
+	return t_is_part ? kOXTSWholeFilePartRead : kOXTSWholeFileDone;
 }
 
-MCSWholeFileOutcome MCS_writetextfile(MCStringRef p_filename, MCStringRef p_string, MCStringLineEndingStyle p_line_endings)
+OXTSWholeFileOutcome OXTS_writetextfile(OXTStringRef p_filename, OXTStringRef p_string, OXTStringLineEndingStyle p_line_endings)
 {
 	IO_handle t_file;
-	MCSWholeFileOutcome t_outcome;
-	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeWrite, t_file);
-	if (t_outcome != kMCSWholeFileDone)
+	OXTSWholeFileOutcome t_outcome;
+	t_outcome = OXTS_openwholefile(p_filename, kOXTOpenFileModeWrite, t_file);
+	if (t_outcome != kOXTSWholeFileDone)
 		return t_outcome;
     
     bool t_success;
     t_success = true;
     
     // convert the line endings before writing
-    MCAutoStringRef t_converted;
+    OXTAutoStringRef t_converted;
     if (t_success)
-        t_success = MCStringNormalizeLineEndings(p_string, 
+        t_success = OXTStringNormalizeLineEndings(p_string, 
                                                  p_line_endings, 
                                                  false, 
                                                  &t_converted, 
                                                  nullptr);
     
     // Need to convert the string to a binary string
-    MCAutoDataRef t_data;
-    /* UNCHECKED */ MCStringEncode(*t_converted, kMCStringEncodingNative, false, &t_data);
+    OXTAutoDataRef t_data;
+    /* UNCHECKED */ OXTStringEncode(*t_converted, kOXTStringEncodingNative, false, &t_data);
     
-	if (!t_file -> Write(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data)) ||
-			MCS_endwriting(t_file) != IO_NORMAL)
-		t_outcome = kMCSWholeFileNotWritten;
+	if (!t_file -> Write(OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data)) ||
+			OXTS_endwriting(t_file) != IO_NORMAL)
+		t_outcome = kOXTSWholeFileNotWritten;
 	
 	t_file -> Close();
     
     return t_outcome;
 }
 
-MCSWholeFileOutcome MCS_writebinaryfile(MCStringRef p_filename, MCDataRef p_data)
+OXTSWholeFileOutcome OXTS_writebinaryfile(OXTStringRef p_filename, OXTDataRef p_data)
 {
 	IO_handle t_file;
-	MCSWholeFileOutcome t_outcome;
-	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeWrite, t_file);
-	if (t_outcome != kMCSWholeFileDone)
+	OXTSWholeFileOutcome t_outcome;
+	t_outcome = OXTS_openwholefile(p_filename, kOXTOpenFileModeWrite, t_file);
+	if (t_outcome != kOXTSWholeFileDone)
 		return t_outcome;
     
-	if (!t_file -> Write(MCDataGetBytePtr(p_data), MCDataGetLength(p_data)) ||
-			MCS_endwriting(t_file) != IO_NORMAL)
-		t_outcome = kMCSWholeFileNotWritten;
+	if (!t_file -> Write(OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data)) ||
+			OXTS_endwriting(t_file) != IO_NORMAL)
+		t_outcome = kOXTSWholeFileNotWritten;
 	
 	t_file -> Close();
 	
     return t_outcome;
 }
 
-int64_t MCS_fsize(IO_handle p_stream)
+int64_t OXTS_fsize(IO_handle p_stream)
 {
 	return p_stream -> GetFileSize();
 }
 
-IO_stat MCS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
+IO_stat OXTS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
 {
-	if (MCEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
+	if (OXTEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
 		return IO_ERROR;
     
     uint32_t t_read;
@@ -1349,9 +1349,9 @@ IO_stat MCS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
     return IO_NORMAL;
 }
 
-IO_stat MCS_readall(void *p_ptr, uint32_t p_byte_count, IO_handle p_stream, uint32_t& r_bytes_read)
+IO_stat OXTS_readall(void *p_ptr, uint32_t p_byte_count, IO_handle p_stream, uint32_t& r_bytes_read)
 {
-	if (MCEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
+	if (OXTEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
 		return IO_ERROR;
     
     // SN-2015-07-07: [[ Bug 15569 ]] Reading referenced images on Linux was
@@ -1371,7 +1371,7 @@ IO_stat MCS_readall(void *p_ptr, uint32_t p_byte_count, IO_handle p_stream, uint
     return IO_NORMAL;
 }
 
-IO_stat MCS_write(const void *p_ptr, uint32_t p_size, uint32_t p_count, IO_handle p_stream)
+IO_stat OXTS_write(const void *p_ptr, uint32_t p_size, uint32_t p_count, IO_handle p_stream)
 {
 	if (p_stream == IO_stdin)
 		return IO_NORMAL;
@@ -1388,7 +1388,7 @@ IO_stat MCS_write(const void *p_ptr, uint32_t p_size, uint32_t p_count, IO_handl
 	return IO_NORMAL;
 }
 
-IO_stat MCS_flush(IO_handle p_stream)
+IO_stat OXTS_flush(IO_handle p_stream)
 {
 	if (!p_stream -> Flush())
 		return IO_ERROR;
@@ -1400,126 +1400,126 @@ IO_stat MCS_flush(IO_handle p_stream)
 // end of a file was missing, or all of a small one, while the write said that it
 // had worked. (The files of the Windows engine hold nothing back, and a flush
 // there waits for the disk itself.)
-IO_stat MCS_endwriting(IO_handle p_stream)
+IO_stat OXTS_endwriting(IO_handle p_stream)
 {
 #ifdef _WIN32
 	return IO_NORMAL;
 #else
-	return MCS_flush(p_stream);
+	return OXTS_flush(p_stream);
 #endif
 }
 
-IO_stat MCS_trunc(IO_handle p_stream)
+IO_stat OXTS_trunc(IO_handle p_stream)
 {
 	if (!p_stream -> Truncate())
 		return IO_ERROR;
 	return IO_NORMAL;
 }
 
-int64_t MCS_tell(IO_handle p_stream)
+int64_t OXTS_tell(IO_handle p_stream)
 {
 	return p_stream -> Tell();
 }
 
-IO_stat MCS_sync(IO_handle p_stream)
+IO_stat OXTS_sync(IO_handle p_stream)
 {
 	if (!p_stream -> Sync())
 		return IO_ERROR;
 	return IO_NORMAL;
 }
 
-Boolean MCS_eof(IO_handle p_stream)
+Boolean OXTS_eof(IO_handle p_stream)
 {
 	return (p_stream -> Tell() == p_stream ->  GetFileSize());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_shell(MCStringRef p_command, MCStringRef& r_output, int& r_exit_code)
+bool OXTS_shell(OXTStringRef p_command, OXTStringRef& r_output, int& r_exit_code)
 {
-    // TODO Change to MCDataRef or change Shell to MCStringRef
-    MCAutoDataRef t_data;
+    // TODO Change to OXTDataRef or change Shell to OXTStringRef
+    OXTAutoDataRef t_data;
     
     r_exit_code = 0;
-    if (!MCsystem -> Shell(p_command, &t_data, r_exit_code))
+    if (!OXTsystem -> Shell(p_command, &t_data, r_exit_code))
         return false;
     
-    MCAutoStringRef t_data_string;
-    // MW-2013-08-07: [[ Bug 11089 ]] The MCSystem::Shell() call returns binary data,
-	//   so since uses of MCS_runcmd() expect text, we need to do EOL conversion.
-    if (!MCStringCreateWithNativeChars((char_t*)MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data), &t_data_string))
-        r_output = MCValueRetain(kMCEmptyString);
+    OXTAutoStringRef t_data_string;
+    // MW-2013-08-07: [[ Bug 11089 ]] The OXTSystem::Shell() call returns binary data,
+	//   so since uses of OXTS_runcmd() expect text, we need to do EOL conversion.
+    if (!OXTStringCreateWithNativeChars((char_t*)OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data), &t_data_string))
+        r_output = OXTValueRetain(kOXTEmptyString);
     else
     {
         // SN-2014-10-14: [[ Bug 13658 ]] Get the behaviour back to what it was in 6.x:
         //  line-ending conversion for servers and Windows only
 #if defined(_SERVER) || defined(_WINDOWS)
-        if (!MCStringNormalizeLineEndings(*t_data_string, 
-                                           kMCStringLineEndingStyleLF, 
-                                           kMCStringLineEndingOptionNormalizePSToLineEnding |
-                                           kMCStringLineEndingOptionNormalizeLSToVT, 
+        if (!OXTStringNormalizeLineEndings(*t_data_string, 
+                                           kOXTStringLineEndingStyleLF, 
+                                           kOXTStringLineEndingOptionNormalizePSToLineEnding |
+                                           kOXTStringLineEndingOptionNormalizeLSToVT, 
                                            r_output, 
                                            nullptr))
         {
-            r_output = MCValueRetain(kMCEmptyString);
+            r_output = OXTValueRetain(kOXTEmptyString);
         }
 #else
-        r_output = MCValueRetain(*t_data_string);
+        r_output = OXTValueRetain(*t_data_string);
 #endif
     }
     
     return true;
 }
 
-void MCS_startprocess(MCNameRef p_app, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
+void OXTS_startprocess(OXTNameRef p_app, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
-    MCsystem -> StartProcess(p_app, p_doc, p_mode, p_elevated);
+    OXTsystem -> StartProcess(p_app, p_doc, p_mode, p_elevated);
 }
 
-void MCS_closeprocess(uint2 p_index)
+void OXTS_closeprocess(uint2 p_index)
 {
-    MCsystem -> CloseProcess(p_index);
+    OXTsystem -> CloseProcess(p_index);
 }
 
-void MCS_checkprocesses(void)
+void OXTS_checkprocesses(void)
 {
-    MCsystem -> CheckProcesses();
+    OXTsystem -> CheckProcesses();
 }
 
-void MCS_kill(int4 p_pid, int4 p_signal)
+void OXTS_kill(int4 p_pid, int4 p_signal)
 {
-    MCsystem -> Kill(p_pid, p_signal);
+    OXTsystem -> Kill(p_pid, p_signal);
 }
 
-void MCS_killall(void)
+void OXTS_killall(void)
 {
-    MCsystem -> KillAll();
+    OXTsystem -> KillAll();
 }
 
-bool MCSTextConvertToUnicode(MCTextEncoding p_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
+bool OXTSTextConvertToUnicode(OXTTextEncoding p_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
 {
-	return MCsystem -> TextConvertToUnicode(p_encoding, p_input, p_input_length, p_output, p_output_length, r_used);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCS_getDNSservers(MCListRef& r_list)
-{
-    return MCsystem -> GetDNSservers(r_list);
+	return OXTsystem -> TextConvertToUnicode(p_encoding, p_input, p_input_length, p_output, p_output_length, r_used);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCS_poll(real8 p_delay, int p_fd)
+bool OXTS_getDNSservers(OXTListRef& r_list)
 {
-    return MCsystem -> Poll(p_delay, p_fd);
+    return OXTsystem -> GetDNSservers(r_list);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_isinteractiveconsole(int p_fd)
+Boolean OXTS_poll(real8 p_delay, int p_fd)
 {
-    return MCsystem -> IsInteractiveConsole(p_fd);
+    return OXTsystem -> Poll(p_delay, p_fd);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool OXTS_isinteractiveconsole(int p_fd)
+{
+    return OXTsystem -> IsInteractiveConsole(p_fd);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1530,7 +1530,7 @@ bool MCS_isinteractiveconsole(int p_fd)
 // name such as "tr_TR.UTF-8" or "de_DE@euro" becomes the ICU name "tr_TR"
 // or "de_DE". When none is set, or the environment names the C or POSIX
 // locale, the system locale is en_US (as it always was on Linux before).
-MCLocaleRef MCS_getsystemlocale()
+OXTLocaleRef OXTS_getsystemlocale()
 {
     const char *t_env_name = nil;
     const char *t_vars[] = { "LC_ALL", "LC_COLLATE", "LANG" };
@@ -1569,12 +1569,12 @@ MCLocaleRef MCS_getsystemlocale()
     if (t_length == 0 || strcmp(t_name, "C") == 0 || strcmp(t_name, "POSIX") == 0)
         strcpy(t_name, "en_US");
 
-    MCAutoStringRef t_locale_name;
-    MCLocaleRef t_locale;
-    if (!MCStringCreateWithCString(t_name, &t_locale_name) ||
-        !MCLocaleCreateWithName(*t_locale_name, t_locale))
+    OXTAutoStringRef t_locale_name;
+    OXTLocaleRef t_locale;
+    if (!OXTStringCreateWithCString(t_name, &t_locale_name) ||
+        !OXTLocaleCreateWithName(*t_locale_name, t_locale))
     {
-        /* UNCHECKED */ MCLocaleCreateWithName(MCSTR("en_US"), t_locale);
+        /* UNCHECKED */ OXTLocaleCreateWithName(OXTSTR("en_US"), t_locale);
     }
     return t_locale;
 }
@@ -1582,20 +1582,20 @@ MCLocaleRef MCS_getsystemlocale()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCS_getsyserror(void)
+uint32_t OXTS_getsyserror(void)
 {
-    return MCsystem -> GetSystemError();
+    return OXTsystem -> GetSystemError();
 }
 
-bool MCS_mcisendstring(MCStringRef p_command, MCStringRef& r_result, bool& r_error)
+bool OXTS_mcisendstring(OXTStringRef p_command, OXTStringRef& r_result, bool& r_error)
 {
-    MCWindowsSystemServiceInterface *t_service;
-    t_service = (MCWindowsSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeWindowsSystem);
+    OXTWindowsSystemServiceInterface *t_service;
+    t_service = (OXTWindowsSystemServiceInterface *)OXTsystem -> QueryService(kOXTServiceTypeWindowsSystem);
     
     if (t_service != nil)
-        return t_service -> MCISendString(p_command, r_result, r_error);
+        return t_service -> OXTISendString(p_command, r_result, r_error);
 	
-    return MCStringCreateWithCString("not supported", r_result);
+    return OXTStringCreateWithCString("not supported", r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

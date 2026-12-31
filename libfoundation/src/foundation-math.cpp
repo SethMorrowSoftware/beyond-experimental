@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMathConvertFromBase10(uint32_t p_value, bool p_negative, integer_t p_dest_base, MCStringRef& r_result)
+bool OXTMathConvertFromBase10(uint32_t p_value, bool p_negative, integer_t p_dest_base, OXTStringRef& r_result)
 {
     char_t result[64];
     char_t *dptr = &result[63];
@@ -43,10 +43,10 @@ bool MCMathConvertFromBase10(uint32_t p_value, bool p_negative, integer_t p_dest
         *dptr-- = '-';
     dptr++;
     
-    return MCStringCreateWithNativeChars(dptr, 64 - (dptr - result), r_result);
+    return OXTStringCreateWithNativeChars(dptr, 64 - (dptr - result), r_result);
 }
 
-bool MCMathConvertToBase10(MCStringRef p_source, integer_t p_source_base, bool& r_negative, uinteger_t& r_result, bool& r_error)
+bool OXTMathConvertToBase10(OXTStringRef p_source, integer_t p_source_base, bool& r_negative, uinteger_t& r_result, bool& r_error)
 {
     // Accumulate in 64 bits so that a number too large for 32 bits is an
     // error instead of wrapping around (hex 100000000 used to give 0).
@@ -56,7 +56,7 @@ bool MCMathConvertToBase10(MCStringRef p_source, integer_t p_source_base, bool& 
     bool t_negative;
     t_negative = false;
     
-    MCAutoStringRefAsNativeChars t_auto_native;
+    OXTAutoStringRefAsNativeChars t_auto_native;
     const char_t* t_native;
     uindex_t t_length;
     
@@ -89,7 +89,7 @@ bool MCMathConvertToBase10(MCStringRef p_source, integer_t p_source_base, bool& 
     while(!t_error && i < t_length)
     {
         t_value *= p_source_base;
-        char_t source = MCNativeCharUppercase(t_native[i]);
+        char_t source = OXTNativeCharUppercase(t_native[i]);
         if (isdigit((uint8_t)source))
         {
             if (source - '0' >= p_source_base)
@@ -121,12 +121,12 @@ bool MCMathConvertToBase10(MCStringRef p_source, integer_t p_source_base, bool& 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool __MCMathInitialize()
+bool __OXTMathInitialize()
 {
     return true;
 }
 
-void __MCMathFinalize()
+void __OXTMathFinalize()
 {
     
 }

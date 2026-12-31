@@ -26,9 +26,9 @@
 
 enum bidi_directional_override_status
 {
-    kMCBidiOverrideNeutral = 0,
-    kMCBidiOverrideLTR,
-    kMCBidiOverrideRTL,
+    kOXTBidiOverrideNeutral = 0,
+    kOXTBidiOverrideLTR,
+    kOXTBidiOverrideRTL,
 };
 
 struct bidi_stack_entry
@@ -40,7 +40,7 @@ struct bidi_stack_entry
     void clear()
     {
         level = 0;
-        override = kMCBidiOverrideNeutral;
+        override = kOXTBidiOverrideNeutral;
         isolate = false;
     }
 };
@@ -66,7 +66,7 @@ static bool bidiIncrementISRIndex(uint8_t *classes, level_run*& x_run, uindex_t 
     if (++x_index < x_run->start + x_run->length)
     {
         // Ignore BNs
-        if (classes[x_index] == kMCUnicodeDirectionBoundaryNeutral)
+        if (classes[x_index] == kOXTUnicodeDirectionBoundaryNeutral)
             return bidiIncrementISRIndex(classes, x_run, x_index);
         return true;
     }
@@ -103,7 +103,7 @@ static bool bidiDecrementISRIndex(uint8_t *classes, level_run*& x_run, uindex_t&
         return false;
     
     // Ignore BNs
-    if (classes[x_index] == kMCUnicodeDirectionBoundaryNeutral)
+    if (classes[x_index] == kOXTUnicodeDirectionBoundaryNeutral)
         return bidiDecrementISRIndex(classes, x_run, x_index);
     
     return true;
@@ -126,15 +126,15 @@ static void bidiApplyRuleW1(isolating_run_sequence& irs, uint8_t *classes)
     do
     {
         t_class = classes[t_index];
-        if (t_class == kMCUnicodeDirectionNonSpacingMark)
+        if (t_class == kOXTUnicodeDirectionNonSpacingMark)
         {
             uint8_t t_before = bidiPeekPrevISRCharClass(classes, irs.sos, t_run, t_index);
-            if (t_before == kMCUnicodeDirectionRightToLeftIsolate
-                || t_before == kMCUnicodeDirectionLeftToRightIsolate
-                || t_before == kMCUnicodeDirectionFirstStrongIsolate
-                || t_before == kMCUnicodeDirectionPopDirectionalIsolate)
+            if (t_before == kOXTUnicodeDirectionRightToLeftIsolate
+                || t_before == kOXTUnicodeDirectionLeftToRightIsolate
+                || t_before == kOXTUnicodeDirectionFirstStrongIsolate
+                || t_before == kOXTUnicodeDirectionPopDirectionalIsolate)
             {
-                classes[t_index] = kMCUnicodeDirectionOtherNeutral;
+                classes[t_index] = kOXTUnicodeDirectionOtherNeutral;
             }
             else
             {
@@ -155,7 +155,7 @@ static void bidiApplyRuleW2(isolating_run_sequence& irs, uint8_t *classes)
     do
     {
         t_class = classes[t_index];
-        if (t_class == kMCUnicodeDirectionEuropeanNumber)
+        if (t_class == kOXTUnicodeDirectionEuropeanNumber)
         {
             uint8_t t_strong;
             level_run *t_run_b = t_run;
@@ -168,15 +168,15 @@ static void bidiApplyRuleW2(isolating_run_sequence& irs, uint8_t *classes)
                     t_strong = classes[t_index_b];
             }
             while (t_valid
-                   && t_strong != kMCUnicodeDirectionRightToLeft
-                   && t_strong != kMCUnicodeDirectionLeftToRight
-                   && t_strong != kMCUnicodeDirectionRightToLeftArabic);
+                   && t_strong != kOXTUnicodeDirectionRightToLeft
+                   && t_strong != kOXTUnicodeDirectionLeftToRight
+                   && t_strong != kOXTUnicodeDirectionRightToLeftArabic);
             
             if (!t_valid)
                 t_strong = irs.sos;
             
-            if (t_strong == kMCUnicodeDirectionRightToLeftArabic)
-                classes[t_index] = kMCUnicodeDirectionArabicNumber;
+            if (t_strong == kOXTUnicodeDirectionRightToLeftArabic)
+                classes[t_index] = kOXTUnicodeDirectionArabicNumber;
         }
     }
     while (bidiIncrementISRIndex(classes, t_run, t_index));
@@ -192,8 +192,8 @@ static void bidiApplyRuleW3(isolating_run_sequence& irs, uint8_t *classes)
     do
     {
         t_class = classes[t_index];
-        if (t_class == kMCUnicodeDirectionRightToLeftArabic)
-            classes[t_index] = kMCUnicodeDirectionRightToLeft;
+        if (t_class == kOXTUnicodeDirectionRightToLeftArabic)
+            classes[t_index] = kOXTUnicodeDirectionRightToLeft;
     }
     while (bidiIncrementISRIndex(classes, t_run, t_index));
 }
@@ -214,27 +214,27 @@ static void bidiApplyRuleW4(isolating_run_sequence& irs, uint8_t *classes)
         t_class = classes[t_index];
         t_peek = bidiPeekNextISRCharClass(classes, irs.eos, t_run, t_index);
         
-        if (t_class == kMCUnicodeDirectionEuropeanNumberSeparator)
+        if (t_class == kOXTUnicodeDirectionEuropeanNumberSeparator)
         {
-            if (t_prev_class == kMCUnicodeDirectionEuropeanNumber
-                && t_peek == kMCUnicodeDirectionEuropeanNumber)
+            if (t_prev_class == kOXTUnicodeDirectionEuropeanNumber
+                && t_peek == kOXTUnicodeDirectionEuropeanNumber)
             {
-                classes[t_index] = kMCUnicodeDirectionEuropeanNumber;
+                classes[t_index] = kOXTUnicodeDirectionEuropeanNumber;
             }
         }
         
-        else if (t_class == kMCUnicodeDirectionCommonNumberSeparator)
+        else if (t_class == kOXTUnicodeDirectionCommonNumberSeparator)
         {
-            if (t_prev_class == kMCUnicodeDirectionEuropeanNumber
-                && t_peek == kMCUnicodeDirectionEuropeanNumber)
+            if (t_prev_class == kOXTUnicodeDirectionEuropeanNumber
+                && t_peek == kOXTUnicodeDirectionEuropeanNumber)
             {
-                classes[t_index] = kMCUnicodeDirectionEuropeanNumber;
+                classes[t_index] = kOXTUnicodeDirectionEuropeanNumber;
             }
             
-            else if (t_prev_class == kMCUnicodeDirectionArabicNumber
-                     && t_peek == kMCUnicodeDirectionArabicNumber)
+            else if (t_prev_class == kOXTUnicodeDirectionArabicNumber
+                     && t_peek == kOXTUnicodeDirectionArabicNumber)
             {
-                classes[t_index] = kMCUnicodeDirectionArabicNumber;
+                classes[t_index] = kOXTUnicodeDirectionArabicNumber;
             }
         }
         
@@ -263,12 +263,12 @@ static void bidiApplyRuleW5(isolating_run_sequence& irs, uint8_t *classes)
     {
         t_class = classes[t_index];
 
-        if (t_class == kMCUnicodeDirectionEuropeanNumber)
+        if (t_class == kOXTUnicodeDirectionEuropeanNumber)
             t_after_en = true;
-        else if (t_class != kMCUnicodeDirectionEuropeanNumberTerminator)
+        else if (t_class != kOXTUnicodeDirectionEuropeanNumberTerminator)
             t_after_en = false;
         else if (t_after_en)
-            classes[t_index] = kMCUnicodeDirectionEuropeanNumber;
+            classes[t_index] = kOXTUnicodeDirectionEuropeanNumber;
         else
         {
             // A sequence of ETs after something else: find what follows it
@@ -278,19 +278,19 @@ static void bidiApplyRuleW5(isolating_run_sequence& irs, uint8_t *classes)
             uindex_t t_next = t_index;
             bool t_valid;
             while ((t_valid = bidiIncrementISRIndex(classes, t_next_run, t_next))
-                   && classes[t_next] == kMCUnicodeDirectionEuropeanNumberTerminator)
+                   && classes[t_next] == kOXTUnicodeDirectionEuropeanNumberTerminator)
             {
                 t_last = t_next;
                 t_last_run = t_next_run;
             }
 
             // Did we find a European number?
-            if (t_valid && classes[t_next] == kMCUnicodeDirectionEuropeanNumber)
+            if (t_valid && classes[t_next] == kOXTUnicodeDirectionEuropeanNumber)
             {
                 // Set all of the terminators to EN
                 for (;;)
                 {
-                    classes[t_index] = kMCUnicodeDirectionEuropeanNumber;
+                    classes[t_index] = kOXTUnicodeDirectionEuropeanNumber;
                     if (t_index == t_last)
                         break;
                     bidiIncrementISRIndex(classes, t_run, t_index);
@@ -318,10 +318,10 @@ static void bidiApplyRuleW6(isolating_run_sequence& irs, uint8_t *classes)
         t_class = classes[t_index];
         switch (t_class)
         {
-            case kMCUnicodeDirectionEuropeanNumberTerminator:
-            case kMCUnicodeDirectionEuropeanNumberSeparator:
-            case kMCUnicodeDirectionCommonNumberSeparator:
-                classes[t_index] = kMCUnicodeDirectionOtherNeutral;
+            case kOXTUnicodeDirectionEuropeanNumberTerminator:
+            case kOXTUnicodeDirectionEuropeanNumberSeparator:
+            case kOXTUnicodeDirectionCommonNumberSeparator:
+                classes[t_index] = kOXTUnicodeDirectionOtherNeutral;
                 break;
         }
     }
@@ -338,7 +338,7 @@ static void bidiApplyRuleW7(isolating_run_sequence& irs, uint8_t *classes)
     do
     {
         t_class = classes[t_index];
-        if (t_class == kMCUnicodeDirectionEuropeanNumber)
+        if (t_class == kOXTUnicodeDirectionEuropeanNumber)
         {
             // Search backwards for the first strong type
             uint8_t t_strong;
@@ -352,14 +352,14 @@ static void bidiApplyRuleW7(isolating_run_sequence& irs, uint8_t *classes)
                     t_strong = classes[t_index_b];
             }
             while (t_valid
-                   && t_strong != kMCUnicodeDirectionRightToLeft
-                   && t_strong != kMCUnicodeDirectionLeftToRight);
+                   && t_strong != kOXTUnicodeDirectionRightToLeft
+                   && t_strong != kOXTUnicodeDirectionLeftToRight);
             
             if (!t_valid)
                 t_strong = irs.sos;
             
-            if (t_strong == kMCUnicodeDirectionLeftToRight)
-                classes[t_index] = kMCUnicodeDirectionLeftToRight;
+            if (t_strong == kOXTUnicodeDirectionLeftToRight)
+                classes[t_index] = kOXTUnicodeDirectionLeftToRight;
         }
     }
     while (bidiIncrementISRIndex(classes, t_run, t_index));
@@ -369,14 +369,14 @@ static bool bidiIsNI(uint8_t p_class)
 {
     switch (p_class)
     {
-        case kMCUnicodeDirectionBlockSeparator:
-        case kMCUnicodeDirectionSegmentSeparator:
-        case kMCUnicodeDirectionWhiteSpaceNeutral:
-        case kMCUnicodeDirectionOtherNeutral:
-        case kMCUnicodeDirectionFirstStrongIsolate:
-        case kMCUnicodeDirectionLeftToRightIsolate:
-        case kMCUnicodeDirectionRightToLeftIsolate:
-        case kMCUnicodeDirectionPopDirectionalIsolate:
+        case kOXTUnicodeDirectionBlockSeparator:
+        case kOXTUnicodeDirectionSegmentSeparator:
+        case kOXTUnicodeDirectionWhiteSpaceNeutral:
+        case kOXTUnicodeDirectionOtherNeutral:
+        case kOXTUnicodeDirectionFirstStrongIsolate:
+        case kOXTUnicodeDirectionLeftToRightIsolate:
+        case kOXTUnicodeDirectionRightToLeftIsolate:
+        case kOXTUnicodeDirectionPopDirectionalIsolate:
             return true;
     }
     
@@ -387,9 +387,9 @@ static bool bidiIsRForNIRun(uint8_t p_class)
 {
     switch (p_class)
     {
-        case kMCUnicodeDirectionRightToLeft:
-        case kMCUnicodeDirectionEuropeanNumber:
-        case kMCUnicodeDirectionArabicNumber:
+        case kOXTUnicodeDirectionRightToLeft:
+        case kOXTUnicodeDirectionEuropeanNumber:
+        case kOXTUnicodeDirectionArabicNumber:
             return true;
     }
     
@@ -465,8 +465,8 @@ static void bidiApplyRuleN1(isolating_run_sequence& irs, uint8_t *classes, uint8
             {
                 uint8_t t_new_class;
                 t_new_class = bidiIsRForNIRun(t_strong_after)
-                ? kMCUnicodeDirectionRightToLeft
-                : kMCUnicodeDirectionLeftToRight;
+                ? kOXTUnicodeDirectionRightToLeft
+                : kOXTUnicodeDirectionLeftToRight;
                 
                 // This run needs to take on the direction
                 while (t_before_index < t_after_index)
@@ -496,9 +496,9 @@ static void bidiApplyRuleN2(isolating_run_sequence& irs, uint8_t *classes, uint8
         if (bidiIsNI(t_class))
         {
             if (levels[t_index] & 1)
-                classes[t_index] = kMCUnicodeDirectionRightToLeft;
+                classes[t_index] = kOXTUnicodeDirectionRightToLeft;
             else
-                classes[t_index] = kMCUnicodeDirectionLeftToRight;
+                classes[t_index] = kOXTUnicodeDirectionLeftToRight;
         }
     }
     while (bidiIncrementISRIndex(classes, t_run, t_index));
@@ -516,10 +516,10 @@ static void bidiApplyRuleI1(isolating_run_sequence& irs, uint8_t *classes, uint8
         t_class = classes[t_index];
         if ((levels[t_index] & 1) == 0)
         {
-            if (t_class == kMCUnicodeDirectionRightToLeft)
+            if (t_class == kOXTUnicodeDirectionRightToLeft)
                 levels[t_index] += 1;
-            else if (t_class == kMCUnicodeDirectionArabicNumber
-                     || t_class == kMCUnicodeDirectionEuropeanNumber)
+            else if (t_class == kOXTUnicodeDirectionArabicNumber
+                     || t_class == kOXTUnicodeDirectionEuropeanNumber)
                 levels[t_index] += 2;
         }
     }
@@ -538,48 +538,48 @@ static void bidiApplyRuleI2(isolating_run_sequence& irs, uint8_t *classes, uint8
         t_class = classes[t_index];
         if ((levels[t_index] & 1))
         {
-            if (t_class == kMCUnicodeDirectionLeftToRight
-                || t_class == kMCUnicodeDirectionEuropeanNumber
-                || t_class == kMCUnicodeDirectionArabicNumber)
+            if (t_class == kOXTUnicodeDirectionLeftToRight
+                || t_class == kOXTUnicodeDirectionEuropeanNumber
+                || t_class == kOXTUnicodeDirectionArabicNumber)
                 levels[t_index] += 1;
         }
     }
     while (bidiIncrementISRIndex(classes, t_run, t_index));
 }
 
-bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, uint8_t *&r_levels, uindex_t& r_level_size)
+bool OXTBidiResolveTextDirection(OXTStringRef p_string, intenum_t p_base_level, uint8_t *&r_levels, uindex_t& r_level_size)
 {
     uint8_t t_base_level;
-    if (p_base_level == kMCTextDirectionAuto)
-        t_base_level = MCBidiFirstStrongIsolate(p_string, 0);
+    if (p_base_level == kOXTTextDirectionAuto)
+        t_base_level = OXTBidiFirstStrongIsolate(p_string, 0);
     else
         t_base_level = uint8_t(p_base_level);
     
     uindex_t t_length;
-    t_length = MCStringGetLength(p_string);
+    t_length = OXTStringGetLength(p_string);
     
     // Map every codepoint in the string to its bidi class
-    MCAutoArray<uint8_t> t_classes;
+    OXTAutoArray<uint8_t> t_classes;
 	if (!t_classes.New(t_length))
 	{
 		return false;
 	}
 
-    MCUnicodeGetProperty(MCStringGetCharPtr(p_string), t_length, kMCUnicodePropertyBidiClass, kMCUnicodePropertyTypeUint8, t_classes.Ptr());
+    OXTUnicodeGetProperty(OXTStringGetCharPtr(p_string), t_length, kOXTUnicodePropertyBidiClass, kOXTUnicodePropertyTypeUint8, t_classes.Ptr());
     
     // Create an array to store the BiDi level of each character
     uint8_t *t_levels;
-	if (!MCMemoryAllocate(t_length, t_levels))
+	if (!OXTMemoryAllocate(t_length, t_levels))
 	{
 		return false;
 	}
     
     // AL-2014-11-13: [[ Bug 13948 ]] Set the array of levels to zero, since there are some 'default' characters
     //  whose levels are not set by any of the explicit direction rules of the BiDi algorithm
-    MCMemoryClear(t_levels, t_length);
+    OXTMemoryClear(t_levels, t_length);
     
     // Directional status stack
-    MCAutoArray<bidi_stack_entry> t_stack;
+    OXTAutoArray<bidi_stack_entry> t_stack;
     /* UNCHECKED */ t_stack.New(256);
     uindex_t t_depth = 0;
     t_stack[t_depth].clear();
@@ -598,8 +598,8 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
     uindex_t t_valid_isolates = 0;
     
     // Isolating run sequences
-    MCAutoArray<level_run> t_runs;
-    MCAutoArray<isolating_run_sequence> t_irs;
+    OXTAutoArray<level_run> t_runs;
+    OXTAutoArray<isolating_run_sequence> t_irs;
     
     // UNICODE BIDIRECTIONAL ALGORITHM BEGIN
     
@@ -614,7 +614,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X2 -----
         // Handle RLEs
-        if (t_class == kMCUnicodeDirectionRightToLeftEmbedding && t_overflow_isolates == 0 && t_overflow_embedding == 0)
+        if (t_class == kOXTUnicodeDirectionRightToLeftEmbedding && t_overflow_isolates == 0 && t_overflow_embedding == 0)
         {
             t_formatting = true;
             t_to_remove = true;
@@ -632,7 +632,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X3 -----
         // Handle LREs
-        if (t_class == kMCUnicodeDirectionLeftToRightEmbedding)
+        if (t_class == kOXTUnicodeDirectionLeftToRightEmbedding)
         {
             t_formatting = true;
             t_to_remove = true;
@@ -650,7 +650,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X4 -----
         // Handle RLOs
-        if (t_class == kMCUnicodeDirectionRightToLeftOverride)
+        if (t_class == kOXTUnicodeDirectionRightToLeftOverride)
         {
             t_formatting = true;
             t_to_remove = true;
@@ -659,7 +659,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
                 // Level is the next odd level > current level
                 t_stack[++t_depth].clear();
                 t_stack[t_depth].level = t_current_level = t_current_level + 1 + (t_current_level & 1);
-                t_stack[t_depth].override = kMCBidiOverrideRTL;
+                t_stack[t_depth].override = kOXTBidiOverrideRTL;
             }
             else if (t_overflow_isolates == 0)
             {
@@ -669,7 +669,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X5 -----
         // Handle LROs
-        if (t_class == kMCUnicodeDirectionLeftToRightOverride)
+        if (t_class == kOXTUnicodeDirectionLeftToRightOverride)
         {
             t_formatting = true;
             t_to_remove = true;
@@ -678,7 +678,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
                 // Level is the next even level > current level
                 t_stack[++t_depth].clear();
                 t_stack[t_depth].level = t_current_level = t_current_level + 2 - (t_current_level & 1);
-                t_stack[t_depth].override = kMCBidiOverrideLTR;
+                t_stack[t_depth].override = kOXTBidiOverrideLTR;
             }
             else if (t_overflow_isolates == 0)
             {
@@ -688,19 +688,19 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X5c -----
         // Handle FSIs
-        if (t_class == kMCUnicodeDirectionFirstStrongIsolate)
+        if (t_class == kOXTUnicodeDirectionFirstStrongIsolate)
         {
             // Calculate the first strong isolate and handle as an RLI or LRI
-            uint8_t t_fsi_level = MCBidiFirstStrongIsolate(p_string, i);
-            if (t_fsi_level == kMCUnicodeDirectionLeftToRight)
-                t_class = kMCUnicodeDirectionLeftToRightIsolate;
-            else // t_fsi_level == kMCUnicodeDirectionRightToLeft
-                t_class = kMCUnicodeDirectionRightToLeftIsolate;
+            uint8_t t_fsi_level = OXTBidiFirstStrongIsolate(p_string, i);
+            if (t_fsi_level == kOXTUnicodeDirectionLeftToRight)
+                t_class = kOXTUnicodeDirectionLeftToRightIsolate;
+            else // t_fsi_level == kOXTUnicodeDirectionRightToLeft
+                t_class = kOXTUnicodeDirectionRightToLeftIsolate;
         }
         
         // ----- RULE X5a -----
         // Handle RLIs
-        if (t_class == kMCUnicodeDirectionRightToLeftIsolate)
+        if (t_class == kOXTUnicodeDirectionRightToLeftIsolate)
         {
             t_formatting = true;
             t_levels[i] = t_current_level;
@@ -720,7 +720,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X5b -----
         // Handle LRIs
-        if (t_class == kMCUnicodeDirectionLeftToRightIsolate)
+        if (t_class == kOXTUnicodeDirectionLeftToRightIsolate)
         {
             t_formatting = true;
             t_levels[i] = t_current_level;
@@ -740,7 +740,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X6a -----
         // Handle PDIs
-        if (t_class == kMCUnicodeDirectionPopDirectionalIsolate)
+        if (t_class == kOXTUnicodeDirectionPopDirectionalIsolate)
         {
             if (t_overflow_isolates > 0)
                 t_overflow_isolates--;
@@ -764,7 +764,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         
         // ----- RULE X7 -----
         // Handle PDFs
-        if (t_class == kMCUnicodeDirectionPopDirectionalFormat)
+        if (t_class == kOXTUnicodeDirectionPopDirectionalFormat)
         {
             if (t_overflow_isolates > 0)
                 ;
@@ -780,27 +780,27 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         // ----- RULE X6 -----
         // Handle non-formatting characters
         if (!t_formatting
-            && t_class != kMCUnicodeDirectionBlockSeparator
-            && t_class != kMCUnicodeDirectionBoundaryNeutral)
+            && t_class != kOXTUnicodeDirectionBlockSeparator
+            && t_class != kOXTUnicodeDirectionBoundaryNeutral)
         {
             t_levels[i] = t_current_level;
-            if (t_stack[t_depth].override == kMCBidiOverrideLTR)
-                t_classes[i] = kMCUnicodeDirectionLeftToRight;
-            else if (t_stack[t_depth].override == kMCBidiOverrideRTL)
-                t_classes[i] = kMCUnicodeDirectionRightToLeft;
+            if (t_stack[t_depth].override == kOXTBidiOverrideLTR)
+                t_classes[i] = kOXTUnicodeDirectionLeftToRight;
+            else if (t_stack[t_depth].override == kOXTBidiOverrideRTL)
+                t_classes[i] = kOXTUnicodeDirectionRightToLeft;
         }
         
         // ----- RULE X9 -----
         // Remove embedding/override formatting characters
-        if (t_to_remove || t_class == kMCUnicodeDirectionBoundaryNeutral)
+        if (t_to_remove || t_class == kOXTUnicodeDirectionBoundaryNeutral)
         {
-            t_classes[i] = kMCUnicodeDirectionBoundaryNeutral;
+            t_classes[i] = kOXTUnicodeDirectionBoundaryNeutral;
             // OXT-Beyond: an embedding or override control keeps the level
             // of the text before it, as a PDF has the level of the text
             // after it (UAX #9 section 5.2), so that an embedding with
             // nothing in it does not split the level run it is in (X10).
             // It had the level of the embedding it opens
-            if (t_to_remove && t_class != kMCUnicodeDirectionPopDirectionalFormat)
+            if (t_to_remove && t_class != kOXTUnicodeDirectionPopDirectionalFormat)
                 t_levels[i] = t_level_before;
             else
                 t_levels[i] = t_current_level;
@@ -809,10 +809,10 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
 
     // OXT-Beyond: the characters X9 removed, whose levels are set after the
     // others' (below)
-    MCAutoArray<bool> t_removed;
+    OXTAutoArray<bool> t_removed;
     /* UNCHECKED */ t_removed.New(t_length);
     for (uindex_t i = 0; i < t_length; i++)
-        t_removed[i] = t_classes[i] == kMCUnicodeDirectionBoundaryNeutral;
+        t_removed[i] = t_classes[i] == kOXTUnicodeDirectionBoundaryNeutral;
 
     // OXT-Beyond: removed characters between two characters of the same
     // level take that level, so that the level runs are those of the text
@@ -860,25 +860,25 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
     // see the text either side of an isolate as one sequence, as they would
     // the same text without the isolate. Each level run was a sequence of
     // its own. First the matching PDI of each initiator (BD9):
-    MCAutoArray<uindex_t> t_matching_pdi;
-    MCAutoArray<uindex_t> t_open_isolates;
+    OXTAutoArray<uindex_t> t_matching_pdi;
+    OXTAutoArray<uindex_t> t_open_isolates;
     /* UNCHECKED */ t_matching_pdi.New(t_length);
     /* UNCHECKED */ t_open_isolates.New(t_length);
     uindex_t t_open_count = 0;
     for (uindex_t i = 0; i < t_length; i++)
     {
         t_matching_pdi[i] = UINDEX_MAX;
-        if (t_classes[i] == kMCUnicodeDirectionLeftToRightIsolate
-            || t_classes[i] == kMCUnicodeDirectionRightToLeftIsolate
-            || t_classes[i] == kMCUnicodeDirectionFirstStrongIsolate)
+        if (t_classes[i] == kOXTUnicodeDirectionLeftToRightIsolate
+            || t_classes[i] == kOXTUnicodeDirectionRightToLeftIsolate
+            || t_classes[i] == kOXTUnicodeDirectionFirstStrongIsolate)
             t_open_isolates[t_open_count++] = i;
-        else if (t_classes[i] == kMCUnicodeDirectionPopDirectionalIsolate && t_open_count > 0)
+        else if (t_classes[i] == kOXTUnicodeDirectionPopDirectionalIsolate && t_open_count > 0)
             t_matching_pdi[t_open_isolates[--t_open_count]] = i;
     }
 
     // ... then the level run that starts at each character that starts one
     // ...
-    MCAutoArray<uindex_t> t_run_starting_at;
+    OXTAutoArray<uindex_t> t_run_starting_at;
     /* UNCHECKED */ t_run_starting_at.New(t_length);
     for (uindex_t i = 0; i < t_length; i++)
         t_run_starting_at[i] = UINDEX_MAX;
@@ -933,7 +933,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         uint8_t t_sos_level = t_levels[t_preceding];
         uint8_t t_preceding_level = t_base_level;
         while (t_preceding > 0)
-            if (t_classes[--t_preceding] != kMCUnicodeDirectionBoundaryNeutral)
+            if (t_classes[--t_preceding] != kOXTUnicodeDirectionBoundaryNeutral)
             {
                 t_preceding_level = t_levels[t_preceding];
                 break;
@@ -947,14 +947,14 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         uint8_t t_eos_level = t_levels[t_succeeding];
         uint8_t t_succeeding_level = t_base_level;
         uindex_t t_last = t_succeeding;
-        while (t_last > t_irs[i].last_run->start && t_classes[t_last] == kMCUnicodeDirectionBoundaryNeutral)
+        while (t_last > t_irs[i].last_run->start && t_classes[t_last] == kOXTUnicodeDirectionBoundaryNeutral)
             t_last--;
-        if (t_classes[t_last] != kMCUnicodeDirectionLeftToRightIsolate
-            && t_classes[t_last] != kMCUnicodeDirectionRightToLeftIsolate
-            && t_classes[t_last] != kMCUnicodeDirectionFirstStrongIsolate)
+        if (t_classes[t_last] != kOXTUnicodeDirectionLeftToRightIsolate
+            && t_classes[t_last] != kOXTUnicodeDirectionRightToLeftIsolate
+            && t_classes[t_last] != kOXTUnicodeDirectionFirstStrongIsolate)
         {
             while (t_succeeding + 1 < t_length)
-                if (t_classes[++t_succeeding] != kMCUnicodeDirectionBoundaryNeutral)
+                if (t_classes[++t_succeeding] != kOXTUnicodeDirectionBoundaryNeutral)
                 {
                     t_succeeding_level = t_levels[t_succeeding];
                     break;
@@ -965,13 +965,13 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
         t_sos_level = t_sos_level < t_preceding_level ? t_preceding_level : t_sos_level;
         t_eos_level = t_eos_level < t_succeeding_level ? t_succeeding_level : t_eos_level;
         if (t_sos_level & 1)
-            t_irs[i].sos = kMCUnicodeDirectionRightToLeft;
+            t_irs[i].sos = kOXTUnicodeDirectionRightToLeft;
         else
-            t_irs[i].sos = kMCUnicodeDirectionLeftToRight;
+            t_irs[i].sos = kOXTUnicodeDirectionLeftToRight;
         if (t_eos_level & 1)
-            t_irs[i].eos = kMCUnicodeDirectionRightToLeft;
+            t_irs[i].eos = kOXTUnicodeDirectionRightToLeft;
         else
-            t_irs[i].eos = kMCUnicodeDirectionLeftToRight;
+            t_irs[i].eos = kOXTUnicodeDirectionLeftToRight;
     }
     
     // X10: for each isolating run sequence...
@@ -1012,29 +1012,29 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
 	return true;
 }
 
-bool MCBidiGetVisualRuns(MCStringRef p_string, intenum_t p_base_level, MCBidiRun *&r_runs, uindex_t& r_run_count)
+bool OXTBidiGetVisualRuns(OXTStringRef p_string, intenum_t p_base_level, OXTBidiRun *&r_runs, uindex_t& r_run_count)
 {
-    MCAutoArray<uint8_t> t_levels;
-    if (!MCBidiResolveTextDirection(p_string, p_base_level, t_levels.PtrRef(), t_levels.SizeRef()))
+    OXTAutoArray<uint8_t> t_levels;
+    if (!OXTBidiResolveTextDirection(p_string, p_base_level, t_levels.PtrRef(), t_levels.SizeRef()))
         return false;
 
-    MCAutoArray<MCBidiRun> t_runs;
+    OXTAutoArray<OXTBidiRun> t_runs;
     uint8_t t_highest = 0;
     for (uindex_t i = 0; i < t_levels.Size(); i++)
     {
         if (i == 0 || t_levels[i] != t_levels[i - 1])
         {
-            MCBidiRun t_run;
-            t_run.range = MCRangeMake(i, 0);
+            OXTBidiRun t_run;
+            t_run.range = OXTRangeMake(i, 0);
             t_run.level = t_levels[i];
             if (!t_runs.Push(t_run))
                 return false;
-            t_highest = MCMax(t_highest, t_run.level);
+            t_highest = OXTMax(t_highest, t_run.level);
         }
         t_runs[t_runs.Size() - 1].range.length++;
     }
 
-    // Rule L2, as MCSegment::ResolveDisplayOrder has it for a field:
+    // Rule L2, as OXTSegment::ResolveDisplayOrder has it for a field:
     //  "From the highest level found in the text to the lowest odd level on each line,
     //   including intermediate levels not actually present in the text, reverse any
     //   contiguous sequence of characters that are at that level or higher."
@@ -1057,7 +1057,7 @@ bool MCBidiGetVisualRuns(MCStringRef p_string, intenum_t p_base_level, MCBidiRun
     return true;
 }
 
-uint8_t MCBidiFirstStrongIsolate(MCStringRef p_string, uindex_t p_offset)
+uint8_t OXTBidiFirstStrongIsolate(OXTStringRef p_string, uindex_t p_offset)
 {
     // From TR9:
     //  P1. Split the text into separate paragraphs. A paragraph separator is
@@ -1075,46 +1075,46 @@ uint8_t MCBidiFirstStrongIsolate(MCStringRef p_string, uindex_t p_offset)
     bool t_found = false;
     uindex_t t_depth = 0;
     uint8_t t_level = 0;
-    while (!t_found && p_offset < MCStringGetLength(p_string))
+    while (!t_found && p_offset < OXTStringGetLength(p_string))
     {
         codepoint_t t_char;
-        t_char = MCStringGetCharAtIndex(p_string, p_offset);
+        t_char = OXTStringGetCharAtIndex(p_string, p_offset);
         
         // Get the surrogate pair, if required
         uindex_t t_increment = 1;
         codepoint_t t_low;
-        if (MCUnicodeCodepointIsHighSurrogate(t_char) &&
-            MCUnicodeCodepointIsLowSurrogate(t_low = MCStringGetCharAtIndex(p_string, p_offset + 1)))
+        if (OXTUnicodeCodepointIsHighSurrogate(t_char) &&
+            OXTUnicodeCodepointIsLowSurrogate(t_low = OXTStringGetCharAtIndex(p_string, p_offset + 1)))
         {
-            t_char = MCUnicodeSurrogatesToCodepoint(uint16_t(t_char), uint16_t(t_low));
+            t_char = OXTUnicodeSurrogatesToCodepoint(uint16_t(t_char), uint16_t(t_low));
             t_increment = 2;
         }
         
         // Get the directional category for this codepoint
         int32_t t_dir;
-        t_dir = MCUnicodeGetIntegerProperty(t_char, kMCUnicodePropertyBidiClass);
+        t_dir = OXTUnicodeGetIntegerProperty(t_char, kOXTUnicodePropertyBidiClass);
         
         // Is this an isolate initiator?
-        if (t_dir == kMCUnicodeDirectionLeftToRightIsolate
-            || t_dir == kMCUnicodeDirectionRightToLeftIsolate)
+        if (t_dir == kOXTUnicodeDirectionLeftToRightIsolate
+            || t_dir == kOXTUnicodeDirectionRightToLeftIsolate)
         {
             t_depth++;
         }
         
         // Is this an isolate terminator?
-        if (t_dir == kMCUnicodeDirectionPopDirectionalIsolate && t_depth > 0)
+        if (t_dir == kOXTUnicodeDirectionPopDirectionalIsolate && t_depth > 0)
         {
             t_depth--;
         }
         
         // Is this a codepoint with a strong direction?
-        if (t_depth == 0 && t_dir == kMCUnicodeDirectionLeftToRight)
+        if (t_depth == 0 && t_dir == kOXTUnicodeDirectionLeftToRight)
         {
             t_level = 0;
             t_found = true;
         }
-        else if (t_depth == 0 && (t_dir == kMCUnicodeDirectionRightToLeft
-                                  || t_dir == kMCUnicodeDirectionRightToLeftArabic))
+        else if (t_depth == 0 && (t_dir == kOXTUnicodeDirectionRightToLeft
+                                  || t_dir == kOXTUnicodeDirectionRightToLeftArabic))
         {
             t_level = 1;
             t_found = true;

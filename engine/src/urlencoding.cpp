@@ -57,7 +57,7 @@ static const char * const url_table[256] =
         "%F7", "%F8", "%F9", "%FA", "%FB", "%FC", "%FD", "%FE", "%FF"
     };
 
-bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
+bool OXTFiltersUrlEncode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result)
 {
     char *t_chars;
     uint4 l;
@@ -67,14 +67,14 @@ bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
     // but rather to encode it in UTF-8 and write the bytes (a '%' will be added).
     if (p_use_utf8)
     {
-        if (!MCStringConvertToUTF8(p_source, t_chars, l))
+        if (!OXTStringConvertToUTF8(p_source, t_chars, l))
             return false;
 
         size = l + 1;
     }
     else
     {
-        if (!MCStringConvertToNative(p_source, (char_t*&)t_chars, l))
+        if (!OXTStringConvertToNative(p_source, (char_t*&)t_chars, l))
             return false;
         size = strlen(t_chars);
     }
@@ -87,7 +87,7 @@ bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
     bool t_success;
     t_success = true;
     
-	MCAutoNativeCharArray buffer;
+	OXTAutoNativeCharArray buffer;
     t_success = buffer . New(size);
 
     if (t_success)
@@ -119,27 +119,27 @@ bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
         buffer . Shrink(dptr - buffer . Chars());
     }
 
-    MCMemoryDeleteArray(t_chars);
+    OXTMemoryDeleteArray(t_chars);
     if (!t_success)
         return false;
     
 	return buffer . CreateStringAndRelease(r_result);
 }
 
-bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
+bool OXTFiltersUrlDecode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result)
 {
     // SN-2014-11-13: [[ Bug 14015 ]] If specified, we don't want to use a nativised string, but
     // bytes, as we can get UTF-8 characters (now usable in 7.0)
-    MCAutoByteArray t_buffer;
+    OXTAutoByteArray t_buffer;
     char_t *t_srcptr;
     uindex_t t_srclen;
 
-    if (!MCStringConvertToNative(p_source, t_srcptr, t_srclen))
+    if (!OXTStringConvertToNative(p_source, t_srcptr, t_srclen))
         return false;
 
     if (!t_buffer . New(t_srclen))
     {
-        MCMemoryDeleteArray(t_srcptr);
+        OXTMemoryDeleteArray(t_srcptr);
         return false;
     }
 
@@ -155,7 +155,7 @@ bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
             // the first of them. The second used to be read from one byte
             // past the copy, so "5%" gave "5" and a zero byte on 0.2.7,
             // "5" and a tab on 0.2.8-dp.4, and now and then anything.
-            uint1 source = sptr + 1 < eptr ? MCS_toupper(sptr[1]) : 0;
+            uint1 source = sptr + 1 < eptr ? OXTS_toupper(sptr[1]) : 0;
             sptr++;
 			uint1 value = 0;
 			if (isdigit(source))
@@ -163,7 +163,7 @@ bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
 			else
 				if (source >= 'A' && source <= 'F')
 					value = (source - 'A' + 10) << 4;
-			source = sptr + 1 < eptr ? MCS_toupper(sptr[1]) : 0;
+			source = sptr + 1 < eptr ? OXTS_toupper(sptr[1]) : 0;
 			sptr++;
 			if (isdigit(source))
 				value += source - '0';
@@ -189,13 +189,13 @@ bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
 	}
     t_buffer.Shrink(dptr - t_buffer.Bytes());
 
-    MCMemoryDeleteArray(t_srcptr);
+    OXTMemoryDeleteArray(t_srcptr);
 
     // SN-2014-11-13: [[ Bug 14015 ]] The string might be explicitely UTF-8 encoded.
     if (p_use_utf8)
-        return MCStringCreateWithBytes(t_buffer . Bytes(), t_buffer.ByteCount(), kMCStringEncodingUTF8, false, r_result);
+        return OXTStringCreateWithBytes(t_buffer . Bytes(), t_buffer.ByteCount(), kOXTStringEncodingUTF8, false, r_result);
     else
-        return MCStringCreateWithBytes(t_buffer . Bytes(), t_buffer.ByteCount(), kMCStringEncodingNative, false, r_result);
+        return OXTStringCreateWithBytes(t_buffer . Bytes(), t_buffer.ByteCount(), kOXTStringEncodingNative, false, r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

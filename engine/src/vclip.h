@@ -19,21 +19,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCVideoClip class declarations
+// OXTVideoClip class declarations
 //
 #ifndef	VIDEOCLIP_H
 #define	VIDEOCLIP_H
 
 #include "mccontrol.h"
 
-typedef MCObjectProxy<MCVideoClip>::Handle MCVideoClipHandle;
+typedef OXTObjectProxy<OXTVideoClip>::Handle OXTVideoClipHandle;
 
-class MCVideoClip : public MCObject, public MCMixinObjectHandle<MCVideoClip>
+class OXTVideoClip : public OXTObject, public OXTMixinObjectHandle<OXTVideoClip>
 {
 public:
     
     enum { kObjectType = CT_VIDEO_CLIP };
-    using MCMixinObjectHandle<MCVideoClip>::GetHandle;
+    using OXTMixinObjectHandle<OXTVideoClip>::GetHandle;
     
 private:
     
@@ -42,30 +42,30 @@ private:
 	uint1 *frames;
 	uint4 size;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
-	MCVideoClip();
-	MCVideoClip(const MCVideoClip &sref);
-	// virtual functions from MCObject
-	virtual ~MCVideoClip();
+	OXTVideoClip();
+	OXTVideoClip(const OXTVideoClip &sref);
+	// virtual functions from OXTObject
+	virtual ~OXTVideoClip();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
 	virtual Boolean del(bool p_check_flag);
 	virtual void paste(void);
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
-    virtual bool visit_self(MCObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor);
     
-	MCVideoClip *clone();
-	bool getfile(MCStringRef& r_file);
+	OXTVideoClip *clone();
+	bool getfile(OXTStringRef& r_file);
 	real8 getscale()
 	{
 		return scale;
 	}
-	Boolean import(MCStringRef fname, IO_handle stream);
+	Boolean import(OXTStringRef fname, IO_handle stream);
 	// OXT-Beyond: the bytes of the file the clip was imported from, as the
 	// clip keeps them: `export videoClip "x" to file "x.mov"`
 	const uint1 *getdata(uint4 &r_size)
@@ -75,56 +75,56 @@ public:
 	}
 	
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	MCVideoClip *next()
+	OXTVideoClip *next()
 	{
-		return (MCVideoClip *)MCDLlist::next();
+		return (OXTVideoClip *)OXTDLlist::next();
 	}
-	MCVideoClip *prev()
+	OXTVideoClip *prev()
 	{
-		return (MCVideoClip *)MCDLlist::prev();
+		return (OXTVideoClip *)OXTDLlist::prev();
 	}
-	void totop(MCVideoClip *&list)
+	void totop(OXTVideoClip *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCVideoClip *&list)
+	void insertto(OXTVideoClip *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCVideoClip *&list)
+	void appendto(OXTVideoClip *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCVideoClip *node)
+	void append(OXTVideoClip *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCVideoClip *node)
+	void splitat(OXTVideoClip *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCVideoClip *remove
-	(MCVideoClip *&list)
+	OXTVideoClip *remove
+	(OXTVideoClip *&list)
 	{
-		return (MCVideoClip *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTVideoClip *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 	
 	////////// PROPERTY ACCESSORS
 
-	void GetDontRefresh(MCExecContext& ctxt, bool& r_setting);
-	void SetDontRefresh(MCExecContext& ctxt, bool setting);
-	void GetFrameRate(MCExecContext& ctxt, integer_t*& r_rate);
-	void SetFrameRate(MCExecContext& ctxt, integer_t* p_rate);
-	void GetScale(MCExecContext& ctxt, double& r_scale);
-	void SetScale(MCExecContext& ctxt, double p_scale);
-	void GetSize(MCExecContext& ctxt, integer_t& r_size);
-	void GetText(MCExecContext& ctxt, MCStringRef& r_text);
-	void SetText(MCExecContext& ctxt, MCStringRef p_text);
+	void GetDontRefresh(OXTExecContext& ctxt, bool& r_setting);
+	void SetDontRefresh(OXTExecContext& ctxt, bool setting);
+	void GetFrameRate(OXTExecContext& ctxt, integer_t*& r_rate);
+	void SetFrameRate(OXTExecContext& ctxt, integer_t* p_rate);
+	void GetScale(OXTExecContext& ctxt, double& r_scale);
+	void SetScale(OXTExecContext& ctxt, double p_scale);
+	void GetSize(OXTExecContext& ctxt, integer_t& r_size);
+	void GetText(OXTExecContext& ctxt, OXTStringRef& r_text);
+	void SetText(OXTExecContext& ctxt, OXTStringRef p_text);
 
 };
 #endif

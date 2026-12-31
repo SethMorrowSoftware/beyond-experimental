@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_INTERFACE_SETTINGS__
-#define __MC_INTERFACE_SETTINGS__
+#ifndef __OXT_INTERFACE_SETTINGS__
+#define __OXT_INTERFACE_SETTINGS__
 
 #include "parsedef.h"
 #include "stackfileformat.h"
@@ -30,14 +30,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // All of it is on the thread that scripts run on.
 //
 // A setting begins as it says here, and does so again when an engine starts in
-// a process that had one before (MCInterfaceInitializeSettings). For some, a
+// a process that had one before (OXTInterfaceInitializeSettings). For some, a
 // screen that opens then asks the system.
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // What the paint tools draw with. The grid and the centered are for the pointer
 // tool too, and the slices for all that is turned with the Shift key down
-struct MCPaintToolSettings
+struct OXTPaintToolSettings
 {
 	bool filled = false;
 	bool centered = false;
@@ -56,16 +56,16 @@ struct MCPaintToolSettings
 	uint2 dash_count = 0;
 	// The penColor and the brushColor, black and white, and the pictures that are
 	// drawn in their place when there are any (penPattern, brushPattern)
-	MCColor pen_color = {0, 0, 0};
-	MCColor brush_color = {0xFFFF, 0xFFFF, 0xFFFF};
-	MCPatternRef pen_pattern = nil;
-	MCPatternRef brush_pattern = nil;
+	OXTColor pen_color = {0, 0, 0};
+	OXTColor brush_color = {0xFFFF, 0xFFFF, 0xFFFF};
+	OXTPatternRef pen_pattern = nil;
+	OXTPatternRef brush_pattern = nil;
 };
 
-const MCPaintToolSettings& MCInterfacePaintToolSettings(void);
+const OXTPaintToolSettings& OXTInterfacePaintToolSettings(void);
 
 // How fast things go: in milliseconds, and the two speeds in pixels a second
-struct MCRateSettings
+struct OXTRateSettings
 {
 	// How long nothing has gone on when idle is sent, and then how often
 	int4 idle_rate = 200;
@@ -83,11 +83,11 @@ struct MCRateSettings
 	uint2 tool_tip_delay = 500;
 };
 
-const MCRateSettings& MCInterfaceRateSettings(void);
+const OXTRateSettings& OXTInterfaceRateSettings(void);
 
 // Which windows come to the front, which dialogs are the system's, and whose
 // colors are used
-struct MCWindowSettings
+struct OXTWindowSettings
 {
 	bool raise_menus = true;
 	bool raise_palettes = true;
@@ -102,22 +102,22 @@ struct MCWindowSettings
 	bool hide_backdrop = false;
 	bool use_system_window_color = false;
 	bool use_desktop_appearance = false;
-	// (then, when there is a screen, whether it has them: MCInterfaceInitialize)
+	// (then, when there is a screen, whether it has them: OXTInterfaceInitialize)
 	bool system_file_selector = true;
 	bool system_color_selector = true;
 	bool system_print_selector = true;
 	// The part of the screen that a stack opens in (windowBoundingRect). A screen
 	// that opens says which: all of it but for the system's own bars
-	MCRectangle bounding_rect = {0, 0, 0, 0};
+	OXTRectangle bounding_rect = {0, 0, 0, 0};
 	// Whether the windows have tables of colors of their own (privateColors), as those of an
 	// X11 screen of 256 colors had. Such a screen says so as it opens. Only scripts ask for it
 	bool private_colors = false;
 };
 
-const MCWindowSettings& MCInterfaceWindowSettings(void);
+const OXTWindowSettings& OXTInterfaceWindowSettings(void);
 
 // What the keys and the pointer tool do, and how controls are shown
-struct MCControlSettings
+struct OXTControlSettings
 {
 	bool emacs_key_bindings = false;
 	bool navigation_arrows = true;
@@ -139,73 +139,73 @@ struct MCControlSettings
 	bool buffer_hidden_images = false;
 };
 
-const MCControlSettings& MCInterfaceControlSettings(void);
+const OXTControlSettings& OXTInterfaceControlSettings(void);
 
 // What pictures and stacks are saved as
-struct MCFormatSettings
+struct OXTFormatSettings
 {
 	real8 screen_gamma = 2.2;
 	uint2 jpeg_quality = 100;
 	Export_format paint_compression = EX_PBM;
 	// AL-2014-18-02: [[ UnicodeFileFormat ]] The current version is the default
-	uint4 stack_file_version = kMCStackFileFormatCurrentVersion;
+	uint4 stack_file_version = kOXTStackFileFormatCurrentVersion;
 	// For macOS: the creator of a stack's file and its type, four characters
-	// each. (MCInterfaceInitialize gives it one)
-	MCStringRef stack_file_type = nil;
+	// each. (OXTInterfaceInitialize gives it one)
+	OXTStringRef stack_file_type = nil;
 };
 
-const MCFormatSettings& MCInterfaceFormatSettings(void);
+const OXTFormatSettings& OXTInterfaceFormatSettings(void);
 
 // The colors that the system has for its own controls. The screen says which they are when
 // it opens, and a script can choose others
-struct MCSystemColorSettings
+struct OXTSystemColorSettings
 {
 	// What is chosen in a list, a text or a menu (hiliteColor)
-	MCColor hilite_color = {0, 0, 0x8080};
+	OXTColor hilite_color = {0, 0, 0x8080};
 	// The buttons and the menus that are chosen (accentColor)
-	MCColor accent_color = {0, 0, 0};
+	OXTColor accent_color = {0, 0, 0};
 	// The handles of what the pointer tool has selected (selectionHandleColor)
-	MCColor selection_handle_color = {0, 0, 0};
+	OXTColor selection_handle_color = {0, 0, 0};
 };
 
-const MCSystemColorSettings& MCInterfaceSystemColorSettings(void);
+const OXTSystemColorSettings& OXTInterfaceSystemColorSettings(void);
 
 // How links look, but for those of a stack that has this of its own
-// (MCStack::getlinkatts): the linkColor, the linkHiliteColor, the linkVisitedColor and
+// (OXTStack::getlinkatts): the linkColor, the linkHiliteColor, the linkVisitedColor and
 // the underlineLinks
-const Linkatts& MCInterfaceLinkSettings(void);
+const Linkatts& OXTInterfaceLinkSettings(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The few that the engine itself changes too
 
 // (any number, where the idleRate that a script sets is 1 or more)
-void MCInterfaceChangeIdleRate(int4 p_rate);
-void MCInterfaceChangeDragSpeed(uint2 p_speed);
-void MCInterfaceChangeRelayerGroupedControls(bool p_value);
-void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
-void MCInterfaceChangeUnderlineLinks(bool p_value);
-void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect);
-void MCInterfaceChangePrivateColors(bool p_value);
+void OXTInterfaceChangeIdleRate(int4 p_rate);
+void OXTInterfaceChangeDragSpeed(uint2 p_speed);
+void OXTInterfaceChangeRelayerGroupedControls(bool p_value);
+void OXTInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
+void OXTInterfaceChangeUnderlineLinks(bool p_value);
+void OXTInterfaceChangeWindowBoundingRect(const OXTRectangle& p_rect);
+void OXTInterfaceChangePrivateColors(bool p_value);
 
 // Without what a script's change of these does besides: the names of the colors stay
 // as they are, and so do the patterns
-void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush);
+void OXTInterfaceChangePaintColors(const OXTColor& p_pen, const OXTColor& p_brush);
 // (the names of the colors stay here as well)
-void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors);
+void OXTInterfaceChangeSystemColors(const OXTSystemColorSettings& p_colors);
 // What a click with the dropper tool does
-void MCInterfacePickPenColor(const MCColor& p_color);
-void MCInterfacePickBrushColor(const MCColor& p_color);
+void OXTInterfacePickPenColor(const OXTColor& p_color);
+void OXTInterfacePickBrushColor(const OXTColor& p_color);
 
 // While there is one of these, an image that is hidden is opened as if the
 // bufferHiddenImages were true: that of a text or of a cursor, which is seen there
-class MCHiddenImagesAreOpened
+class OXTHiddenImagesAreOpened
 {
 public:
-	MCHiddenImagesAreOpened(void);
-	~MCHiddenImagesAreOpened(void);
-	MCHiddenImagesAreOpened(const MCHiddenImagesAreOpened&) = delete;
-	MCHiddenImagesAreOpened& operator = (const MCHiddenImagesAreOpened&) = delete;
+	OXTHiddenImagesAreOpened(void);
+	~OXTHiddenImagesAreOpened(void);
+	OXTHiddenImagesAreOpened(const OXTHiddenImagesAreOpened&) = delete;
+	OXTHiddenImagesAreOpened& operator = (const OXTHiddenImagesAreOpened&) = delete;
 
 private:
 	bool m_before;

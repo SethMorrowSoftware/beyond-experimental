@@ -39,7 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////
 
-MCAdd::~MCAdd()
+OXTAdd::~OXTAdd()
 {
 	delete source;
 	delete dest;
@@ -49,7 +49,7 @@ MCAdd::~MCAdd()
 		delete destvar;
 }
 
-Parse_stat MCAdd::parse(MCScriptPoint &sp)
+Parse_stat OXTAdd::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
@@ -68,7 +68,7 @@ Parse_stat MCAdd::parse(MCScriptPoint &sp)
 	if (sp.next(type) != PS_NORMAL || type != ST_ID || sp.findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL)
 	{
 		sp.backup();
-		dest = new (nothrow) MCChunk(True);
+		dest = new (nothrow) OXTChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_ADD_BADDEST);
@@ -82,19 +82,19 @@ Parse_stat MCAdd::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, OXTfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
-	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
+	m_fast_dest = OXTfastpaths && destvar != NULL && destvar -> islocal();
 
 	return PS_NORMAL;
 }
 
 // MW-2007-07-03: [[ Bug 5123 ]] - Strict array checking modification
 //   Here the source can be an array or number so we use 'tona'.
-void MCAdd::exec_ctxt(MCExecContext &ctxt)
+void OXTAdd::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCExecValue t_src;
+    OXTExecValue t_src;
 	
     if (!ctxt . EvaluateExpression(source, EE_ADD_BADSOURCE, t_src)
             || !ctxt . ConvertToNumberOrArray(t_src))
@@ -103,35 +103,35 @@ void MCAdd::exec_ctxt(MCExecContext &ctxt)
         return;
     }
     // OXT-Beyond: the compile step's fast path (m_fast_dest; variable.h,
-    // MCfastpaths). A number added to a whole local of the handler that holds
+    // OXTfastpaths). A number added to a whole local of the handler that holds
     // a number: the same function as below works out the sum, and the
     // same variable is given it and synchronized, as below, without the
     // container, the copy, the conversion and the releases, which change
     // nothing when both are numbers already. An error (a number too large)
     // leaves the variable as it was, as below.
-    if (m_fast_dest && t_src . type == kMCExecValueTypeDouble)
+    if (m_fast_dest && t_src . type == kOXTExecValueTypeDouble)
     {
-        MCVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
+        OXTVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
         double t_dst_number;
         if (t_var -> fetchdouble(t_dst_number))
         {
             double t_result;
-            MCMathExecAddNumberToNumber(ctxt, t_src . double_value, t_dst_number, t_result);
+            OXTMathExecAddNumberToNumber(ctxt, t_src . double_value, t_dst_number, t_result);
             if (!ctxt . HasError())
                 t_var -> replacedouble(ctxt, t_result);
             return;
         }
     }
 	
-	MCExecValue t_dst;
-    MCContainer t_dst_container;
+	OXTExecValue t_dst;
+    OXTContainer t_dst_container;
 	if (destvar != nil)
 	{
         if (!destvar->evalcontainer(ctxt, t_dst_container) ||
             !t_dst_container.eval_ctxt(ctxt, t_dst))
         {
             ctxt . LegacyThrow(EE_ADD_BADDEST);
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
             
@@ -140,25 +140,25 @@ void MCAdd::exec_ctxt(MCExecContext &ctxt)
     {
         if (!ctxt . EvaluateExpression(dest, EE_ADD_BADDEST, t_dst))
         {
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
     }
 
     if (!ctxt . ConvertToNumberOrArray(t_dst))
     {
-        MCExecTypeRelease(t_src);
-        MCExecTypeRelease(t_dst);
+        OXTExecTypeRelease(t_src);
+        OXTExecTypeRelease(t_dst);
 		ctxt.LegacyThrow(EE_ADD_BADDEST);
 		return;
     }
 
-	MCExecValue t_result;
+	OXTExecValue t_result;
     t_result . type = t_dst . type;
-    if (t_src . type == kMCExecValueTypeArrayRef)
+    if (t_src . type == kOXTExecValueTypeArrayRef)
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecAddArrayToArray(ctxt, t_src . arrayref_value, t_dst . arrayref_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecAddArrayToArray(ctxt, t_src . arrayref_value, t_dst . arrayref_value, t_result . arrayref_value);
 		else
 		{
             ctxt . LegacyThrow(EE_ADD_MISMATCH);
@@ -167,14 +167,14 @@ void MCAdd::exec_ctxt(MCExecContext &ctxt)
 	}
 	else
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecAddNumberToArray(ctxt, t_src . double_value, t_dst . arrayref_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecAddNumberToArray(ctxt, t_src . double_value, t_dst . arrayref_value, t_result . arrayref_value);
 		else
-            MCMathExecAddNumberToNumber(ctxt, t_src . double_value, t_dst . double_value, t_result . double_value);
+            OXTMathExecAddNumberToNumber(ctxt, t_src . double_value, t_dst . double_value, t_result . double_value);
 	}
     
-    MCExecTypeRelease(t_src);
-    MCExecTypeRelease(t_dst);
+    OXTExecTypeRelease(t_src);
+    OXTExecTypeRelease(t_dst);
 	
 	if (!ctxt . HasError())
 	{
@@ -192,7 +192,7 @@ void MCAdd::exec_ctxt(MCExecContext &ctxt)
 	}
 }
 
-MCDivide::~MCDivide()
+OXTDivide::~OXTDivide()
 {
 	delete source;
 	delete dest;
@@ -202,7 +202,7 @@ MCDivide::~MCDivide()
 		delete destvar;
 }
 
-Parse_stat MCDivide::parse(MCScriptPoint &sp)
+Parse_stat OXTDivide::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
@@ -212,7 +212,7 @@ Parse_stat MCDivide::parse(MCScriptPoint &sp)
 	        || type != ST_ID || sp . findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL)
 	{
 		sp.backup();
-		dest = new (nothrow) MCChunk(True);
+		dest = new (nothrow) OXTChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_DIVIDE_BADDEST);
@@ -236,19 +236,19 @@ Parse_stat MCDivide::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, OXTfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
-	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
+	m_fast_dest = OXTfastpaths && destvar != NULL && destvar -> islocal();
 
 	return PS_NORMAL;
 }
 
 // MW-2007-07-03: [[ Bug 5123 ]] - Strict array checking modification
 //   Here the source can be an array or number so we use 'tona'.
-void MCDivide::exec_ctxt(MCExecContext &ctxt)
+void OXTDivide::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCExecValue t_src;
+	OXTExecValue t_src;
     
     if (!ctxt . EvaluateExpression(source, EE_DIVIDE_BADSOURCE, t_src)
             || !ctxt . ConvertToNumberOrArray(t_src))
@@ -256,30 +256,30 @@ void MCDivide::exec_ctxt(MCExecContext &ctxt)
 		ctxt.LegacyThrow(EE_DIVIDE_BADSOURCE);
         return;
     }
-    // OXT-Beyond: the compile step's fast path, as in MCAdd::exec_ctxt.
-    if (m_fast_dest && t_src . type == kMCExecValueTypeDouble)
+    // OXT-Beyond: the compile step's fast path, as in OXTAdd::exec_ctxt.
+    if (m_fast_dest && t_src . type == kOXTExecValueTypeDouble)
     {
-        MCVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
+        OXTVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
         double t_dst_number;
         if (t_var -> fetchdouble(t_dst_number))
         {
             double t_result;
-            MCMathExecDivideNumberByNumber(ctxt, t_dst_number, t_src . double_value, t_result);
+            OXTMathExecDivideNumberByNumber(ctxt, t_dst_number, t_src . double_value, t_result);
             if (!ctxt . HasError())
                 t_var -> replacedouble(ctxt, t_result);
             return;
         }
     }
     
-    MCExecValue t_dst;
-    MCContainer t_dst_container;
+    OXTExecValue t_dst;
+    OXTContainer t_dst_container;
     if (destvar != nil)
     {
         if (!destvar->evalcontainer(ctxt, t_dst_container) ||
             !t_dst_container.eval_ctxt(ctxt, t_dst))
         {
             ctxt . LegacyThrow(EE_DIVIDE_BADDEST);
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
 	}
@@ -287,25 +287,25 @@ void MCDivide::exec_ctxt(MCExecContext &ctxt)
 	{
         if (!ctxt . EvaluateExpression(dest, EE_DIVIDE_BADDEST, t_dst))
         {
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
 	}
 
     if (!ctxt . ConvertToNumberOrArray(t_dst))
     {
-        MCExecTypeRelease(t_src);
-		MCExecTypeRelease(t_dst);
+        OXTExecTypeRelease(t_src);
+		OXTExecTypeRelease(t_dst);
 		ctxt.LegacyThrow(EE_DIVIDE_BADDEST);
         return;
     }
 	
-	MCExecValue t_result;
+	OXTExecValue t_result;
     t_result . type = t_dst . type;
-    if (t_src . type == kMCExecValueTypeArrayRef)
+    if (t_src . type == kOXTExecValueTypeArrayRef)
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecDivideArrayByArray(ctxt, t_dst .arrayref_value, t_src . arrayref_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecDivideArrayByArray(ctxt, t_dst .arrayref_value, t_src . arrayref_value, t_result . arrayref_value);
 		else
 		{
             ctxt . LegacyThrow(EE_DIVIDE_MISMATCH);
@@ -314,14 +314,14 @@ void MCDivide::exec_ctxt(MCExecContext &ctxt)
 	}
 	else
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecDivideArrayByNumber(ctxt, t_dst . arrayref_value, t_src . double_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecDivideArrayByNumber(ctxt, t_dst . arrayref_value, t_src . double_value, t_result . arrayref_value);
 		else
-            MCMathExecDivideNumberByNumber(ctxt, t_dst . double_value, t_src . double_value, t_result . double_value);
+            OXTMathExecDivideNumberByNumber(ctxt, t_dst . double_value, t_src . double_value, t_result . double_value);
 	}
     
-    MCExecTypeRelease(t_src);
-    MCExecTypeRelease(t_dst);
+    OXTExecTypeRelease(t_src);
+    OXTExecTypeRelease(t_dst);
 	
 	if (!ctxt . HasError())
     {
@@ -340,7 +340,7 @@ void MCDivide::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCMultiply::~MCMultiply()
+OXTMultiply::~OXTMultiply()
 {
 	delete source;
 	delete dest;
@@ -350,7 +350,7 @@ MCMultiply::~MCMultiply()
 		delete destvar;
 }
 
-Parse_stat MCMultiply::parse(MCScriptPoint &sp)
+Parse_stat OXTMultiply::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
@@ -360,7 +360,7 @@ Parse_stat MCMultiply::parse(MCScriptPoint &sp)
 	        || type != ST_ID || sp . findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL)
 	{
 		sp.backup();
-		dest = new (nothrow) MCChunk(True);
+		dest = new (nothrow) OXTChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_MULTIPLY_BADDEST);
@@ -384,19 +384,19 @@ Parse_stat MCMultiply::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, OXTfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
-	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
+	m_fast_dest = OXTfastpaths && destvar != NULL && destvar -> islocal();
 
 	return PS_NORMAL;
 }
 
 // MW-2007-07-03: [[ Bug 5123 ]] - Strict array checking modification
 //   Here the source can be an array or number so we use 'tona'.
-void MCMultiply::exec_ctxt(MCExecContext &ctxt)
+void OXTMultiply::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCExecValue t_src;
+    OXTExecValue t_src;
 
     if(!ctxt . EvaluateExpression(source, EE_MULTIPLY_BADSOURCE, t_src)
             || !ctxt . ConvertToNumberOrArray(t_src))
@@ -404,30 +404,30 @@ void MCMultiply::exec_ctxt(MCExecContext &ctxt)
 		ctxt.LegacyThrow(EE_MULTIPLY_BADSOURCE);
         return;
     }
-    // OXT-Beyond: the compile step's fast path, as in MCAdd::exec_ctxt.
-    if (m_fast_dest && t_src . type == kMCExecValueTypeDouble)
+    // OXT-Beyond: the compile step's fast path, as in OXTAdd::exec_ctxt.
+    if (m_fast_dest && t_src . type == kOXTExecValueTypeDouble)
     {
-        MCVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
+        OXTVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
         double t_dst_number;
         if (t_var -> fetchdouble(t_dst_number))
         {
             double t_result;
-            MCMathExecMultiplyNumberByNumber(ctxt, t_dst_number, t_src . double_value, t_result);
+            OXTMathExecMultiplyNumberByNumber(ctxt, t_dst_number, t_src . double_value, t_result);
             if (!ctxt . HasError())
                 t_var -> replacedouble(ctxt, t_result);
             return;
         }
     }
     
-    MCExecValue t_dst;
-    MCContainer t_dst_container;
+    OXTExecValue t_dst;
+    OXTContainer t_dst_container;
     if (destvar != nil)
     {
         if (!destvar->evalcontainer(ctxt, t_dst_container) ||
             !t_dst_container.eval_ctxt(ctxt, t_dst))
         {
             ctxt . LegacyThrow(EE_MULTIPLY_BADDEST);
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
 	}
@@ -435,25 +435,25 @@ void MCMultiply::exec_ctxt(MCExecContext &ctxt)
 	{
         if (!ctxt . EvaluateExpression(dest, EE_MULTIPLY_BADDEST, t_dst))
         {
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
 	}
 
     if (!ctxt . ConvertToNumberOrArray(t_dst))
     {
-        MCExecTypeRelease(t_src);
-		MCExecTypeRelease(t_dst);
+        OXTExecTypeRelease(t_src);
+		OXTExecTypeRelease(t_dst);
 		ctxt.LegacyThrow(EE_MULTIPLY_BADDEST);
         return;
     }
 	
-	MCExecValue t_result;
+	OXTExecValue t_result;
     t_result . type = t_dst . type;
-    if (t_src . type == kMCExecValueTypeArrayRef)
+    if (t_src . type == kOXTExecValueTypeArrayRef)
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecMultiplyArrayByArray(ctxt, t_dst . arrayref_value, t_src . arrayref_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecMultiplyArrayByArray(ctxt, t_dst . arrayref_value, t_src . arrayref_value, t_result . arrayref_value);
 		else
 		{
             ctxt . LegacyThrow(EE_MULTIPLY_MISMATCH);
@@ -462,14 +462,14 @@ void MCMultiply::exec_ctxt(MCExecContext &ctxt)
 	}
 	else
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecMultiplyArrayByNumber(ctxt, t_dst . arrayref_value, t_src . double_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecMultiplyArrayByNumber(ctxt, t_dst . arrayref_value, t_src . double_value, t_result . arrayref_value);
 		else
-            MCMathExecMultiplyNumberByNumber(ctxt, t_dst . double_value, t_src . double_value, t_result . double_value);
+            OXTMathExecMultiplyNumberByNumber(ctxt, t_dst . double_value, t_src . double_value, t_result . double_value);
 	}
     
-    MCExecTypeRelease(t_src);
-    MCExecTypeRelease(t_dst);
+    OXTExecTypeRelease(t_src);
+    OXTExecTypeRelease(t_dst);
 	
 	if (!ctxt . HasError())
     {
@@ -488,7 +488,7 @@ void MCMultiply::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCSubtract::~MCSubtract()
+OXTSubtract::~OXTSubtract()
 {
 	delete source;
 	delete dest;
@@ -498,7 +498,7 @@ MCSubtract::~MCSubtract()
 		delete destvar;
 }
 
-Parse_stat MCSubtract::parse(MCScriptPoint &sp)
+Parse_stat OXTSubtract::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
@@ -518,7 +518,7 @@ Parse_stat MCSubtract::parse(MCScriptPoint &sp)
 	        || type != ST_ID || sp . findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL)
 	{
 		sp.backup();
-		dest = new (nothrow) MCChunk(True);
+		dest = new (nothrow) OXTChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_SUBTRACT_BADDEST);
@@ -532,19 +532,19 @@ Parse_stat MCSubtract::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, OXTfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
-	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
+	m_fast_dest = OXTfastpaths && destvar != NULL && destvar -> islocal();
 
 	return PS_NORMAL;
 }
 
 // MW-2007-07-03: [[ Bug 5123 ]] - Strict array checking modification
 //   Here the source can be an array or number so we use 'tona'.
-void MCSubtract::exec_ctxt(MCExecContext &ctxt)
+void OXTSubtract::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCExecValue t_src;
+	OXTExecValue t_src;
 
     if (!ctxt . EvaluateExpression(source, EE_SUBTRACT_BADSOURCE, t_src)
             || !ctxt . ConvertToNumberOrArray(t_src))
@@ -552,30 +552,30 @@ void MCSubtract::exec_ctxt(MCExecContext &ctxt)
 		ctxt.LegacyThrow(EE_SUBTRACT_BADSOURCE);
         return;
     }
-    // OXT-Beyond: the compile step's fast path, as in MCAdd::exec_ctxt.
-    if (m_fast_dest && t_src . type == kMCExecValueTypeDouble)
+    // OXT-Beyond: the compile step's fast path, as in OXTAdd::exec_ctxt.
+    if (m_fast_dest && t_src . type == kOXTExecValueTypeDouble)
     {
-        MCVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
+        OXTVariable *t_var = destvar -> gethandler() -> getvar(destvar -> getindex(), False);
         double t_dst_number;
         if (t_var -> fetchdouble(t_dst_number))
         {
             double t_result;
-            MCMathExecSubtractNumberFromNumber(ctxt, t_src . double_value, t_dst_number, t_result);
+            OXTMathExecSubtractNumberFromNumber(ctxt, t_src . double_value, t_dst_number, t_result);
             if (!ctxt . HasError())
                 t_var -> replacedouble(ctxt, t_result);
             return;
         }
     }
     
-    MCExecValue t_dst;
-    MCContainer t_dst_container;
+    OXTExecValue t_dst;
+    OXTContainer t_dst_container;
     if (destvar != nil)
     {
         if (!destvar->evalcontainer(ctxt, t_dst_container) ||
             !t_dst_container.eval_ctxt(ctxt, t_dst))
         {
             ctxt . LegacyThrow(EE_SUBTRACT_BADDEST);
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
 	}
@@ -583,25 +583,25 @@ void MCSubtract::exec_ctxt(MCExecContext &ctxt)
 	{
         if (!ctxt . EvaluateExpression(dest, EE_SUBTRACT_BADDEST, t_dst))
         {
-            MCExecTypeRelease(t_src);
+            OXTExecTypeRelease(t_src);
             return;
         }
 	}
 
     if (!ctxt . ConvertToNumberOrArray(t_dst))
     {
-        MCExecTypeRelease(t_src);
-		MCExecTypeRelease(t_dst);
+        OXTExecTypeRelease(t_src);
+		OXTExecTypeRelease(t_dst);
 		ctxt.LegacyThrow(EE_SUBTRACT_BADDEST);
         return;
     }
 	
-	MCExecValue t_result;
+	OXTExecValue t_result;
     t_result . type = t_dst . type;
-    if (t_src . type == kMCExecValueTypeArrayRef)
+    if (t_src . type == kOXTExecValueTypeArrayRef)
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecSubtractArrayFromArray(ctxt, t_src . arrayref_value, t_dst . arrayref_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecSubtractArrayFromArray(ctxt, t_src . arrayref_value, t_dst . arrayref_value, t_result . arrayref_value);
 		else
 		{
             ctxt . LegacyThrow(EE_SUBTRACT_MISMATCH);
@@ -610,14 +610,14 @@ void MCSubtract::exec_ctxt(MCExecContext &ctxt)
 	}
 	else
 	{
-        if (t_dst . type == kMCExecValueTypeArrayRef)
-            MCMathExecSubtractNumberFromArray(ctxt, t_src . double_value, t_dst . arrayref_value, t_result . arrayref_value);
+        if (t_dst . type == kOXTExecValueTypeArrayRef)
+            OXTMathExecSubtractNumberFromArray(ctxt, t_src . double_value, t_dst . arrayref_value, t_result . arrayref_value);
 		else
-            MCMathExecSubtractNumberFromNumber(ctxt, t_src . double_value, t_dst . double_value, t_result . double_value);
+            OXTMathExecSubtractNumberFromNumber(ctxt, t_src . double_value, t_dst . double_value, t_result . double_value);
 	}
     
-    MCExecTypeRelease(t_src);
-    MCExecTypeRelease(t_dst);
+    OXTExecTypeRelease(t_src);
+    OXTExecTypeRelease(t_dst);
 	
 	if (!ctxt . HasError())
     {
@@ -636,7 +636,7 @@ void MCSubtract::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCArrayOp::~MCArrayOp()
+OXTArrayOp::~OXTArrayOp()
 {
 	delete destvar;
 	delete element;
@@ -644,7 +644,7 @@ MCArrayOp::~MCArrayOp()
 }
 
 
-Parse_stat MCArrayOp::parse(MCScriptPoint &sp)
+Parse_stat OXTArrayOp::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	Symbol_type type;
@@ -710,10 +710,10 @@ Parse_stat MCArrayOp::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCArrayOp::exec_ctxt(MCExecContext &ctxt)
+void OXTArrayOp::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCAutoStringRef t_element_del;
-	MCAutoStringRef t_key_del;
+	OXTAutoStringRef t_element_del;
+	OXTAutoStringRef t_key_del;
 	uint4 chunk;
 	chunk = mode;
 	switch(chunk)
@@ -748,8 +748,8 @@ void MCArrayOp::exec_ctxt(MCExecContext &ctxt)
             return;
 	}
 
-	MCContainer t_container;
-    MCAutoValueRef t_container_value;
+	OXTContainer t_container;
+    OXTAutoValueRef t_container_value;
     if (!destvar -> evalcontainer(ctxt, t_container))
 	{
         ctxt . LegacyThrow(EE_ARRAYOP_BADEXP);
@@ -764,44 +764,44 @@ void MCArrayOp::exec_ctxt(MCExecContext &ctxt)
 
 	if (is_combine)
 	{
-        MCAutoArrayRef t_array;
+        OXTAutoArrayRef t_array;
         if (!ctxt . ConvertToArray(*t_container_value, &t_array))
             return;
 
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
 		if (form == FORM_NONE)
 		{
             // SN-2014-09-01: [[ Bug 13297 ]] Combining by column deserves its own function as it is too
             // different from combining by row
             if (chunk == TYPE_ROW)
-                MCArraysExecCombineByRow(ctxt, *t_array, &t_string);
+                OXTArraysExecCombineByRow(ctxt, *t_array, &t_string);
             else if (chunk == TYPE_COLUMN)
-                MCArraysExecCombineByColumn(ctxt, *t_array, &t_string);
+                OXTArraysExecCombineByColumn(ctxt, *t_array, &t_string);
             else
-				MCArraysExecCombine(ctxt, *t_array, *t_element_del, *t_key_del, &t_string);
+				OXTArraysExecCombine(ctxt, *t_array, *t_element_del, *t_key_del, &t_string);
 		}
 		else if (form == FORM_SET)
-			MCArraysExecCombineAsSet(ctxt, *t_array, *t_element_del, &t_string);
+			OXTArraysExecCombineAsSet(ctxt, *t_array, *t_element_del, &t_string);
 
         if (!ctxt . HasError())
             t_container.set(ctxt, *t_string);
 	}
 	else
 	{
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
         if (!ctxt . ConvertToString(*t_container_value, &t_string))
             return;
 
-		MCAutoArrayRef t_array;
+		OXTAutoArrayRef t_array;
 		if (form == FORM_NONE)
 		{
 			if (chunk == TYPE_COLUMN)
-				MCArraysExecSplitByColumn(ctxt, *t_string, &t_array);
+				OXTArraysExecSplitByColumn(ctxt, *t_string, &t_array);
 			else
-				MCArraysExecSplit(ctxt, *t_string, *t_element_del, *t_key_del, &t_array);
+				OXTArraysExecSplit(ctxt, *t_string, *t_element_del, *t_key_del, &t_array);
 		}
 		else if (form == FORM_SET)
-			MCArraysExecSplitAsSet(ctxt, *t_string, *t_element_del, &t_array);
+			OXTArraysExecSplitAsSet(ctxt, *t_string, *t_element_del, &t_array);
 
 		if (!ctxt . HasError())
             t_container.set(ctxt, *t_array);
@@ -809,7 +809,7 @@ void MCArrayOp::exec_ctxt(MCExecContext &ctxt)
 }
 
 
-Parse_stat MCSetOp::parse(MCScriptPoint &sp)
+Parse_stat OXTSetOp::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
     
@@ -825,10 +825,10 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
 	// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
 	//   execution outwith a handler.
 	Symbol_type type;
-	MCScriptPoint tsp(sp);
+	OXTScriptPoint tsp(sp);
 	bool t_is_variable;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_is_variable = sp.next(type) == PS_NORMAL && type == ST_ID
 		        && sp.findvar(sp.gettoken_nameref(), &(&destvar)) == PS_NORMAL
 				&& destvar -> parsearray(sp) == PS_NORMAL;
@@ -899,15 +899,15 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSetOp::exec_ctxt(MCExecContext &ctxt)
+void OXTSetOp::exec_ctxt(OXTExecContext &ctxt)
 {
 	// ARRAYEVAL
-    MCAutoValueRef t_src;
+    OXTAutoValueRef t_src;
     if (!ctxt . EvalExprAsValueRef(*source, EE_ARRAYOP_BADEXP, &t_src))
         return;
     
-    MCAutoValueRef t_dst;
-	MCContainer t_container;
+    OXTAutoValueRef t_dst;
+	OXTContainer t_container;
     if (!is_into)
     {
         // OXT-Beyond: a destination that is not a variable (a name that is
@@ -939,29 +939,29 @@ void MCSetOp::exec_ctxt(MCExecContext &ctxt)
         }
     }
 
-    MCAutoValueRef t_dst_value;
+    OXTAutoValueRef t_dst_value;
 	switch(op)
     {
         case kOpIntersect:
-            MCArraysExecIntersect(ctxt, *t_dst, *t_src, &t_dst_value);
+            OXTArraysExecIntersect(ctxt, *t_dst, *t_src, &t_dst_value);
             break;
         case kOpIntersectRecursively:
-            MCArraysExecIntersectRecursively(ctxt, *t_dst, *t_src, &t_dst_value);
+            OXTArraysExecIntersectRecursively(ctxt, *t_dst, *t_src, &t_dst_value);
             break;
         case kOpUnion:
-            MCArraysExecUnion(ctxt, *t_dst, *t_src, &t_dst_value);
+            OXTArraysExecUnion(ctxt, *t_dst, *t_src, &t_dst_value);
             break;
         case kOpUnionRecursively:
-            MCArraysExecUnionRecursively(ctxt, *t_dst, *t_src, &t_dst_value);
+            OXTArraysExecUnionRecursively(ctxt, *t_dst, *t_src, &t_dst_value);
             break;
         case kOpDifference:
-            MCArraysExecDifference(ctxt, *t_dst, *t_src, &t_dst_value);
+            OXTArraysExecDifference(ctxt, *t_dst, *t_src, &t_dst_value);
             break;
         case kOpSymmetricDifference:
-            MCArraysExecSymmetricDifference(ctxt, *t_dst, *t_src, &t_dst_value);
+            OXTArraysExecSymmetricDifference(ctxt, *t_dst, *t_src, &t_dst_value);
             break;
         case kOpNone:
-            MCUnreachable();
+            OXTUnreachable();
             break;
     }
 

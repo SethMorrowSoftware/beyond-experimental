@@ -34,7 +34,7 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
 
   Good:
 
-        const MCByteOrder kMCByteOrderHost = kMCByteOrderBigEndian;`
+        const OXTByteOrder kOXTByteOrderHost = kOXTByteOrderBigEndian;`
 
   Bad:
 
@@ -45,7 +45,7 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
 
   Good:
 
-        hash_t MCHashPointer(void *p_pointer);
+        hash_t OXTHashPointer(void *p_pointer);
 
 ## Comments
 
@@ -81,29 +81,29 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
 
 * Use "managed lifetime" types wherever possible.  If
   `std::unique_ptr` or `std::shared_ptr` are not suitable, use the
-  `MCAuto` types from `foundation-auto.h`.
+  `OXTAuto` types from `foundation-auto.h`.
 
   Good (automatic cleanup):
 
-        MCAutoStringRef t_unicode;
-        if (!MCStringUnicodeCopy(p_input, &t_unicode));
+        OXTAutoStringRef t_unicode;
+        if (!OXTStringUnicodeCopy(p_input, &t_unicode));
             return false;
-        return MCDoSomethingWithUnicode(*t_unicode);
+        return OXTDoSomethingWithUnicode(*t_unicode);
 
   Bad (explicit cleanup):
 
-        MCStringRef t_unicode;
-        if (!MCStringUnicodeCopy(p_input, t_unicode))
+        OXTStringRef t_unicode;
+        if (!OXTStringUnicodeCopy(p_input, t_unicode))
             return false;
-        auto t_result = MCDoSomethingWithUnicode(*t_unicode);
-        MCValueRelease(t_unicode);
+        auto t_result = OXTDoSomethingWithUnicode(*t_unicode);
+        OXTValueRelease(t_unicode);
         return t_result;
 
 * When class instances "own" instances of other types, use
   "managed lifetime" types as the class members.
 
 * As a rule, avoid writing code that requires explicit `delete`,
-  `delete[]`, `free()`, `MCValueRelease()`, `MCMemoryDeallocate()`,
+  `delete[]`, `free()`, `OXTValueRelease()`, `OXTMemoryDeallocate()`,
   etc.  If possible, also avoid explicit allocation
 
 * Always check the success of memory allocations.  If the calling code
@@ -126,7 +126,7 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
 
   * Initialise non-POD types using construction syntax:
 
-        MCSpan<byte_t>(p_pointer, p_length);
+        OXTSpan<byte_t>(p_pointer, p_length);
 
   * In the absence of another suitable value, initialise:
     * pointers to `nullptr`
@@ -174,7 +174,7 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
   Avoid using `const_cast`.
 
 * Never pass a pointer and length as separate arguments to a
-  function.  Use an `MCSpan` instead.
+  function.  Use an `OXTSpan` instead.
 
 * Avoid using preprocessor macros to abbreviate code; use `inline`
   functions or templates instead.

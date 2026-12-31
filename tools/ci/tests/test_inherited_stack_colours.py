@@ -30,7 +30,7 @@ p=27935, was looked at).
 Those windows then meet what the program did not colour: the white face of a
 Mac's Cancel button under white words, or the appearance's black words on a
 dark fill. Up to then they could be read, so there the words are black or
-white (MCObject::getreadablewords), on a Mac and in no window whose colours
+white (OXTObject::getreadablewords), on a Mac and in no window whose colours
 are all its own.
 
 What is drawn is checked by the engine tests
@@ -76,7 +76,7 @@ def words(*path):
 class TheEngine(unittest.TestCase):
     def setUp(self):
         source = read('engine', 'src', 'object.cpp')
-        start = source.index('\nBoolean MCObject::getforecolor(')
+        start = source.index('\nBoolean OXTObject::getforecolor(')
         self.drawing = source[start:source.index('\n}\n', start)]
 
     def test_the_owner_is_asked(self):
@@ -87,11 +87,11 @@ class TheEngine(unittest.TestCase):
         before = self.drawing[:asks[0].start()]
         mac, other = before[before.rindex('\n#if defined(_MACOSX)'):].split('\n#else', 1)
         other = other[:other.index('\n#endif')]
-        self.assertEqual(other.strip().splitlines()[-1].strip(), 'if (parent && parent != MCdispatcher)')
+        self.assertEqual(other.strip().splitlines()[-1].strip(), 'if (parent && parent != OXTdispatcher)')
         # on a Mac a stack asks the stack that owns it. The one other owner
         # a stack has is the button whose menu it shows
         self.assertEqual(mac.strip().splitlines()[-1].strip(),
-                         'if (parent && parent != MCdispatcher && '
+                         'if (parent && parent != OXTdispatcher && '
                          '(gettype() != CT_STACK || parent -> gettype() == CT_STACK))')
 
     def test_no_stack_is_stopped_at_elsewhere(self):
@@ -100,10 +100,10 @@ class TheEngine(unittest.TestCase):
 
     def test_a_menu_has_the_colours_it_is_given(self):
         source = read('engine', 'src', 'stackmenus.cpp')
-        start = source.index('\nvoid MCStack::createmenu(')
+        start = source.index('\nvoid OXTStack::createmenu(')
         menu = source[start:source.index('\n}\n', start)]
-        self.assertIn('setsprop(P_BACK_COLOR,  MCSTR("61,61,61"));', menu)
-        self.assertIn('setsprop(P_BACK_COLOR,  MCSTR("255,255,255"));', menu)
+        self.assertIn('setsprop(P_BACK_COLOR,  OXTSTR("61,61,61"));', menu)
+        self.assertIn('setsprop(P_BACK_COLOR,  OXTSTR("255,255,255"));', menu)
 
 
 class TheWordsOnAMac(unittest.TestCase):
@@ -111,8 +111,8 @@ class TheWordsOnAMac(unittest.TestCase):
 
     def setUp(self):
         self.source = read('engine', 'src', 'object.cpp')
-        self.readable = function(self.source, 'bool MCObject::getreadablewords')
-        self.face = function(read('engine', 'src', 'facecolors.cpp'), 'bool MCButton::getmacface')
+        self.readable = function(self.source, 'bool OXTObject::getreadablewords')
+        self.face = function(read('engine', 'src', 'facecolors.cpp'), 'bool OXTButton::getmacface')
 
     def test_only_on_a_mac(self):
         for body in (self.readable, self.face):
@@ -140,48 +140,48 @@ class TheWordsOnAMac(unittest.TestCase):
     def test_whose_colour_it_is(self):
         # a colour is the owner's once the walk that getforecolor makes has
         # left the object's own stack
-        source = function(self.source, 'MCObject *MCObject::getcolorsource')
+        source = function(self.source, 'OXTObject *OXTObject::getcolorsource')
         found = source.index('if (t_object -> getcindex(p_di, i) || t_object -> getpindex(p_di, i))')
         said = source.index('r_from_owner = t_owner;')
         left = source.index('if (t_object -> gettype() == CT_STACK)\n\t\t\tt_owner = true;')
         self.assertLess(found, said)
         self.assertLess(said, left)
-        self.assertIn('t_object != MCdispatcher; t_object = t_object -> getparent())', source)
+        self.assertIn('t_object != OXTdispatcher; t_object = t_object -> getparent())', source)
 
     def test_a_colour_of_the_controls_own_is_kept(self):
         # getforecolor has found that, and the disabled grey, before it asks
-        drawing = function(self.source, 'Boolean MCObject::getforecolor')
+        drawing = function(self.source, 'Boolean OXTObject::getforecolor')
         asked = drawing.index('if (o == this && (!selected || p_di == DI_PSEUDO_TEXT_COLOR_SEL_FORE) &&\n'
                               '            getreadablewords(p_di, dc_type, nil, c))\n'
                               '            return True;')
         self.assertLess(drawing.index('if (hasindex)'), asked)
-        self.assertLess(drawing.index('c = MCscreen->getgray();'), asked)
+        self.assertLess(drawing.index('c = OXTscreen->getgray();'), asked)
         self.assertLess(asked, drawing.index('parent->getforecolor('))
         # the appearance's own words come later, through getlegacywords
         # (test_legacy_words), which asks before its own rule
-        legacy = function(self.source, 'void MCObject::getlegacywords')
+        legacy = function(self.source, 'void OXTObject::getlegacywords')
         self.assertLess(legacy.index('getreadablewords(p_di, p_type, &x_words, t_readable_words)'),
                         legacy.index('getwordsbackcolor('))
 
     def test_words_that_can_be_read_are_kept(self):
-        bound = ('if (MCObjectColorContrast(t_words, t_back) >= (t_disabled ? 2.0 : p_theme_words != nil ? 3.0 : 1.5))'
+        bound = ('if (OXTObjectColorContrast(t_words, t_back) >= (t_disabled ? 2.0 : p_theme_words != nil ? 3.0 : 1.5))'
                  '\n\t{\n')
         kept = self.readable[self.readable.index(bound) + len(bound):]
         kept = kept.split('\n\t}\n', 1)[0]
-        self.assertIn('bool t_light = MCObjectColorIsLight(t_back);\n', self.readable)
-        self.assertIn('r_words = t_light ? MCscreen -> getblack() : MCscreen -> getwhite();\n', self.readable)
+        self.assertIn('bool t_light = OXTObjectColorIsLight(t_back);\n', self.readable)
+        self.assertIn('r_words = t_light ? OXTscreen -> getblack() : OXTscreen -> getwhite();\n', self.readable)
         # but for the dark words that a button takes from the owner in the
         # dark appearance, on a dark colour that is not the owner's: up to
         # 0.2.10 that button's words were the appearance's white
         self.assertEqual(' '.join(kept.split()),
-                         'extern bool MCPlatformGetSystemAppearanceIsDark(void); '
+                         'extern bool OXTPlatformGetSystemAppearanceIsDark(void); '
                          'if (p_theme_words != nil || gettype() != CT_BUTTON || t_back_from_owner || '
-                         't_light || MCObjectColorIsLight(t_words) || '
-                         'p_type == CONTEXT_TYPE_PRINTER || !MCPlatformGetSystemAppearanceIsDark()) '
+                         't_light || OXTObjectColorIsLight(t_words) || '
+                         'p_type == CONTEXT_TYPE_PRINTER || !OXTPlatformGetSystemAppearanceIsDark()) '
                          'return false;')
         # the same bound as a menu's words
-        self.assertRegex(function(self.source, 'bool MCObject::getmenulistcolors'),
-                         r'MCObjectColorContrast\([^;]*1\.5')
+        self.assertRegex(function(self.source, 'bool OXTObject::getmenulistcolors'),
+                         r'OXTObjectColorContrast\([^;]*1\.5')
 
     def test_disabled_words(self):
         # grey, whatever colour the control has or inherits, so it is only
@@ -195,12 +195,12 @@ class TheWordsOnAMac(unittest.TestCase):
             self.assertLess(gave_way, self.readable.index(
                 'r_words . %s = (r_words . %s + t_back . %s) / 2;' % (part, part, part)))
         # a field's come through getforecolor, a button's are drawn by it
-        drawing = function(self.source, 'Boolean MCObject::getforecolor')
-        self.assertIn('c = MCscreen->getgray();', drawing)
+        drawing = function(self.source, 'Boolean OXTObject::getforecolor')
+        self.assertIn('c = OXTscreen->getgray();', drawing)
         self.assertIn('if (o == this && !selected && getreadablewords(p_di, dc_type, &c, t_gray))\n'
                       '                c = t_gray;\n'
                       '            return True;\n', drawing)
-        button = function(read('engine', 'src', 'buttondraw.cpp'), 'void MCButton::draw')
+        button = function(read('engine', 'src', 'buttondraw.cpp'), 'void OXTButton::draw')
         self.assertIn('if (!getreadablewords(DI_PSEUDO_BUTTON_TEXT, dc->gettype(), &t_gray, t_words))\n'
                       '\t\t\t\t\tt_words = t_gray;\n'
                       '\t\t\t\tdc->setforeground(t_words);\n', button)
@@ -210,7 +210,7 @@ class TheWordsOnAMac(unittest.TestCase):
         # is that face, clear when disabled, that a stack's own colour shows
         # through. On what a stack fills itself, a disabled button's words
         # are the grey they always were: neither colour is the owner's
-        asked = self.readable.index('if (gettype() == CT_BUTTON && static_cast<MCButton *>(this) -> '
+        asked = self.readable.index('if (gettype() == CT_BUTTON && static_cast<OXTButton *>(this) -> '
                                     'getmacface(p_type, t_back, t_back_from_owner))\n')
         own = self.readable.index('if (!t_words_from_owner && !t_back_from_owner && !t_disabled)\n')
         filled = self.readable.index('if (t_words_from_owner == t_back_from_owner)\n\t\t\treturn false;\n')
@@ -227,28 +227,28 @@ class TheWordsOnAMac(unittest.TestCase):
         self.assertLess(gave_way, selected)
         self.assertIn('bool t_selected = p_di == DI_PSEUDO_TEXT_COLOR_SEL_FORE;', self.readable[:gave_way])
         self.assertIn('getforecolor(DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True, t_selection,', self.readable[selected:])
-        self.assertIn('return MCObjectColorContrast(r_words, t_selection) > MCObjectColorContrast(t_words, t_selection);',
+        self.assertIn('return OXTObjectColorContrast(r_words, t_selection) > OXTObjectColorContrast(t_words, t_selection);',
                       self.readable[selected:])
         # as a field asks for them, and for the colour under them
         blocks = read('engine', 'src', 'fieldtext-painting.cpp')
         self.assertIn('f->setforeground(dc, DI_PSEUDO_TEXT_COLOR_SEL_FORE, False, True, true);',
-                      function(blocks, 'void MCBlock::setcolorforselectedtext'))
+                      function(blocks, 'void OXTBlock::setcolorforselectedtext'))
         self.assertIn('f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);',
-                      function(blocks, 'void MCBlock::setcolorforhilite'))
+                      function(blocks, 'void OXTBlock::setcolorforhilite'))
 
     def test_the_faces_are_the_ones_the_mac_draws(self):
         # a tab that is not selected, in either appearance (mac-theme-draw.mm)
-        tab = function(read('engine', 'src', 'mac-theme-draw.mm'), 'static void MCMacThemeDrawTab')
+        tab = function(read('engine', 'src', 'mac-theme-draw.mm'), 'static void OXTMacThemeDrawTab')
         dark, light = re.findall(r't_fill = t_selected \? [\d.]+ : \(t_pressed \? [\d.]+ : ([\d.]+)\);', tab)
         self.assertIn('t_dark ? 0x%s : 0x%s;' % (('%02X' % round(float(dark) * 255)) * 2,
                                                  ('%02X' % round(float(light) * 255)) * 2), self.face)
         # white in the light and for a printer; in the dark, and of a
         # disabled button in the light, a share of white over what is
         # behind, which must be known
-        self.assertIn('bool t_dark = p_type != CONTEXT_TYPE_PRINTER && MCPlatformGetSystemAppearanceIsDark();',
+        self.assertIn('bool t_dark = p_type != CONTEXT_TYPE_PRINTER && OXTPlatformGetSystemAppearanceIsDark();',
                       self.face)
         self.assertIn('if (!t_dark && (!t_disabled || t_bevelled))\n'
-                      '\t{\n\t\tr_face = MCscreen -> getwhite();\n\t\treturn true;\n\t}\n', self.face)
+                      '\t{\n\t\tr_face = OXTscreen -> getwhite();\n\t\treturn true;\n\t}\n', self.face)
         self.assertIn('if (t_bevelled)\n\t\tt_share = 20;\n\telse if (!t_dark)\n\t\tt_share = 2;\n'
                       '\telse\n\t\tt_share = t_disabled ? 8 : 4;\n', self.face)
         behind = self.face.index('if (!getbehindcolor(p_type, t_behind, &r_from_owner, true))\n'
@@ -267,20 +267,20 @@ class WhatIsUnderTheWords(unittest.TestCase):
 
     def setUp(self):
         self.source = read('engine', 'src', 'object.cpp')
-        self.one = function(self.source, 'static MCObjectUnderlay MCObjectGetUnderlay')
+        self.one = function(self.source, 'static OXTObjectUnderlay OXTObjectGetUnderlay')
         # (the definition comes after a declaration)
-        start = self.source.rindex('static MCObjectUnderlay MCObjectGetUnderlays(')
+        start = self.source.rindex('static OXTObjectUnderlay OXTObjectGetUnderlays(')
         self.all = self.source[start:self.source.index('\n}\n', start)]
 
     def test_who_asks(self):
         # the words that could not be read and the clear faces, both a Mac's
-        for body in (function(self.source, 'bool MCObject::getreadablewords'),
-                     function(read('engine', 'src', 'facecolors.cpp'), 'bool MCButton::getmacface')):
+        for body in (function(self.source, 'bool OXTObject::getreadablewords'),
+                     function(read('engine', 'src', 'facecolors.cpp'), 'bool OXTButton::getmacface')):
             self.assertRegex(body, r'get(?:wordsback|behind)color\(p_type, t_\w+, &\w+, true\)')
 
     def test_what_is_not_known_cannot_be_told(self):
         # an image, a player, a widget, and any control there may be later
-        self.assertIn('MCObjectUnderlay t_underlay = kMCObjectUnderlayOther;\n', self.one)
+        self.assertIn('OXTObjectUnderlay t_underlay = kOXTObjectUnderlayOther;\n', self.one)
         self.assertEqual(re.findall(r'^\tcase (\w+):$', self.one, re.M),
                          ['CT_FIELD', 'CT_BUTTON', 'CT_GRAPHIC', 'CT_GROUP'])
         self.assertIn('\tdefault:\n\t\tbreak;\n', self.one)
@@ -289,52 +289,52 @@ class WhatIsUnderTheWords(unittest.TestCase):
         # a hidden control, a clear field or button, and of a Mac's menus a
         # tab panel and a pulldown that is its name only
         self.assertIn('||\n\t    !p_control -> isvisible(false) || p_control -> getopacity() == 0)\n'
-                      '\t\treturn kMCObjectUnderlayNone;\n', self.one)
+                      '\t\treturn kOXTObjectUnderlayNone;\n', self.one)
         self.assertIn('if (t_mode == WM_TOP_LEVEL || (t_mode == WM_PULLDOWN && !(t_flags & F_SHOW_BORDER)))\n'
-                      '\t\t\t\tt_underlay = kMCObjectUnderlayNone;\n', self.one)
-        draw = function(read('engine', 'src', 'buttondraw.cpp'), 'void MCButton::draw')
-        self.assertIn('bool t_skip_background_fill = (style == F_MENU && MCThemeGetCurrent() != NULL', draw)
+                      '\t\t\t\tt_underlay = kOXTObjectUnderlayNone;\n', self.one)
+        draw = function(read('engine', 'src', 'buttondraw.cpp'), 'void OXTButton::draw')
+        self.assertIn('bool t_skip_background_fill = (style == F_MENU && OXTThemeGetCurrent() != NULL', draw)
         # (a button with an icon is a picture)
-        self.assertIn('if (!(t_flags & F_SHOW_ICON))\n\t\t\t\tt_underlay = kMCObjectUnderlayNone;\n', self.one)
+        self.assertIn('if (!(t_flags & F_SHOW_ICON))\n\t\t\t\tt_underlay = kOXTObjectUnderlayNone;\n', self.one)
 
     def test_what_reaches_under_the_edge_is_passed_over(self):
         # as is a control that is elsewhere: more than half of what shows of
         # the words' control has to be on it, also inside a group
         # (it is asked first, of every control before that one)
-        self.assertIn('{\n\tMCRectangle t_part = MCU_intersect_rect(p_control -> getrect(), p_rect);\n'
+        self.assertIn('{\n\tOXTRectangle t_part = OXTU_intersect_rect(p_control -> getrect(), p_rect);\n'
                       '\tif ((uint4)t_part . width * t_part . height < p_area ||\n', self.one)
-        behind = function(self.source, 'bool MCObject::getbehindcolor')
-        self.assertIn('MCObjectGetUnderlays(t_parent, t_object, t_rect, '
+        behind = function(self.source, 'bool OXTObject::getbehindcolor')
+        self.assertIn('OXTObjectGetUnderlays(t_parent, t_object, t_rect, '
                       '(uint4)t_rect . width * t_rect . height / 2 + 1, p_type, r_back, r_from_owner);', behind)
-        self.assertEqual(self.all.count('MCObjectGetUnderlay(t_control, p_rect, p_area, '), 2)
+        self.assertEqual(self.all.count('OXTObjectGetUnderlay(t_control, p_rect, p_area, '), 2)
 
     def test_a_colour_lets_nothing_through(self):
-        last = self.one[self.one.rindex('if (t_underlay == kMCObjectUnderlayColor &&'):]
+        last = self.one[self.one.rindex('if (t_underlay == kOXTObjectUnderlayColor &&'):]
         for part in ('p_control -> getopacity() != 255',
                      'p_control -> getink() != GXcopy', 'p_control -> getbitmapeffects() != nil'):
             self.assertIn(part, last)
-        self.assertIn('\t\treturn kMCObjectUnderlayOther;\n\treturn t_underlay;\n}', last)
+        self.assertIn('\t\treturn kOXTObjectUnderlayOther;\n\treturn t_underlay;\n}', last)
 
     def test_the_last_one_drawn_comes_first(self):
         # from the control before it back to the first of its group or
         # card, as far as one that puts something there
         self.assertIn('t_control = t_control -> prev();\n', self.all)
-        self.assertIn('while (t_underlay == kMCObjectUnderlayNone && t_control != t_first);\n', self.all)
-        self.assertIn('while (t_underlay == kMCObjectUnderlayNone && t_ptr != t_first)\n', self.all)
+        self.assertIn('while (t_underlay == kOXTObjectUnderlayNone && t_control != t_first);\n', self.all)
+        self.assertIn('while (t_underlay == kOXTObjectUnderlayNone && t_ptr != t_first)\n', self.all)
         self.assertIn('t_ptr = t_ptr -> prev();\n', self.all)
         # and what a group shows is on its own fill
-        self.assertIn('t_underlay = MCObjectGetUnderlays(p_control, nil, t_part, p_area, p_type, r_color, r_from_owner);\n'
-                      '\t\tif (t_underlay == kMCObjectUnderlayNone)\n'
-                      '\t\t\tt_underlay = MCObjectGetInside(p_control, p_type, r_color, r_from_owner);\n', self.one)
+        self.assertIn('t_underlay = OXTObjectGetUnderlays(p_control, nil, t_part, p_area, p_type, r_color, r_from_owner);\n'
+                      '\t\tif (t_underlay == kOXTObjectUnderlayNone)\n'
+                      '\t\t\tt_underlay = OXTObjectGetInside(p_control, p_type, r_color, r_from_owner);\n', self.one)
 
     def test_a_graphics_fill_and_line(self):
-        fill = function(read('engine', 'src', 'facecolors.cpp'), 'bool MCGraphic::getfillon')
+        fill = function(read('engine', 'src', 'facecolors.cpp'), 'bool OXTGraphic::getfillon')
         self.assertIn('return !r_filled || (t_rectangle && m_fill_gradient == NULL);', fill)
-        self.assertIn('if (t_edge > 2 && (!t_rectangle || !MCU_rect_in_rect(p_part, MCU_reduce_rect(rect, t_edge))))\n'
+        self.assertIn('if (t_edge > 2 && (!t_rectangle || !OXTU_rect_in_rect(p_part, OXTU_reduce_rect(rect, t_edge))))\n'
                       '\t\treturn false;\n', fill)
         # as it is drawn: a line has no fill
         self.assertIn('r_filled = (flags & F_OPAQUE) != 0 && t_style != F_LINE;', fill)
-        draw = function(read('engine', 'src', 'graphic.cpp'), 'void MCGraphic::draw')
+        draw = function(read('engine', 'src', 'graphic.cpp'), 'void OXTGraphic::draw')
         filled = draw[draw.index('if (flags & F_OPAQUE)'):draw.index('if (linesize != 0)\n\t{\n\t\tint4 lstyle')]
         self.assertIn('setforeground(dc, DI_BACK, False);', filled)
         self.assertNotIn('case F_LINE:', filled)
@@ -343,22 +343,22 @@ class WhatIsUnderTheWords(unittest.TestCase):
         # a rectangle with round corners is asked where the words are, and
         # with a wide line what is inside that too
         source = read('engine', 'src', 'facecolors.cpp')
-        fill = function(source, 'bool MCGraphic::getfillon')
+        fill = function(source, 'bool OXTGraphic::getfillon')
         self.assertIn('if (r_filled && t_style == F_ROUNDRECT)\n\t{\n'
-                      '\t\tuint4 t_where = MCGraphicGetRoundedPart(rect, roundradius, p_part);\n'
+                      '\t\tuint4 t_where = OXTGraphicGetRoundedPart(rect, roundradius, p_part);\n'
                       '\t\tif (t_where == 1 && t_edge > 2)\n'
-                      '\t\t\tt_where |= MCGraphicGetRoundedPart(MCU_reduce_rect(rect, t_edge), roundradius, p_part);\n', fill)
+                      '\t\t\tt_where |= OXTGraphicGetRoundedPart(OXTU_reduce_rect(rect, t_edge), roundradius, p_part);\n', fill)
         # past a corner there is nothing, and on its edge it can't be told
         self.assertIn('\t\t\tr_filled = false;\n\t\t\treturn (t_where & (t_where - 1)) == 0;\n', fill)
         # its corners are as large as they are drawn: the roundRadius is
         # twice the radius, and more than the rect has room for is not used
-        part = function(source, 'static uint4 MCGraphicGetRoundedPart')
+        part = function(source, 'static uint4 OXTGraphicGetRoundedPart')
         for side in ('width', 'height'):
-            self.assertIn('MCU_min(p_rect . %s, p_round_radius) / 2.0;' % side, part)
+            self.assertIn('OXTU_min(p_rect . %s, p_round_radius) / 2.0;' % side, part)
         context = read('engine', 'src', 'graphicscontext.cpp')
         self.assertIn('add_legacy_rounded_rectangle(m_gcontext, t_rect, radius * 0.5);',
-                      function(context, 'void MCGraphicsContext::fillroundrect'))
-        self.assertIn('hr = MCU_min(aw / 2, (int4)(p_radius * 2));',
+                      function(context, 'void OXTGraphicsContext::fillroundrect'))
+        self.assertIn('hr = OXTU_min(aw / 2, (int4)(p_radius * 2));',
                       function(context, 'static void add_legacy_rounded_rectangle'))
         # (tests/lcs tries it with words)
         words = read('tests', 'lcs', 'core', 'interface', 'words-on-inherited-colours.livecodescript')

@@ -15,8 +15,8 @@
  along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 
-#ifndef __MC_LIBBROWSER_CEF_TEMP_LNX_H__
-#define __MC_LIBBROWSER_CEF_TEMP_LNX_H__
+#ifndef __OXT_LIBBROWSER_CEF_TEMP_LNX_H__
+#define __OXT_LIBBROWSER_CEF_TEMP_LNX_H__
 
 // OXT-Beyond: [[ CEF 156 ]] Where the path of the folder for temporary files
 // is long, Chromium gets /tmp for its socket as it starts in the engine's
@@ -42,10 +42,10 @@
 
 #include <string>
 
-class MCCefLinuxShortTempFolder
+class OXTCefLinuxShortTempFolder
 {
 public:
-	MCCefLinuxShortTempFolder(void)
+	OXTCefLinuxShortTempFolder(void)
 		: m_changed(false)
 	{
 		// (with no TMPDIR Chromium takes /tmp itself)
@@ -57,7 +57,7 @@ public:
 		m_changed = setenv("TMPDIR", "/tmp", 1) == 0;
 	}
 	
-	~MCCefLinuxShortTempFolder(void)
+	~OXTCefLinuxShortTempFolder(void)
 	{
 		if (m_changed)
 			setenv("TMPDIR", m_folder.c_str(), 1);
@@ -72,8 +72,8 @@ public:
 	}
 	
 private:
-	MCCefLinuxShortTempFolder(const MCCefLinuxShortTempFolder &) = delete;
-	MCCefLinuxShortTempFolder &operator=(const MCCefLinuxShortTempFolder &) = delete;
+	OXTCefLinuxShortTempFolder(const OXTCefLinuxShortTempFolder &) = delete;
+	OXTCefLinuxShortTempFolder &operator=(const OXTCefLinuxShortTempFolder &) = delete;
 	
 	bool m_changed;
 	std::string m_folder;

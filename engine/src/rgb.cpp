@@ -21,11 +21,11 @@ typedef struct
 	uint1 green;
 	uint1 blue;
 }
-MCRGB;
+OXTRGB;
 
 #define NAME_LENGTH 6000
 
-static const MCRGB color_table[] =
+static const OXTRGB color_table[] =
     {
         {"AliceBlue", 239, 247, 255},
         {"AntiqueWhite", 249, 232, 210},

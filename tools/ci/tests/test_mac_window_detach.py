@@ -21,9 +21,9 @@ The macOS text input services (the Accessibility Keyboard's suggestions,
 the text cursor indicator of macOS 14) keep the view of the last text input
 client and call its NSTextInputClient methods later, from a delayed
 perform, after the engine may have destroyed the window. The view kept a
-raw pointer to its MCMacPlatformWindow, so those calls took a death grip on
+raw pointer to its OXTMacPlatformWindow, so those calls took a death grip on
 freed memory and the grip's release deleted it a second time: OXT-Beyond
-crashed in ~MCPlatformWindow (MCGRegionDestroy) when Apply was pressed in
+crashed in ~OXTPlatformWindow (OXTGRegionDestroy) when Apply was pressed in
 the script editor after typing with the Accessibility Keyboard (
 rc.6.11 on macOS 14.8.1).
 
@@ -96,7 +96,7 @@ def methods(impl):
 
 # A use of the platform window that dereferences it or hands it to the
 # engine, which takes a death grip on it.
-USE = re.compile(r't_window\s*->|m_window\s*->|MCPlatformCallbackSend\w*\s*\(\s*(t_window|m_window|\[self platformWindow\])')
+USE = re.compile(r't_window\s*->|m_window\s*->|OXTPlatformCallbackSend\w*\s*\(\s*(t_window|m_window|\[self platformWindow\])')
 CHECK = re.compile(r'(t_window|m_window|\[self platformWindow\])\s*[!=]=\s*nil')
 
 
@@ -115,7 +115,7 @@ class MacWindowDetachTest(unittest.TestCase):
         self.text = strip_comments(read_source())
 
     def test_destructor_detaches_views_first(self):
-        start = self.text.index('MCMacPlatformWindow::~MCMacPlatformWindow(void)')
+        start = self.text.index('OXTMacPlatformWindow::~OXTMacPlatformWindow(void)')
         body = block_after(self.text, start)
         statements = [s.strip() for s in body.split(';') if s.strip()]
         self.assertGreaterEqual(len(statements), 2, body)
@@ -150,10 +150,10 @@ class MacWindowDetachTest(unittest.TestCase):
     def test_checker_sees_an_unchecked_use(self):
         # Fixture: the check must flag the bug it guards against.
         self.assertTrue(unchecked_uses('t_window = [self platformWindow];\n t_window -> HandleDragLeave();'))
-        self.assertTrue(unchecked_uses('MCPlatformCallbackSendRawKeyDown([self platformWindow], 1, 2, 3);'))
+        self.assertTrue(unchecked_uses('OXTPlatformCallbackSendRawKeyDown([self platformWindow], 1, 2, 3);'))
         self.assertFalse(unchecked_uses('t_window = [self platformWindow];\nif (t_window == nil) return;\nt_window -> X();'))
         self.assertFalse(unchecked_uses('if ([self platformWindow] == nil) return;\n'
-                                        'MCPlatformCallbackSendRawKeyDown([self platformWindow], 1, 2, 3);'))
+                                        'OXTPlatformCallbackSendRawKeyDown([self platformWindow], 1, 2, 3);'))
 
 
 if __name__ == '__main__':

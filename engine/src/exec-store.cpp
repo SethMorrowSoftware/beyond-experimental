@@ -33,7 +33,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCStorePurchasePropertyElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTStorePurchasePropertyElementInfo[] =
 {
     { "product identifier", P_PRODUCT_IDENTIFIER, false},
     { "quantity", P_PURCHASE_QUANTITY, false},
@@ -52,54 +52,54 @@ static MCExecEnumTypeElementInfo _kMCStorePurchasePropertyElementInfo[] =
     { "unknown", P_UNDEFINED, false}
 };
 
-static MCExecEnumTypeInfo _kMCStorePurchasePropertyTypeInfo =
+static OXTExecEnumTypeInfo _kOXTStorePurchasePropertyTypeInfo =
 {
     "Store.PurchaseProperty",
-    sizeof(_kMCStorePurchasePropertyElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCStorePurchasePropertyElementInfo
+    sizeof(_kOXTStorePurchasePropertyElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTStorePurchasePropertyElementInfo
 };
 
-MCExecEnumTypeInfo* kMCStorePurchasePropertyTypeInfo = &_kMCStorePurchasePropertyTypeInfo;
+OXTExecEnumTypeInfo* kOXTStorePurchasePropertyTypeInfo = &_kOXTStorePurchasePropertyTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 
-void MCStoreGetCanMakePurchase(MCExecContext& ctxt, bool& r_result)
+void OXTStoreGetCanMakePurchase(OXTExecContext& ctxt, bool& r_result)
 {
-    r_result = MCStoreCanMakePurchase();
+    r_result = OXTStoreCanMakePurchase();
 }
 
-void MCStoreExecEnablePurchaseUpdates(MCExecContext& ctxt)
+void OXTStoreExecEnablePurchaseUpdates(OXTExecContext& ctxt)
 {
-    if (!MCStoreEnablePurchaseUpdates())
+    if (!OXTStoreEnablePurchaseUpdates())
         ctxt.Throw();
 }
 
-void MCStoreExecDisablePurchaseUpdates(MCExecContext& ctxt)
+void OXTStoreExecDisablePurchaseUpdates(OXTExecContext& ctxt)
 {
-    if (!MCStoreDisablePurchaseUpdates())
+    if (!OXTStoreDisablePurchaseUpdates())
         ctxt.Throw();
 }
 
-void MCStoreExecRestorePurchases(MCExecContext& ctxt)
+void OXTStoreExecRestorePurchases(OXTExecContext& ctxt)
 {
-    if (!MCStoreRestorePurchases())
+    if (!OXTStoreRestorePurchases())
         ctxt.Throw();
 }
 
 
-void MCStoreGetPurchaseList(MCExecContext& ctxt, MCStringRef& r_list)
+void OXTStoreGetPurchaseList(OXTExecContext& ctxt, OXTStringRef& r_list)
 {
-    if (!MCPurchaseList(r_list))
+    if (!OXTPurchaseList(r_list))
         ctxt.Throw();
 }
 
-void MCStoreExecCreatePurchase(MCExecContext& ctxt, MCStringRef p_product_id, uint32_t& r_id)
+void OXTStoreExecCreatePurchase(OXTExecContext& ctxt, OXTStringRef p_product_id, uint32_t& r_id)
 {
-    MCPurchase *t_purchase = nil;
+    OXTPurchase *t_purchase = nil;
     bool t_success = true;
     
-    t_success = MCPurchaseCreate(p_product_id, nil, t_purchase);
+    t_success = OXTPurchaseCreate(p_product_id, nil, t_purchase);
     
     if (t_success)
         r_id = t_purchase->id;
@@ -107,19 +107,19 @@ void MCStoreExecCreatePurchase(MCExecContext& ctxt, MCStringRef p_product_id, ui
         ctxt.Throw();
 }
 
-void MCStoreGetPurchaseState(MCExecContext& ctxt, int p_id, MCStringRef& r_state)
+void OXTStoreGetPurchaseState(OXTExecContext& ctxt, int p_id, OXTStringRef& r_state)
 {
     const char* t_state = nil;
-	MCPurchase *t_purchase = nil;
+	OXTPurchase *t_purchase = nil;
     bool t_success = true;
     
-	t_success = MCPurchaseFindById(p_id, t_purchase);
+	t_success = OXTPurchaseFindById(p_id, t_purchase);
     
 	if (t_success)
-		t_success = MCPurchaseStateToString(t_purchase->state, t_state);
+		t_success = OXTPurchaseStateToString(t_purchase->state, t_state);
 	
 	if (t_success)
-        t_success = MCStringCreateWithCString(t_state, r_state);
+        t_success = OXTStringCreateWithCString(t_state, r_state);
     
     if (t_success)
         return;
@@ -127,29 +127,29 @@ void MCStoreGetPurchaseState(MCExecContext& ctxt, int p_id, MCStringRef& r_state
     ctxt.Throw();
 }
 
-void MCStoreGetPurchaseError(MCExecContext& ctxt, int p_id, MCStringRef& r_error)
+void OXTStoreGetPurchaseError(OXTExecContext& ctxt, int p_id, OXTStringRef& r_error)
 {
     bool t_success = true;
-	MCAutoStringRef t_error;
-	MCPurchase *t_purchase = nil;
+	OXTAutoStringRef t_error;
+	OXTPurchase *t_purchase = nil;
     
-    t_success = MCPurchaseFindById(p_id, t_purchase);
+    t_success = OXTPurchaseFindById(p_id, t_purchase);
 	
     // PM-2015-01-19: [[ Bug 14401 ]] Fixed mismerge issue that caused mobileStorePurchaseError to return empty 
     if (t_success)
-        t_success = (t_purchase != nil && t_purchase->state == kMCPurchaseStateError);
+        t_success = (t_purchase != nil && t_purchase->state == kOXTPurchaseStateError);
     
 	if (t_success)
-		t_success = MCPurchaseGetError(t_purchase, &t_error);
+		t_success = OXTPurchaseGetError(t_purchase, &t_error);
 	
 	if (t_success)
-        if (MCStringCopy(*t_error, r_error))
+        if (OXTStringCopy(*t_error, r_error))
             return;
     
     ctxt.Throw();
 }
 
-MCPropertyInfo *lookup_purchase_property(const MCPurchasePropertyTable *p_table, Properties p_which)
+OXTPropertyInfo *lookup_purchase_property(const OXTPurchasePropertyTable *p_table, Properties p_which)
 {
 	for(uindex_t i = 0; i < p_table -> size; i++)
 		if (p_table -> table[i] . property == p_which)
@@ -159,60 +159,60 @@ MCPropertyInfo *lookup_purchase_property(const MCPurchasePropertyTable *p_table,
 }
 
 
-void MCStoreExecGet(MCExecContext& ctxt, integer_t p_id, MCStringRef p_prop_name, MCValueRef& r_value)
+void OXTStoreExecGet(OXTExecContext& ctxt, integer_t p_id, OXTStringRef p_prop_name, OXTValueRef& r_value)
 {
-    MCPurchase *t_purchase = nil;
+    OXTPurchase *t_purchase = nil;
 	Properties t_property;
     
-    MCPropertyInfo *t_info;
+    OXTPropertyInfo *t_info;
     t_info = nil;
     
-    if (MCPurchaseFindById(p_id, t_purchase) && MCPurchaseLookupProperty(p_prop_name, t_property))
+    if (OXTPurchaseFindById(p_id, t_purchase) && OXTPurchaseLookupProperty(p_prop_name, t_property))
         t_info = lookup_purchase_property(getpropertytable(), t_property);
     
 	if (t_info != nil)
 	{
 
-		MCExecValue t_value;
-        MCExecFetchProperty(ctxt, t_info, t_purchase, t_value);
-		MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeValueRef, &r_value);
+		OXTExecValue t_value;
+        OXTExecFetchProperty(ctxt, t_info, t_purchase, t_value);
+		OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeValueRef, &r_value);
         return;
     }
     
     ctxt .Throw();
 }
 
-void MCStoreExecSet(MCExecContext& ctxt, integer_t p_id, MCStringRef p_prop_name, MCValueRef p_value)
+void OXTStoreExecSet(OXTExecContext& ctxt, integer_t p_id, OXTStringRef p_prop_name, OXTValueRef p_value)
 {
-    MCPurchase *t_purchase = nil;
+    OXTPurchase *t_purchase = nil;
 	Properties t_property;
     
-    MCPropertyInfo *t_info;
+    OXTPropertyInfo *t_info;
     t_info = nil;
     
-    if (MCPurchaseFindById(p_id, t_purchase) && MCPurchaseLookupProperty(p_prop_name, t_property))
+    if (OXTPurchaseFindById(p_id, t_purchase) && OXTPurchaseLookupProperty(p_prop_name, t_property))
         t_info = lookup_purchase_property(getpropertytable(), t_property);
 	
 	if (t_info != nil)
 	{
-		MCExecValue t_value;
-		MCExecValueTraits<MCValueRef>::set(t_value, MCValueRetain(p_value));
-        MCExecStoreProperty(ctxt, t_info, t_purchase, t_value);
+		OXTExecValue t_value;
+		OXTExecValueTraits<OXTValueRef>::set(t_value, OXTValueRetain(p_value));
+        OXTExecStoreProperty(ctxt, t_info, t_purchase, t_value);
         return;
 	}
     
     ctxt . Throw();
 }
 
-void MCStoreExecSendPurchaseRequest(MCExecContext& ctxt, uint32_t p_id)
+void OXTStoreExecSendPurchaseRequest(OXTExecContext& ctxt, uint32_t p_id)
 {
-	MCPurchase *t_purchase = nil;
+	OXTPurchase *t_purchase = nil;
     bool t_success = true;
     
-    t_success = MCPurchaseFindById(p_id, t_purchase);
+    t_success = OXTPurchaseFindById(p_id, t_purchase);
 	
 	if (t_success)
-		t_success = MCPurchaseSendRequest(t_purchase);
+		t_success = OXTPurchaseSendRequest(t_purchase);
     
     if (t_success)
         return;
@@ -220,51 +220,51 @@ void MCStoreExecSendPurchaseRequest(MCExecContext& ctxt, uint32_t p_id)
         ctxt.Throw();
 }
 
-void MCStoreExecMakePurchase(MCExecContext& ctxt, MCStringRef p_product_id, MCStringRef p_quantity, MCStringRef p_payload)
+void OXTStoreExecMakePurchase(OXTExecContext& ctxt, OXTStringRef p_product_id, OXTStringRef p_quantity, OXTStringRef p_payload)
 {
     bool t_success;
 	t_success = true;
     
     if (t_success)
-		t_success = MCStoreMakePurchase(p_product_id, p_quantity, p_payload);
+		t_success = OXTStoreMakePurchase(p_product_id, p_quantity, p_payload);
     
     if (!t_success)
         ctxt . Throw();
 }
 
-void MCStoreExecConfirmPurchase(MCExecContext& ctxt, MCStringRef p_product_id)
+void OXTStoreExecConfirmPurchase(OXTExecContext& ctxt, OXTStringRef p_product_id)
 {
     bool t_success;
-	MCPurchase *t_purchase;
+	OXTPurchase *t_purchase;
     
-    t_success = MCPurchaseFindByProdId(p_product_id, t_purchase);
+    t_success = OXTPurchaseFindByProdId(p_product_id, t_purchase);
     
     if (t_success)
-        t_success = MCPurchaseConfirmDelivery(t_purchase);
+        t_success = OXTPurchaseConfirmDelivery(t_purchase);
     
     if (!t_success)
         ctxt . Throw();
 }
 
-void MCStoreExecProductSetType(MCExecContext &ctxt, MCStringRef p_product_id, MCStringRef p_product_type)
+void OXTStoreExecProductSetType(OXTExecContext &ctxt, OXTStringRef p_product_id, OXTStringRef p_product_type)
 {
-    if (!MCStoreProductSetType(p_product_id, p_product_type))
+    if (!OXTStoreProductSetType(p_product_id, p_product_type))
         ctxt . Throw();
 }
 
 
-void MCStoreExecConfirmPurchaseDelivery(MCExecContext& ctxt, uint32_t p_id)
+void OXTStoreExecConfirmPurchaseDelivery(OXTExecContext& ctxt, uint32_t p_id)
 {
-	MCPurchase *t_purchase = nil;
+	OXTPurchase *t_purchase = nil;
     bool t_success = true;
     
-    t_success = MCPurchaseFindById(p_id, t_purchase);
+    t_success = OXTPurchaseFindById(p_id, t_purchase);
     
     if (t_success)
-        t_success = (t_purchase->state == kMCPurchaseStatePaymentReceived || t_purchase->state == kMCPurchaseStateRefunded || t_purchase->state == kMCPurchaseStateRestored);
+        t_success = (t_purchase->state == kOXTPurchaseStatePaymentReceived || t_purchase->state == kOXTPurchaseStateRefunded || t_purchase->state == kOXTPurchaseStateRestored);
 	
 	if (t_success)
-		t_success = MCPurchaseConfirmDelivery(t_purchase);
+		t_success = OXTPurchaseConfirmDelivery(t_purchase);
     
     if (t_success)
         return;
@@ -272,23 +272,23 @@ void MCStoreExecConfirmPurchaseDelivery(MCExecContext& ctxt, uint32_t p_id)
         ctxt.Throw();
 }
 
-void MCStoreExecRequestProductDetails(MCExecContext& ctxt, MCStringRef p_product_id)
+void OXTStoreExecRequestProductDetails(OXTExecContext& ctxt, OXTStringRef p_product_id)
 {
-    if (MCStoreRequestProductDetails(p_product_id))
+    if (OXTStoreRequestProductDetails(p_product_id))
         return;
     
     ctxt.Throw();
 }
 
-void MCStoreExecPurchaseVerify(MCExecContext& ctxt, uint32_t p_id, bool p_verified)
+void OXTStoreExecPurchaseVerify(OXTExecContext& ctxt, uint32_t p_id, bool p_verified)
 {
-    MCPurchase *t_purchase = nil;
+    OXTPurchase *t_purchase = nil;
     bool t_success = true;    
     
-    t_success = MCPurchaseFindById(p_id, t_purchase);
+    t_success = OXTPurchaseFindById(p_id, t_purchase);
     
     if (t_success)
-        MCPurchaseVerify(t_purchase, p_verified);
+        OXTPurchaseVerify(t_purchase, p_verified);
 
     if (t_success)
         return;
@@ -296,21 +296,21 @@ void MCStoreExecPurchaseVerify(MCExecContext& ctxt, uint32_t p_id, bool p_verifi
     ctxt.Throw();
 }
 
-void MCStoreExecReceiveProductDetails(MCExecContext &ctxt, MCStringRef p_product_id, MCStringRef &r_result)
+void OXTStoreExecReceiveProductDetails(OXTExecContext &ctxt, OXTStringRef p_product_id, OXTStringRef &r_result)
 {
-    MCAutoStringRef t_result;
-    if (MCStoreReceiveProductDetails(p_product_id, &t_result))
+    OXTAutoStringRef t_result;
+    if (OXTStoreReceiveProductDetails(p_product_id, &t_result))
     {
-        r_result = MCValueRetain(*t_result);
+        r_result = OXTValueRetain(*t_result);
         return;
     }
     
     ctxt.Throw();
 }
 
-void MCStoreExecConsumePurchase(MCExecContext &ctxt, MCStringRef p_product_id)
+void OXTStoreExecConsumePurchase(OXTExecContext &ctxt, OXTStringRef p_product_id)
 {
-    if (MCStoreConsumePurchase(p_product_id))
+    if (OXTStoreConsumePurchase(p_product_id))
         return;
     
     ctxt.Throw();

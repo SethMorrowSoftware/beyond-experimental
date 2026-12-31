@@ -37,7 +37,7 @@
 // NOTE:
 // At the moment we implement the menu directly for cocoa as Mac is the only
 // platform that uses native menus - we will probably want to abstract in a
-// similar way to the MCPlatformWindow at a later date though.
+// similar way to the OXTPlatformWindow at a later date though.
 
 static uint32_t s_menu_select_lock = 0;
 // SN-2014-11-06: [[ Bug 13836 ]] Stores whether a quit item got selected
@@ -1055,15 +1055,15 @@ static const int kDiamondTiffImageLength = sizeof(kDiamondTiffImage);
 // At the moment, we only do menus for Mac so we implement directly without a
 // 'derived' class idea. Indeed, a platform menu is nothing more than a wrapper
 // around NSMenu.
-struct MCPlatformMenu
+struct OXTPlatformMenu
 {
 	uint32_t references;
 	NSMenu *menu;
-	MCMenuDelegate *menu_delegate;
+	OXTMenuDelegate *menu_delegate;
     
     // Hold the references to any submenus which are in this menu's items;
     // otherwise false-positives occur when looking for leaks.
-    MCPlatformMenuRef *submenus;
+    OXTPlatformMenuRef *submenus;
     uindex_t submenu_count;
 	
 	// If the menu is being used as a menubar then this is true. When this
@@ -1086,28 +1086,28 @@ struct MCPlatformMenu
 ////////////////////////////////////////////////////////////////////////////////
 
 // The menuref currently set as the menubar.
-static MCPlatformMenuRef s_menubar = nil;
+static OXTPlatformMenuRef s_menubar = nil;
 
 // The delegate for the app menu.
 static com_runrev_livecode_MCAppMenuDelegate *s_app_menu_delegate = nil;
 
 // The platform menu of an NSMenu, or nil if it is not one of the engine's.
-static MCPlatformMenuRef MCPlatformMenuRefOfNSMenu(NSMenu *p_menu);
+static OXTPlatformMenuRef OXTPlatformMenuRefOfNSMenu(NSMenu *p_menu);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCShadowedItemTags
+enum OXTShadowedItemTags
 {
-    kMCShadowedItemAbout = 'abou',
-    kMCShadowedItemPreferences = 'pref',
-    kMCShadowedItemQuit = 'quit'
+    kOXTShadowedItemAbout = 'abou',
+    kOXTShadowedItemPreferences = 'pref',
+    kOXTShadowedItemQuit = 'quit'
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 @implementation com_runrev_livecode_MCMenuDelegate
 
-- (id)initWithPlatformMenuRef: (MCPlatformMenuRef)p_menu_ref
+- (id)initWithPlatformMenuRef: (OXTPlatformMenuRef)p_menu_ref
 {
 	self = [super init];
 	if (self == nil)
@@ -1125,7 +1125,7 @@ enum MCShadowedItemTags
 
 //////////
 
-- (MCPlatformMenuRef)platformMenuRef
+- (OXTPlatformMenuRef)platformMenuRef
 {
 	return m_menu;
 }
@@ -1183,7 +1183,7 @@ enum MCShadowedItemTags
     // SN-2014-11-06: [[ Bug 13849 ]] ...since rebuilding a menubar sends mouseDown to the menubar
     if ([menu supermenu] == nil || !s_open_menubar_items)
     {
-        MCPlatformCallbackSendMenuUpdate(m_menu);
+        OXTPlatformCallbackSendMenuUpdate(m_menu);
     }
     
     // MW-2014-10-29: [[ Bug 13848 ]] Only do the item hiding if this is part of a menubar
@@ -1193,7 +1193,7 @@ enum MCShadowedItemTags
         [self hideShadowedMenuItems: menu];
         
         // OXT-Beyond: the menu update above rebuilds EVERY menu of the
-        //   menubar (MCPlatformHandleMenuUpdate removes and repopulates them
+        //   menubar (OXTPlatformHandleMenuUpdate removes and repopulates them
         //   all), but the items were hidden only in the menu about to open.
         //   The others came back with their About, Preferences or Quit item
         //   shown, and a menu that a slide along the menubar went back to
@@ -1209,7 +1209,7 @@ enum MCShadowedItemTags
             {
                 NSMenu *t_submenu = [t_item submenu];
                 if (t_submenu == nil || t_submenu == menu ||
-                    MCPlatformMenuRefOfNSMenu(t_submenu) == nil)
+                    OXTPlatformMenuRefOfNSMenu(t_submenu) == nil)
                     continue;
                 [self hideShadowedMenuItems: t_submenu];
             }
@@ -1221,14 +1221,14 @@ enum MCShadowedItemTags
 //   menubar, which the application menu shows instead, hidden
 - (void)hideShadowedMenuItems:(NSMenu *)menu
 {
-    [self hideShadowedMenuItem: kMCShadowedItemAbout menu: menu];
-    [self hideShadowedMenuItem: kMCShadowedItemPreferences menu: menu];
-    [self hideShadowedMenuItem: kMCShadowedItemQuit menu: menu];
+    [self hideShadowedMenuItem: kOXTShadowedItemAbout menu: menu];
+    [self hideShadowedMenuItem: kOXTShadowedItemPreferences menu: menu];
+    [self hideShadowedMenuItem: kOXTShadowedItemQuit menu: menu];
 }
 
 - (void)menuItemSelected: (id)sender
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     NSMenuItem *t_item;
@@ -1243,13 +1243,13 @@ enum MCShadowedItemTags
     t_quit_accelerator_present = false;
     if ([[t_item keyEquivalent] isEqualToString: @"q"])
     {
-        MCPlatformMenuRef t_menu_ref = MCPlatformMenuRefOfNSMenu([t_item menu]);
+        OXTPlatformMenuRef t_menu_ref = OXTPlatformMenuRefOfNSMenu([t_item menu]);
         t_quit_accelerator_present = t_menu_ref != nil && t_menu_ref -> quit_item != nil;
     }
     
 	if (s_menu_select_lock == 0 || t_quit_accelerator_present)
     {
-		MCPlatformCallbackSendMenuSelect(m_menu, [[t_item menu] indexOfItem: t_item]);
+		OXTPlatformCallbackSendMenuSelect(m_menu, [[t_item menu] indexOfItem: t_item]);
         s_menu_item_selected = true;
     }
     
@@ -1320,7 +1320,7 @@ enum MCShadowedItemTags
         uint32_t t_old_menu_select_lock;
         t_old_menu_select_lock = s_menu_select_lock;
         s_menu_select_lock = 0;
-		[(MCMenuDelegate *)[[t_shadow menu] delegate] menuItemSelected: t_shadow];
+		[(OXTMenuDelegate *)[[t_shadow menu] delegate] menuItemSelected: t_shadow];
         s_menu_select_lock = t_old_menu_select_lock;
     }
 }
@@ -1365,20 +1365,20 @@ enum MCShadowedItemTags
 //  so we quit!
 - (void)quitApplicationSelected: (id)sender
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     // IM-2015-11-13: [[ Bug 16288 ]] Send shutdown request rather than terminating immediately
 	//    to allow shutdown in orderly fashion.
 	bool t_shutdown;
-	MCPlatformCallbackSendApplicationShutdownRequest(t_shutdown);
+	OXTPlatformCallbackSendApplicationShutdownRequest(t_shutdown);
 }
 
 // SN-2014-11-10: [[ Bug 13836 ]] The menubar should be updated if left item is clicked
 - (void)menuNeedsUpdate: (NSMenu *)menu
 {
     if (!s_open_menubar_items)
-        MCPlatformCallbackSendMenuUpdate(s_menubar);
+        OXTPlatformCallbackSendMenuUpdate(s_menubar);
 }
 
 - (BOOL)validateMenuItem: (NSMenuItem *)item
@@ -1424,33 +1424,33 @@ enum MCShadowedItemTags
 
 @end
 
-@compatibility_alias MCMenuHandlingKeys com_runrev_livecode_MCMenuHandlingKeys;
+@compatibility_alias OXTMenuHandlingKeys com_runrev_livecode_MCMenuHandlingKeys;
 
 // SN-2014-12-16: [[ Bug 14185 ]] Functions to save and restore the selected quit state
 uint32_t s_quitting_state_count = 0;
 uint8_t *s_quitting_states;
 
-void MCMacPlatformSaveQuittingState()
+void OXTMacPlatformSaveQuittingState()
 {
-    MCMemoryReallocate(s_quitting_states, s_quitting_state_count + 1, s_quitting_states);
+    OXTMemoryReallocate(s_quitting_states, s_quitting_state_count + 1, s_quitting_states);
     s_quitting_states[s_quitting_state_count] = s_quit_selected;
     
     ++s_quitting_state_count;
     s_quit_selected = false;
 }
 
-void MCMacPlatformPopQuittingState()
+void OXTMacPlatformPopQuittingState()
 {
     s_quit_selected = s_quitting_states[s_quitting_state_count - 1];
     
     --s_quitting_state_count;
-    MCMemoryReallocate(s_quitting_states, s_quitting_state_count, s_quitting_states);
+    OXTMemoryReallocate(s_quitting_states, s_quitting_state_count, s_quitting_states);
 }
 
 // SN-2014-11-06: [[ Bug 13836 ]] Returns whether the last item clicked was a shadowed item.
 // SN-2014-12-16: [[ Bug 14185 ]] Name changed as it only returns whether a 'Quit' item
 // has been selected.
-bool MCMacPlatformIsInQuittingState(void)
+bool OXTMacPlatformIsInQuittingState(void)
 {
 	bool t_occurred;
 	t_occurred = s_quit_selected;
@@ -1458,12 +1458,12 @@ bool MCMacPlatformIsInQuittingState(void)
 	return t_occurred;
 }
 
-void MCMacPlatformLockMenuSelect(void)
+void OXTMacPlatformLockMenuSelect(void)
 {
 	s_menu_select_lock += 1;
 }
 
-void MCMacPlatformUnlockMenuSelect(void)
+void OXTMacPlatformUnlockMenuSelect(void)
 {
 	s_menu_select_lock -= 1;
 }
@@ -1474,18 +1474,18 @@ void MCMacPlatformUnlockMenuSelect(void)
 {
 	// If the event is not targetted at one of our windows, we just let things
 	// flow as normal.
-	if (![[[event window] delegate] isKindOfClass: [MCWindowDelegate class]])
+	if (![[[event window] delegate] isKindOfClass: [OXTWindowDelegate class]])
         return [super performKeyEquivalent: event];
     
     // SN-2014-12-16; [[ Bug 14185 ]] We want to store the previous state, as when using answer
     //  for example, we still want the key event to be processed.
-    MCMacPlatformSaveQuittingState();
+    OXTMacPlatformSaveQuittingState();
     
 	// Otherwise, we lock menuSelect firing, and propagate a keydown/keyup.
 	BOOL t_key_equiv;
-	MCMacPlatformLockMenuSelect();
+	OXTMacPlatformLockMenuSelect();
 	t_key_equiv = [super performKeyEquivalent: event];
-	MCMacPlatformUnlockMenuSelect();
+	OXTMacPlatformUnlockMenuSelect();
 
     BOOL t_force_keypress;
     t_force_keypress = NO;
@@ -1494,36 +1494,36 @@ void MCMacPlatformUnlockMenuSelect(void)
     //  that are reserved by Cocoa trigger keypress events for the engine to handle.
     if (!t_key_equiv)
     {
-        MCPlatformKeyCode t_keycode;
-        MCMacPlatformMapKeyCode([event keyCode], [event modifierFlags], t_keycode);
-        t_force_keypress = t_keycode == kMCPlatformKeyCodeTab || t_keycode == kMCPlatformKeyCodeEscape;
+        OXTPlatformKeyCode t_keycode;
+        OXTMacPlatformMapKeyCode([event keyCode], [event modifierFlags], t_keycode);
+        t_force_keypress = t_keycode == kOXTPlatformKeyCodeTab || t_keycode == kOXTPlatformKeyCodeEscape;
     }
     
     // SN-2014-11-06: [[ Bug 13510 ]] Ensure that we don't get further, if a shadow item was selected
     //  and that Cocoa will stop looking for key equivalent amongst the application's menus
-    //  Calling MCMacPlatformWasShadowItemSelected here ensure that the state is reset for each event.
+    //  Calling OXTMacPlatformWasShadowItemSelected here ensure that the state is reset for each event.
     // SN-2014-12-16; [[ Bug 14185 ]] Name changed as we only check whether a 'Quit' item was selected.
-    if (MCMacPlatformIsInQuittingState())
+    if (OXTMacPlatformIsInQuittingState())
     {
-        MCMacPlatformPopQuittingState();
+        OXTMacPlatformPopQuittingState();
         return YES;
     }
     
     // SN-2014-12-16: [[ Bug 14185 ]] Pop the last state saved.
-    MCMacPlatformPopQuittingState();
+    OXTMacPlatformPopQuittingState();
     
     // MW-2014-04-10: [[ Bug 12047 ]] If it was found as a key equivalent dispatch
     //   a keypress so the engine can handle it. Otherwise we return NO and the
     //   event is handled normally.
     if (t_key_equiv || t_force_keypress)
     {
-        MCMacPlatformWindow *t_window = [(MCWindowDelegate *)[[event window] delegate] platformWindow];
+        OXTMacPlatformWindow *t_window = [(OXTWindowDelegate *)[[event window] delegate] platformWindow];
         
         // MW-2014-04-24: [[ Bug 12284 ]] If we get here then it could have come from
         //   an 'external' view and thus the event will not have gone through any
         //   of our view code - so make sure modifiers are up to date (otherwise command
         //   key shortcuts don't work!).
-        MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+        OXTMacPlatformHandleModifiersChanged(OXTMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
         
         // SN-2014-11-06: [[ Bug 13836 ]] We don't want to recreate every menu existing for each keyEvent
         // MW-2014-10-29: [[ Bug 13847 ]] Make sure we only update menus once per accelerator.
@@ -1535,7 +1535,7 @@ void MCMacPlatformUnlockMenuSelect(void)
 //                NSMenu *t_submenu;
 //                t_submenu = [[s_menubar -> menu itemAtIndex: i] submenu];
 //                if (t_submenu != nil)
-//                    MCPlatformCallbackSendMenuUpdate([(MCMenuDelegate *)[t_submenu delegate] platformMenuRef]);
+//                    OXTPlatformCallbackSendMenuUpdate([(OXTMenuDelegate *)[t_submenu delegate] platformMenuRef]);
 //            }
 //        }
         
@@ -1555,17 +1555,17 @@ void MCMacPlatformUnlockMenuSelect(void)
 // engine's: AppKit adds menus of its own to an application's menus (on macOS
 // 15, apps built with its SDK get "Writing Tools" and "AutoFill" submenus in
 // their Edit menu), and their delegates are AppKit's, or nil.
-static MCPlatformMenuRef MCPlatformMenuRefOfNSMenu(NSMenu *p_menu)
+static OXTPlatformMenuRef OXTPlatformMenuRefOfNSMenu(NSMenu *p_menu)
 {
 	if (p_menu == nil)
 		return nil;
 	id t_delegate = [p_menu delegate];
 	if (![t_delegate isKindOfClass: [com_runrev_livecode_MCMenuDelegate class]])
 		return nil;
-	return [(MCMenuDelegate *)t_delegate platformMenuRef];
+	return [(OXTMenuDelegate *)t_delegate platformMenuRef];
 }
 
-static void MCPlatformAddSubmenuToMenu(MCPlatformMenuRef p_menu, MCPlatformMenuRef p_submenu)
+static void OXTPlatformAddSubmenuToMenu(OXTPlatformMenuRef p_menu, OXTPlatformMenuRef p_submenu)
 {
     uindex_t t_first_free = p_menu->submenu_count;
     for(uindex_t i = 0; i < p_menu->submenu_count; i++)
@@ -1584,7 +1584,7 @@ static void MCPlatformAddSubmenuToMenu(MCPlatformMenuRef p_menu, MCPlatformMenuR
     
     if (t_first_free == p_menu->submenu_count)
     {
-        /* UNCHECKED */ MCMemoryResizeArray(p_menu->submenu_count + 1,
+        /* UNCHECKED */ OXTMemoryResizeArray(p_menu->submenu_count + 1,
                                             p_menu->submenus,
                                             p_menu->submenu_count);
     }
@@ -1592,7 +1592,7 @@ static void MCPlatformAddSubmenuToMenu(MCPlatformMenuRef p_menu, MCPlatformMenuR
     p_menu->submenus[t_first_free] = p_submenu;
 }
 
-static void MCPlatformRemoveSubmenuFromMenu(MCPlatformMenuRef p_menu, MCPlatformMenuRef p_submenu)
+static void OXTPlatformRemoveSubmenuFromMenu(OXTPlatformMenuRef p_menu, OXTPlatformMenuRef p_submenu)
 {
     for(uindex_t i = 0; i < p_menu->submenu_count; i++)
     {
@@ -1606,7 +1606,7 @@ static void MCPlatformRemoveSubmenuFromMenu(MCPlatformMenuRef p_menu, MCPlatform
 
 // Helper method that frees anything associated with an NSMenuItem in an NSMenu
 // (at the moment, this is the submenu).
-static void MCPlatformDestroyMenuItem(MCPlatformMenuRef p_menu, uindex_t p_index)
+static void OXTPlatformDestroyMenuItem(OXTPlatformMenuRef p_menu, uindex_t p_index)
 {
 	NSMenuItem *t_item;
 	t_item = [p_menu -> menu itemAtIndex: p_index];
@@ -1616,8 +1616,8 @@ static void MCPlatformDestroyMenuItem(MCPlatformMenuRef p_menu, uindex_t p_index
 	if (t_submenu == nil)
 		return;
 	
-	MCPlatformMenuRef t_submenu_ref;
-	t_submenu_ref = MCPlatformMenuRefOfNSMenu(t_submenu);
+	OXTPlatformMenuRef t_submenu_ref;
+	t_submenu_ref = OXTPlatformMenuRefOfNSMenu(t_submenu);
 	
 	// A submenu AppKit added is AppKit's to keep.
 	if (t_submenu_ref == nil)
@@ -1627,15 +1627,15 @@ static void MCPlatformDestroyMenuItem(MCPlatformMenuRef p_menu, uindex_t p_index
 	// refs).
     [t_item setSubmenu: nil];
     
-    MCPlatformRemoveSubmenuFromMenu(p_menu, t_submenu_ref);
+    OXTPlatformRemoveSubmenuFromMenu(p_menu, t_submenu_ref);
 	
 	// Now release the platform menu.
-	MCPlatformReleaseMenu(t_submenu_ref);
+	OXTPlatformReleaseMenu(t_submenu_ref);
 }
 
 // Map the incoming index to the internal menu item index (taking into account
 // whether the menu is the menubar).
-static void MCPlatformMapMenuItemIndex(MCPlatformMenuRef p_menu, uindex_t& x_index)
+static void OXTPlatformMapMenuItemIndex(OXTPlatformMenuRef p_menu, uindex_t& x_index)
 {
 	// If the menu is the menubar, adjust for the application menu (always first).
 	if (p_menu -> is_menubar)
@@ -1644,31 +1644,31 @@ static void MCPlatformMapMenuItemIndex(MCPlatformMenuRef p_menu, uindex_t& x_ind
 
 // Clamp the incoming index to an internal menu item insertion index (taking into
 // account whether the menu is the menubar).
-static void MCPlatformClampMenuItemIndex(MCPlatformMenuRef p_menu, uindex_t& x_index)
+static void OXTPlatformClampMenuItemIndex(OXTPlatformMenuRef p_menu, uindex_t& x_index)
 {
 	if (x_index < UINDEX_MAX && p_menu -> is_menubar)
 		x_index += 1;
-	x_index = MCMin((unsigned)[p_menu -> menu numberOfItems], x_index);
+	x_index = OXTMin((unsigned)[p_menu -> menu numberOfItems], x_index);
 }
 
-void MCPlatformCreateMenu(MCPlatformMenuRef& r_menu)
+void OXTPlatformCreateMenu(OXTPlatformMenuRef& r_menu)
 {
-	MCPlatformMenuRef t_menu;
-	/* UNCHECKED */ MCMemoryNew(t_menu);
+	OXTPlatformMenuRef t_menu;
+	/* UNCHECKED */ OXTMemoryNew(t_menu);
 	
 	t_menu -> references = 1;
 	
-	t_menu -> menu = [[MCMenuHandlingKeys alloc] initWithTitle: @""];
+	t_menu -> menu = [[OXTMenuHandlingKeys alloc] initWithTitle: @""];
 	
 	// tperry 7-12-2025 -- add dark mode support for ComboBox background
 	// Set appearance for dark mode support
-	extern bool MCPlatformGetSystemAppearanceIsDark(void);
-	if (MCPlatformGetSystemAppearanceIsDark())
+	extern bool OXTPlatformGetSystemAppearanceIsDark(void);
+	if (OXTPlatformGetSystemAppearanceIsDark())
 		[t_menu -> menu setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
 	else
 		[t_menu -> menu setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameAqua]];
 	
-	t_menu -> menu_delegate = [[MCMenuDelegate alloc] initWithPlatformMenuRef: t_menu];
+	t_menu -> menu_delegate = [[OXTMenuDelegate alloc] initWithPlatformMenuRef: t_menu];
 	[t_menu -> menu setDelegate: t_menu -> menu_delegate];
     t_menu -> is_menubar = false;
 	
@@ -1687,12 +1687,12 @@ void MCPlatformCreateMenu(MCPlatformMenuRef& r_menu)
 	r_menu = t_menu;
 }
 
-void MCPlatformRetainMenu(MCPlatformMenuRef p_menu)
+void OXTPlatformRetainMenu(OXTPlatformMenuRef p_menu)
 {
 	p_menu -> references += 1;
 }
 
-void MCPlatformReleaseMenu(MCPlatformMenuRef p_menu)
+void OXTPlatformReleaseMenu(OXTPlatformMenuRef p_menu)
 {
 	if (p_menu == nil)
 		return;
@@ -1703,25 +1703,25 @@ void MCPlatformReleaseMenu(MCPlatformMenuRef p_menu)
 	
 	// Release any submenus.
 	for(uindex_t i = 0; i < [p_menu -> menu numberOfItems]; i++)
-		MCPlatformDestroyMenuItem(p_menu, i);
+		OXTPlatformDestroyMenuItem(p_menu, i);
 	
 	[p_menu -> menu release];
 	[p_menu -> menu_delegate release];
     [p_menu -> about_item release];
     [p_menu -> preferences_item release];
     [p_menu -> quit_item release];
-    MCMemoryDeleteArray(p_menu->submenus);
-	MCMemoryDelete(p_menu);
+    OXTMemoryDeleteArray(p_menu->submenus);
+	OXTMemoryDelete(p_menu);
 }
 
-void MCPlatformSetMenuTitle(MCPlatformMenuRef p_menu, MCStringRef p_title)
+void OXTPlatformSetMenuTitle(OXTPlatformMenuRef p_menu, OXTStringRef p_title)
 {
-    MCAutoStringRefAsCFString t_cf_string;
+    OXTAutoStringRefAsCFString t_cf_string;
     /* UNCHECKED */ t_cf_string . Lock(p_title);
     [p_menu -> menu setTitle: (NSString*)*t_cf_string];
 }
 
-void MCPlatformCountMenuItems(MCPlatformMenuRef p_menu, uindex_t& r_count)
+void OXTPlatformCountMenuItems(OXTPlatformMenuRef p_menu, uindex_t& r_count)
 {
 	r_count = [p_menu -> menu numberOfItems];
 	
@@ -1730,9 +1730,9 @@ void MCPlatformCountMenuItems(MCPlatformMenuRef p_menu, uindex_t& r_count)
 		r_count -= 1;
 }
 
-void MCPlatformAddMenuItem(MCPlatformMenuRef p_menu, uindex_t p_where)
+void OXTPlatformAddMenuItem(OXTPlatformMenuRef p_menu, uindex_t p_where)
 {
-	MCPlatformClampMenuItemIndex(p_menu, p_where);
+	OXTPlatformClampMenuItemIndex(p_menu, p_where);
 	
 	NSMenuItem *t_item;
 	t_item = [[NSMenuItem alloc] initWithTitle: @"" action: @selector(menuItemSelected:) keyEquivalent: @""];
@@ -1746,29 +1746,29 @@ void MCPlatformAddMenuItem(MCPlatformMenuRef p_menu, uindex_t p_where)
 	[t_item release];
 }
 
-void MCPlatformAddMenuSeparatorItem(MCPlatformMenuRef p_menu, uindex_t p_where)
+void OXTPlatformAddMenuSeparatorItem(OXTPlatformMenuRef p_menu, uindex_t p_where)
 {
-	MCPlatformClampMenuItemIndex(p_menu, p_where);
+	OXTPlatformClampMenuItemIndex(p_menu, p_where);
 	
     [p_menu -> menu insertItem: [NSMenuItem separatorItem] atIndex: p_where];
 }
  
-void MCPlatformRemoveMenuItem(MCPlatformMenuRef p_menu, uindex_t p_where)
+void OXTPlatformRemoveMenuItem(OXTPlatformMenuRef p_menu, uindex_t p_where)
 {
-	MCPlatformMapMenuItemIndex(p_menu, p_where);
+	OXTPlatformMapMenuItemIndex(p_menu, p_where);
 	
-	MCPlatformDestroyMenuItem(p_menu, p_where);
+	OXTPlatformDestroyMenuItem(p_menu, p_where);
 	[p_menu -> menu removeItemAtIndex: p_where];
 }
 
-void MCPlatformRemoveAllMenuItems(MCPlatformMenuRef p_menu)
+void OXTPlatformRemoveAllMenuItems(OXTPlatformMenuRef p_menu)
 {
 	for(uindex_t i = 0; i < [p_menu -> menu numberOfItems]; i++)
-		MCPlatformDestroyMenuItem(p_menu, i);
+		OXTPlatformDestroyMenuItem(p_menu, i);
 	[p_menu -> menu removeAllItems];
 }
 
-void MCPlatformGetMenuParent(MCPlatformMenuRef p_menu, MCPlatformMenuRef& r_parent, uindex_t& r_index)
+void OXTPlatformGetMenuParent(OXTPlatformMenuRef p_menu, OXTPlatformMenuRef& r_parent, uindex_t& r_index)
 {
 	NSMenu *t_parent;
 	t_parent = [p_menu -> menu supermenu];
@@ -1780,7 +1780,7 @@ void MCPlatformGetMenuParent(MCPlatformMenuRef p_menu, MCPlatformMenuRef& r_pare
 	}
 	
 	r_index = [t_parent indexOfItemWithSubmenu: p_menu -> menu];
-	r_parent = MCPlatformMenuRefOfNSMenu(t_parent);
+	r_parent = OXTPlatformMenuRefOfNSMenu(t_parent);
 	if (r_parent == nil)
 	{
 		r_index = 0;
@@ -1790,31 +1790,31 @@ void MCPlatformGetMenuParent(MCPlatformMenuRef p_menu, MCPlatformMenuRef& r_pare
 		r_index -= 1;
 }
 
-void MCPlatformGetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, MCPlatformMenuItemProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTPlatformGetMenuItemProperty(OXTPlatformMenuRef p_menu, uindex_t p_index, OXTPlatformMenuItemProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
-	MCPlatformMapMenuItemIndex(p_menu, p_index);
+	OXTPlatformMapMenuItemIndex(p_menu, p_index);
 	
 	NSMenuItem *t_item;
 	t_item = [p_menu -> menu itemAtIndex: p_index];
     
 	switch(p_property)
 	{
-		case kMCPlatformMenuItemPropertyTitle:
-			/* UNCHECKED */ MCStringCreateWithCFStringRef((CFStringRef)[t_item title], *(MCStringRef*)r_value);
+		case kOXTPlatformMenuItemPropertyTitle:
+			/* UNCHECKED */ OXTStringCreateWithCFStringRef((CFStringRef)[t_item title], *(OXTStringRef*)r_value);
 			break;
-		case kMCPlatformMenuItemPropertyTag:
-			/* UNCHECKED */ MCStringCreateWithCFStringRef((CFStringRef)[t_item representedObject], *(MCStringRef*)r_value);
+		case kOXTPlatformMenuItemPropertyTag:
+			/* UNCHECKED */ OXTStringCreateWithCFStringRef((CFStringRef)[t_item representedObject], *(OXTStringRef*)r_value);
 			break;
-        case kMCPlatformMenuItemPropertySubmenu:
+        case kOXTPlatformMenuItemPropertySubmenu:
         {
             NSMenu *t_current_submenu = [t_item submenu];
             
-            MCPlatformMenuRef t_current_submenu_ref = nil;
+            OXTPlatformMenuRef t_current_submenu_ref = nil;
             if (t_current_submenu != nil)
             {
-                t_current_submenu_ref = MCPlatformMenuRefOfNSMenu(t_current_submenu);
+                t_current_submenu_ref = OXTPlatformMenuRefOfNSMenu(t_current_submenu);
             }
-            *(MCPlatformMenuRef *)r_value = t_current_submenu_ref;
+            *(OXTPlatformMenuRef *)r_value = t_current_submenu_ref;
         }
         break;
             
@@ -1824,31 +1824,31 @@ void MCPlatformGetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
 	}
 }
 
-void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, MCPlatformMenuItemProperty p_property, MCPlatformPropertyType p_type, const void *p_value)
+void OXTPlatformSetMenuItemProperty(OXTPlatformMenuRef p_menu, uindex_t p_index, OXTPlatformMenuItemProperty p_property, OXTPlatformPropertyType p_type, const void *p_value)
 {
-	MCPlatformMapMenuItemIndex(p_menu, p_index);
+	OXTPlatformMapMenuItemIndex(p_menu, p_index);
 	
 	NSMenuItem *t_item;
     t_item = [p_menu -> menu itemAtIndex: p_index];
     
-    MCAutoStringRefAsCFString t_cf_string;
+    OXTAutoStringRefAsCFString t_cf_string;
 	
 	switch(p_property)
 	{
-		case kMCPlatformMenuItemPropertyTitle:
-            /* UNCHECKED */ t_cf_string . Lock(*(MCStringRef*)p_value);
+		case kOXTPlatformMenuItemPropertyTitle:
+            /* UNCHECKED */ t_cf_string . Lock(*(OXTStringRef*)p_value);
 			[t_item setTitle: (NSString*)*t_cf_string];
 			break;	
-		case kMCPlatformMenuItemPropertyTag:
-            /* UNCHECKED */ t_cf_string . Lock(*(MCStringRef*)p_value);
+		case kOXTPlatformMenuItemPropertyTag:
+            /* UNCHECKED */ t_cf_string . Lock(*(OXTStringRef*)p_value);
 			[t_item setRepresentedObject: (NSString*)*t_cf_string];
 			break;
-		case kMCPlatformMenuItemPropertyAction:
+		case kOXTPlatformMenuItemPropertyAction:
 		{
-			MCPlatformMenuItemAction t_action;
-			t_action = *(MCPlatformMenuItemAction *)p_value;
+			OXTPlatformMenuItemAction t_action;
+			t_action = *(OXTPlatformMenuItemAction *)p_value;
 			
-			if (t_action == kMCPlatformMenuItemActionNone)
+			if (t_action == kOXTPlatformMenuItemActionNone)
 			{
 				[t_item setAction: @selector(menuItemSelected:)];
 				[t_item setTarget: p_menu -> menu_delegate];
@@ -1860,13 +1860,13 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
                 NSMenu *t_supermenu;
                 t_supermenu = [p_menu -> menu supermenu];
                 
-                MCPlatformMenuRef t_supermenu_ref;
-                t_supermenu_ref = MCPlatformMenuRefOfNSMenu(t_supermenu);
+                OXTPlatformMenuRef t_supermenu_ref;
+                t_supermenu_ref = OXTPlatformMenuRefOfNSMenu(t_supermenu);
                 if (t_supermenu_ref != nil)
                 {
-                    if (t_action == kMCPlatformMenuItemActionQuit)
+                    if (t_action == kOXTPlatformMenuItemActionQuit)
                     {
-                        [t_item setTag:kMCShadowedItemQuit];
+                        [t_item setTag:kOXTShadowedItemQuit];
                         
                         if (t_supermenu_ref->quit_item != nil)
                         {
@@ -1874,9 +1874,9 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
                         }
                         t_supermenu_ref -> quit_item = [t_item retain];
                     }
-                    else if (t_action == kMCPlatformMenuItemActionPreferences)
+                    else if (t_action == kOXTPlatformMenuItemActionPreferences)
                     {
-                        [t_item setTag:kMCShadowedItemPreferences];
+                        [t_item setTag:kOXTShadowedItemPreferences];
                         
                         if (t_supermenu_ref->preferences_item != nil)
                         {
@@ -1884,9 +1884,9 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
                         }
                         t_supermenu_ref -> preferences_item = [t_item retain];
                     }
-                    else if (t_action == kMCPlatformMenuItemActionAbout)
+                    else if (t_action == kOXTPlatformMenuItemActionAbout)
                     {
-                        [t_item setTag: kMCShadowedItemAbout];
+                        [t_item setTag: kOXTShadowedItemAbout];
                         
                         if (t_supermenu_ref->about_item != nil)
                         {
@@ -1897,7 +1897,7 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
                 }
                 
 				SEL t_selector;
-				if (MCMacPlatformMapMenuItemActionToSelector(t_action, t_selector))
+				if (OXTMacPlatformMapMenuItemActionToSelector(t_action, t_selector))
 				{
 					[t_item setAction: t_selector];
 					[t_item setTarget: nil];
@@ -1905,27 +1905,27 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
 			}
 		}
 		break;
-		case kMCPlatformMenuItemPropertyAccelerator:
+		case kOXTPlatformMenuItemPropertyAccelerator:
 		{
-			MCPlatformAccelerator t_accelerator;
-			t_accelerator = *(MCPlatformAccelerator *)p_value;
+			OXTPlatformAccelerator t_accelerator;
+			t_accelerator = *(OXTPlatformAccelerator *)p_value;
 			if (t_accelerator != 0)
             {
 				NSUInteger t_modifiers;
 				t_modifiers = 0;
-				if ((t_accelerator & kMCPlatformAcceleratorWithShift) != 0)
+				if ((t_accelerator & kOXTPlatformAcceleratorWithShift) != 0)
 					t_modifiers |= NSShiftKeyMask;
-				if ((t_accelerator & kMCPlatformAcceleratorWithAlt) != 0)
+				if ((t_accelerator & kOXTPlatformAcceleratorWithAlt) != 0)
 					t_modifiers |= NSAlternateKeyMask;
 				
 				// COCOA-TODO: Abstract Command/Control switching.
-				if ((t_accelerator & kMCPlatformAcceleratorWithCommand) != 0)
+				if ((t_accelerator & kOXTPlatformAcceleratorWithCommand) != 0)
 					t_modifiers |= NSControlKeyMask;
-				if ((t_accelerator & kMCPlatformAcceleratorWithControl) != 0)
+				if ((t_accelerator & kOXTPlatformAcceleratorWithControl) != 0)
 					t_modifiers |= NSCommandKeyMask;
 				
 				NSString *t_char;
-				if (MCMacMapCodepointToNSString(t_accelerator & kMCPlatformAcceleratorKeyMask, t_char))
+				if (OXTMacMapCodepointToNSString(t_accelerator & kOXTPlatformAcceleratorKeyMask, t_char))
 				{
 					[t_item setKeyEquivalent: t_char];
 					[t_item setKeyEquivalentModifierMask: t_modifiers];
@@ -1939,28 +1939,28 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
 			}
 		}
 		break;
-		case kMCPlatformMenuItemPropertyEnabled:
+		case kOXTPlatformMenuItemPropertyEnabled:
 			[t_item setEnabled: *(bool *)p_value];
 			break;
-		case kMCPlatformMenuItemPropertySubmenu:
+		case kOXTPlatformMenuItemPropertySubmenu:
 		{
 			// Make sure we decrement the associated platformmenuref's count, and
 			// increment the new one's (but the other way around, in case they are
 			// the same).
-			MCPlatformMenuRef t_submenu_ref;
-			t_submenu_ref = *(MCPlatformMenuRef *)p_value;
+			OXTPlatformMenuRef t_submenu_ref;
+			t_submenu_ref = *(OXTPlatformMenuRef *)p_value;
 			
-			MCPlatformRetainMenu(t_submenu_ref);
+			OXTPlatformRetainMenu(t_submenu_ref);
 			
 			NSMenu *t_current_submenu;
 			t_current_submenu = [t_item submenu];
 			if (t_current_submenu != nil)
 			{
-				MCPlatformMenuRef t_current_submenu_ref;
-				t_current_submenu_ref = MCPlatformMenuRefOfNSMenu(t_current_submenu);
+				OXTPlatformMenuRef t_current_submenu_ref;
+				t_current_submenu_ref = OXTPlatformMenuRefOfNSMenu(t_current_submenu);
                 
-                MCPlatformRemoveSubmenuFromMenu(p_menu, t_current_submenu_ref);
-				MCPlatformReleaseMenu(t_current_submenu_ref);
+                OXTPlatformRemoveSubmenuFromMenu(p_menu, t_current_submenu_ref);
+				OXTPlatformReleaseMenu(t_current_submenu_ref);
 			}
 			
             // PM-2015-02-09: [[ Bug 14521 ]] No action since menu item has submenus
@@ -1968,59 +1968,59 @@ void MCPlatformSetMenuItemProperty(MCPlatformMenuRef p_menu, uindex_t p_index, M
             [t_item setAction: nil];
             [t_item setTarget: nil];
             
-			[t_item setSubmenu: (*(MCPlatformMenuRef *)p_value) -> menu];
-            MCPlatformAddSubmenuToMenu(p_menu, t_submenu_ref);
+			[t_item setSubmenu: (*(OXTPlatformMenuRef *)p_value) -> menu];
+            OXTPlatformAddSubmenuToMenu(p_menu, t_submenu_ref);
 		}
 		break;
-		case kMCPlatformMenuItemPropertyHighlight:
+		case kOXTPlatformMenuItemPropertyHighlight:
 		{
-			MCPlatformMenuItemHighlight t_highlight;
-			t_highlight = *(MCPlatformMenuItemHighlight *)p_value;
+			OXTPlatformMenuItemHighlight t_highlight;
+			t_highlight = *(OXTPlatformMenuItemHighlight *)p_value;
 			switch(t_highlight)
 			{
-			case kMCPlatformMenuItemHighlightNone:
+			case kOXTPlatformMenuItemHighlightNone:
 				[t_item setState: NSOffState];
 				break;
-			case kMCPlatformMenuItemHighlightTick:
+			case kOXTPlatformMenuItemHighlightTick:
 				[t_item setState: NSOnState];
 				break;
-			case kMCPlatformMenuItemHighlightDiamond:
+			case kOXTPlatformMenuItemHighlightDiamond:
                 [t_item setOnStateImage: s_diamond_image];
 				[t_item setState: NSOnState];
 				break;
-			case kMCPlatformMenuItemHighlightBar:
+			case kOXTPlatformMenuItemHighlightBar:
 				[t_item setState: NSMixedState];
 				break;
 			}
 		}
 		break;
 			
-		case kMCPlatformMenuItemPropertyUnknown:
-			MCUnreachable();
+		case kOXTPlatformMenuItemPropertyUnknown:
+			OXTUnreachable();
 	}
 }
 
 //////////
 
-bool MCPlatformPopUpMenu(MCPlatformMenuRef p_menu, MCPlatformWindowRef p_window, MCPoint p_location, uindex_t p_item)
+bool OXTPlatformPopUpMenu(OXTPlatformMenuRef p_menu, OXTPlatformWindowRef p_window, OXTPoint p_location, uindex_t p_item)
 {
 	NSMenu *t_menu;
 	t_menu = p_menu -> menu;
 	
 	NSView *t_view;
 	if (p_window != nil)
-		t_view = ((MCMacPlatformWindow *)p_window) -> GetView();
+		t_view = ((OXTMacPlatformWindow *)p_window) -> GetView();
 	else
 		t_view = nil;
 	
 	NSPoint t_location;
 	if (t_view != nil)
 	{
-		MCPlatformMapPointFromScreenToWindow(p_window, p_location, p_location);
-		((MCMacPlatformWindow *)p_window) -> MapMCPointToNSPoint(p_location, t_location);
+		OXTPlatformMapPointFromScreenToWindow(p_window, p_location, p_location);
+		((OXTMacPlatformWindow *)p_window) -> MapOXTPointToNSPoint(p_location, t_location);
 	}
 	else
-		MCMacPlatformMapScreenMCPointToNSPoint(p_location, t_location);
+		OXTMacPlatformMapScreenOXTPointToNSPoint(p_location, t_location);
     
     // MW-2014-07-29: [[ Bug 12990 ]] If item is UINDEX_MAX then don't specify an item, thus preventing
     //   one from being highlighted.
@@ -2033,8 +2033,8 @@ bool MCPlatformPopUpMenu(MCPlatformMenuRef p_menu, MCPlatformWindowRef p_window,
 	
 	// tperry 7-12-2025 -- Set appearance at popup time to ensure dark mode support
 	// We need to set appearance on both the menu and temporarily on the view
-	extern bool MCPlatformGetSystemAppearanceIsDark(void);
-	NSAppearance *t_appearance = MCPlatformGetSystemAppearanceIsDark() ?
+	extern bool OXTPlatformGetSystemAppearanceIsDark(void);
+	NSAppearance *t_appearance = OXTPlatformGetSystemAppearanceIsDark() ?
 		[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua] :
 		[NSAppearance appearanceNamed:NSAppearanceNameAqua];
 	
@@ -2056,14 +2056,14 @@ bool MCPlatformPopUpMenu(MCPlatformMenuRef p_menu, MCPlatformWindowRef p_window,
 		[t_view setAppearance:t_saved_appearance];
 	}
 	
-	MCMacPlatformSyncMouseAfterTracking();
+	OXTMacPlatformSyncMouseAfterTracking();
 	
 	return s_menu_item_selected;
 }
 
 //////////
 
-static void MCPlatformStartUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
+static void OXTPlatformStartUsingMenuAsMenubar(OXTPlatformMenuRef p_menu)
 {
 	if (p_menu -> is_menubar)
 		return;
@@ -2114,7 +2114,7 @@ static void MCPlatformStartUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
     if (p_menu -> about_item == nil)
         [[t_app_menu itemAtIndex: 0] setEnabled:NO];
     [[t_app_menu itemAtIndex: 0] setTarget: s_app_menu_delegate];
-    [[t_app_menu itemAtIndex: 0] setTag: kMCShadowedItemAbout];
+    [[t_app_menu itemAtIndex: 0] setTag: kOXTShadowedItemAbout];
         
     [t_app_menu addItem: [NSMenuItem separatorItem]];
     
@@ -2129,7 +2129,7 @@ static void MCPlatformStartUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
     if (p_menu -> preferences_item == nil)
         [[t_app_menu itemAtIndex: 2] setEnabled: NO];
     
-    [[t_app_menu itemAtIndex: 2] setTag: kMCShadowedItemPreferences];
+    [[t_app_menu itemAtIndex: 2] setTag: kOXTShadowedItemPreferences];
     
     [t_app_menu addItem: [NSMenuItem separatorItem]];
     [t_app_menu addItemWithTitle: NSLocalizedStringFromTable(@"appMenu.services", @"Localisation", @"Services")
@@ -2164,7 +2164,7 @@ static void MCPlatformStartUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
         [[t_app_menu itemAtIndex: 10] setAction:@selector(quitApplicationSelected:)];
     
     [[t_app_menu itemAtIndex: 10] setTarget: s_app_menu_delegate];
-    [[t_app_menu itemAtIndex: 10] setTag: kMCShadowedItemQuit];
+    [[t_app_menu itemAtIndex: 10] setTag: kOXTShadowedItemQuit];
 	[t_app_menu setDelegate: s_app_menu_delegate];
 	
 	NSMenuItem *t_app_menu_item;
@@ -2178,7 +2178,7 @@ static void MCPlatformStartUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
 	p_menu -> is_menubar = true;
 }
 
-static void MCPlatformStopUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
+static void OXTPlatformStopUsingMenuAsMenubar(OXTPlatformMenuRef p_menu)
 {
 	if (!p_menu -> is_menubar)
 		return;
@@ -2188,30 +2188,30 @@ static void MCPlatformStopUsingMenuAsMenubar(MCPlatformMenuRef p_menu)
 	p_menu -> is_menubar = false;
 }
 
-void MCPlatformShowMenubar(void)
+void OXTPlatformShowMenubar(void)
 {
     [NSMenu setMenuBarVisible:YES];
 }
 
-void MCPlatformHideMenubar(void)
+void OXTPlatformHideMenubar(void)
 {
     [NSMenu setMenuBarVisible:NO];
 }
 
-void MCPlatformSetMenubar(MCPlatformMenuRef p_menu)
+void OXTPlatformSetMenubar(OXTPlatformMenuRef p_menu)
 {
 	if (p_menu == s_menubar)
 		return;
 	
-	MCPlatformMenuRef t_old_menubar;
+	OXTPlatformMenuRef t_old_menubar;
 	t_old_menubar = s_menubar;
 	s_menubar = nil;
 	
 	if (p_menu != nil)
 	{
-		MCPlatformStartUsingMenuAsMenubar(p_menu);
+		OXTPlatformStartUsingMenuAsMenubar(p_menu);
 		[NSApp setMainMenu: p_menu -> menu];
-		MCPlatformRetainMenu(p_menu);
+		OXTPlatformRetainMenu(p_menu);
 		s_menubar = p_menu;
 	}
 	else
@@ -2219,24 +2219,24 @@ void MCPlatformSetMenubar(MCPlatformMenuRef p_menu)
 	
 	if (t_old_menubar != nil)
 	{
-		MCPlatformStopUsingMenuAsMenubar(t_old_menubar);
-		MCPlatformReleaseMenu(t_old_menubar);
+		OXTPlatformStopUsingMenuAsMenubar(t_old_menubar);
+		OXTPlatformReleaseMenu(t_old_menubar);
 	}
 }
 
-void MCPlatformGetMenubar(MCPlatformMenuRef& r_menu)
+void OXTPlatformGetMenubar(OXTPlatformMenuRef& r_menu)
 {
 	r_menu = s_menubar;
 }
 
 //////////
 
-static MCPlatformMenuRef s_icon_menu = nil;
+static OXTPlatformMenuRef s_icon_menu = nil;
 
-NSMenu *MCMacPlatformGetIconMenu(void)
+NSMenu *OXTMacPlatformGetIconMenu(void)
 {
 	if (s_icon_menu != nil)
-		MCPlatformCallbackSendMenuUpdate(s_icon_menu);
+		OXTPlatformCallbackSendMenuUpdate(s_icon_menu);
 	
 	if (s_icon_menu != nil)
 		return s_icon_menu -> menu;
@@ -2244,30 +2244,30 @@ NSMenu *MCMacPlatformGetIconMenu(void)
 	return nil;
 }
 
-void MCPlatformSetIconMenu(MCPlatformMenuRef p_menu)
+void OXTPlatformSetIconMenu(OXTPlatformMenuRef p_menu)
 {
 	if (s_icon_menu != nil)
-		MCPlatformReleaseMenu(s_icon_menu);
+		OXTPlatformReleaseMenu(s_icon_menu);
 	s_icon_menu = p_menu;
 	if (s_icon_menu != nil)
-		MCPlatformRetainMenu(s_icon_menu);
+		OXTPlatformRetainMenu(s_icon_menu);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static struct { MCPlatformMenuItemAction action; SEL selector; } s_menu_item_action_map[] =
+static struct { OXTPlatformMenuItemAction action; SEL selector; } s_menu_item_action_map[] =
 {
-	{ kMCPlatformMenuItemActionNone, nil },
-	{ kMCPlatformMenuItemActionUndo, @selector(undo:) },
-	{ kMCPlatformMenuItemActionRedo, @selector(redo:) },
-	{ kMCPlatformMenuItemActionCut, @selector(cut:) },
-	{ kMCPlatformMenuItemActionCopy, @selector(copy:) },
-	{ kMCPlatformMenuItemActionPaste, @selector(paste:) },
-	{ kMCPlatformMenuItemActionClear, @selector(delete:) },
-	{ kMCPlatformMenuItemActionSelectAll, @selector(selectAll:) },
+	{ kOXTPlatformMenuItemActionNone, nil },
+	{ kOXTPlatformMenuItemActionUndo, @selector(undo:) },
+	{ kOXTPlatformMenuItemActionRedo, @selector(redo:) },
+	{ kOXTPlatformMenuItemActionCut, @selector(cut:) },
+	{ kOXTPlatformMenuItemActionCopy, @selector(copy:) },
+	{ kOXTPlatformMenuItemActionPaste, @selector(paste:) },
+	{ kOXTPlatformMenuItemActionClear, @selector(delete:) },
+	{ kOXTPlatformMenuItemActionSelectAll, @selector(selectAll:) },
 };
 
-bool MCMacPlatformMapMenuItemActionToSelector(MCPlatformMenuItemAction action, SEL& r_selector)
+bool OXTMacPlatformMapMenuItemActionToSelector(OXTPlatformMenuItemAction action, SEL& r_selector)
 {
 	for(uindex_t i = 0; i < sizeof(s_menu_item_action_map) / sizeof(s_menu_item_action_map[0]); i++)
 		if (action == s_menu_item_action_map[i] . action)
@@ -2283,12 +2283,12 @@ bool MCMacPlatformMapMenuItemActionToSelector(MCPlatformMenuItemAction action, S
 
 // MW-2014-04-11: [[ Bug 12068 ]] On startup setup an empty default menubar
 //   so that all apps get Quit / About items.
-bool MCPlatformInitializeMenu(void)
+bool OXTPlatformInitializeMenu(void)
 {
-    MCPlatformMenuRef t_menubar;
-    MCPlatformCreateMenu(t_menubar);
-    MCPlatformSetMenubar(t_menubar);
-    MCPlatformReleaseMenu(t_menubar);
+    OXTPlatformMenuRef t_menubar;
+    OXTPlatformCreateMenu(t_menubar);
+    OXTPlatformSetMenubar(t_menubar);
+    OXTPlatformReleaseMenu(t_menubar);
     
     /* Initialize the diamond NSImage */
     s_diamond_image = [[NSImage alloc] initWithData:
@@ -2307,7 +2307,7 @@ bool MCPlatformInitializeMenu(void)
     return true;
 }
 
-void MCPlatformFinalizeMenu(void)
+void OXTPlatformFinalizeMenu(void)
 {
     [s_diamond_image release];
     s_diamond_image = nullptr;

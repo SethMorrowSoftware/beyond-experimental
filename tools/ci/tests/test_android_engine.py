@@ -628,8 +628,8 @@ class NewerCompiler(unittest.TestCase):
                         found.append('%s: %s' % (name, func))
         self.assertEqual(found, [])
         dialog = dict(c_functions(read('engine', 'src', 'mblandroiddialog.cpp'), 'bool'))
-        self.assertIn('MCScreenDC::popupaskdialog', dialog)
-        self.assertIn('return false;', dialog['MCScreenDC::popupaskdialog'])
+        self.assertIn('OXTScreenDC::popupaskdialog', dialog)
+        self.assertIn('return false;', dialog['OXTScreenDC::popupaskdialog'])
 
     def test_the_finder_sees_a_nil_return(self):
         text = 'bool f(int x)\n{\n\tif (x)\n\t\treturn nil;\n\treturn true;\n}\n'
@@ -1365,7 +1365,7 @@ class Runtime(unittest.TestCase):
 # read-only whole; the engine that lld linked with the old GNU ld script
 # (engine/standalone-android.link, which puts .got after
 # DATA_SEGMENT_RELRO_END) had RELRO end inside .data's first page, and died
-# loading on the emulator (SEGV_ACCERR in MCScriptRegisterBuiltinModule).
+# loading on the emulator (SEGV_ACCERR in OXTScriptRegisterBuiltinModule).
 # engine/engine.gyp gives lld a copy with .got inside RELRO.
 
 
@@ -1570,7 +1570,7 @@ LINKABLE = sys.platform.startswith('linux') and shutil.which('cc')
 LLD = find_lld() if LINKABLE else None
 BFD = shutil.which('ld.bfd') if LINKABLE else None
 
-# What MCScriptRegisterBuiltinModule and the module loaders lc-compile
+# What OXTScriptRegisterBuiltinModule and the module loaders lc-compile
 # writes do: a static constructor writes a module's info, in .data (it holds
 # relocated pointers), and a list's head; and what .got, .data.rel.ro and
 # .project hold

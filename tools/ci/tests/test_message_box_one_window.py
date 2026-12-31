@@ -3,7 +3,7 @@
 A moment after every openStack the Message Box's tWDTroubleshooting gave the
 stack the systemWindow of the Troubleshooting preferences. The engine makes a
 stack's window again whenever a decoration is set, also to the value it has
-(MCStack::SetDecoration), so the Message Box was drawn, taken away and drawn
+(OXTStack::SetDecoration), so the Message Box was drawn, taken away and drawn
 again each time it opened (bwmilby on the forum, 0.2.8-dp.2 on Ubuntu 26.04:
 "Message box still seems to draw twice when opened"), and on Windows, where a
 last line then set it to true whatever the preference said, once more.

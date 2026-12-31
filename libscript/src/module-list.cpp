@@ -22,448 +22,448 @@
 #include <foundation-auto.h>
 #include <foundation-chunk.h>
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalHeadOf(MCProperListRef p_target, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalHeadOf(OXTProperListRef p_target, OXTValueRef& r_output)
 {
-	if (MCProperListIsEmpty (p_target))
+	if (OXTProperListIsEmpty (p_target))
 	{
-		MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+		OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
 		return;
 	}
 
-    r_output = MCValueRetain(MCProperListFetchHead(p_target));
+    r_output = OXTValueRetain(OXTProperListFetchHead(p_target));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalTailOf(MCProperListRef p_target, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalTailOf(OXTProperListRef p_target, OXTValueRef& r_output)
 {
-	if (MCProperListIsEmpty (p_target))
+	if (OXTProperListIsEmpty (p_target))
 	{
-		MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+		OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
 		return;
 	}
 
-    r_output = MCValueRetain(MCProperListFetchTail(p_target));
+    r_output = OXTValueRetain(OXTProperListFetchTail(p_target));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListExecPushSingleElementOnto(MCValueRef p_value, bool p_is_front, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListExecPushSingleElementOnto(OXTValueRef p_value, bool p_is_front, OXTProperListRef& x_target)
 {
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
  
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
     
     if (p_is_front)
     {
-        if (!MCProperListPushElementOntoFront(*t_mutable_list, t_value))
+        if (!OXTProperListPushElementOntoFront(*t_mutable_list, t_value))
             return;
     }
     else
     {
-        if (!MCProperListPushElementOntoBack(*t_mutable_list, t_value))
+        if (!OXTProperListPushElementOntoBack(*t_mutable_list, t_value))
             return;
     }
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF MCValueRef MCListExecPopElement(bool p_is_front, MCProperListRef& x_source)
+extern "C" OXT_DLLEXPORT_DEF OXTValueRef OXTListExecPopElement(bool p_is_front, OXTProperListRef& x_source)
 {
-    MCAutoProperListRef t_mutable_list;
-    MCAutoValueRef t_result;
+    OXTAutoProperListRef t_mutable_list;
+    OXTAutoValueRef t_result;
 
-    if (MCProperListIsEmpty (x_source))
+    if (OXTProperListIsEmpty (x_source))
 	{
-		MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("pop from empty list"), nil);
+		OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("pop from empty list"), nil);
 		return nil;
 	}
 
-    if (!MCProperListMutableCopy(x_source, &t_mutable_list))
+    if (!OXTProperListMutableCopy(x_source, &t_mutable_list))
         return NULL;
     
     if (p_is_front)
     {
-	    if (!MCProperListPopFront(*t_mutable_list, &t_result))
+	    if (!OXTProperListPopFront(*t_mutable_list, &t_result))
             return NULL;
     }
     else
     {
-        if (!MCProperListPopBack(*t_mutable_list, &t_result))
+        if (!OXTProperListPopBack(*t_mutable_list, &t_result))
             return NULL;
     }
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return NULL;
     
-    MCValueAssign(x_source, *t_immutable);
+    OXTValueAssign(x_source, *t_immutable);
 
     return t_result.Take();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalNumberOfElementsIn(MCProperListRef p_target, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalNumberOfElementsIn(OXTProperListRef p_target, uindex_t& r_output)
 {
-    r_output = MCProperListGetLength(p_target);
+    r_output = OXTProperListGetLength(p_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalIsAmongTheElementsOf(MCValueRef p_needle, MCProperListRef p_target, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalIsAmongTheElementsOf(OXTValueRef p_needle, OXTProperListRef p_target, bool& r_output)
 {
-    MCValueRef t_value;
-    t_value = p_needle != nil ? p_needle : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_needle != nil ? p_needle : kOXTNull;
     
     uindex_t t_dummy;
-    r_output = MCProperListFirstIndexOfElement(p_target, t_value, 0, t_dummy);
+    r_output = OXTProperListFirstIndexOfElement(p_target, t_value, 0, t_dummy);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalContainsElements(MCProperListRef p_target, MCProperListRef p_needle, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalContainsElements(OXTProperListRef p_target, OXTProperListRef p_needle, bool& r_output)
 {
     uindex_t t_dummy;
-    r_output = MCProperListFirstOffsetOfList(p_target, p_needle, 0, t_dummy);
+    r_output = OXTProperListFirstOffsetOfList(p_target, p_needle, 0, t_dummy);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListFetchElementOf(index_t p_index, MCProperListRef p_target, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListFetchElementOf(index_t p_index, OXTProperListRef p_target, OXTValueRef& r_output)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(p_target, nil, p_index, true, false, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(p_target, nil, p_index, true, false, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    r_output = MCValueRetain(MCProperListFetchElementAtIndex(p_target, t_start));
+    r_output = OXTValueRetain(OXTProperListFetchElementAtIndex(p_target, t_start));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreElementOf(MCValueRef p_value, index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreElementOf(OXTValueRef p_value, index_t p_index, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, false, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, false, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
     
-    MCProperListRemoveElements(*t_mutable_list, t_start, t_count);
-    MCProperListInsertElement(*t_mutable_list, t_value, t_start);
+    OXTProperListRemoveElements(*t_mutable_list, t_start, t_count);
+    OXTProperListInsertElement(*t_mutable_list, t_value, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListFetchElementRangeOf(index_t p_start, index_t p_finish, MCProperListRef p_target, MCProperListRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListFetchElementRangeOf(index_t p_start, index_t p_finish, OXTProperListRef p_target, OXTProperListRef& r_output)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByRangeInRange(p_target, nil, p_start, p_finish, true, false, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByRangeInRange(p_target, nil, p_start, p_finish, true, false, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCProperListCopySublist(p_target, MCRangeMake(t_start, t_count), r_output);
+    OXTProperListCopySublist(p_target, OXTRangeMake(t_start, t_count), r_output);
 }
 
 // The elements that something is put into. When the last one is before the first, there are
 // none, and it is put before the first; but that one, too, has to be in the list or right
 // after it.
-static bool MCListGetElementsToReplace(MCProperListRef p_target, index_t p_start, index_t p_finish, uindex_t& r_start, uindex_t& r_count)
+static bool OXTListGetElementsToReplace(OXTProperListRef p_target, index_t p_start, index_t p_finish, uindex_t& r_start, uindex_t& r_count)
 {
-    return MCChunkGetExtentsOfElementChunkByRangeInRange(p_target, nil, p_start, p_finish, true, false, false, r_start, r_count) &&
-        r_start <= MCProperListGetLength(p_target);
+    return OXTChunkGetExtentsOfElementChunkByRangeInRange(p_target, nil, p_start, p_finish, true, false, false, r_start, r_count) &&
+        r_start <= OXTProperListGetLength(p_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreElementRangeOf(MCValueRef p_value, index_t p_start, index_t p_finish, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreElementRangeOf(OXTValueRef p_value, index_t p_start, index_t p_finish, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCListGetElementsToReplace(x_target, p_start, p_finish, t_start, t_count))
+    if (!OXTListGetElementsToReplace(x_target, p_start, p_finish, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
     
-    MCProperListRemoveElements(*t_mutable_list, t_start, t_count);
-    MCProperListInsertElement(*t_mutable_list, t_value, t_start);
+    OXTProperListRemoveElements(*t_mutable_list, t_start, t_count);
+    OXTProperListInsertElement(*t_mutable_list, t_value, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListFetchIndexOf(MCProperListRef p_target, index_t p_index, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListFetchIndexOf(OXTProperListRef p_target, index_t p_index, OXTValueRef& r_output)
 {
-    MCListFetchElementOf(p_index, p_target, r_output);
+    OXTListFetchElementOf(p_index, p_target, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreIndexOf(MCValueRef p_value, MCProperListRef& x_target, index_t p_index)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreIndexOf(OXTValueRef p_value, OXTProperListRef& x_target, index_t p_index)
 {
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
-    MCListStoreElementOf(t_value, p_index, x_target);
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
+    OXTListStoreElementOf(t_value, p_index, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreAfterElementOf(MCValueRef p_value, index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreAfterElementOf(OXTValueRef p_value, index_t p_index, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, true, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, true, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
     t_start += t_count;
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
     
-    MCProperListInsertElement(*t_mutable_list, t_value, t_start);
+    OXTProperListInsertElement(*t_mutable_list, t_value, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreBeforeElementOf(MCValueRef p_value, index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreBeforeElementOf(OXTValueRef p_value, index_t p_index, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, false, true, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, false, true, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
     
-    MCProperListInsertElement(*t_mutable_list, t_value, t_start);
+    OXTProperListInsertElement(*t_mutable_list, t_value, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListFetchFirstElementOf(MCProperListRef p_target, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListFetchFirstElementOf(OXTProperListRef p_target, OXTValueRef& r_output)
 {
-    MCListFetchElementOf(1, p_target, r_output);
+    OXTListFetchElementOf(1, p_target, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreFirstElementOf(MCValueRef p_value, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreFirstElementOf(OXTValueRef p_value, OXTProperListRef& x_target)
 {
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
-    MCListStoreElementOf(t_value, 1, x_target);
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
+    OXTListStoreElementOf(t_value, 1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListFetchLastElementOf(MCProperListRef p_target, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListFetchLastElementOf(OXTProperListRef p_target, OXTValueRef& r_output)
 {
-    MCListFetchElementOf(-1, p_target, r_output);
+    OXTListFetchElementOf(-1, p_target, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListStoreLastElementOf(MCValueRef p_value, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListStoreLastElementOf(OXTValueRef p_value, OXTProperListRef& x_target)
 {
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
-    MCListStoreElementOf(t_value, -1, x_target);
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
+    OXTListStoreElementOf(t_value, -1, x_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceIntoElementRangeOf(MCProperListRef p_list, index_t p_start, index_t p_finish, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceIntoElementRangeOf(OXTProperListRef p_list, index_t p_start, index_t p_finish, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCListGetElementsToReplace(x_target, p_start, p_finish, t_start, t_count))
+    if (!OXTListGetElementsToReplace(x_target, p_start, p_finish, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCProperListRemoveElements(*t_mutable_list, t_start, t_count);
-    MCProperListInsertList(*t_mutable_list, p_list, t_start);
+    OXTProperListRemoveElements(*t_mutable_list, t_start, t_count);
+    OXTProperListInsertList(*t_mutable_list, p_list, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceIntoElementOf(MCProperListRef p_list, index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceIntoElementOf(OXTProperListRef p_list, index_t p_index, OXTProperListRef& x_target)
 {
-    MCListSpliceIntoElementRangeOf(p_list, p_index, p_index, x_target);
+    OXTListSpliceIntoElementRangeOf(p_list, p_index, p_index, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceBeforeElementOf(MCProperListRef p_list, index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceBeforeElementOf(OXTProperListRef p_list, index_t p_index, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, false, true, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, false, true, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
 
-    MCProperListInsertList(*t_mutable_list, p_list, t_start);
+    OXTProperListInsertList(*t_mutable_list, p_list, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceAfterElementOf(MCProperListRef p_list, index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceAfterElementOf(OXTProperListRef p_list, index_t p_index, OXTProperListRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, true, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange(x_target, nil, p_index, true, true, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
     t_start += t_count;
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCProperListInsertList(*t_mutable_list, p_list, t_start);
+    OXTProperListInsertList(*t_mutable_list, p_list, t_start);
     
-    MCAutoProperListRef t_immutable;
-    if (!MCProperListCopy(*t_mutable_list, &t_immutable))
+    OXTAutoProperListRef t_immutable;
+    if (!OXTProperListCopy(*t_mutable_list, &t_immutable))
         return;
     
-    MCValueAssign(x_target, *t_immutable);
+    OXTValueAssign(x_target, *t_immutable);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceBefore(MCProperListRef p_list, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceBefore(OXTProperListRef p_list, OXTProperListRef& x_target)
 {
-    MCListSpliceBeforeElementOf(p_list, 1, x_target);
+    OXTListSpliceBeforeElementOf(p_list, 1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceAfter(MCProperListRef p_list, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceAfter(OXTProperListRef p_list, OXTProperListRef& x_target)
 {
-    MCListSpliceAfterElementOf(p_list, -1, x_target);
+    OXTListSpliceAfterElementOf(p_list, -1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceIntoFirstElementOf(MCProperListRef p_list, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceIntoFirstElementOf(OXTProperListRef p_list, OXTProperListRef& x_target)
 {
-    MCListSpliceIntoElementOf(p_list, 1, x_target);
+    OXTListSpliceIntoElementOf(p_list, 1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListSpliceIntoLastElementOf(MCProperListRef p_list, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListSpliceIntoLastElementOf(OXTProperListRef p_list, OXTProperListRef& x_target)
 {
-    MCListSpliceIntoElementOf(p_list, -1, x_target);
+    OXTListSpliceIntoElementOf(p_list, -1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListExecDeleteElementRangeOf(index_t p_start, index_t p_finish, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListExecDeleteElementRangeOf(index_t p_start, index_t p_finish, OXTProperListRef& x_target)
 {
-    MCListSpliceIntoElementRangeOf(kMCEmptyProperList, p_start, p_finish, x_target);
+    OXTListSpliceIntoElementRangeOf(kOXTEmptyProperList, p_start, p_finish, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListExecDeleteElementOf(index_t p_index, MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListExecDeleteElementOf(index_t p_index, OXTProperListRef& x_target)
 {
-    MCListSpliceIntoElementOf(kMCEmptyProperList, p_index, x_target);
+    OXTListSpliceIntoElementOf(kOXTEmptyProperList, p_index, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListExecDeleteFirstElementOf(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListExecDeleteFirstElementOf(OXTProperListRef& x_target)
 {
-    MCListExecDeleteElementOf(1, x_target);
+    OXTListExecDeleteElementOf(1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListExecDeleteLastElementOf(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTListExecDeleteLastElementOf(OXTProperListRef& x_target)
 {
-    MCListExecDeleteElementOf(-1, x_target);
+    OXTListExecDeleteElementOf(-1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalEmpty(MCProperListRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalEmpty(OXTProperListRef& r_output)
 {
-    r_output = MCValueRetain(kMCEmptyProperList);
+    r_output = OXTValueRetain(kOXTEmptyProperList);
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCListRepeatForEachElement(void*& x_iterator, MCValueRef& r_iterand, MCProperListRef p_list)
+extern "C" OXT_DLLEXPORT_DEF bool OXTListRepeatForEachElement(void*& x_iterator, OXTValueRef& r_iterand, OXTProperListRef p_list)
 {
     uintptr_t t_offset;
     t_offset = (uintptr_t)x_iterator;
     
-    if (t_offset == MCProperListGetLength(p_list))
+    if (t_offset == OXTProperListGetLength(p_list))
         return false;
     
-    r_iterand = MCValueRetain(MCProperListFetchElementAtIndex(p_list, t_offset));
+    r_iterand = OXTValueRetain(OXTProperListFetchElementAtIndex(p_list, t_offset));
     
     x_iterator = (void *)(t_offset + 1);
     
     return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalBeginsWith(MCProperListRef p_list, MCProperListRef p_prefix, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalBeginsWith(OXTProperListRef p_list, OXTProperListRef p_prefix, bool& r_output)
 {
-    r_output = MCProperListBeginsWithList(p_list, p_prefix);
+    r_output = OXTProperListBeginsWithList(p_list, p_prefix);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalEndsWith(MCProperListRef p_list, MCProperListRef p_suffix, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalEndsWith(OXTProperListRef p_list, OXTProperListRef p_suffix, bool& r_output)
 {
-    r_output = MCProperListEndsWithList(p_list, p_suffix);
+    r_output = OXTProperListEndsWithList(p_list, p_suffix);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalIsEqualTo(MCProperListRef p_left, MCProperListRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalIsEqualTo(OXTProperListRef p_left, OXTProperListRef p_right, bool& r_output)
 {
-    r_output = MCProperListIsEqualTo(p_left, p_right);
+    r_output = OXTProperListIsEqualTo(p_left, p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCListEvalIsNotEqualTo(MCProperListRef p_left, MCProperListRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTListEvalIsNotEqualTo(OXTProperListRef p_left, OXTProperListRef p_right, bool& r_output)
 {
-    r_output = !MCProperListIsEqualTo(p_left, p_right);
+    r_output = !OXTProperListIsEqualTo(p_left, p_right);
 }
 
 ////////////////////////////////////////////////////////////////
 
 static void
-MCListEvalIndexOfElementInRange (bool p_is_last,
-                                 MCValueRef p_needle,
-                                 MCProperListRef p_haystack,
-                                 MCRange p_range,
+OXTListEvalIndexOfElementInRange (bool p_is_last,
+                                 OXTValueRef p_needle,
+                                 OXTProperListRef p_haystack,
+                                 OXTRange p_range,
                                  uindex_t & r_output)
 {
-	if (MCProperListIsEmpty (p_haystack))
+	if (OXTProperListIsEmpty (p_haystack))
 	{
 		r_output = 0;
 		return;
@@ -472,10 +472,10 @@ MCListEvalIndexOfElementInRange (bool p_is_last,
 	uindex_t t_offset = 0;
 	bool t_found = false;
 	if (!p_is_last)
-		t_found = MCProperListFirstIndexOfElementInRange (p_haystack, p_needle,
+		t_found = OXTProperListFirstIndexOfElementInRange (p_haystack, p_needle,
 		                                                  p_range, t_offset);
 	else
-		t_found = MCProperListLastIndexOfElementInRange (p_haystack, p_needle,
+		t_found = OXTProperListLastIndexOfElementInRange (p_haystack, p_needle,
 		                                                 p_range, t_offset);
 
 	if (t_found)
@@ -484,72 +484,72 @@ MCListEvalIndexOfElementInRange (bool p_is_last,
 		r_output = 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalIndexOfElement (bool p_is_last,
-                          MCValueRef p_needle,
-                          MCProperListRef p_haystack,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalIndexOfElement (bool p_is_last,
+                          OXTValueRef p_needle,
+                          OXTProperListRef p_haystack,
                           uindex_t & r_output)
 {
-	MCRange t_range = MCRangeMake (0, UINDEX_MAX);
-	MCListEvalIndexOfElementInRange (p_is_last, p_needle, p_haystack, t_range, r_output);
+	OXTRange t_range = OXTRangeMake (0, UINDEX_MAX);
+	OXTListEvalIndexOfElementInRange (p_is_last, p_needle, p_haystack, t_range, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalIndexOfElementAfter (bool p_is_last,
-                               MCValueRef p_needle,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalIndexOfElementAfter (bool p_is_last,
+                               OXTValueRef p_needle,
                                index_t p_after,
-                               MCProperListRef p_haystack,
+                               OXTProperListRef p_haystack,
                                uindex_t & r_output)
 {
 	uindex_t t_start, t_count;
-	if (!MCChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack, nil,
+	if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack, nil,
 	        p_after, true, true, false, t_start, t_count) &&
 	    p_after != 0)
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason",
-		                       MCSTR("chunk index out of range"), nil);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason",
+		                       OXTSTR("chunk index out of range"), nil);
 		return;
 	}
 
-	MCListEvalIndexOfElementInRange (p_is_last, p_needle, p_haystack,
-	                                 MCRangeMake(t_start + t_count, UINDEX_MAX),
+	OXTListEvalIndexOfElementInRange (p_is_last, p_needle, p_haystack,
+	                                 OXTRangeMake(t_start + t_count, UINDEX_MAX),
 	                                 r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalIndexOfElementBefore (bool p_is_first,
-                               MCValueRef p_needle,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalIndexOfElementBefore (bool p_is_first,
+                               OXTValueRef p_needle,
                                index_t p_before,
-                               MCProperListRef p_haystack,
+                               OXTProperListRef p_haystack,
                                uindex_t & r_output)
 {
 	uindex_t t_start, t_count;
 	if (p_before == 0)
 	{
 		t_start = UINDEX_MAX;
-	} else if (!MCChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack,
+	} else if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack,
 	                nil, p_before, true, false, true, t_start, t_count))
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason",
-		                       MCSTR("chunk index out of range"), nil);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason",
+		                       OXTSTR("chunk index out of range"), nil);
 		return;
 	}
 
-	MCListEvalIndexOfElementInRange (!p_is_first, p_needle, p_haystack,
-	                                 MCRangeMake(0, t_start),
+	OXTListEvalIndexOfElementInRange (!p_is_first, p_needle, p_haystack,
+	                                 OXTRangeMake(0, t_start),
 	                                 r_output);
 }
 
 ////////////////////////////////////////////////////////////////
 
 static void
-MCListEvalOffsetOfListInRange (bool p_is_last,
-                               MCProperListRef p_needle,
-                               MCProperListRef p_haystack,
-                               MCRange p_range,
+OXTListEvalOffsetOfListInRange (bool p_is_last,
+                               OXTProperListRef p_needle,
+                               OXTProperListRef p_haystack,
+                               OXTRange p_range,
                                uindex_t & r_output)
 {
-	if (MCProperListIsEmpty (p_haystack))
+	if (OXTProperListIsEmpty (p_haystack))
 	{
 		r_output = 0;
 		return;
@@ -558,10 +558,10 @@ MCListEvalOffsetOfListInRange (bool p_is_last,
 	uindex_t t_offset = 0;
 	bool t_found = false;
 	if (!p_is_last)
-		t_found = MCProperListFirstOffsetOfListInRange (p_haystack, p_needle,
+		t_found = OXTProperListFirstOffsetOfListInRange (p_haystack, p_needle,
 		                                                p_range, t_offset);
 	else
-		t_found = MCProperListLastOffsetOfListInRange (p_haystack, p_needle,
+		t_found = OXTProperListLastOffsetOfListInRange (p_haystack, p_needle,
 		                                               p_range, t_offset);
 
 	if (t_found)
@@ -570,90 +570,90 @@ MCListEvalOffsetOfListInRange (bool p_is_last,
 		r_output = 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalOffsetOfList (bool p_is_last,
-                        MCProperListRef p_needle,
-                        MCProperListRef p_haystack,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalOffsetOfList (bool p_is_last,
+                        OXTProperListRef p_needle,
+                        OXTProperListRef p_haystack,
                         uindex_t & r_output)
 {
-	MCRange t_range = MCRangeMake (0, UINDEX_MAX);
-	MCListEvalOffsetOfListInRange (p_is_last, p_needle, p_haystack, t_range, r_output);
+	OXTRange t_range = OXTRangeMake (0, UINDEX_MAX);
+	OXTListEvalOffsetOfListInRange (p_is_last, p_needle, p_haystack, t_range, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalOffsetOfListAfter (bool p_is_last,
-                             MCProperListRef p_needle,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalOffsetOfListAfter (bool p_is_last,
+                             OXTProperListRef p_needle,
                              index_t p_after,
-                             MCProperListRef p_haystack,
+                             OXTProperListRef p_haystack,
                              uindex_t & r_output)
 {
 	uindex_t t_start, t_count;
-	if (!MCChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack, nil,
+	if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack, nil,
 	        p_after, true, true, false, t_start, t_count) &&
 	    p_after != 0)
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason",
-		                       MCSTR("chunk index out of range"), nil);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason",
+		                       OXTSTR("chunk index out of range"), nil);
 		return;
 	}
 
-	MCListEvalOffsetOfListInRange (p_is_last, p_needle, p_haystack,
-	                               MCRangeMake(t_start + t_count, UINDEX_MAX),
+	OXTListEvalOffsetOfListInRange (p_is_last, p_needle, p_haystack,
+	                               OXTRangeMake(t_start + t_count, UINDEX_MAX),
 	                               r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalOffsetOfListBefore (bool p_is_first,
-                              MCProperListRef p_needle,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalOffsetOfListBefore (bool p_is_first,
+                              OXTProperListRef p_needle,
                               index_t p_before,
-                              MCProperListRef p_haystack,
+                              OXTProperListRef p_haystack,
                               uindex_t & r_output)
 {
 	uindex_t t_start, t_count;
 	if (p_before == 0)
 	{
 		t_start = UINDEX_MAX;
-	} else if (!MCChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack,
+	} else if (!OXTChunkGetExtentsOfElementChunkByExpressionInRange (p_haystack,
 	                nil, p_before, true, false, true, t_start, t_count))
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason",
-		                       MCSTR("chunk index out of range"), nil);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason",
+		                       OXTSTR("chunk index out of range"), nil);
 		return;
 	}
 
-	MCListEvalOffsetOfListInRange (!p_is_first, p_needle, p_haystack,
-	                               MCRangeMake(0, t_start),
+	OXTListEvalOffsetOfListInRange (!p_is_first, p_needle, p_haystack,
+	                               OXTRangeMake(0, t_start),
 	                               r_output);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListEvalConcatenate(MCProperListRef p_left,
-                      MCProperListRef p_right,
-                      MCProperListRef & r_result)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListEvalConcatenate(OXTProperListRef p_left,
+                      OXTProperListRef p_right,
+                      OXTProperListRef & r_result)
 {
-	MCAutoProperListRef t_result;
-	if (!MCProperListMutableCopy(p_left, &t_result))
+	OXTAutoProperListRef t_result;
+	if (!OXTProperListMutableCopy(p_left, &t_result))
 		return;
-	if (!MCProperListAppendList(*t_result, p_right))
+	if (!OXTProperListAppendList(*t_result, p_right))
 		return;
 	r_result = t_result.Take();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCListExecReverseElementsOf(MCProperListRef& x_list)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTListExecReverseElementsOf(OXTProperListRef& x_list)
 {
-    MCAutoProperListRef t_list;
-    if (!MCProperListMutableCopy(x_list, &t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListMutableCopy(x_list, &t_list))
         return;
-    if (!MCProperListReverse(*t_list))
+    if (!OXTProperListReverse(*t_list))
         return;
     if (!t_list.MakeImmutable())
         return;
-    MCValueAssign(x_list, *t_list);
+    OXTValueAssign(x_list, *t_list);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -672,90 +672,90 @@ extern "C" void com_livecode_list_Finalize(void)
 #ifdef _TEST
 extern void log(const char *module, const char *test, bool result);
 #define log_result(test, result) log("LIST MODULE", test, result)
-void MCListRunTests()
+void OXTListRunTests()
 {
-    MCAutoProperListRef t_list;
-    MCProperListCreateMutable(&t_list);
+    OXTAutoProperListRef t_list;
+    OXTProperListCreateMutable(&t_list);
     
-    MCProperListPushElementOntoBack(*t_list, kMCEmptyArray);
-    MCProperListPushElementOntoBack(*t_list, kMCEmptyString);
-    MCProperListPushElementOntoBack(*t_list, kMCEmptyName);
-    MCProperListPushElementOntoBack(*t_list, kMCEmptyProperList);
-    MCProperListPushElementOntoBack(*t_list, kMCEmptySet);
+    OXTProperListPushElementOntoBack(*t_list, kOXTEmptyArray);
+    OXTProperListPushElementOntoBack(*t_list, kOXTEmptyString);
+    OXTProperListPushElementOntoBack(*t_list, kOXTEmptyName);
+    OXTProperListPushElementOntoBack(*t_list, kOXTEmptyProperList);
+    OXTProperListPushElementOntoBack(*t_list, kOXTEmptySet);
     
-//  MCListEvalNumberOfElementsIn(MCProperListRef p_target, uindex_t& r_output)
+//  OXTListEvalNumberOfElementsIn(OXTProperListRef p_target, uindex_t& r_output)
     
     uindex_t t_num;
-    MCListEvalNumberOfElementsIn(*t_list, t_num);
+    OXTListEvalNumberOfElementsIn(*t_list, t_num);
     log_result("number of elements in", t_num == 5);
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = nil;
     
-//  MCListEvalHeadOf(MCProperListRef p_target, MCValueRef& r_output)
-    MCListEvalHeadOf(*t_list, t_value);
+//  OXTListEvalHeadOf(OXTProperListRef p_target, OXTValueRef& r_output)
+    OXTListEvalHeadOf(*t_list, t_value);
     
-    log_result("head of", kMCEmptyArray == t_value);
+    log_result("head of", kOXTEmptyArray == t_value);
  
-//  MCListEvalTailOf(MCProperListRef p_target, MCValueRef& r_output)
-    MCListEvalTailOf(*t_list, t_value);
+//  OXTListEvalTailOf(OXTProperListRef p_target, OXTValueRef& r_output)
+    OXTListEvalTailOf(*t_list, t_value);
     
-    log_result("head of", kMCEmptySet == t_value);
+    log_result("head of", kOXTEmptySet == t_value);
     
-//  MCListFetchElementOf(index_t p_index, MCProperListRef p_target, MCValueRef& r_output)
-    MCListFetchElementOf(3, *t_list, t_value);
+//  OXTListFetchElementOf(index_t p_index, OXTProperListRef p_target, OXTValueRef& r_output)
+    OXTListFetchElementOf(3, *t_list, t_value);
 
-    MCAssert(t_value != nil);
-    log_result("fetch element x of", MCValueIsEqualTo(t_value, kMCEmptyName));
+    OXTAssert(t_value != nil);
+    log_result("fetch element x of", OXTValueIsEqualTo(t_value, kOXTEmptyName));
     
-    /*MCListFetchElementRangeOf(index_t p_start, index_t p_finish, MCProperListRef p_target, MCProperListRef& r_output)*/
-    MCAutoProperListRef t_sublist;
-    MCListFetchElementRangeOf(2, 3, *t_list, &t_sublist);
+    /*OXTListFetchElementRangeOf(index_t p_start, index_t p_finish, OXTProperListRef p_target, OXTProperListRef& r_output)*/
+    OXTAutoProperListRef t_sublist;
+    OXTListFetchElementRangeOf(2, 3, *t_list, &t_sublist);
     
-    MCAssert(*t_sublist != nil);
-    log_result("fetch element range of", MCProperListGetLength(*t_sublist) == 2);
+    OXTAssert(*t_sublist != nil);
+    log_result("fetch element range of", OXTProperListGetLength(*t_sublist) == 2);
     
-    /*MCListEvalContains(MCProperListRef p_target, MCProperListRef p_needle, bool& r_output)*/
+    /*OXTListEvalContains(OXTProperListRef p_target, OXTProperListRef p_needle, bool& r_output)*/
     bool t_result;
-    MCListEvalContains(*t_list, *t_sublist, t_result);
+    OXTListEvalContains(*t_list, *t_sublist, t_result);
     log_result("contains", t_result);
     
-    /*MCListEvalIsAmongTheElementsOf(MCValueRef p_needle, MCProperListRef p_target, bool& r_output)*/
+    /*OXTListEvalIsAmongTheElementsOf(OXTValueRef p_needle, OXTProperListRef p_target, bool& r_output)*/
     bool t_is_among;
-    MCListEvalIsAmongTheElementsOf(kMCEmptyName, *t_list, t_is_among);
+    OXTListEvalIsAmongTheElementsOf(kOXTEmptyName, *t_list, t_is_among);
 
     log_result("is among elements of", t_is_among);
     
-//  MCListExecPopElementInto(MCProperListRef& x_source, bool p_is_front, MCValueRef& r_output)
-    MCAutoValueRef t_popped;
-    MCProperListRef t_lst;
-    MCProperListMutableCopy(*t_list, t_lst);
-    MCListExecPopElementInto(t_lst, false, &t_popped);
-    MCListEvalNumberOfElementsIn(t_lst, t_num);
+//  OXTListExecPopElementInto(OXTProperListRef& x_source, bool p_is_front, OXTValueRef& r_output)
+    OXTAutoValueRef t_popped;
+    OXTProperListRef t_lst;
+    OXTProperListMutableCopy(*t_list, t_lst);
+    OXTListExecPopElementInto(t_lst, false, &t_popped);
+    OXTListEvalNumberOfElementsIn(t_lst, t_num);
     
-    log_result("pop from back", *t_popped == kMCEmptySet && t_num == 4);
+    log_result("pop from back", *t_popped == kOXTEmptySet && t_num == 4);
     
-    MCAutoValueRef t_front_popped;
-    MCListExecPopElementInto(t_lst, true, &t_front_popped);
-    MCListEvalNumberOfElementsIn(t_lst, t_num);
+    OXTAutoValueRef t_front_popped;
+    OXTListExecPopElementInto(t_lst, true, &t_front_popped);
+    OXTListEvalNumberOfElementsIn(t_lst, t_num);
     
-    log_result("pop from front", *t_front_popped == kMCEmptyArray && t_num == 3);
+    log_result("pop from front", *t_front_popped == kOXTEmptyArray && t_num == 3);
     
-//  void MCListStoreElementRangeOf(MCValueRef p_value, index_t p_start, index_t p_finish, MCProperListRef& x_target)
+//  void OXTListStoreElementRangeOf(OXTValueRef p_value, index_t p_start, index_t p_finish, OXTProperListRef& x_target)
     
-    MCListStoreElementRangeOf(*t_sublist, 1, -1, t_lst);
-    MCListEvalNumberOfElementsIn(t_lst, t_num);
+    OXTListStoreElementRangeOf(*t_sublist, 1, -1, t_lst);
+    OXTListEvalNumberOfElementsIn(t_lst, t_num);
     
-    log_result("store range of", t_num == 1 && MCValueGetTypeCode(MCProperListFetchHead(t_lst)) == kMCValueTypeCodeProperList);
+    log_result("store range of", t_num == 1 && OXTValueGetTypeCode(OXTProperListFetchHead(t_lst)) == kOXTValueTypeCodeProperList);
     
-//  void MCListSpliceIntoElementOf(MCProperListRef p_list, index_t p_index, MCProperListRef& x_target)
+//  void OXTListSpliceIntoElementOf(OXTProperListRef p_list, index_t p_index, OXTProperListRef& x_target)
     
-    MCListSpliceIntoElementOf(*t_sublist, 1, t_lst);
-    MCListEvalNumberOfElementsIn(t_lst, t_num);
-    MCListEvalIsAmongTheElementsOf(*t_sublist, t_lst, t_result);
+    OXTListSpliceIntoElementOf(*t_sublist, 1, t_lst);
+    OXTListEvalNumberOfElementsIn(t_lst, t_num);
+    OXTListEvalIsAmongTheElementsOf(*t_sublist, t_lst, t_result);
     
     log_result("splice into element", t_num == 2 && !t_result);
     
-    MCValueRelease(t_lst);
+    OXTValueRelease(t_lst);
 }
 #endif

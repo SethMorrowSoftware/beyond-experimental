@@ -63,7 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define STACK_EXTRA_ORIGININFO (1U << 0)
 
-IO_stat MCStack::load_substacks(IO_handle stream, uint32_t version)
+IO_stat OXTStack::load_substacks(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
@@ -77,8 +77,8 @@ IO_stat MCStack::load_substacks(IO_handle stream, uint32_t version)
 		case OT_STACK:
 		case OT_ENCRYPT_STACK:
 			{
-				MCStack *newstk = nil;
-				/* UNCHECKED */ MCStackSecurityCreateStack(newstk);
+				OXTStack *newstk = nil;
+				/* UNCHECKED */ OXTStackSecurityCreateStack(newstk);
 				newstk->setparent(this);
 				if ((stat = newstk->load(stream, version, type)) != IO_NORMAL)
 				{
@@ -93,14 +93,14 @@ IO_stat MCStack::load_substacks(IO_handle stream, uint32_t version)
 			}
 			break;
 		default:
-			MCS_seek_cur(stream, -1);
+			OXTS_seek_cur(stream, -1);
 			return IO_NORMAL;
 		}
 	}
 	return IO_NORMAL;
 }
 
-IO_stat MCStack::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTStack::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -127,17 +127,17 @@ IO_stat MCStack::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	}
 
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_remaining);
 
 	return t_stat;
 }
 
-IO_stat MCStack::load(IO_handle stream, uint32_t version)
+IO_stat OXTStack::load(IO_handle stream, uint32_t version)
 {
-	MCUnreachableReturn(IO_ERROR);
+	OXTUnreachableReturn(IO_ERROR);
 }
 
-IO_stat MCStack::load(IO_handle stream, uint32_t version, uint1 type)
+IO_stat OXTStack::load(IO_handle stream, uint32_t version, uint1 type)
 {
 	IO_stat stat;
 	
@@ -145,14 +145,14 @@ IO_stat MCStack::load(IO_handle stream, uint32_t version, uint1 type)
 	// Community edition cannot read encrypted stacks
 	if (type != OT_STACK)
 	{
-		if (MCScriptResultIsClear() && type == OT_ENCRYPT_STACK)
-			MCScriptResultSet("Encrypted stacks cannot be opened in Community Edition");
+		if (OXTScriptResultIsClear() && type == OT_ENCRYPT_STACK)
+			OXTScriptResultSet("Encrypted stacks cannot be opened in Community Edition");
 		return IO_ERROR;
 	}
 	
 	uint32_t t_reserved = 0;
 	
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if ((stat = IO_read_uint4(&t_reserved, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
@@ -162,13 +162,13 @@ IO_stat MCStack::load(IO_handle stream, uint32_t version, uint1 type)
 	return checkloadstat(stat);
 }
 
-IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
+IO_stat OXTStack::load_stack(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 	
 //---- 2.7+:
 //  . F_OPAQUE now valid - default true
-	if (version < kMCStackFileFormatVersion_2_7)
+	if (version < kOXTStackFileFormatVersion_2_7)
 	{
 		flags |= F_OPAQUE;
 	}
@@ -178,17 +178,17 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 		state |= CS_TRANSLATED;
 	if ((stat = IO_read_uint4(&iconid, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
-	if (version > kMCStackFileFormatVersion_1_0)
+	if (version > kOXTStackFileFormatVersion_1_0)
 	{
 		if (flags & F_TITLE)
 		{
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if (version >= kMCStackFileFormatVersion_7_0)
+			if (version >= kOXTStackFileFormatVersion_7_0)
 			{
 				if ((stat = IO_read_stringref_new(title, stream, true)) != IO_NORMAL)
 					return checkloadstat(stat);
 			}
-			else if (version >= kMCStackFileFormatVersion_5_5)
+			else if (version >= kOXTStackFileFormatVersion_5_5)
 			{
 				// MW-2012-03-04: [[ StackFile5500 ]] If the version is 5.5 or above, then the
 				//   stack title will be UTF-8 already.
@@ -213,7 +213,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	}
 	else
 		flags &= ~(F_TITLE | F_DECORATIONS);
-	if (version < kMCStackFileFormatVersion_2_3)
+	if (version < kOXTStackFileFormatVersion_2_3)
 		flags &= ~(F_SHOW_BORDER | F_3D | F_OPAQUE | F_FORMAT_FOR_PRINTING);
 	if (flags & F_RESIZABLE)
 	{
@@ -230,12 +230,12 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	}
 	
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_stringref_new(externalfiles, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+	if ((stat = IO_read_stringref_new(externalfiles, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 		return checkloadstat(stat);
 	
-	if (version > kMCStackFileFormatVersion_1_3)
+	if (version > kOXTStackFileFormatVersion_1_3)
 	{
-		if ((stat = MCLogicalFontTableLoad(stream, version)) != IO_NORMAL)
+		if ((stat = OXTLogicalFontTableLoad(stream, version)) != IO_NORMAL)
 			return checkloadstat(stat);
 
 		// MW-2012-02-17: [[ LogFonts ]] Now we have a fonttable, we can resolve the
@@ -252,8 +252,8 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 	if (flags & F_STACK_FILES)
 	{
-		MCAutoStringRef sf;
-		if ((stat = IO_read_stringref_new(&sf, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		OXTAutoStringRef sf;
+		if ((stat = IO_read_stringref_new(&sf, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
 		setstackfiles(*sf);
 		
@@ -262,10 +262,10 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 	if (flags & F_MENU_BAR)
 	{
-		MCNameRef t_menubar;
-		if ((stat = IO_read_nameref_new(t_menubar, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		OXTNameRef t_menubar;
+		if ((stat = IO_read_nameref_new(t_menubar, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
-		MCValueRelease(_menubar);
+		OXTValueRelease(_menubar);
 		_menubar = t_menubar;
 	}
 	
@@ -276,17 +276,17 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 		
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		if ((stat = IO_read_mccolor(linkatts->color, stream)) != IO_NORMAL
-		        || (stat = IO_read_stringref_new(linkatts->colorname, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		        || (stat = IO_read_stringref_new(linkatts->colorname, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
 		
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		if ((stat = IO_read_mccolor(linkatts->hilitecolor, stream)) != IO_NORMAL
-		        || (stat=IO_read_stringref_new(linkatts->hilitecolorname, stream, version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
+		        || (stat=IO_read_stringref_new(linkatts->hilitecolorname, stream, version >= kOXTStackFileFormatVersion_7_0))!=IO_NORMAL)
 			return checkloadstat(stat);
 		
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		if ((stat = IO_read_mccolor(linkatts->visitedcolor, stream)) != IO_NORMAL
-		        || (stat=IO_read_stringref_new(linkatts->visitedcolorname, stream, version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
+		        || (stat=IO_read_stringref_new(linkatts->visitedcolorname, stream, version >= kOXTStackFileFormatVersion_7_0))!=IO_NORMAL)
 			return checkloadstat(stat);
 
         uint1 t_underline = 0;
@@ -296,21 +296,21 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
         
         // for interface colors, empty name means unset whereas nil name means
         // defer to rgb values. Therefore set values to nil if they are empty.
-        if (MCStringIsEmpty(linkatts -> colorname))
+        if (OXTStringIsEmpty(linkatts -> colorname))
         {
-            MCValueRelease(linkatts -> colorname);
+            OXTValueRelease(linkatts -> colorname);
             linkatts -> colorname = nil;
         }
         
-        if (MCStringIsEmpty(linkatts -> hilitecolorname))
+        if (OXTStringIsEmpty(linkatts -> hilitecolorname))
         {
-            MCValueRelease(linkatts -> hilitecolorname);
+            OXTValueRelease(linkatts -> hilitecolorname);
             linkatts -> hilitecolorname = nil;
         }
         
-        if (MCStringIsEmpty(linkatts -> visitedcolorname))
+        if (OXTStringIsEmpty(linkatts -> visitedcolorname))
         {
-            MCValueRelease(linkatts -> visitedcolorname);
+            OXTValueRelease(linkatts -> visitedcolorname);
             linkatts -> visitedcolorname = nil;
         }
 	}
@@ -332,7 +332,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 		{
 		case OT_CARD:
 			{
-				MCCard *newcard = new (nothrow) MCCard;
+				OXTCard *newcard = new (nothrow) OXTCard;
 				newcard->setparent(this);
 				if ((stat = newcard->load(stream, version)) != IO_NORMAL)
 				{
@@ -346,46 +346,46 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		case OT_GROUP:
 			{
-				MCGroup *newgroup = new (nothrow) MCGroup;
+				OXTGroup *newgroup = new (nothrow) OXTGroup;
 				newgroup->setparent(this);
 				if ((stat = newgroup->load(stream, version)) != IO_NORMAL)
 				{
 					delete newgroup;
 					return checkloadstat(stat);
 				}
-				MCControl *newcontrol = newgroup;
+				OXTControl *newcontrol = newgroup;
 				newcontrol->appendto(controls);
 			}
 			break;
 		case OT_BUTTON:
 			{
-				MCButton *newbutton = new (nothrow) MCButton;
+				OXTButton *newbutton = new (nothrow) OXTButton;
 				newbutton->setparent(this);
 				if ((stat = newbutton->load(stream, version)) != IO_NORMAL)
 				{
 					delete newbutton;
 					return checkloadstat(stat);
 				}
-				MCControl *cptr = (MCControl *)newbutton;
+				OXTControl *cptr = (OXTControl *)newbutton;
 				cptr->appendto(controls);
 			}
 			break;
 		case OT_FIELD:
 			{
-				MCField *newfield = new (nothrow) MCField;
+				OXTField *newfield = new (nothrow) OXTField;
 				newfield->setparent(this);
 				if ((stat = newfield->load(stream, version)) != IO_NORMAL)
 				{
 					delete newfield;
 					return checkloadstat(stat);
 				}
-				MCControl *cptr = (MCControl *)newfield;
+				OXTControl *cptr = (OXTControl *)newfield;
 				cptr->appendto(controls);
 			}
 			break;
 		case OT_IMAGE:
 			{
-				MCImage *newimage = new (nothrow) MCImage;
+				OXTImage *newimage = new (nothrow) OXTImage;
 				newimage->setparent(this);
 				if ((stat = newimage->load(stream, version)) != IO_NORMAL)
 				{
@@ -393,13 +393,13 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 					return checkloadstat(stat);
 
 				}
-				MCControl *cptr = (MCControl *)newimage;
+				OXTControl *cptr = (OXTControl *)newimage;
 				cptr->appendto(controls);
 			}
 			break;
 		case OT_SCROLLBAR:
 			{
-				MCScrollbar *newscrollbar = new (nothrow) MCScrollbar;
+				OXTScrollbar *newscrollbar = new (nothrow) OXTScrollbar;
 				newscrollbar->setparent(this);
 				if ((stat = newscrollbar->load(stream, version)) != IO_NORMAL)
 				{
@@ -411,7 +411,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		case OT_GRAPHIC:
 			{
-				MCGraphic *newgraphic = new (nothrow) MCGraphic;
+				OXTGraphic *newgraphic = new (nothrow) OXTGraphic;
 				newgraphic->setparent(this);
 				if ((stat = newgraphic->load(stream, version)) != IO_NORMAL)
 				{
@@ -423,20 +423,20 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		case OT_PLAYER:
 			{
-				MCPlayer *newplayer = new (nothrow) MCPlayer;
+				OXTPlayer *newplayer = new (nothrow) OXTPlayer;
 				newplayer->setparent(this);
 				if ((stat = newplayer->load(stream, version)) != IO_NORMAL)
 				{
 					delete newplayer;
 					return checkloadstat(stat);
 				}
-				MCControl *cptr = (MCControl *)newplayer;
+				OXTControl *cptr = (OXTControl *)newplayer;
 				cptr->appendto(controls);
 			}
 			break;
-		case OT_MCEPS:
+		case OT_OXTEPS:
 			{
-				MCEPS *neweps = new (nothrow) MCEPS;
+				OXTEPS *neweps = new (nothrow) OXTEPS;
 				neweps->setparent(this);
 				if ((stat = neweps->load(stream, version)) != IO_NORMAL)
 				{
@@ -448,7 +448,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
         case OT_WIDGET:
             {
-                MCControl *newwidget = static_cast<MCControl *>(MCObjectGetHost() -> CreateObject(OT_WIDGET));
+                OXTControl *newwidget = static_cast<OXTControl *>(OXTObjectGetHost() -> CreateObject(OT_WIDGET));
                 newwidget->setparent(this);
                 if ((stat = newwidget->load(stream, version)) != IO_NORMAL)
                 {
@@ -460,7 +460,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
             break;
 		case OT_MAGNIFY:
 			{
-				MCMagnify *newmag = new (nothrow) MCMagnify;
+				OXTMagnify *newmag = new (nothrow) OXTMagnify;
 				newmag->setparent(this);
 				if ((stat = newmag->load(stream, version)) != IO_NORMAL)
 				{
@@ -472,7 +472,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		case OT_COLORS:
 			{
-				MCColors *newcolors = new (nothrow) MCColors;
+				OXTColors *newcolors = new (nothrow) OXTColors;
 				newcolors->setparent(this);
 				if ((stat = newcolors->load(stream, version)) != IO_NORMAL)
 				{
@@ -484,7 +484,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		case OT_AUDIO_CLIP:
 			{
-				MCAudioClip *newaclip = new (nothrow) MCAudioClip;
+				OXTAudioClip *newaclip = new (nothrow) OXTAudioClip;
 				newaclip->setparent(this);
 				if ((stat = newaclip->load(stream, version)) != IO_NORMAL)
 				{
@@ -496,7 +496,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		case OT_VIDEO_CLIP:
 			{
-				MCVideoClip *newvclip = new (nothrow) MCVideoClip;
+				OXTVideoClip *newvclip = new (nothrow) OXTVideoClip;
 				newvclip->setparent(this);
 				if ((stat = newvclip->load(stream, version)) != IO_NORMAL)
 				{
@@ -507,7 +507,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			}
 			break;
 		default:
-            MCS_seek_cur(stream, -1);
+            OXTS_seek_cur(stream, -1);
 
             // IM-2013-09-30: [[ FullscreenMode ]] ensure old_rect is initialized for fullscreen stacks
             old_rect = rect;
@@ -523,7 +523,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
             //   tests/lcs-input-files/damaged-stacks/no-card.livecode).
             if (cards == nil)
             {
-                curcard = cards = MCTemplatesGetCard()->clone(False, False);
+                curcard = cards = OXTTemplatesGetCard()->clone(False, False);
                 cards->setparent(this);
             }
 
@@ -532,7 +532,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	}
 }
 
-IO_stat MCStack::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTStack::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	uint32_t t_size, t_flags;
 	t_size = 0;
@@ -549,18 +549,18 @@ IO_stat MCStack::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
 	IO_stat t_stat;
 	t_stat = p_stream . WriteTag(t_flags, t_size);
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
 
 	return t_stat;
 }
 
-IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	
 	// MW-2012-02-17: [[ LogFonts ]] Build the logical font table for the stack and
 	//   its children.
-	MCLogicalFontTableBuild(this, 0, p_version);
+	OXTLogicalFontTableBuild(this, 0, p_version);
 
 	leaveedit();
 	
@@ -569,7 +569,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	else
 		flags &= ~F_LINK_ATTS;
 	
-	if (!MCStringIsEmpty(title))
+	if (!OXTStringIsEmpty(title))
 		flags |= F_TITLE;
 	else
 		flags &= ~F_TITLE;
@@ -580,7 +580,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 //---- 2.7+:
 //  . F_OPAQUE now valid -  previous versions must be true
 	uint4 t_old_flags;
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 	{
 		t_old_flags = flags;
 		flags |= F_OPAQUE;
@@ -588,7 +588,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 //----
 	
 	// Store the current rect, fetching the old_rect if fullscreen.
-	MCRectangle t_rect_to_restore;
+	OXTRectangle t_rect_to_restore;
 	t_rect_to_restore = rect;
 	if (is_fullscreen())
 		rect = old_rect;
@@ -602,7 +602,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	//   we don't want to apply it to the rect that we save, so temporarily
 	//   adjust around object save. 
 	rect . height += getscroll();
-	stat = MCObject::save(stream, p_part, true, p_version);
+	stat = OXTObject::save(stream, p_part, true, p_version);
 	rect = t_rect_to_restore;
 	if (stat != IO_NORMAL)
 		return stat;
@@ -615,7 +615,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 		return stat;
 
 //---- 2.7+:
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 	{
 		flags = t_old_flags;
 	}
@@ -626,7 +626,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	return stat;
 }
 
-IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	
@@ -635,12 +635,12 @@ IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, ui
 	if (flags & F_TITLE)
 	{
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if (p_version >= kMCStackFileFormatVersion_7_0)
+		if (p_version >= kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_write_stringref_new(title, stream, true)) != IO_NORMAL)
 				return stat;
 		}
-		else if (p_version >= kMCStackFileFormatVersion_5_5)
+		else if (p_version >= kOXTStackFileFormatVersion_5_5)
 		{
 			// MW-2012-03-04: [[ StackFile5500 ]] If the stackfile version is 5.5, then
 			//   write out UTF-8 directly.
@@ -674,26 +674,26 @@ IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, ui
     }
 	
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-    if ((stat = IO_write_stringref_new(externalfiles, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+    if ((stat = IO_write_stringref_new(externalfiles, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 		return stat;
 
 	// MW-2012-02-17: [[ LogFonts ]] Save the stack's logical font table.
-	if ((stat = MCLogicalFontTableSave(stream, p_version)) != IO_NORMAL)
+	if ((stat = OXTLogicalFontTableSave(stream, p_version)) != IO_NORMAL)
 		return stat;
 	
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 	if (flags & F_STACK_FILES)
 	{
-		MCAutoStringRef t_sf;
+		OXTAutoStringRef t_sf;
 		if (!getstackfiles(&t_sf))
 			return IO_ERROR;
-		if ((stat = IO_write_stringref_new(*t_sf, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		if ((stat = IO_write_stringref_new(*t_sf, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 	}
 	
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 	if (flags & F_MENU_BAR)
-		if ((stat = IO_write_nameref_new(_menubar, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		if ((stat = IO_write_nameref_new(_menubar, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 	
 	if (flags & F_LINK_ATTS)
@@ -702,17 +702,17 @@ IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, ui
         
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
         if ((stat = IO_write_mccolor(linkatts->color, stream)) != IO_NORMAL
-            || (stat = IO_write_stringref_new(linkatts->colorname != nil ? linkatts->colorname : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+            || (stat = IO_write_stringref_new(linkatts->colorname != nil ? linkatts->colorname : kOXTEmptyString, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 		
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
         if ((stat = IO_write_mccolor(linkatts->hilitecolor, stream)) != IO_NORMAL
-                || (stat=IO_write_stringref_new(linkatts->hilitecolorname != nil ? linkatts->hilitecolorname : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
+                || (stat=IO_write_stringref_new(linkatts->hilitecolorname != nil ? linkatts->hilitecolorname : kOXTEmptyString, stream, p_version >= kOXTStackFileFormatVersion_7_0))!=IO_NORMAL)
 			return stat;
 		
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
         if ((stat = IO_write_mccolor(linkatts->visitedcolor, stream)) != IO_NORMAL
-                || (stat=IO_write_stringref_new(linkatts->visitedcolorname != nil ? linkatts->visitedcolorname : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
+                || (stat=IO_write_stringref_new(linkatts->visitedcolorname != nil ? linkatts->visitedcolorname : kOXTEmptyString, stream, p_version >= kOXTStackFileFormatVersion_7_0))!=IO_NORMAL)
 			return stat;
 		
 		if ((stat = IO_write_uint1(linkatts->underline, stream)) != IO_NORMAL)
@@ -722,56 +722,56 @@ IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, ui
 		return stat;
 	if (cards != NULL)
 	{
-		MCCard *cptr = cards;
+		OXTCard *cptr = cards;
 		do
 		{
 			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 				return stat;
-			cptr = (MCCard *)cptr->next();
+			cptr = (OXTCard *)cptr->next();
 		}
 		while (cptr != cards);
 	}
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 				return stat;
-			cptr = (MCControl *)cptr->next();
+			cptr = (OXTControl *)cptr->next();
 		}
 		while (cptr != controls);
 	}
 	if (aclips != NULL)
 	{
-		MCAudioClip *acptr = aclips;
+		OXTAudioClip *acptr = aclips;
 		do
 		{
 			if ((stat = acptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 				return stat;
-			acptr = (MCAudioClip *)acptr->next();
+			acptr = (OXTAudioClip *)acptr->next();
 		}
 		while (acptr != aclips);
 	}
 	if (vclips != NULL)
 	{
-		MCVideoClip *vptr = vclips;
+		OXTVideoClip *vptr = vclips;
 		do
 		{
 			if ((stat = vptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 				return stat;
-			vptr = (MCVideoClip *)vptr->next();
+			vptr = (OXTVideoClip *)vptr->next();
 		}
 		while (vptr != vclips);
 	}
 	if (substacks != NULL)
 	{
-		MCStack *sptr = substacks;
+		OXTStack *sptr = substacks;
 		do
 		{
 			if ((stat = sptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 				return stat;
-			sptr = (MCStack *)sptr->nptr;
+			sptr = (OXTStack *)sptr->nptr;
 		}
 		while (sptr != substacks);
 	}
@@ -782,14 +782,14 @@ IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, ui
 // MW-2009-01-28: [[ Inherited parentScripts ]]
 // This method returns false if there was not enough memory to complete the
 // resolution.
-bool MCStack::resolveparentscripts(void)
+bool OXTStack::resolveparentscripts(void)
 {
 	// MW-2010-01-08: [[ Bug 8280 ]] Make sure the stack resolves its own behavior!
 	resolveparentscript();
 
 	if (cards != NULL)
 	{
-		MCCard *t_card;
+		OXTCard *t_card;
 		t_card = cards;
 		do
 		{
@@ -802,7 +802,7 @@ bool MCStack::resolveparentscripts(void)
 
 	if (controls != NULL)
 	{
-		MCControl *t_control;
+		OXTControl *t_control;
 		t_control = controls;
 		do
 		{
@@ -815,7 +815,7 @@ bool MCStack::resolveparentscripts(void)
 
 	if (substacks != NULL)
 	{
-		MCStack *t_substack;
+		OXTStack *t_substack;
 		t_substack = substacks;
 		do
 		{
@@ -831,29 +831,29 @@ bool MCStack::resolveparentscripts(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGroupPlacementCount
+struct OXTGroupPlacementCount
 {
 	uint4 id;
 	uint4 count;
-	MCControl *group;
+	OXTControl *group;
 };
 
-static int32_t MCGroupPlacementCountCompare(const void *a, const void *b)
+static int32_t OXTGroupPlacementCountCompare(const void *a, const void *b)
 {
-	return ((MCGroupPlacementCount *)a) -> id - ((MCGroupPlacementCount *)b) -> id;
+	return ((OXTGroupPlacementCount *)a) -> id - ((OXTGroupPlacementCount *)b) -> id;
 }
 
 // MW-2011-08-09: [[ Groups ]] This method ensures that F_GROUP_SHARED is set
 //   appropriately on all shared groups. This process is run on every stack
 //   after load - note that it only ever *sets* F_GROUP_SHARED, it doesn't
 //   ever unset it.
-void MCStack::checksharedgroups(void)
+void OXTStack::checksharedgroups(void)
 {
 	// No cards means nothing to do.
 	if (cards == nil || controls == nil)
 		return;
 
-	MCGroupPlacementCount *t_groups;
+	OXTGroupPlacementCount *t_groups;
 	uint32_t t_group_count;
 	t_groups = nil;
 	t_group_count = 0;
@@ -861,13 +861,13 @@ void MCStack::checksharedgroups(void)
 	// First make a list of all the non-shared groups on the stack (we don't need
 	// to consider shared groups as we might be turning groups into sg's as a result
 	// of this method!).
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = controls;
 	do
 	{
-		if (t_control -> gettype() == CT_GROUP && !static_cast<MCGroup *>(t_control) -> isshared())
+		if (t_control -> gettype() == CT_GROUP && !static_cast<OXTGroup *>(t_control) -> isshared())
         {
-			if (MCMemoryResizeArray(t_group_count + 1, t_groups, t_group_count))
+			if (OXTMemoryResizeArray(t_group_count + 1, t_groups, t_group_count))
 			{
 				t_groups[t_group_count - 1] . id = t_control -> getid();
 				t_groups[t_group_count - 1] . group = t_control;
@@ -876,7 +876,7 @@ void MCStack::checksharedgroups(void)
 			{
 				// If resizing the array failed, then we must use a quadratic
 				// algorithm for checking.
-				MCMemoryDeleteArray(t_groups);
+				OXTMemoryDeleteArray(t_groups);
 				checksharedgroups_slow();
 				return;
 			}
@@ -886,31 +886,31 @@ void MCStack::checksharedgroups(void)
 	while(t_control != controls);
 	
 	// Sort the list of groups by id
-	qsort(t_groups, t_group_count, sizeof(MCGroupPlacementCount), MCGroupPlacementCountCompare);
+	qsort(t_groups, t_group_count, sizeof(OXTGroupPlacementCount), OXTGroupPlacementCountCompare);
 	
 	// Next loop through all cards, and their objptrs
-	MCCard *t_card;
+	OXTCard *t_card;
 	t_card = cards;
 	do
 	{
-		MCObjptr *t_refs;
+		OXTObjptr *t_refs;
 		t_refs = t_card -> getobjptrs();
 		if (t_refs != nil)
 		{
-			MCObjptr *t_ref;
+			OXTObjptr *t_ref;
 			t_ref = t_refs;
 			do
 			{
 				uint4 t_id;
 				t_id = t_ref -> getid();
 				
-				MCGroupPlacementCount t_key;
+				OXTGroupPlacementCount t_key;
 				t_key . id = t_id;
 				t_key . count = 0;
 				t_key . group = nil;
 				
-				MCGroupPlacementCount *t_group;
-				t_group = (MCGroupPlacementCount *)bsearch(&t_key, t_groups, t_group_count, sizeof(MCGroupPlacementCount), MCGroupPlacementCountCompare);
+				OXTGroupPlacementCount *t_group;
+				t_group = (OXTGroupPlacementCount *)bsearch(&t_key, t_groups, t_group_count, sizeof(OXTGroupPlacementCount), OXTGroupPlacementCountCompare);
 				if (t_group != nil)
 					t_group -> count += 1;
 				
@@ -929,23 +929,23 @@ void MCStack::checksharedgroups(void)
 		if (t_groups[i] . count != 1)
 			t_groups[i] . group -> setflag(True, F_GROUP_SHARED);
 	
-	MCMemoryDeleteArray(t_groups);
+	OXTMemoryDeleteArray(t_groups);
 }
 
 // This method performs the same task as 'checksharedgroups' except that it uses
 // no extra memory to do so.
-void MCStack::checksharedgroups_slow(void)
+void OXTStack::checksharedgroups_slow(void)
 {
 	// Loop over all controls in the stack.
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = controls;
 	do
 	{
 		// Check to see if the current control is a group.
-		MCGroup *t_group;
+		OXTGroup *t_group;
 		t_group = nil;
 		if (t_control -> gettype() == CT_GROUP)
-			t_group = static_cast<MCGroup *>(t_control);
+			t_group = static_cast<OXTGroup *>(t_control);
 
 		// Advance 't_control' (so we can use continue for fall through).
 		t_control = t_control -> next();
@@ -963,7 +963,7 @@ void MCStack::checksharedgroups_slow(void)
 		t_found = 0;
 
 		// Loop through all cards.
-		MCCard *t_card;
+		OXTCard *t_card;
 		t_card = cards;
 		do
 		{
@@ -998,32 +998,32 @@ void MCStack::checksharedgroups_slow(void)
  * change and an engine without the property keeps the stack's other
  * behaviour. Read with messages locked, as no script of the stack may run
  * while it loads. */
-void MCStack::loadhypertalkcompatible(void)
+void OXTStack::loadhypertalkcompatible(void)
 {
 	m_hypertalk_compatible = false;
 	if (props == nil)
 		return;
 
-	MCMessagesLocked t_locked;
-	MCExecValue t_value;
-	MCExecContext ctxt(nil, nil, nil);
-	bool t_got = getcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
+	OXTMessagesLocked t_locked;
+	OXTExecValue t_value;
+	OXTExecContext ctxt(nil, nil, nil);
+	bool t_got = getcustomprop(ctxt, kOXTEmptyName, OXTNAME("hyperTalkCompatible"), nil, t_value);
 	if (!t_got)
 		return;
 
 	bool t_compatible = false;
-	MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_compatible);
+	OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeBool, &t_compatible);
 	if (!ctxt . HasError())
 		m_hypertalk_compatible = t_compatible;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDispatch::resolveparentscripts()
+void OXTDispatch::resolveparentscripts()
 {
     if (stacks != NULL)
     {
-        MCStack* t_stack = stacks;
+        OXTStack* t_stack = stacks;
         do
         {
             if (t_stack -> getextendedstate(ECS_USES_PARENTSCRIPTS))

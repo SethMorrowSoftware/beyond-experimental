@@ -32,25 +32,25 @@
 
 TEST(typeconvert, narrowcast)
 {
-    /* MCNarrowCast never does any checking */
-    EXPECT_EQ(MCNarrowCast<int>(4.0), 4);
-    EXPECT_EQ(MCNarrowCast<int>(4.5), 4);
+    /* OXTNarrowCast never does any checking */
+    EXPECT_EQ(OXTNarrowCast<int>(4.0), 4);
+    EXPECT_EQ(OXTNarrowCast<int>(4.5), 4);
 }
 
 TEST(typeconvert, narrow)
 {
     uint8_t dummy_uint8_t = 0;
-    EXPECT_TRUE(MCNarrow(INT8_MAX, dummy_uint8_t));
+    EXPECT_TRUE(OXTNarrow(INT8_MAX, dummy_uint8_t));
     EXPECT_EQ(dummy_uint8_t, INT8_MAX);
-    EXPECT_FALSE(MCNarrow(UINT8_MAX + 1, dummy_uint8_t));
+    EXPECT_FALSE(OXTNarrow(UINT8_MAX + 1, dummy_uint8_t));
     EXPECT_EQ(dummy_uint8_t, INT8_MAX); /* Unmodified */
-    EXPECT_FALSE(MCNarrow(INT8_MIN, dummy_uint8_t));
+    EXPECT_FALSE(OXTNarrow(INT8_MIN, dummy_uint8_t));
     EXPECT_EQ(dummy_uint8_t, INT8_MAX); /* Unmodified */
 
     int dummy_int_t = 0;
-    EXPECT_TRUE(MCNarrow(3.0, dummy_int_t));
+    EXPECT_TRUE(OXTNarrow(3.0, dummy_int_t));
     EXPECT_EQ(dummy_int_t, 3);
-    EXPECT_FALSE(MCNarrow(-1.5, dummy_int_t));
+    EXPECT_FALSE(OXTNarrow(-1.5, dummy_int_t));
     EXPECT_EQ(dummy_int_t, 3); /* Unmodified */
 }
 
@@ -62,35 +62,35 @@ TEST(typeconvert, string_integer)
 	integer_t t_value;
 
 	t_value = 0;
-	EXPECT_FALSE(MCTypeConvertStringToLongInteger(kMCEmptyString, t_value));
+	EXPECT_FALSE(OXTTypeConvertStringToLongInteger(kOXTEmptyString, t_value));
 	EXPECT_EQ(t_value, 0);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToLongInteger(MCSTR("42"), t_value));
+	EXPECT_TRUE(OXTTypeConvertStringToLongInteger(OXTSTR("42"), t_value));
 	EXPECT_EQ(t_value, 42);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToLongInteger(MCSTR("0x42"), t_value));
+	EXPECT_TRUE(OXTTypeConvertStringToLongInteger(OXTSTR("0x42"), t_value));
 	EXPECT_EQ(t_value, 0x42);
 
 	t_value = 0;
-	EXPECT_FALSE(MCTypeConvertStringToLongInteger(MCSTR("42 43"), t_value));
+	EXPECT_FALSE(OXTTypeConvertStringToLongInteger(OXTSTR("42 43"), t_value));
 	EXPECT_EQ(t_value, 0);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToLongInteger(MCSTR(" 42 "), t_value));
+	EXPECT_TRUE(OXTTypeConvertStringToLongInteger(OXTSTR(" 42 "), t_value));
 	EXPECT_EQ(t_value, 42);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToLongInteger(MCSTR("+42"), t_value));
+	EXPECT_TRUE(OXTTypeConvertStringToLongInteger(OXTSTR("+42"), t_value));
 	EXPECT_EQ(t_value, 42);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToLongInteger(MCSTR("-42"), t_value));
+	EXPECT_TRUE(OXTTypeConvertStringToLongInteger(OXTSTR("-42"), t_value));
 	EXPECT_EQ(t_value, -42);
 
 	t_value = 0;
-	EXPECT_FALSE(MCTypeConvertStringToLongInteger(MCSTR("0x"), t_value));
+	EXPECT_FALSE(OXTTypeConvertStringToLongInteger(OXTSTR("0x"), t_value));
 	EXPECT_EQ(t_value, 0);
 }
 
@@ -102,46 +102,46 @@ TEST(typeconvert, string_real)
 	real64_t t_value;
 
 	t_value = 0;
-	EXPECT_FALSE(MCTypeConvertStringToReal(kMCEmptyString, t_value, false));
+	EXPECT_FALSE(OXTTypeConvertStringToReal(kOXTEmptyString, t_value, false));
 	EXPECT_EQ(t_value, 0);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToReal(MCSTR("42"), t_value, false));
+	EXPECT_TRUE(OXTTypeConvertStringToReal(OXTSTR("42"), t_value, false));
 	EXPECT_EQ(t_value, 42);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToReal(MCSTR("0x42"), t_value, false));
+	EXPECT_TRUE(OXTTypeConvertStringToReal(OXTSTR("0x42"), t_value, false));
 	EXPECT_EQ(t_value, 0x42);
 
 	t_value = 0;
-	EXPECT_FALSE(MCTypeConvertStringToReal(MCSTR("42 43"), t_value, false));
+	EXPECT_FALSE(OXTTypeConvertStringToReal(OXTSTR("42 43"), t_value, false));
 	EXPECT_EQ(t_value, 0);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToReal(MCSTR(" 42 "), t_value, false));
+	EXPECT_TRUE(OXTTypeConvertStringToReal(OXTSTR(" 42 "), t_value, false));
 	EXPECT_EQ(t_value, 42);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToReal(MCSTR("+42"), t_value, false));
+	EXPECT_TRUE(OXTTypeConvertStringToReal(OXTSTR("+42"), t_value, false));
 	EXPECT_EQ(t_value, 42);
 
 	t_value = 0;
-	EXPECT_TRUE(MCTypeConvertStringToReal(MCSTR("-42"), t_value, false));
+	EXPECT_TRUE(OXTTypeConvertStringToReal(OXTSTR("-42"), t_value, false));
 	EXPECT_EQ(t_value, -42);
 
 	t_value = 0;
-	EXPECT_FALSE(MCTypeConvertStringToReal(MCSTR("0x"), t_value, false));
+	EXPECT_FALSE(OXTTypeConvertStringToReal(OXTSTR("0x"), t_value, false));
 	EXPECT_EQ(t_value, 0);
 }
 
-static MCStringRef in_16_bits(MCStringRef p_native)
+static OXTStringRef in_16_bits(OXTStringRef p_native)
 {
-	MCStringRef t_string;
+	OXTStringRef t_string;
 	const unichar_t t_snowman = 0x2603;
-	EXPECT_TRUE(MCStringMutableCopy(p_native, t_string));
-	EXPECT_TRUE(MCStringAppendChars(t_string, &t_snowman, 1));
-	EXPECT_TRUE(MCStringRemove(t_string, MCRangeMake(MCStringGetLength(p_native), 1)));
-	EXPECT_FALSE(MCStringIsNative(t_string));
+	EXPECT_TRUE(OXTStringMutableCopy(p_native, t_string));
+	EXPECT_TRUE(OXTStringAppendChars(t_string, &t_snowman, 1));
+	EXPECT_TRUE(OXTStringRemove(t_string, OXTRangeMake(OXTStringGetLength(p_native), 1)));
+	EXPECT_FALSE(OXTStringIsNative(t_string));
 	return t_string;
 }
 
@@ -173,15 +173,15 @@ TEST(typeconvert, number_in_16_bits)
 	for (const std::string& t_text : t_texts)
 	{
 		SCOPED_TRACE(::testing::PrintToString(t_text));
-		MCAutoStringRef t_native, t_other;
-		ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)t_text.data(), uindex_t(t_text.size()), &t_native));
+		OXTAutoStringRef t_native, t_other;
+		ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)t_text.data(), uindex_t(t_text.size()), &t_native));
 		t_other.Give(in_16_bits(*t_native));
 
 		for (bool t_octals : {false, true})
 		{
 			real64_t t_expected = -1, t_real = -1;
-			bool t_is_number = MCTypeConvertStringToReal(*t_native, t_expected, t_octals);
-			EXPECT_EQ(MCTypeConvertStringToReal(*t_other, t_real, t_octals), t_is_number);
+			bool t_is_number = OXTTypeConvertStringToReal(*t_native, t_expected, t_octals);
+			EXPECT_EQ(OXTTypeConvertStringToReal(*t_other, t_real, t_octals), t_is_number);
 			if (std::isnan(t_expected))
 			{
 				EXPECT_TRUE(std::isnan(t_real));
@@ -193,16 +193,16 @@ TEST(typeconvert, number_in_16_bits)
 		}
 
 		integer_t t_expected = -1, t_integer = -1;
-		bool t_is_integer = MCTypeConvertStringToLongInteger(*t_native, t_expected);
-		EXPECT_EQ(MCTypeConvertStringToLongInteger(*t_other, t_integer), t_is_integer);
+		bool t_is_integer = OXTTypeConvertStringToLongInteger(*t_native, t_expected);
+		EXPECT_EQ(OXTTypeConvertStringToLongInteger(*t_other, t_integer), t_is_integer);
 		EXPECT_EQ(t_integer, t_expected);
 
 		// With a character that is not native it is no number
 		const unichar_t t_snowman = 0x2603;
-		MCStringRef t_none = *t_other;
+		OXTStringRef t_none = *t_other;
 		real64_t t_none_real;
-		EXPECT_TRUE(MCStringAppendChars(t_none, &t_snowman, 1));
-		EXPECT_FALSE(MCTypeConvertStringToReal(t_none, t_none_real, false));
-		EXPECT_FALSE(MCTypeConvertStringToLongInteger(t_none, t_integer));
+		EXPECT_TRUE(OXTStringAppendChars(t_none, &t_snowman, 1));
+		EXPECT_FALSE(OXTTypeConvertStringToReal(t_none, t_none_real, false));
+		EXPECT_FALSE(OXTTypeConvertStringToLongInteger(t_none, t_integer));
 	}
 }

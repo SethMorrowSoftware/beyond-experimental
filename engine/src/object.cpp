@@ -86,7 +86,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacksecurity.h"
 
 #include "paragraf.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 
 #include "exec.h"
 #include "uncaughterror.h"
@@ -99,29 +99,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint1 MCObject::dashlist[2] = {4, 4};
-uint1 MCObject::dotlist[2] = {1, 1};
-int1 MCObject::dashoffset;
-MCRectangle MCObject::selrect;
-static MCObjectHost *s_object_host = nil;
+uint1 OXTObject::dashlist[2] = {4, 4};
+uint1 OXTObject::dotlist[2] = {1, 1};
+int1 OXTObject::dashoffset;
+OXTRectangle OXTObject::selrect;
+static OXTObjectHost *s_object_host = nil;
 
-void MCObjectSetHost(MCObjectHost *p_host)
+void OXTObjectSetHost(OXTObjectHost *p_host)
 {
 	s_object_host = p_host;
 }
 
-MCObjectHost *MCObjectGetHost(void)
+OXTObjectHost *OXTObjectGetHost(void)
 {
 	return s_object_host;
 }
 
-int2 MCObject::startx;
-int2 MCObject::starty;
-uint1 MCObject::menudepth;
+int2 OXTObject::startx;
+int2 OXTObject::starty;
+uint1 OXTObject::menudepth;
 
-MCAttachedMenu *MCObject::s_attached_menu;
+OXTAttachedMenu *OXTObject::s_attached_menu;
 
-MCColor MCObject::maccolors[MAC_NCOLORS] = {
+OXTColor OXTObject::maccolors[MAC_NCOLORS] = {
             { 0x7070, 0x7070, 0x7070 },
             { 0xCCCC, 0xCCCC, 0xFFFF },
             { 0x9999, 0x9999, 0xFFFF },
@@ -131,8 +131,8 @@ MCColor MCObject::maccolors[MAC_NCOLORS] = {
             { 0xE8E8, 0xE8E8, 0xE8E8 }
         };
 
-MCObject::MCObject()
-    : _name(kMCEmptyName), m_script(this)
+OXTObject::OXTObject()
+    : _name(kOXTEmptyName), m_script(this)
 {
 	parent = nil;
 	obj_id = 0;
@@ -150,7 +150,7 @@ MCObject::MCObject()
 	borderwidth = DEFAULT_BORDER;
 	shadowoffset = DEFAULT_SHADOW;
 	props = NULL;
-	tooltip = MCValueRetain(kMCEmptyString);
+	tooltip = OXTValueRetain(kOXTEmptyString);
 	altid = 0;
 	ink = GXcopy;
 	extraflags = 0;
@@ -161,7 +161,7 @@ MCObject::MCObject()
 	rect . x = rect . y = rect . width = rect . height = 0;
 
 	// Generate a weak proxy object
-	m_weak_proxy = new MCObjectProxyBase(this);
+	m_weak_proxy = new OXTObjectProxyBase(this);
 
 	// MW-2012-02-14: [[ Fonts ]] Initialize the font to nil.
 	m_font = nil;
@@ -174,29 +174,29 @@ MCObject::MCObject()
 
 	// MM-2012-09-05: [[ Property Listener ]]
 	m_listening = false;
-	m_properties_changed = kMCPropertyChangedMessageTypeNone;
+	m_properties_changed = kOXTPropertyChangedMessageTypeNone;
 	
 	// MW-2012-10-10: [[ IdCache ]]
 	m_in_id_cache = false;
     
     // Objects inherit the theme by default
-    m_theme = kMCInterfaceThemeEmpty;
-    m_theme_type = kMCPlatformControlTypeGeneric;
+    m_theme = kOXTInterfaceThemeEmpty;
+    m_theme_type = kOXTPlatformControlTypeGeneric;
     
 	// IM-2016-01-21: Initialize native layer to nil
 	m_native_layer = nil;
 
     // Attach ourselves to an object pool.
-    MCDeletedObjectsOnObjectCreated(this);
+    OXTDeletedObjectsOnObjectCreated(this);
 }
 
-MCObject::MCObject(const MCObject &oref)
-    : MCDLlist(oref),
+OXTObject::OXTObject(const OXTObject &oref)
+    : OXTDLlist(oref),
       _name(oref._name),
       m_script(this)
 {
 	if (!oref.parent)
-		parent = MCDefaultStackGet();
+		parent = OXTDefaultStackGet();
 	else
 		parent = oref.parent;
 	
@@ -208,14 +208,14 @@ MCObject::MCObject(const MCObject &oref)
 	ncolors = oref.ncolors;
 	if (ncolors > 0)
 	{
-		colors = new (nothrow) MCColor[ncolors];
-		colornames = new (nothrow) MCStringRef[ncolors];
+		colors = new (nothrow) OXTColor[ncolors];
+		colornames = new (nothrow) OXTStringRef[ncolors];
 		uint2 i;
 		for (i = 0 ; i < ncolors ; i++)
 		{
 			colors[i] = oref.colors[i];
 			if (oref . colornames[i] != nil)
-				colornames[i] = MCValueRetain(oref.colornames[i]);
+				colornames[i] = OXTValueRetain(oref.colornames[i]);
 			else
 				colornames[i] = nil;
 		}
@@ -228,7 +228,7 @@ MCObject::MCObject(const MCObject &oref)
 	npatterns = oref.npatterns;
 	if (npatterns > 0)
 	{
-		/* UNCHECKED */ MCMemoryNewArray(npatterns, patterns);
+		/* UNCHECKED */ OXTMemoryNewArray(npatterns, patterns);
 		uint2 i;
 		for (i = 0 ; i < npatterns ; i++)
 			patterns[i].id = oref.patterns[i].id;
@@ -242,7 +242,7 @@ MCObject::MCObject(const MCObject &oref)
 	borderwidth = oref.borderwidth;
 	shadowoffset = oref.shadowoffset;
 	/* UNCHECKED */ oref . clonepropsets(props);
-	tooltip = MCValueRetain(oref.tooltip);
+	tooltip = OXTValueRetain(oref.tooltip);
 	altid = oref.altid;
 	ink = oref.ink;
 	extraflags = oref.extraflags;
@@ -252,7 +252,7 @@ MCObject::MCObject(const MCObject &oref)
 	m_script . CopyFrom(oref . m_script);
 
 	// Generate a weak proxy object
-	m_weak_proxy = new MCObjectProxyBase(this);
+	m_weak_proxy = new OXTObjectProxyBase(this);
 
 	// MW-2012-02-14: [[ FontRefs ]] As objects start off closed, the font is not
 	//   copied and starts nil.
@@ -266,7 +266,7 @@ MCObject::MCObject(const MCObject &oref)
 	
 	// MM-2012-09-05: [[ Property Listener ]]
 	m_listening = false;
-	m_properties_changed = kMCPropertyChangedMessageTypeNone;
+	m_properties_changed = kOXTPropertyChangedMessageTypeNone;
 	
 	// MW-2012-10-10: [[ IdCache ]]
 	m_in_id_cache = false;
@@ -279,12 +279,12 @@ MCObject::MCObject(const MCObject &oref)
 	m_native_layer = nil;
 	
     // Attach ourselves to an object pool.
-    MCDeletedObjectsOnObjectCreated(this);
+    OXTDeletedObjectsOnObjectCreated(this);
 }
 
-MCObject::~MCObject()
+OXTObject::~OXTObject()
 {
-    MCAssert(!m_in_id_cache);
+    OXTAssert(!m_in_id_cache);
     
     while (opened)
 		close();
@@ -294,29 +294,29 @@ MCObject::~MCObject()
 
 	m_script . SetBehavior(nil);
 
-	if (MCErrorsGetObject() == this)
-		MCErrorsSetObject(nil);
+	if (OXTErrorsGetObject() == this)
+		OXTErrorsSetObject(nil);
 	if (state & CS_SELECTED)
-		MCSelectedObjectsRemove(this);
+		OXTSelectedObjectsRemove(this);
 	IO_freeobject(this);
-	MCUndoForgetObject(this);
+	OXTUndoForgetObject(this);
 	m_script . DeleteAllHandlers();
 	delete[] colors; /* Allocated with new[] */
 	if (colornames != nil)
 	{
 		while (ncolors--)
 			if (colornames[ncolors] != nil)
-				MCValueRelease(colornames[ncolors]);
+				OXTValueRelease(colornames[ncolors]);
 		delete[] colornames; /* Allocated with new[] */
 	}
 
-	MCMemoryDeleteArray(patterns);
+	OXTMemoryDeleteArray(patterns);
 	deletepropsets();
-	MCValueRelease(tooltip);
+	OXTValueRelease(tooltip);
     
     // If this object is a parent-script make sure we flush it from the table.
 	if (m_script . IsBehavior())
-		MCParentScript::FlushObject(this);
+		OXTParentScript::FlushObject(this);
 	
 	delete m_native_layer;
     
@@ -328,20 +328,20 @@ MCObject::~MCObject()
     }
     
     // Detach ourselves from the object pool.
-    MCDeletedObjectsOnObjectDestroyed(this);
+    OXTDeletedObjectsOnObjectDestroyed(this);
 }
 
-Chunk_term MCObject::gettype() const
+Chunk_term OXTObject::gettype() const
 {
 	return CT_UNDEFINED;
 }
 
-const char *MCObject::gettypestring()
+const char *OXTObject::gettypestring()
 {
-	return MCcontrolstring;
+	return OXTcontrolstring;
 }
 
-void MCObject::open()
+void OXTObject::open()
 {
 	if (opened++ != 0)
 		return;
@@ -353,12 +353,12 @@ void MCObject::open()
 	mapfont();
 
 	for (uint32_t i = 0 ; i < npatterns ; i++)
-		patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
+		patterns[i].pattern = OXTPatternAllocate(patterns[i].id, this);
 	
 	OnOpen();
 }
 
-void MCObject::close()
+void OXTObject::close()
 {
 	if (opened == 0 || --opened != 0)
 		return;
@@ -369,25 +369,25 @@ void MCObject::close()
 		closemenu(False, True);
 
 	for (uint32_t i = 0 ; i < npatterns ; i++)
-		MCPatternFree(patterns[i].pattern);
+		OXTPatternFree(patterns[i].pattern);
 
 	// MW-2012-02-14: [[ FontRefs ]] Unmap the object's font.
 	unmapfont();
 
 	if (state & CS_SELECTED)
-		MCSelectedObjectsRemoveClosed(this);
+		OXTSelectedObjectsRemoveClosed(this);
 
     // MM-2012-05-32: [[ Bug ]] Make sure the closed object is not the drag target or source.  
     //      Causes crash on drag drop if target object no longer exists.
-	MCDragDropForgetObject(this, false);
+	OXTDragDropForgetObject(this, false);
 	
 	m_script . DeleteHandlersAfterClose();
 }
 
-void MCObject::kfocus()
+void OXTObject::kfocus()
 {}
 
-Boolean MCObject::kfocusnext(Boolean top)
+Boolean OXTObject::kfocusnext(Boolean top)
 {
 	if (!(flags & F_TRAVERSAL_ON) || state & CS_KFOCUSED
 	        || !(flags & F_VISIBLE || showinvisible()) || flags & F_DISABLED)
@@ -395,7 +395,7 @@ Boolean MCObject::kfocusnext(Boolean top)
 	return True;
 }
 
-Boolean MCObject::kfocusprev(Boolean bottom)
+Boolean OXTObject::kfocusprev(Boolean bottom)
 {
 	if (!(flags & F_TRAVERSAL_ON) || state & CS_KFOCUSED
 	        || !(flags & F_VISIBLE || showinvisible()) || flags & F_DISABLED)
@@ -403,22 +403,22 @@ Boolean MCObject::kfocusprev(Boolean bottom)
 	return True;
 }
 
-void MCObject::kunfocus()
+void OXTObject::kunfocus()
 {}
 
-Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTObject::kdown(OXTStringRef p_string, KeySym key)
 {
-	MCAutoStringRef t_string;
-	/* UNCHECKED */ MCStringFormat(&t_string, "%d", key);
-	if (message_with_valueref_args(MCM_raw_key_down, *t_string) == ES_NORMAL)
+	OXTAutoStringRef t_string;
+	/* UNCHECKED */ OXTStringFormat(&t_string, "%d", key);
+	if (message_with_valueref_args(OXTM_raw_key_down, *t_string) == ES_NORMAL)
 		return True;
 	if (key >= XK_F1 && key <= XK_F35)
 	{
-		MCAutoStringRef t_cstring;
-		/* UNCHECKED */ MCStringFormat(&t_cstring, "%d", key - XK_F1 + 1);
-		if (message_with_valueref_args(MCM_function_key, *t_cstring) == ES_NORMAL)
+		OXTAutoStringRef t_cstring;
+		/* UNCHECKED */ OXTStringFormat(&t_cstring, "%d", key - XK_F1 + 1);
+		if (message_with_valueref_args(OXTM_function_key, *t_cstring) == ES_NORMAL)
 			return True;
-		if (key == XK_F1 && message_with_valueref_args(MCM_help, p_string) == ES_NORMAL)
+		if (key == XK_F1 && message_with_valueref_args(OXTM_help, p_string) == ES_NORMAL)
 			return True;
 		//return False;
 	}
@@ -426,96 +426,96 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 	{
 	//case XK_F1:
 	case XK_osfHelp:
-		if (message(MCM_help) == ES_NORMAL)
+		if (message(OXTM_help) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Tab:
-		if (message(MCM_tab_key) == ES_NORMAL)
+		if (message(OXTM_tab_key) == ES_NORMAL)
 			return True;
-		if (MCInputGetModifiers() & MS_SHIFT)
+		if (OXTInputGetModifiers() & MS_SHIFT)
 			getcard()->kfocusprev(False);
 		else
 			getcard()->kfocusnext(False);
 		break;
 	case XK_Return:
-		if (message(MCM_return_key) == ES_NORMAL)
+		if (message(OXTM_return_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_KP_Enter:
-		if (message(MCM_enter_key) == ES_NORMAL)
+		if (message(OXTM_enter_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Escape:
-		if (message(MCM_escape_key) == ES_NORMAL)
+		if (message(OXTM_escape_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Delete:
-		if (MCInputGetModifiers() & MS_SHIFT)
+		if (OXTInputGetModifiers() & MS_SHIFT)
 		{
-			if (message(MCM_cut_key) == ES_NORMAL)
+			if (message(OXTM_cut_key) == ES_NORMAL)
 				return True;
 		}
 		else
-			if (message(MCM_delete_key) == ES_NORMAL)
+			if (message(OXTM_delete_key) == ES_NORMAL)
 				return True;
 		break;
 	case XK_BackSpace:
-		if (MCInputGetModifiers() & MS_MOD1)
+		if (OXTInputGetModifiers() & MS_MOD1)
 		{
-			if (message(MCM_undo_key) == ES_NORMAL)
+			if (message(OXTM_undo_key) == ES_NORMAL)
 				return True;
 		}
 		else
-			if (message(MCM_backspace_key) == ES_NORMAL)
+			if (message(OXTM_backspace_key) == ES_NORMAL)
 				return True;
 		break;
 	case XK_osfUndo:
-		if (message(MCM_undo_key) == ES_NORMAL)
+		if (message(OXTM_undo_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_osfCut:
-		if (message(MCM_cut_key) == ES_NORMAL)
+		if (message(OXTM_cut_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_osfCopy:
-		if (message(MCM_copy_key) == ES_NORMAL)
+		if (message(OXTM_copy_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_osfPaste:
-		if (message(MCM_paste_key) == ES_NORMAL)
+		if (message(OXTM_paste_key) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Insert:
-		if (MCInputGetModifiers() & MS_CONTROL)
+		if (OXTInputGetModifiers() & MS_CONTROL)
 		{
-			if (message(MCM_copy_key) == ES_NORMAL)
+			if (message(OXTM_copy_key) == ES_NORMAL)
 				return True;
 		}
 		else
-			if (MCInputGetModifiers() & MS_SHIFT)
+			if (OXTInputGetModifiers() & MS_SHIFT)
 			{
-				if (message(MCM_paste_key) == ES_NORMAL)
+				if (message(OXTM_paste_key) == ES_NORMAL)
 					return True;
 			}
 		break;
 	case XK_Left:
-		if (message_with_valueref_args(MCM_arrow_key, MCSTR("left")) == ES_NORMAL)
+		if (message_with_valueref_args(OXTM_arrow_key, OXTSTR("left")) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Right:
-		if (message_with_valueref_args(MCM_arrow_key, MCSTR("right")) == ES_NORMAL)
+		if (message_with_valueref_args(OXTM_arrow_key, OXTSTR("right")) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Up:
-		if (message_with_valueref_args(MCM_arrow_key, MCSTR("up")) == ES_NORMAL)
+		if (message_with_valueref_args(OXTM_arrow_key, OXTSTR("up")) == ES_NORMAL)
 			return True;
 		break;
 	case XK_Down:
-		if (message_with_valueref_args(MCM_arrow_key, MCSTR("down")) == ES_NORMAL)
+		if (message_with_valueref_args(OXTM_arrow_key, OXTSTR("down")) == ES_NORMAL)
 			return True;
         break;
     default:
-		MCAutoStringRef t_key_string;
+		OXTAutoStringRef t_key_string;
 			
 		// Special keys as their number converted to a string, the rest by value
         // SN-2014-12-08: [[ Bug 12681 ]] Avoid to print the keycode in case we have a
@@ -523,62 +523,62 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
         // SN-2015-05-05: [[ Bug 15305 ]] Ensure that the keys are not printing
         //  their numeric value, if not wanted.
         if (key > 0xFF && (key & XK_Class_mask) == XK_Class_compat && (key < XK_KP_Space || key > XK_KP_Equal))
-            /* UNCHECKED */ MCStringFormat(&t_key_string, "%ld", key);
-        else if (MCInputGetModifiers() & MS_CONTROL)
-            /* UNCHECKED */ MCStringFormat(&t_key_string, "%c", (char)key);
+            /* UNCHECKED */ OXTStringFormat(&t_key_string, "%ld", key);
+        else if (OXTInputGetModifiers() & MS_CONTROL)
+            /* UNCHECKED */ OXTStringFormat(&t_key_string, "%c", (char)key);
 		else
 			t_key_string = p_string;
 			
-		if (MCInputGetModifiers() & MS_CONTROL)
+		if (OXTInputGetModifiers() & MS_CONTROL)
         {
-			if (message_with_valueref_args(MCM_command_key_down, *t_key_string) == ES_NORMAL)
+			if (message_with_valueref_args(OXTM_command_key_down, *t_key_string) == ES_NORMAL)
 				return True;
 		}
-		else if (MCInputGetModifiers() & MS_MOD1)
+		else if (OXTInputGetModifiers() & MS_MOD1)
         {
-				if (message_with_valueref_args(MCM_option_key_down, *t_key_string) == ES_NORMAL)
+				if (message_with_valueref_args(OXTM_option_key_down, *t_key_string) == ES_NORMAL)
 				return True;
         }
 #ifdef _MACOSX
-		else if (MCInputGetModifiers() & MS_MAC_CONTROL)
+		else if (OXTInputGetModifiers() & MS_MAC_CONTROL)
         {
-			if (message_with_valueref_args(MCM_control_key_down, *t_key_string) == ES_NORMAL)
+			if (message_with_valueref_args(OXTM_control_key_down, *t_key_string) == ES_NORMAL)
 				return True;
         }
 #endif
 		else
         {
-			if (!MCStringIsEmpty(p_string) && message_with_valueref_args(MCM_key_down, p_string) == ES_NORMAL)
+			if (!OXTStringIsEmpty(p_string) && message_with_valueref_args(OXTM_key_down, p_string) == ES_NORMAL)
 				return True;
         }
 		break;
 	}
 
-	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCMenuKeysDo(key))
+	if ((key > 0xFF || (OXTInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && OXTMenuKeysDo(key))
 		return true;
 
-	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCInputGetModifiers() & MS_CONTROL)
+	if (!OXTInterfaceControlSettings() . emacs_key_bindings && OXTInputGetModifiers() & MS_CONTROL)
 	{
 		switch (key)
 		{
 		case XK_C:
 		case XK_c:
-			if (message(MCM_copy_key) == ES_NORMAL)
+			if (message(OXTM_copy_key) == ES_NORMAL)
 				return True;
 			break;
 		case XK_V:
 		case XK_v:
-			if (message(MCM_paste_key) == ES_NORMAL)
+			if (message(OXTM_paste_key) == ES_NORMAL)
 				return True;
 			break;
 		case XK_X:
 		case XK_x:
-			if (message(MCM_cut_key) == ES_NORMAL)
+			if (message(OXTM_cut_key) == ES_NORMAL)
 				return True;
 			break;
 		case XK_Z:
 		case XK_z:
-			if (message(MCM_undo_key) == ES_NORMAL)
+			if (message(OXTM_undo_key) == ES_NORMAL)
 				return True;
 			break;
 		}
@@ -588,11 +588,11 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 	return False;
 }
 
-Boolean MCObject::kup(MCStringRef p_string, KeySym key)
+Boolean OXTObject::kup(OXTStringRef p_string, KeySym key)
 {
-	MCAutoStringRef t_string;
-	/* UNCHECKED */ MCStringFormat(&t_string, "%d", key);
-	if (message_with_valueref_args(MCM_raw_key_up, *t_string) == ES_NORMAL)
+	OXTAutoStringRef t_string;
+	/* UNCHECKED */ OXTStringFormat(&t_string, "%d", key);
+	if (message_with_valueref_args(OXTM_raw_key_up, *t_string) == ES_NORMAL)
 		return True;
 
 	// MW-2005-08-31: We need an unsigned comparison here - otherwise accented characters
@@ -603,66 +603,66 @@ Boolean MCObject::kup(MCStringRef p_string, KeySym key)
 	// SN-2014-09-10: [[ Bug 13348 ]] We need to take in consideration what is in the string, not the
 	// key typed
 	unichar_t t_char;
-	t_char = MCStringGetCharAtIndex(p_string, 0);
+	t_char = OXTStringGetCharAtIndex(p_string, 0);
 	if (t_char >= 32 && t_char != 127 && key != XK_Left && key != XK_Right && key != XK_Up && key != XK_Down)
-		if (message_with_valueref_args(MCM_key_up, p_string) == ES_NORMAL)
+		if (message_with_valueref_args(OXTM_key_up, p_string) == ES_NORMAL)
 			return True;
 	return False;
 }
 
-Boolean MCObject::mfocus(int2 x, int2 y)
+Boolean OXTObject::mfocus(int2 x, int2 y)
 {
 	if (state & CS_MENU_ATTACHED)
 		return s_attached_menu -> MouseMove(this, x, y);
 	return False;
 }
 
-void MCObject::mdrag(void)
+void OXTObject::mdrag(void)
 {
-	message(MCM_drag_start);
-	MCDragDropSetCandidate(this);
+	message(OXTM_drag_start);
+	OXTDragDropSetCandidate(this);
 }
 
-void MCObject::mfocustake(MCControl *target)
+void OXTObject::mfocustake(OXTControl *target)
 {
 	parent->mfocustake(target);
 }
 
-void MCObject::munfocus()
+void OXTObject::munfocus()
 {}
 
-Boolean MCObject::mdown(uint2 which)
+Boolean OXTObject::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 		return s_attached_menu -> MouseDown(this, which);
 	return False;
 }
 
-Boolean MCObject::mup(uint2 which, bool p_release)
+Boolean OXTObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 		return s_attached_menu -> MouseUp(this, which, p_release);
 	return False;
 }
 
-Boolean MCObject::doubledown(uint2 which)
+Boolean OXTObject::doubledown(uint2 which)
 {
 	return False;
 }
 
-Boolean MCObject::doubleup(uint2 which)
+Boolean OXTObject::doubleup(uint2 which)
 {
 	return False;
 }
 
-void MCObject::timer(MCNameRef mptr, MCParameter *params)
+void OXTObject::timer(OXTNameRef mptr, OXTParameter *params)
 {
 	// Without a user interface message() writes an error of a message that the
 	// engine sent (openCard, say) to the terminal, and it stayed. (A script that
 	// waits has no error of its own.)
-	MCUncaughtErrorForget();
+	OXTUncaughtErrorForget();
 
-	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
+	if (OXTNameIsEqualToCaseless(mptr, OXTM_idle))
 	{
 		if (opened && hasownhandler(HH_IDLE)
 		        && getstack()->gettool(this) == T_BROWSE)
@@ -670,96 +670,96 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
 			if (message(mptr, params, True, True) == ES_ERROR)
 				senderror();
 			else
-				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+				OXTscreen->addtimer(this, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
 	{
-		MCHandler handler(HT_MESSAGE);
+		OXTHandler handler(HT_MESSAGE);
 		handler.clearpass(); // detect passed messages
 		Exec_stat stat = message(mptr, params, True, True);
 		if (stat == ES_NOT_HANDLED && !handler.getpass())
         {
-            MCAutoStringRef t_mptr_string;
+            OXTAutoStringRef t_mptr_string;
 			if (params != nil)
             {
-                MCExecContext ctxt(this, nil, nil);
-                MCAutoValueRef t_value_valueref;
+                OXTExecContext ctxt(this, nil, nil);
+                OXTAutoValueRef t_value_valueref;
 				/* UNCHECKED */ params->eval_argument(ctxt, &t_value_valueref);
-                MCAutoStringRef t_value;
+                OXTAutoStringRef t_value;
                 /* UNCHECKED */ ctxt . ConvertToString(*t_value_valueref, &t_value);
-                MCStringFormat(&t_mptr_string, "%@ %@", mptr, *t_value);
+                OXTStringFormat(&t_mptr_string, "%@ %@", mptr, *t_value);
 			}
 			else
-				t_mptr_string = MCNameGetString(mptr);
+				t_mptr_string = OXTNameGetString(mptr);
 
-			MCHandler *t_handler;
+			OXTHandler *t_handler;
 			t_handler = findhandler(HT_MESSAGE, mptr);
 			if (t_handler == NULL || !t_handler -> isprivate())
                 domess(*t_mptr_string);
 
 		}
 		if (stat == ES_ERROR)
-			MCUncaughtErrorOfPendingMessage(this, mptr);
+			OXTUncaughtErrorOfPendingMessage(this, mptr);
 	}
 }
 
-uint2 MCObject::gettransient() const
+uint2 OXTObject::gettransient() const
 {
 	return 0;
 }
 
-void MCObject::applyrect(const MCRectangle &nrect)
+void OXTObject::applyrect(const OXTRectangle &nrect)
 {
 	rect = nrect;
 }
 
-void MCObject::select()
+void OXTObject::select()
 {
 	state |= CS_SELECTED;
 }
 
-void MCObject::deselect()
+void OXTObject::deselect()
 {
 	state &= ~CS_SELECTED;
 }
 
-bool MCObject::isdeletable(bool p_check_flag)
+bool OXTObject::isdeletable(bool p_check_flag)
 {
-    if (!parent || getscriptdepth() != 0 || MCdispatcher -> getmenu() == this || MCMenusGetMenuObject() == this)
+    if (!parent || getscriptdepth() != 0 || OXTdispatcher -> getmenu() == this || OXTMenusGetMenuObject() == this)
     {
-        MCAutoValueRef t_long_name;
+        OXTAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
-        MCeerror->add(EE_OBJECT_CANTREMOVE, 0, 0, *t_long_name);
+        OXTeerror->add(EE_OBJECT_CANTREMOVE, 0, 0, *t_long_name);
         return false;
     }
     return true;
 }
 
-Boolean MCObject::del(bool p_check_flag)
+Boolean OXTObject::del(bool p_check_flag)
 {
 	return True;
 }
 
-void MCObject::paste(void)
+void OXTObject::paste(void)
 {
-	MCLog("Object: tried to paste %@", getname());
-	MCUnreachable();
+	OXTLog("Object: tried to paste %@", getname());
+	OXTUnreachable();
 }
 
-void MCObject::undo(Ustruct *us)
+void OXTObject::undo(Ustruct *us)
 {
-	MCLog("Object:: tried to paste %@", getname());
-	MCUnreachable();
+	OXTLog("Object:: tried to paste %@", getname());
+	OXTUnreachable();
 }
 
-void MCObject::freeundo(Ustruct *us)
+void OXTObject::freeundo(Ustruct *us)
 {}
 
-MCStackHandle MCObject::getstack()
+OXTStackHandle OXTObject::getstack()
 {
 	if (!parent)
-		return MCStackHandle(MCDefaultStackGet());
+		return OXTStackHandle(OXTDefaultStackGet());
 	return parent->getstack();
 }
 
@@ -767,21 +767,21 @@ MCStackHandle MCObject::getstack()
 // the handler belongs to, or its file. These are not part of exechandler and
 // execparenthandler, because those are on the stack once for each level of a
 // script that calls itself, with all their variables, and an execution
-// context is large (MC_NOT_DURING_CALLS).
-static MC_NOT_DURING_CALLS void MCObjectAddOwnerToError(MCObject *p_object, MCObject *p_owner)
+// context is large (OXT_NOT_DURING_CALLS).
+static OXT_NOT_DURING_CALLS void OXTObjectAddOwnerToError(OXTObject *p_object, OXTObject *p_owner)
 {
-    MCExecContext ctxt(p_object, nil, nil);
-    MCAutoStringRef t_id;
+    OXTExecContext ctxt(p_object, nil, nil);
+    OXTAutoStringRef t_id;
     p_owner -> getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
-    MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
-    MCeerror->adderrorowner(p_owner->GetHandle());
+    OXTeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
+    OXTeerror->adderrorowner(p_owner->GetHandle());
 }
 
-static MC_NOT_DURING_CALLS void MCObjectAddFileToError(MCHandler *p_handler)
+static OXT_NOT_DURING_CALLS void OXTObjectAddFileToError(OXTHandler *p_handler)
 {
-    MCAutoStringRef t_error;
-    MCStringFormat(&t_error, "%u", p_handler -> getfileindex());
-    MCeerror -> add(EE_SCRIPT_FILEINDEX, 0, 0, *t_error);
+    OXTAutoStringRef t_error;
+    OXTStringFormat(&t_error, "%u", p_handler -> getfileindex());
+    OXTeerror -> add(EE_SCRIPT_FILEINDEX, 0, 0, *t_error);
 }
 
 // OXT-Beyond: tells what watches the messages (messageHandled, sent while the
@@ -792,7 +792,7 @@ static MC_NOT_DURING_CALLS void MCObjectAddFileToError(MCHandler *p_handler)
 //   arguments. So each argument is put aside until what watches is done.
 //   (Not part of its callers, which are on the stack once for every handler
 //   that runs.)
-static ATTRIBUTE_NOINLINE void MCObjectReportHandler(MCObject *p_object, MCHandler *p_handler, MCParameter *p_params)
+static ATTRIBUTE_NOINLINE void OXTObjectReportHandler(OXTObject *p_object, OXTHandler *p_handler, OXTParameter *p_params)
 {
 	if (p_params == nil)
 	{
@@ -800,36 +800,36 @@ static ATTRIBUTE_NOINLINE void MCObjectReportHandler(MCObject *p_object, MCHandl
 		return;
 	}
 	
-	MCContainer *t_container = nil;
-	MCExecValue t_value;
-	t_value . type = kMCExecValueTypeNone;
+	OXTContainer *t_container = nil;
+	OXTExecValue t_value;
+	t_value . type = kOXTExecValueTypeNone;
 	t_value . valueref_value = nil;
 	
 	p_params -> swap_argument(t_container, t_value);
-	MCObjectReportHandler(p_object, p_handler, p_params -> getnext());
+	OXTObjectReportHandler(p_object, p_handler, p_params -> getnext());
 	p_params -> swap_argument(t_container, t_value);
-	MCExecTypeRelease(t_value);
+	OXTExecTypeRelease(t_value);
 }
 
 // OXT-Beyond: (not a part of handleself either: that one is on the stack while
 // a behavior's handler runs too)
-MC_NOT_DURING_CALLS Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
+OXT_NOT_DURING_CALLS Exec_stat OXTObject::exechandler(OXTHandler *hptr, OXTParameter *params)
 {
 	Exec_stat stat;
-	if (MCHandlersAreTooDeep((char *)&stat))
+	if (OXTHandlersAreTooDeep((char *)&stat))
 	{
-		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCErrorsSetObject(GetHandle());
+		OXTeerror->add(EE_RECURSION_LIMIT, 0, 0);
+		OXTErrorsSetObject(GetHandle());
 		return ES_ERROR;
 	}
 
-	if (MCMessageWatcher::IsTold())
-		MCObjectReportHandler(this, hptr, params);
+	if (OXTMessageWatcher::IsTold())
+		OXTObjectReportHandler(this, hptr, params);
 	
 	lockforexecution();
-    MCExecContext ctxt(this, m_script . GetHandlers(), hptr);
-	if (MCDebugger::HasTraceStack())
-		stat = MCDebugger::Run(hptr, ctxt, params);
+    OXTExecContext ctxt(this, m_script . GetHandlers(), hptr);
+	if (OXTDebugger::HasTraceStack())
+		stat = OXTDebugger::Run(hptr, ctxt, params);
 	else
 		stat = hptr->exec(ctxt, params);
 	if (stat == ES_ERROR)
@@ -838,38 +838,38 @@ MC_NOT_DURING_CALLS Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter
 		//   isn't attached to an object. So record the error slightly
 		//   differently.
 		if (hptr -> getfileindex() == 0)
-			MCObjectAddOwnerToError(this, this);
+			OXTObjectAddOwnerToError(this, this);
 		else
-			MCObjectAddFileToError(hptr);
+			OXTObjectAddFileToError(hptr);
 	}
 	unlockforexecution();
 
 	return stat;
 }
 
-Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCParentScriptUse *parentscript, MCObject *p_parentscript_object)
+Exec_stat OXTObject::execparenthandler(OXTHandler *hptr, OXTParameter *params, OXTParentScriptUse *parentscript, OXTObject *p_parentscript_object)
 {
 	Exec_stat stat;
-	if (MCHandlersAreTooDeep((char *)&stat))
+	if (OXTHandlersAreTooDeep((char *)&stat))
 	{
-		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCErrorsSetObject(GetHandle());
+		OXTeerror->add(EE_RECURSION_LIMIT, 0, 0);
+		OXTErrorsSetObject(GetHandle());
 		return ES_ERROR;
 	}
 
-	if (MCMessageWatcher::IsTold())
-		MCObjectReportHandler(this, hptr, params);
+	if (OXTMessageWatcher::IsTold())
+		OXTObjectReportHandler(this, hptr, params);
 
 	p_parentscript_object->lockforexecution();
 
-    MCExecContext ctxt(this, p_parentscript_object -> gethandlers(), hptr);
+    OXTExecContext ctxt(this, p_parentscript_object -> gethandlers(), hptr);
 	ctxt.SetParentScript(parentscript, p_parentscript_object);
-	if (MCDebugger::HasTraceStack())
-		stat = MCDebugger::Run(hptr, ctxt, params);
+	if (OXTDebugger::HasTraceStack())
+		stat = OXTDebugger::Run(hptr, ctxt, params);
 	else
 		stat = hptr->exec(ctxt, params);
 	if (stat == ES_ERROR)
-		MCObjectAddOwnerToError(this, p_parentscript_object);
+		OXTObjectAddOwnerToError(this, p_parentscript_object);
 	p_parentscript_object->unlockforexecution();
 
 	return stat;
@@ -878,7 +878,7 @@ Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCPa
 // MW-2012-08-08: [[ BeforeAfter ]] This handler looks for the given handler type
 //   in a parentScript, if any, and executes it if found. [ Inherited parentscripts
 //   should be ignored for now as the semantics for those is not clear ].
-Exec_stat MCObject::handleparent(Handler_type p_handler_type, MCNameRef p_message, MCParameter *p_parameters)
+Exec_stat OXTObject::handleparent(Handler_type p_handler_type, OXTNameRef p_message, OXTParameter *p_parameters)
 {	
 	Exec_stat t_stat;
 	t_stat = ES_NOT_HANDLED;
@@ -890,10 +890,10 @@ Exec_stat MCObject::handleparent(Handler_type p_handler_type, MCNameRef p_messag
 	//
 	// OXT-Beyond: The handlers may change the chain. The message goes on its
 	//   way as it was
-	for(MCParentScriptPath t_path(m_script . GetBehavior()); t_path . GetObject() != NULL; t_path . Next())
+	for(OXTParentScriptPath t_path(m_script . GetBehavior()); t_path . GetObject() != NULL; t_path . Next())
 	{
 		// Fetch the object containing the script of this parentScript
-		MCObject *t_parent_object;
+		OXTObject *t_parent_object;
 		t_parent_object = t_path . GetObject();
 
 		// Make sure the parent object's script is compiled.
@@ -904,7 +904,7 @@ Exec_stat MCObject::handleparent(Handler_type p_handler_type, MCNameRef p_messag
 		if (t_parent_object -> gethandlers() != NULL)
 		{
 			// Search for the handler in the parent object's handler list.
-			MCHandler *t_parent_handler;
+			OXTHandler *t_parent_handler;
 			if (t_parent_object -> gethandlers() -> findhandler(p_handler_type, p_message, t_parent_handler) == ES_NORMAL)
 			{
 				// If the handler is not private then execute it.
@@ -928,16 +928,16 @@ Exec_stat MCObject::handleparent(Handler_type p_handler_type, MCNameRef p_messag
 // This method first looks for a handler for the given message in its own script,
 // and executes it. If one is not found, or the message is passed, it moves onto
 // the parentScript of the object.
-Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message, MCParameter* p_parameters)
+Exec_stat OXTObject::handleself(Handler_type p_handler_type, OXTNameRef p_message, OXTParameter* p_parameters)
 {	
 	Exec_stat t_stat;
 	t_stat = ES_NOT_HANDLED;
 
     // TODO[19681]: This can be removed when all engine messages are sent with
     // target.
-    bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
+    bool t_target_was_valid = OXTMessagePathGetTarget().IsValid();
     
-	MCObjectExecutionLock self_lock(this);
+	OXTObjectExecutionLock self_lock(this);
 
 	// Make sure this object has its script compiled.
 	parsescript(True);
@@ -961,7 +961,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 	if (m_script . GetHandlers() != NULL)
 	{
 		// Search for the handler in this object's handler list.
-		MCHandler *t_handler;
+		OXTHandler *t_handler;
 		if (m_script . GetHandlers() -> findhandler(p_handler_type, p_message, t_handler) == ES_NORMAL)
 		{
 			// If the handler is not private, then execute it
@@ -1000,7 +1000,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
     
     if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
     {
-        if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
+        if (t_target_was_valid && !OXTMessagePathGetTarget().IsValid())
         {
             t_main_stat = ES_NORMAL;
         }
@@ -1010,19 +1010,19 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 	return t_main_stat;
 }
 
-Exec_stat MCObject::handle(Handler_type htype, MCNameRef mess, MCParameter *params, MCObject *pass_from)
+Exec_stat OXTObject::handle(Handler_type htype, OXTNameRef mess, OXTParameter *params, OXTObject *pass_from)
 {
 	// OXT-Beyond: in HyperCard a background part's message went to the card
 	//   before the background. So in a stack whose hyperTalkCompatible is
 	//   true, a message passed up from one of a background group's controls
 	//   goes on to the card, still naming that control as where it came
 	//   from: the card then takes it to every background, this one
-	//   included, and to the stack (MCCard::handle). A message sent to the
+	//   included, and to the stack (OXTCard::handle). A message sent to the
 	//   group itself, or brought to it by the card, is handled here as
 	//   always.
 	if (pass_from != nil && pass_from != this && gettype() == CT_GROUP &&
 		parent && parent -> gettype() == CT_CARD &&
-		static_cast<MCGroup *>(this) -> isbackground() &&
+		static_cast<OXTGroup *>(this) -> isbackground() &&
 		getstack() -> ishypertalkcompatible())
 		return parent -> handle(htype, mess, params, pass_from);
 
@@ -1044,92 +1044,92 @@ Exec_stat MCObject::handle(Handler_type htype, MCNameRef mess, MCParameter *para
 	}
 
 	if (stat == ES_ERROR)
-		MCUncaughtErrorLeaves(this);
+		OXTUncaughtErrorLeaves(this);
 
 	return stat;
 }
 
-void MCObject::closemenu(Boolean kfocus, Boolean disarm)
+void OXTObject::closemenu(Boolean kfocus, Boolean disarm)
 {
 	if (state & CS_MENU_ATTACHED)
 		s_attached_menu -> Close(this, kfocus, disarm);
 }
 
-void MCObject::recompute()
+void OXTObject::recompute()
 {
 }
 
-void MCObject::toolchanged(Tool p_new_tool)
+void OXTObject::toolchanged(Tool p_new_tool)
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnToolChanged(p_new_tool);
 }
 
-void MCObject::layerchanged()
+void OXTObject::layerchanged()
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnLayerChanged();
 }
 
-void MCObject::visibilitychanged(bool p_visible)
+void OXTObject::visibilitychanged(bool p_visible)
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnVisibilityChanged(p_visible);
 }
 
-void MCObject::geometrychanged(const MCRectangle &p_rect)
+void OXTObject::geometrychanged(const OXTRectangle &p_rect)
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnGeometryChanged(GetNativeViewRect(p_rect));
 }
 
-void MCObject::viewportgeometrychanged(const MCRectangle &p_rect)
+void OXTObject::viewportgeometrychanged(const OXTRectangle &p_rect)
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnViewportGeometryChanged(p_rect);
 }
 
-void MCObject::OnViewTransformChanged()
+void OXTObject::OnViewTransformChanged()
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnViewTransformChanged();
 }
 
-void MCObject::OnOpen()
+void OXTObject::OnOpen()
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnAttach();
 }
 
-void MCObject::OnClose()
+void OXTObject::OnClose()
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnDetach();
 }
 
-void MCObject::OnAttach()
+void OXTObject::OnAttach()
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnAttach();
 }
 
-void MCObject::OnDetach()
+void OXTObject::OnDetach()
 {
 	if (getNativeLayer() != nil)
 		getNativeLayer()->OnDetach();
 }
 
-MCRectangle MCObject::getrectangle(bool p_effective) const
+OXTRectangle OXTObject::getrectangle(bool p_effective) const
 {
     if (!p_effective)
         return getrect();
     
-    MCRectangle t_rect = getrect();
-    MCU_reduce_rect(t_rect, gettransient());
+    OXTRectangle t_rect = getrect();
+    OXTU_reduce_rect(t_rect, gettransient());
     return t_rect;
 }
 
-bool MCObject::changeflag(bool setting, uint32_t mask)
+bool OXTObject::changeflag(bool setting, uint32_t mask)
 {
 	if (setting && !(flags & mask))
 	{
@@ -1146,7 +1146,7 @@ bool MCObject::changeflag(bool setting, uint32_t mask)
 	return false;
 }
 
-bool MCObject::changeextraflag(bool setting, uint32_t mask)
+bool OXTObject::changeextraflag(bool setting, uint32_t mask)
 {
 	if (setting && !(extraflags & mask))
 	{
@@ -1163,7 +1163,7 @@ bool MCObject::changeextraflag(bool setting, uint32_t mask)
 	return false;
 }
 
-bool MCObject::changestate(bool setting, uint32_t mask)
+bool OXTObject::changestate(bool setting, uint32_t mask)
 {
 	if (setting && !(state & mask))
 	{
@@ -1180,7 +1180,7 @@ bool MCObject::changestate(bool setting, uint32_t mask)
 	return false;
 }
 
-void MCObject::setflag(uint4 on, uint4 flag)
+void OXTObject::setflag(uint4 on, uint4 flag)
 {
 	if (on)
 		flags |= flag;
@@ -1188,7 +1188,7 @@ void MCObject::setflag(uint4 on, uint4 flag)
 		flags &= ~flag;
 }
 
-void MCObject::setextraflag(uint4 on, uint4 flag)
+void OXTObject::setextraflag(uint4 on, uint4 flag)
 {
 	if (on)
 		extraflags |= flag;
@@ -1196,7 +1196,7 @@ void MCObject::setextraflag(uint4 on, uint4 flag)
 		extraflags &= ~flag;
 }
 
-void MCObject::setstate(Boolean on, uint4 newstate)
+void OXTObject::setstate(Boolean on, uint4 newstate)
 {
 	if (on)
 		state |= newstate;
@@ -1206,26 +1206,26 @@ void MCObject::setstate(Boolean on, uint4 newstate)
 
 
 
-Exec_stat MCObject::setsprop(Properties which, MCStringRef s)
+Exec_stat OXTObject::setsprop(Properties which, OXTStringRef s)
 {
-    MCExecContext ctxt(this, nil, nil);
+    OXTExecContext ctxt(this, nil, nil);
     setstringprop(ctxt, 0, which, False, s);
     
     return ctxt . HasError() ? ES_ERROR : ES_NORMAL;
 }
 
-void MCObject::help()
+void OXTObject::help()
 {
-	message(MCM_help);
-	MCToolsGoBack();
+	message(OXTM_help);
+	OXTToolsGoBack();
 	getstack()->resetcursor(True);
 }
 
-Boolean MCObject::resizeparent()
+Boolean OXTObject::resizeparent()
 {
 	if (parent && parent->gettype() == CT_GROUP)
 	{
-		MCGroup *gptr = parent.GetAs<MCGroup>();
+		OXTGroup *gptr = parent.GetAs<OXTGroup>();
         
 		// MERG-2013-06-02: [[ GrpLckUpdates ]] Only recalculate the group if not locked.
         if (!gptr -> islocked())
@@ -1247,7 +1247,7 @@ Boolean MCObject::resizeparent()
 }
 
 /* OXT-Beyond: the WCAG's contrast of two colours, 1 to 21 */
-static double MCObjectColorLuminance(const MCColor &p_color)
+static double OXTObjectColorLuminance(const OXTColor &p_color)
 {
 	double t_rgb[3] = { p_color.red / 65535.0, p_color.green / 65535.0, p_color.blue / 65535.0 };
 	for (int i = 0; i < 3; i++)
@@ -1255,16 +1255,16 @@ static double MCObjectColorLuminance(const MCColor &p_color)
 	return 0.2126 * t_rgb[0] + 0.7152 * t_rgb[1] + 0.0722 * t_rgb[2];
 }
 
-double MCObjectColorContrast(const MCColor &p_a, const MCColor &p_b)
+double OXTObjectColorContrast(const OXTColor &p_a, const OXTColor &p_b)
 {
-	double t_a = MCObjectColorLuminance(p_a);
-	double t_b = MCObjectColorLuminance(p_b);
-	return (MCMax(t_a, t_b) + 0.05) / (MCMin(t_a, t_b) + 0.05);
+	double t_a = OXTObjectColorLuminance(p_a);
+	double t_b = OXTObjectColorLuminance(p_b);
+	return (OXTMax(t_a, t_b) + 0.05) / (OXTMin(t_a, t_b) + 0.05);
 }
 
 /* OXT-Beyond: the list that an option menu (Windows, Linux and the web) or
  * a combo box shows is a list field of its own, in a stack whose parent is
- * the button (MCButton::findmenu, MCStack::createmenu). The field fills its
+ * the button (OXTButton::findmenu, OXTStack::createmenu). The field fills its
  * background with the theme's list colour, which ignores the colours above
  * it (getforecolor), and draws its words in the colour it inherits from the
  * button. So a button with light words of its own showed light words on the
@@ -1280,11 +1280,11 @@ double MCObjectColorContrast(const MCColor &p_a, const MCColor &p_b)
  * read is drawn as before, as is a list with a colour or a pattern of its
  * own, a disabled one, and the Mac's and Motif's. True with both colours
  * when the list is drawn otherwise */
-bool MCObject::getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor &r_fore)
+bool OXTObject::getmenulistcolors(OXTContextType dc_type, OXTColor &r_back, OXTColor &r_fore)
 {
 	if (gettype() != CT_FIELD || !getstate(CS_MENUFIELD) || (flags & F_DISABLED) || !(flags & F_OPAQUE))
 		return false;
-	if (MCThemeGetLook() == LF_MOTIF || IsMacLF())
+	if (OXTThemeGetLook() == LF_MOTIF || IsMacLF())
 		return false;
 
 	uint2 i;
@@ -1294,38 +1294,38 @@ bool MCObject::getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor
 		return false;
 
 	// The words, as they inherit their colour
-	MCColor t_fore;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_fore;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!parent -> getforecolor(DI_FORE, False, True, t_fore, t_pattern, t_x, t_y, dc_type, this) || t_pattern != nil)
 		return false;
 
 	// The list, as getforecolor fills it: the theme's, else white
-	MCColor t_back;
-	MCPlatformControlType t_type;
-	MCPlatformControlPart t_part;
-	MCPlatformControlState t_state;
-	MCPlatformThemeProperty t_prop;
-	MCPlatformThemePropertyType t_prop_type;
+	OXTColor t_back;
+	OXTPlatformControlType t_type;
+	OXTPlatformControlPart t_part;
+	OXTPlatformControlState t_state;
+	OXTPlatformThemeProperty t_prop;
+	OXTPlatformThemePropertyType t_prop_type;
 	if (!getthemeselectorsforprop(P_BACK_COLOR, t_type, t_part, t_state, t_prop, t_prop_type) ||
-	    !MCPlatformGetControlThemePropColor(t_type, t_part, t_state, t_prop, t_back))
-		t_back = MCscreen -> getwhite();
+	    !OXTPlatformGetControlThemePropColor(t_type, t_part, t_state, t_prop, t_back))
+		t_back = OXTscreen -> getwhite();
 
-	if (MCObjectColorContrast(t_fore, t_back) >= 1.5)
+	if (OXTObjectColorContrast(t_fore, t_back) >= 1.5)
 		return false;
 
 	// The button's background colour, its own or the first above it; none
 	// when the first is a pattern
-	for (MCObject *t_object = getstack() -> getparent(); t_object != nil && t_object != MCdispatcher; t_object = t_object -> getparent())
+	for (OXTObject *t_object = getstack() -> getparent(); t_object != nil && t_object != OXTdispatcher; t_object = t_object -> getparent())
 	{
 		if (t_object -> getpindex(DI_BACK, i))
 			break;
 		if (t_object -> getcindex(DI_BACK, i))
 		{
-			MCColor t_color;
-			MCPatternRef t_none = nil;
+			OXTColor t_color;
+			OXTPatternRef t_none = nil;
 			if (t_object -> getforecolor(DI_BACK, False, False, t_color, t_none, t_x, t_y, dc_type, t_object) &&
-			    t_none == nil && MCObjectColorContrast(t_fore, t_color) >= 4.5)
+			    t_none == nil && OXTObjectColorContrast(t_fore, t_color) >= 4.5)
 			{
 				r_back = t_color;
 				r_fore = t_fore;
@@ -1336,14 +1336,14 @@ bool MCObject::getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor
 	}
 
 	// The theme's words on the list, else black or white
-	MCColor t_words;
+	OXTColor t_words;
 	if (!getthemeselectorsforprop(P_FORE_COLOR, t_type, t_part, t_state, t_prop, t_prop_type) ||
-	    !MCPlatformGetControlThemePropColor(t_type, t_part, t_state, t_prop, t_words) ||
-	    MCObjectColorContrast(t_words, t_back) < 4.5)
+	    !OXTPlatformGetControlThemePropColor(t_type, t_part, t_state, t_prop, t_words) ||
+	    OXTObjectColorContrast(t_words, t_back) < 4.5)
 	{
-		MCColor t_black = MCscreen -> getblack();
-		MCColor t_white = MCscreen -> getwhite();
-		t_words = MCObjectColorContrast(t_black, t_back) >= MCObjectColorContrast(t_white, t_back) ? t_black : t_white;
+		OXTColor t_black = OXTscreen -> getblack();
+		OXTColor t_white = OXTscreen -> getwhite();
+		t_words = OXTObjectColorContrast(t_black, t_back) >= OXTObjectColorContrast(t_white, t_back) ? t_black : t_white;
 	}
 	r_back = t_back;
 	r_fore = t_words;
@@ -1351,22 +1351,22 @@ bool MCObject::getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor
 }
 
 /* OXT-Beyond: whether black words read better on a colour than white ones
- * (the WCAG's contrast, MCObjectColorContrast): its luminance is above
+ * (the WCAG's contrast, OXTObjectColorContrast): its luminance is above
  * 0.179, about the grey 118,118,118 */
-static bool MCObjectColorIsLight(const MCColor &p_color)
+static bool OXTObjectColorIsLight(const OXTColor &p_color)
 {
-	return MCObjectColorLuminance(p_color) > 0.179129;
+	return OXTObjectColorLuminance(p_color) > 0.179129;
 }
 
 /* OXT-Beyond: the object, this one or the first above it, whose colour or
  * pattern for p_di this one takes (getforecolor); nil when none has one, and
  * the appearance gives it. r_from_owner: whether that is a stack that owns
  * this object's own one, whose window is then drawn in another's colour. */
-MCObject *MCObject::getcolorsource(uint2 p_di, bool &r_from_owner)
+OXTObject *OXTObject::getcolorsource(uint2 p_di, bool &r_from_owner)
 {
 	r_from_owner = false;
 	bool t_owner = false;
-	for (MCObject *t_object = this; t_object != nil && t_object != MCdispatcher; t_object = t_object -> getparent())
+	for (OXTObject *t_object = this; t_object != nil && t_object != OXTdispatcher; t_object = t_object -> getparent())
 	{
 		uint2 i;
 		if (t_object -> getcindex(p_di, i) || t_object -> getpindex(p_di, i))
@@ -1382,204 +1382,204 @@ MCObject *MCObject::getcolorsource(uint2 p_di, bool &r_from_owner)
 
 /* OXT-Beyond: what an object puts under the ones that are drawn after it
  * (getbehindcolor) */
-enum MCObjectUnderlay
+enum OXTObjectUnderlay
 {
 	// Nothing that changes what is behind them: no more than words and thin
 	// lines, as a label, a frame or a group with no fill draws, or something
 	// that is under no more than half of them
-	kMCObjectUnderlayNone,
+	kOXTObjectUnderlayNone,
 	// One colour
-	kMCObjectUnderlayColor,
+	kOXTObjectUnderlayColor,
 	// Anything else: a picture, a gradient, a pattern, a shape's edge, or
 	// what the theme draws
-	kMCObjectUnderlayOther,
+	kOXTObjectUnderlayOther,
 };
 
-/* OXT-Beyond: what this group (MCGroup::draw) or card
- * (MCCard::drawbackground) fills its inside with. The frame that the theme
+/* OXT-Beyond: what this group (OXTGroup::draw) or card
+ * (OXTCard::drawbackground) fills its inside with. The frame that the theme
  * draws for a group has no fill. r_from_owner is as getbehindcolor's. */
-static MCObjectUnderlay MCObjectGetInside(MCObject *p_object, MCContextType p_type, MCColor &r_color, bool *r_from_owner)
+static OXTObjectUnderlay OXTObjectGetInside(OXTObject *p_object, OXTContextType p_type, OXTColor &r_color, bool *r_from_owner)
 {
 	uint2 i;
 	Boolean t_hilite = False;
 	if (p_object -> gettype() == CT_GROUP)
 	{
-		if (MCThemeGetCurrent() != NULL && p_object -> getstack() -> hasmenubar() &&
+		if (OXTThemeGetCurrent() != NULL && p_object -> getstack() -> hasmenubar() &&
 		    p_object -> hasname(p_object -> getstack() -> getmenubar()))
-			return kMCObjectUnderlayOther;
+			return kOXTObjectUnderlayOther;
 		uint4 t_flags = p_object -> getflags();
 		if (!(t_flags & F_OPAQUE))
-			return kMCObjectUnderlayNone;
-		if (MCThemeGetCurrent() != NULL && p_object -> getborderwidth() == DEFAULT_BORDER &&
+			return kOXTObjectUnderlayNone;
+		if (OXTThemeGetCurrent() != NULL && p_object -> getborderwidth() == DEFAULT_BORDER &&
 		    !p_object -> getcindex(DI_BACK, i) && !p_object -> getpindex(DI_BACK, i) &&
 		    (t_flags & F_SHOW_BORDER) && (t_flags & F_3D) &&
-		    MCThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
-			return kMCObjectUnderlayNone;
+		    OXTThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+			return kOXTObjectUnderlayNone;
 	}
 	else
 	{
 		Window_mode t_mode = p_object -> getstack() -> getmode();
-		t_hilite = MCThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);
+		t_hilite = OXTThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);
 	}
 
-	MCPatternRef t_pattern = nil;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (r_from_owner != nil)
 		p_object -> getcolorsource(DI_BACK, *r_from_owner);
 	if (!p_object -> getforecolor(DI_BACK, False, t_hilite, r_color, t_pattern, t_x, t_y, p_type, p_object) || t_pattern != nil)
-		return kMCObjectUnderlayOther;
-	return kMCObjectUnderlayColor;
+		return kOXTObjectUnderlayOther;
+	return kOXTObjectUnderlayColor;
 }
 
-static MCObjectUnderlay MCObjectGetUnderlays(MCObject *p_parent, MCObject *p_above, const MCRectangle &p_rect, uint4 p_area, MCContextType p_type, MCColor &r_color, bool *r_from_owner);
+static OXTObjectUnderlay OXTObjectGetUnderlays(OXTObject *p_parent, OXTObject *p_above, const OXTRectangle &p_rect, uint4 p_area, OXTContextType p_type, OXTColor &r_color, bool *r_from_owner);
 
 /* OXT-Beyond: what this control puts under p_rect, the part that shows of
  * one that is drawn after it, on a Mac. It has to be under at least p_area
  * of that: an icon or a panel that only reaches under the edge of a label
  * is not what its words are on. */
-static MCObjectUnderlay MCObjectGetUnderlay(MCControl *p_control, const MCRectangle &p_rect, uint4 p_area, MCContextType p_type, MCColor &r_color, bool *r_from_owner)
+static OXTObjectUnderlay OXTObjectGetUnderlay(OXTControl *p_control, const OXTRectangle &p_rect, uint4 p_area, OXTContextType p_type, OXTColor &r_color, bool *r_from_owner)
 {
-	MCRectangle t_part = MCU_intersect_rect(p_control -> getrect(), p_rect);
+	OXTRectangle t_part = OXTU_intersect_rect(p_control -> getrect(), p_rect);
 	if ((uint4)t_part . width * t_part . height < p_area ||
 	    !p_control -> isvisible(false) || p_control -> getopacity() == 0)
-		return kMCObjectUnderlayNone;
+		return kOXTObjectUnderlayNone;
 
-	MCObjectUnderlay t_underlay = kMCObjectUnderlayOther;
+	OXTObjectUnderlay t_underlay = kOXTObjectUnderlayOther;
 	uint4 t_flags = p_control -> getflags();
 	switch (p_control -> gettype())
 	{
 	case CT_FIELD:
 		if (!(t_flags & F_OPAQUE))
-			t_underlay = kMCObjectUnderlayNone;
+			t_underlay = kOXTObjectUnderlayNone;
 		else if (p_control -> getwordsbackcolor(p_type, r_color, r_from_owner))
-			t_underlay = kMCObjectUnderlayColor;
+			t_underlay = kOXTObjectUnderlayColor;
 		break;
 	case CT_BUTTON:
 		if (getstyleint(t_flags) == F_MENU)
 		{
-			// A Mac fills no menu (MCButton::draw). A pulldown without a
+			// A Mac fills no menu (OXTButton::draw). A pulldown without a
 			// border is its name only, and a tab panel's pane lets through
-			// what is behind it (MCMacThemeDrawTabPane)
-			uint2 t_mode = static_cast<MCButton *>(p_control) -> getmenumode();
+			// what is behind it (OXTMacThemeDrawTabPane)
+			uint2 t_mode = static_cast<OXTButton *>(p_control) -> getmenumode();
 			if (t_mode == WM_TOP_LEVEL || (t_mode == WM_PULLDOWN && !(t_flags & F_SHOW_BORDER)))
-				t_underlay = kMCObjectUnderlayNone;
+				t_underlay = kOXTObjectUnderlayNone;
 		}
 		else if (!(t_flags & F_OPAQUE))
 		{
 			if (!(t_flags & F_SHOW_ICON))
-				t_underlay = kMCObjectUnderlayNone;
+				t_underlay = kOXTObjectUnderlayNone;
 		}
 		else if (getstyleint(t_flags) != F_OVAL_BUTTON && p_control -> getwordsbackcolor(p_type, r_color, r_from_owner))
-			t_underlay = kMCObjectUnderlayColor;
+			t_underlay = kOXTObjectUnderlayColor;
 		break;
 	case CT_GRAPHIC:
 		{
 			bool t_filled;
-			MCPatternRef t_pattern = nil;
+			OXTPatternRef t_pattern = nil;
 			int2 t_x, t_y;
-			if (!static_cast<MCGraphic *>(p_control) -> getfillon(t_part, t_filled))
+			if (!static_cast<OXTGraphic *>(p_control) -> getfillon(t_part, t_filled))
 				break;
 			if (!t_filled)
-				t_underlay = kMCObjectUnderlayNone;
+				t_underlay = kOXTObjectUnderlayNone;
 			else if (p_control -> getforecolor(DI_BACK, False, False, r_color, t_pattern, t_x, t_y, p_type, p_control) && t_pattern == nil)
 			{
-				t_underlay = kMCObjectUnderlayColor;
+				t_underlay = kOXTObjectUnderlayColor;
 				if (r_from_owner != nil)
 					p_control -> getcolorsource(DI_BACK, *r_from_owner);
 			}
 		}
 		break;
 	case CT_GROUP:
-		t_underlay = MCObjectGetUnderlays(p_control, nil, t_part, p_area, p_type, r_color, r_from_owner);
-		if (t_underlay == kMCObjectUnderlayNone)
-			t_underlay = MCObjectGetInside(p_control, p_type, r_color, r_from_owner);
+		t_underlay = OXTObjectGetUnderlays(p_control, nil, t_part, p_area, p_type, r_color, r_from_owner);
+		if (t_underlay == kOXTObjectUnderlayNone)
+			t_underlay = OXTObjectGetInside(p_control, p_type, r_color, r_from_owner);
 		break;
 	default:
 		break;
 	}
 
 	// It is that colour only where it lets nothing through
-	if (t_underlay == kMCObjectUnderlayColor &&
+	if (t_underlay == kOXTObjectUnderlayColor &&
 	    (p_control -> getopacity() != 255 ||
 	     (p_control -> getink() != GXcopy && p_control -> getink() != GXblendSrcOver) ||
 	     p_control -> getbitmapeffects() != nil))
-		return kMCObjectUnderlayOther;
+		return kOXTObjectUnderlayOther;
 	return t_underlay;
 }
 
 /* OXT-Beyond: what the controls of this group or card that are drawn before
  * p_above, or all of them when it is nil, put under p_rect: the last one
  * drawn that puts anything under p_area of it. */
-static MCObjectUnderlay MCObjectGetUnderlays(MCObject *p_parent, MCObject *p_above, const MCRectangle &p_rect, uint4 p_area, MCContextType p_type, MCColor &r_color, bool *r_from_owner)
+static OXTObjectUnderlay OXTObjectGetUnderlays(OXTObject *p_parent, OXTObject *p_above, const OXTRectangle &p_rect, uint4 p_area, OXTContextType p_type, OXTColor &r_color, bool *r_from_owner)
 {
-	MCObjectUnderlay t_underlay = kMCObjectUnderlayNone;
+	OXTObjectUnderlay t_underlay = kOXTObjectUnderlayNone;
 	if (p_parent -> gettype() == CT_GROUP)
 	{
-		MCControl *t_first = static_cast<MCGroup *>(p_parent) -> getcontrols();
+		OXTControl *t_first = static_cast<OXTGroup *>(p_parent) -> getcontrols();
 		if (t_first == nil || p_above == t_first)
-			return kMCObjectUnderlayNone;
+			return kOXTObjectUnderlayNone;
 		// (the one before the first is the last)
-		MCControl *t_control = p_above != nil ? static_cast<MCControl *>(p_above) : t_first;
+		OXTControl *t_control = p_above != nil ? static_cast<OXTControl *>(p_above) : t_first;
 		do
 		{
 			t_control = t_control -> prev();
-			t_underlay = MCObjectGetUnderlay(t_control, p_rect, p_area, p_type, r_color, r_from_owner);
+			t_underlay = OXTObjectGetUnderlay(t_control, p_rect, p_area, p_type, r_color, r_from_owner);
 		}
-		while (t_underlay == kMCObjectUnderlayNone && t_control != t_first);
+		while (t_underlay == kOXTObjectUnderlayNone && t_control != t_first);
 	}
 	else
 	{
-		MCObjptr *t_first = static_cast<MCCard *>(p_parent) -> getobjptrs();
-		MCObjptr *t_ptr = t_first;
+		OXTObjptr *t_first = static_cast<OXTCard *>(p_parent) -> getobjptrs();
+		OXTObjptr *t_ptr = t_first;
 		// (by its id: a card can have thousands, and this is asked of each
 		// as it is drawn)
 		while (t_ptr != nil && t_ptr -> getid() != p_above -> getid())
 		{
 			t_ptr = t_ptr -> next();
 			if (t_ptr == t_first)
-				return kMCObjectUnderlayOther;
+				return kOXTObjectUnderlayOther;
 		}
-		while (t_underlay == kMCObjectUnderlayNone && t_ptr != t_first)
+		while (t_underlay == kOXTObjectUnderlayNone && t_ptr != t_first)
 		{
 			t_ptr = t_ptr -> prev();
-			MCControl *t_control = t_ptr -> getref();
+			OXTControl *t_control = t_ptr -> getref();
 			if (t_control != nil)
-				t_underlay = MCObjectGetUnderlay(t_control, p_rect, p_area, p_type, r_color, r_from_owner);
+				t_underlay = OXTObjectGetUnderlay(t_control, p_rect, p_area, p_type, r_color, r_from_owner);
 		}
 	}
 	return t_underlay;
 }
 
 /* OXT-Beyond: the colour behind this control: the inside of the first group
- * above it that fills its own, else its card's (MCObjectGetInside). False
+ * above it that fills its own, else its card's (OXTObjectGetInside). False
  * when that cannot be told: a pattern, a menu bar, and anything that is not
  * on a card. Another control under this one is not seen, unless p_others
- * asks for it, which only a Mac does (MCObjectGetUnderlay): then a panel
+ * asks for it, which only a Mac does (OXTObjectGetUnderlay): then a panel
  * under more than half of this one, a graphic or a field, say, gives its
  * colour, and it is false for a picture there. r_from_owner, if given:
  * whether the colour is one the window takes from the stack that owns its
  * own (getcolorsource). */
-bool MCObject::getbehindcolor(MCContextType p_type, MCColor &r_back, bool *r_from_owner, bool p_others)
+bool OXTObject::getbehindcolor(OXTContextType p_type, OXTColor &r_back, bool *r_from_owner, bool p_others)
 {
-	MCRectangle t_rect = rect;
-	MCObject *t_object = this;
-	for (MCObject *t_parent = parent; t_parent != nil; t_parent = t_parent -> getparent())
+	OXTRectangle t_rect = rect;
+	OXTObject *t_object = this;
+	for (OXTObject *t_parent = parent; t_parent != nil; t_parent = t_parent -> getparent())
 	{
 		if (t_parent -> gettype() != CT_GROUP && t_parent -> gettype() != CT_CARD)
 			return false;
 
-		MCObjectUnderlay t_underlay = kMCObjectUnderlayNone;
+		OXTObjectUnderlay t_underlay = kOXTObjectUnderlayNone;
 		if (p_others)
 		{
 			// (a group shows only what is inside it)
 			if (t_parent -> gettype() == CT_GROUP)
-				t_rect = MCU_intersect_rect(t_rect, t_parent -> getrect());
-			t_underlay = MCObjectGetUnderlays(t_parent, t_object, t_rect, (uint4)t_rect . width * t_rect . height / 2 + 1, p_type, r_back, r_from_owner);
+				t_rect = OXTU_intersect_rect(t_rect, t_parent -> getrect());
+			t_underlay = OXTObjectGetUnderlays(t_parent, t_object, t_rect, (uint4)t_rect . width * t_rect . height / 2 + 1, p_type, r_back, r_from_owner);
 		}
-		if (t_underlay == kMCObjectUnderlayNone)
-			t_underlay = MCObjectGetInside(t_parent, p_type, r_back, r_from_owner);
-		if (t_underlay != kMCObjectUnderlayNone)
-			return t_underlay == kMCObjectUnderlayColor;
+		if (t_underlay == kOXTObjectUnderlayNone)
+			t_underlay = OXTObjectGetInside(t_parent, p_type, r_back, r_from_owner);
+		if (t_underlay != kOXTObjectUnderlayNone)
+			return t_underlay == kOXTObjectUnderlayColor;
 
 		t_object = t_parent;
 	}
@@ -1588,16 +1588,16 @@ bool MCObject::getbehindcolor(MCContextType p_type, MCColor &r_back, bool *r_fro
 
 /* OXT-Beyond: the colour that the words of this field or button are drawn
  * on, as the engine fills what is under them: its own inside when it fills
- * that (as MCField::drawrect and MCButton::draw do, with the colour they
+ * that (as OXTField::drawrect and OXTButton::draw do, with the colour they
  * ask for), else what is behind it (getbehindcolor). False when that cannot
  * be told: there, a pattern, the face the theme draws for a push button
  * with no colour of its own (the web's aside: getwebthemeface), and a
  * button's fill reversed to its hilite colour. A Mac fills no menu, so one
  * whose face it does not draw either (getmacface) is on what is behind it.
  * r_from_owner and p_others are as getbehindcolor's. */
-bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_from_owner, bool p_others)
+bool OXTObject::getwordsbackcolor(OXTContextType p_type, OXTColor &r_back, bool *r_from_owner, bool p_others)
 {
-	MCPatternRef t_pattern = nil;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	uint2 i;
 
@@ -1606,15 +1606,15 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_
 
 	bool t_fills = (flags & F_OPAQUE) != 0;
 #if defined(_MACOSX) && !defined(_SERVER)
-	// (as MCButton::draw skips the fill of one)
-	if (gettype() == CT_BUTTON && getstyleint(flags) == F_MENU && MCThemeGetCurrent() != NULL)
+	// (as OXTButton::draw skips the fill of one)
+	if (gettype() == CT_BUTTON && getstyleint(flags) == F_MENU && OXTThemeGetCurrent() != NULL)
 		t_fills = false;
 #endif
 	if (t_fills)
 	{
 		if (gettype() == CT_FIELD)
 		{
-			Boolean t_hilite = (flags & F_SHOW_BORDER) && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95);
+			Boolean t_hilite = (flags & F_SHOW_BORDER) && (!(flags & F_F_AUTO_ARM) || OXTThemeGetLook() == LF_WIN95);
 			// (with its border it is the theme's field colour, whatever
 			// is above it)
 			if (r_from_owner != nil && !t_hilite)
@@ -1623,12 +1623,12 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_
 		}
 		if (gettype() == CT_BUTTON)
 		{
-			// As MCButton::draw fills it (buttondraw.cpp, t_fill_rev and
+			// As OXTButton::draw fills it (buttondraw.cpp, t_fill_rev and
 			// t_fill_hilite there). A push button with no colour of its
 			// own is the theme's face. A fill reversed to the hilite colour
 			// (a button hilited or armed, a check box with an icon) keeps
 			// the words it has: in Windows' dark mode the theme's hilite is
-			// its accent, which is light by MCObjectColorIsLight, and a
+			// its accent, which is light by OXTObjectColorIsLight, and a
 			// stack with no colours at all must not change. A check box or
 			// a radio button without an icon is not reversed when hilited,
 			// so it keeps its words checked or not
@@ -1636,18 +1636,18 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_
 				return false;
 			uint2 t_style = getstyleint(flags);
 			bool t_indicator = t_style == F_CHECK || t_style == F_RADIO;
-			bool t_loff = (flags & F_3D) && MCThemeGetLook() == LF_WIN95 && (state & CS_HILITED) &&
+			bool t_loff = (flags & F_3D) && OXTThemeGetLook() == LF_WIN95 && (state & CS_HILITED) &&
 			              (t_style == F_STANDARD || (t_indicator && (flags & F_SHOW_ICON)));
-			bool t_white = MCThemeGetLook() != LF_MOTIF && (flags & F_AUTO_ARM) && (state & CS_ARMED) && !(flags & F_SHOW_BORDER);
+			bool t_white = OXTThemeGetLook() != LF_MOTIF && (flags & F_AUTO_ARM) && (state & CS_ARMED) && !(flags & F_SHOW_BORDER);
 			bool t_fill_rev = ((((state & CS_HILITED) && (flags & F_HILITE_FILL)) ||
 			                    ((state & CS_ARMED) && (flags & F_ARM_FILL)) ||
-			                    ((state & CS_ARMED) && !(flags & F_SHOW_BORDER) && MCThemeGetLook() != LF_MOTIF)) &&
+			                    ((state & CS_ARMED) && !(flags & F_SHOW_BORDER) && OXTThemeGetLook() != LF_MOTIF)) &&
 			                   !t_loff && ((flags & F_SHOW_ICON) || !t_indicator)) ||
 			                  (t_white && (state & CS_KFOCUSED) && !(state & CS_SUBMENU));
 			if (t_fill_rev)
 				return false;
 			bool t_fill_hilite = t_white || ((state & CS_ARMED) && !(flags & F_SHOW_BORDER));
-			if (!t_fill_hilite && static_cast<MCButton *>(this) -> getwebthemeface(p_type, r_back))
+			if (!t_fill_hilite && static_cast<OXTButton *>(this) -> getwebthemeface(p_type, r_back))
 				return true;
 			if (r_from_owner != nil && !t_fill_hilite)
 				getcolorsource(DI_BACK, *r_from_owner);
@@ -1698,7 +1698,7 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_
  * (getbehindcolor), are left as they are, and so are a menu's items and
  * lists, which are drawn as menus. False wherever nothing changes, and off
  * the Mac: Windows and Linux draw all of these as LiveCode Community did. */
-bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor *p_theme_words, MCColor &r_words)
+bool OXTObject::getreadablewords(uint2 p_di, OXTContextType p_type, const OXTColor *p_theme_words, OXTColor &r_words)
 {
 #if defined(_MACOSX) && !defined(_SERVER)
 	bool t_selected = p_di == DI_PSEUDO_TEXT_COLOR_SEL_FORE;
@@ -1711,11 +1711,11 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
 		if (getstate(CS_MENUFIELD) || !parent.IsValid())
 			return false;
 	}
-	else if (gettype() != CT_BUTTON || static_cast<MCButton *>(this) -> getmenucontrol() != MENUCONTROL_NONE)
+	else if (gettype() != CT_BUTTON || static_cast<OXTButton *>(this) -> getmenucontrol() != MENUCONTROL_NONE)
 		return false;
 
 	bool t_words_from_owner, t_fill_from_owner;
-	MCObject *t_source = getcolorsource(DI_FORE, t_words_from_owner);
+	OXTObject *t_source = getcolorsource(DI_FORE, t_words_from_owner);
 	getstack() -> getcolorsource(DI_BACK, t_fill_from_owner);
 	bool t_disabled = (flags & F_DISABLED) != 0;
 	if (t_disabled)
@@ -1723,7 +1723,7 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
 	if (!t_words_from_owner && !t_fill_from_owner && !(t_disabled && gettype() == CT_BUTTON))
 		return false;
 
-	MCColor t_words;
+	OXTColor t_words;
 	if (p_theme_words != nil)
 		t_words = *p_theme_words;
 	else
@@ -1734,9 +1734,9 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
 		t_words = t_source -> getcolors()[i];
 	}
 
-	MCColor t_back;
+	OXTColor t_back;
 	bool t_back_from_owner = false;
-	if (gettype() == CT_BUTTON && static_cast<MCButton *>(this) -> getmacface(p_type, t_back, t_back_from_owner))
+	if (gettype() == CT_BUTTON && static_cast<OXTButton *>(this) -> getmacface(p_type, t_back, t_back_from_owner))
 	{
 		if (!t_words_from_owner && !t_back_from_owner && !t_disabled)
 			return false;
@@ -1744,9 +1744,9 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
 	else
 	{
 		// (a paragraph's or a text run's own colour, as in getlegacywords)
-		const MCColor *t_words_back = nil;
+		const OXTColor *t_words_back = nil;
 		if (gettype() == CT_FIELD)
-			t_words_back = static_cast<MCField *>(this) -> getwordsback();
+			t_words_back = static_cast<OXTField *>(this) -> getwordsback();
 		if (t_words_back != nil)
 			t_back = *t_words_back;
 		else if (!getwordsbackcolor(p_type, t_back, &t_back_from_owner, true))
@@ -1756,16 +1756,16 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
 			return false;
 	}
 
-	bool t_light = MCObjectColorIsLight(t_back);
-	if (MCObjectColorContrast(t_words, t_back) >= (t_disabled ? 2.0 : p_theme_words != nil ? 3.0 : 1.5))
+	bool t_light = OXTObjectColorIsLight(t_back);
+	if (OXTObjectColorContrast(t_words, t_back) >= (t_disabled ? 2.0 : p_theme_words != nil ? 3.0 : 1.5))
 	{
-		extern bool MCPlatformGetSystemAppearanceIsDark(void);
+		extern bool OXTPlatformGetSystemAppearanceIsDark(void);
 		if (p_theme_words != nil || gettype() != CT_BUTTON || t_back_from_owner ||
-		    t_light || MCObjectColorIsLight(t_words) ||
-		    p_type == CONTEXT_TYPE_PRINTER || !MCPlatformGetSystemAppearanceIsDark())
+		    t_light || OXTObjectColorIsLight(t_words) ||
+		    p_type == CONTEXT_TYPE_PRINTER || !OXTPlatformGetSystemAppearanceIsDark())
 			return false;
 	}
-	r_words = t_light ? MCscreen -> getblack() : MCscreen -> getwhite();
+	r_words = t_light ? OXTscreen -> getblack() : OXTscreen -> getwhite();
 
 	if (t_disabled)
 	{
@@ -1775,12 +1775,12 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
 	}
 	if (t_selected)
 	{
-		MCColor t_selection;
-		MCPatternRef t_pattern = nil;
+		OXTColor t_selection;
+		OXTPatternRef t_pattern = nil;
 		int2 t_x, t_y;
 		if (!getforecolor(DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True, t_selection, t_pattern, t_x, t_y, p_type, this) || t_pattern != nil)
 			return false;
-		return MCObjectColorContrast(r_words, t_selection) > MCObjectColorContrast(t_words, t_selection);
+		return OXTObjectColorContrast(r_words, t_selection) > OXTObjectColorContrast(t_words, t_selection);
 	}
 	return true;
 #else
@@ -1806,9 +1806,9 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
  * foregroundPattern) are drawn black, as LiveCode Community drew them,
  * when in the dark appearance that colour is light and the colour they are
  * drawn on is light too (light: black reads on it better than white,
- * MCObjectColorIsLight). What they are drawn on is a paragraph's or a text
+ * OXTObjectColorIsLight). What they are drawn on is a paragraph's or a text
  * run's own backgroundColor while those words are drawn or read
- * (MCField::getwordsback: a field with a white background of its own
+ * (OXTField::getwordsback: a field with a white background of its own
  * keeps white words on a dark line or run of its text), else what the
  * control, the group under it or its card fills (getwordsbackcolor).
  *
@@ -1821,7 +1821,7 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
  * menu shows: getmenulistcolors), which the theme draws in colours of its
  * own.
  *
- * On a Mac what a name is on is known (MCButton::getmacface): in the dark
+ * On a Mac what a name is on is known (OXTButton::getmacface): in the dark
  * appearance the face of a push button, an option menu or a pulldown is a
  * little white over what is behind it, so on a light colour it is lighter
  * still, and up to 0.2.10 the name was white on that. A pulldown with no
@@ -1841,22 +1841,22 @@ bool MCObject::getreadablewords(uint2 p_di, MCContextType p_type, const MCColor 
  * appearance too: getreadablewords.) Called by getforecolor where the theme
  * or the engine gives a control's words their colour, and by GetColor for
  * the effective foregroundColor, which then reads the colour the words are
- * drawn in (for a chunk of a field's text, MCBlock::GetEffectiveForeColor). */
-void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words)
+ * drawn in (for a chunk of a field's text, OXTBlock::GetEffectiveForeColor). */
+void OXTObject::getlegacywords(uint2 p_di, OXTContextType p_type, OXTColor &x_words)
 {
 	if (p_di != DI_FORE && p_di != DI_PSEUDO_TEXT_COLOR && p_di != DI_PSEUDO_BUTTON_TEXT)
 		return;
 
 	// (in either appearance, in a window that takes the colour under them
 	// from the stack that owns its own, on a Mac)
-	MCColor t_readable_words;
+	OXTColor t_readable_words;
 	if (getreadablewords(p_di, p_type, &x_words, t_readable_words))
 	{
 		x_words = t_readable_words;
 		return;
 	}
 
-	MCButton *t_button = nil;
+	OXTButton *t_button = nil;
 	bool t_menu = false;
 	if (gettype() == CT_FIELD)
 	{
@@ -1865,7 +1865,7 @@ void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words
 	}
 	else if (gettype() == CT_BUTTON)
 	{
-		t_button = static_cast<MCButton *>(this);
+		t_button = static_cast<OXTButton *>(this);
 		if (t_button -> getmenucontrol() != MENUCONTROL_NONE)
 			return;
 		// (what a menu's name is on is known on a Mac only)
@@ -1878,18 +1878,18 @@ void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words
 
 	// Dark words: the light appearance's, or a theme's that reads on a
 	// light colour already
-	if (!MCObjectColorIsLight(x_words))
+	if (!OXTObjectColorIsLight(x_words))
 		return;
 
 	// What the words are on: a paragraph's or a text run's own colour while
-	// those words are drawn or read (MCField::getwordsback), or the face that
+	// those words are drawn or read (OXTField::getwordsback), or the face that
 	// a Mac draws under a button's name (getmacface), else what the control,
 	// the group under it or its card fills (getwordsbackcolor)
-	MCColor t_back;
+	OXTColor t_back;
 	bool t_face_from_owner;
-	const MCColor *t_words_back = nil;
+	const OXTColor *t_words_back = nil;
 	if (gettype() == CT_FIELD)
-		t_words_back = static_cast<MCField *>(this) -> getwordsback();
+		t_words_back = static_cast<OXTField *>(this) -> getwordsback();
 	if (t_words_back != nil)
 		t_back = *t_words_back;
 	else if (t_button != nil &&
@@ -1899,7 +1899,7 @@ void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words
 		// (the name of a disabled one is grey, and a combo box's is in its
 		// field)
 		if ((flags & F_DISABLED) || (t_menu && t_button -> getmenumode() == WM_COMBO) ||
-		    MCObjectColorContrast(x_words, t_back) >= 3.0)
+		    OXTObjectColorContrast(x_words, t_back) >= 3.0)
 			return;
 	}
 	else if (t_menu)
@@ -1911,7 +1911,7 @@ void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words
 		// backgrounds are, and no theme is asked for them (the chain
 		// getforecolor inherits along, or more of it)
 		bool t_own_back = false;
-		for (MCObject *t_object = this; t_object != nil && t_object != MCdispatcher; t_object = t_object -> getparent())
+		for (OXTObject *t_object = this; t_object != nil && t_object != OXTdispatcher; t_object = t_object -> getparent())
 		{
 			uint2 t_index;
 			if (t_object -> getcindex(DI_BACK, t_index) || t_object -> getpindex(DI_BACK, t_index))
@@ -1933,32 +1933,32 @@ void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words
 		if (!getwordsbackcolor(p_type, t_back, nil, t_others))
 			return;
 	}
-	if (!MCObjectColorIsLight(t_back))
+	if (!OXTObjectColorIsLight(t_back))
 		return;
 
-	MCSystemAppearance t_appearance;
-	MCscreen -> getsystemappearance(t_appearance);
+	OXTSystemAppearance t_appearance;
+	OXTscreen -> getsystemappearance(t_appearance);
 #if defined(TARGET_PLATFORM_LINUX)
 	// On Linux the words are the GTK theme's, and a dark theme's are light
 	// whether or not a script has the systemAppearance follow the desktop
 	// (the useDesktopAppearance, false by default): there a theme whose
 	// windows are dark is a dark appearance too. Up to 0.2.10 the words of
 	// an old stack stayed white on its light colours on such a desktop
-	MCColor t_window;
-	if (MCPlatformGetControlThemePropColor(kMCPlatformControlTypeWindow, kMCPlatformControlPartNone, kMCPlatformControlStateNormal, kMCPlatformThemePropertyBackgroundColor, t_window) &&
-	    !MCObjectColorIsLight(t_window))
-		t_appearance = kMCSystemAppearanceDark;
+	OXTColor t_window;
+	if (OXTPlatformGetControlThemePropColor(kOXTPlatformControlTypeWindow, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyBackgroundColor, t_window) &&
+	    !OXTObjectColorIsLight(t_window))
+		t_appearance = kOXTSystemAppearanceDark;
 #endif
-	if (t_appearance != kMCSystemAppearanceDark)
+	if (t_appearance != kOXTSystemAppearanceDark)
 		return;
 
-	x_words = MCscreen -> getblack();
+	x_words = OXTscreen -> getblack();
 }
 
-Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
-                               MCColor &c, MCPatternRef &r_pattern,
-                               int2 &x, int2 &y, MCContextType dc_type,
-                               MCObject *o, bool selected, bool past_patterns)
+Boolean OXTObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
+                               OXTColor &c, OXTPatternRef &r_pattern,
+                               int2 &x, int2 &y, OXTContextType dc_type,
+                               OXTObject *o, bool selected, bool past_patterns)
 {
     // OXT-Beyond: an option menu's or a combo box's list whose words could
     // not be read on it (getmenulistcolors). The fill and the words only:
@@ -1966,7 +1966,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
     if ((p_di == DI_BACK || p_di == DI_FORE || p_di == DI_PSEUDO_TEXT_COLOR) &&
         gettype() == CT_FIELD && getstate(CS_MENUFIELD))
     {
-        MCColor t_back, t_fore;
+        OXTColor t_back, t_fore;
         if (getmenulistcolors(dc_type, t_back, t_fore))
         {
             c = p_di == DI_BACK ? t_back : t_fore;
@@ -2023,10 +2023,10 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
     {
         if (di == DI_FORE && flags & F_DISABLED)
         {
-            c = MCscreen->getgray();
+            c = OXTscreen->getgray();
             // OXT-Beyond: or, on a Mac, one that can be told from a colour
             // which the window takes from the stack that owns its own
-            MCColor t_gray;
+            OXTColor t_gray;
             if (o == this && !selected && getreadablewords(p_di, dc_type, &c, t_gray))
                 c = t_gray;
             return True;
@@ -2037,7 +2037,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
         if (o == this && (!selected || p_di == DI_PSEUDO_TEXT_COLOR_SEL_FORE) &&
             getreadablewords(p_di, dc_type, nil, c))
             return True;
-        if (MCThemeGetLook() != LF_MOTIF && hilite && flags & F_OPAQUE
+        if (OXTThemeGetLook() != LF_MOTIF && hilite && flags & F_OPAQUE
                 && !(flags & F_DISABLED))
         {
             if (p_di == DI_BACK)
@@ -2045,17 +2045,17 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
                 // Use the themed colours and ignore inheritance. We do
                 // this so that controls always have the appropriate
                 // background colour (particularly fields).
-                MCPlatformControlType t_control_type;
-                MCPlatformControlPart t_control_part;
-                MCPlatformControlState t_control_state;
-                MCPlatformThemeProperty t_theme_prop;
-                MCPlatformThemePropertyType t_theme_prop_type;
+                OXTPlatformControlType t_control_type;
+                OXTPlatformControlPart t_control_part;
+                OXTPlatformControlState t_control_state;
+                OXTPlatformThemeProperty t_theme_prop;
+                OXTPlatformThemePropertyType t_theme_prop_type;
                 if (o->getthemeselectorsforprop(P_BACK_COLOR, t_control_type, t_control_part, t_control_state, t_theme_prop, t_theme_prop_type))
                 {
                     if (selected)
-                        t_control_state |= kMCPlatformControlStateSelected;
+                        t_control_state |= kOXTPlatformControlStateSelected;
                     
-                    if (MCPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, t_theme_prop, c))
+                    if (OXTPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, t_theme_prop, c))
                         return True;
                 }
 #if defined(_MACOSX) /* OXT-TOM: macOS */
@@ -2064,9 +2064,9 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
                 // This fixes ComboBox menu background in dark mode
 #ifndef _SERVER
                 bool t_use_dark_mode_here = false;
-                extern bool MCPlatformGetSystemAppearanceIsDark(void);
+                extern bool OXTPlatformGetSystemAppearanceIsDark(void);
                 if (dc_type != CONTEXT_TYPE_PRINTER)
-                    t_use_dark_mode_here = MCPlatformGetSystemAppearanceIsDark();
+                    t_use_dark_mode_here = OXTPlatformGetSystemAppearanceIsDark();
                 
                 if (t_use_dark_mode_here)
                 {
@@ -2079,12 +2079,12 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #endif
                 {
                     // No themed colour available; fall back to white
-                    c = MCscreen->getwhite();
+                    c = OXTscreen->getwhite();
                 }
 #else /* OXT-TOM: Windows */
                 
                 // No themed colour available; fall back to white
-                c = MCscreen->getwhite();
+                c = OXTscreen->getwhite();
 #endif /* OXT-TOM */
             }
             else
@@ -2098,7 +2098,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #if defined(_MACOSX) /* OXT-TOM: macOS */
         }
         //-- tperry 11th October 2025
-        // Don't recurse to parent if parent is MCdispatcher (stacks need to use default colors)
+        // Don't recurse to parent if parent is OXTdispatcher (stacks need to use default colors)
         // OXT-Beyond: and a stack with none of its own is drawn in the
         // colours of the stack that owns it, as in LiveCode Community and
         // here on Windows and Linux: a substack in its main stack's, any
@@ -2109,11 +2109,11 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
         // branch above, which did not, so on a Mac an answer dialog of a
         // program with white words on blue had white words on white. The
         // stack a menu or a combo box shows its list in is owned by its
-        // button, and still takes the appearance's (MCStack::createmenu)
-        if (parent && parent != MCdispatcher && (gettype() != CT_STACK || parent -> gettype() == CT_STACK))
+        // button, and still takes the appearance's (OXTStack::createmenu)
+        if (parent && parent != OXTdispatcher && (gettype() != CT_STACK || parent -> gettype() == CT_STACK))
 #else /* OXT-TOM: Windows */
         }
-        if (parent && parent != MCdispatcher)
+        if (parent && parent != OXTdispatcher)
 #endif /* OXT-TOM */
             return parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected, past_patterns);
     }
@@ -2124,9 +2124,9 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 	// Check this BEFORE theme colors so dark mode overrides theme defaults
 #ifndef _SERVER
 	bool t_use_dark_mode = false;
-	extern bool MCPlatformGetSystemAppearanceIsDark(void);
+	extern bool OXTPlatformGetSystemAppearanceIsDark(void);
 	if (dc_type != CONTEXT_TYPE_PRINTER)
-		t_use_dark_mode = MCPlatformGetSystemAppearanceIsDark();
+		t_use_dark_mode = OXTPlatformGetSystemAppearanceIsDark();
 #endif
 
 #else /* OXT-TOM: Windows */
@@ -2138,11 +2138,11 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #else /* OXT-TOM: Windows */
     // Try to get the colour from the system theme rather than these hard-coded values
 #endif /* OXT-TOM */
-    MCPlatformControlType t_control_type;
-    MCPlatformControlPart t_control_part;
-    MCPlatformControlState t_control_state;
-    MCPlatformThemeProperty t_theme_prop;
-    MCPlatformThemePropertyType t_theme_prop_type;
+    OXTPlatformControlType t_control_type;
+    OXTPlatformControlPart t_control_part;
+    OXTPlatformControlState t_control_state;
+    OXTPlatformThemeProperty t_theme_prop;
+    OXTPlatformThemePropertyType t_theme_prop_type;
     Properties which;
     switch (p_di)
     {
@@ -2188,7 +2188,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
             which = P_SHADOW_COLOR;
             break;
         default:
-            MCUnreachableReturn(False);
+            OXTUnreachableReturn(False);
 #if defined(_MACOSX) /* OXT-TOM: macOS */
     }
     
@@ -2198,7 +2198,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
     bool t_skip_theme = t_use_dark_mode && (which == P_BACK_COLOR || which == P_FORE_COLOR);
     if (t_skip_theme && o->gettype() == CT_BUTTON)
     {
-        MCButton *t_button = (MCButton *)o;
+        OXTButton *t_button = (OXTButton *)o;
         uint4 t_flags = t_button->getflags();
         uint2 t_style = getstyleint(t_flags);
         // Menu buttons should NOT skip theme - they need native rendering
@@ -2220,7 +2220,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
     // appearance. In the dark it was filled with a fixed 61,61,61, so a
     // field changed colour as its showBorder was turned off (neville,
     // openxtalk.org p=27935). The list a combo box shows is drawn as a menu
-    // and keeps 61,61,61 (MCStack::createmenu)
+    // and keeps 61,61,61 (OXTStack::createmenu)
     if (t_skip_theme && which == P_BACK_COLOR && o->gettype() == CT_FIELD && !o->getstate(CS_MENUFIELD))
         t_skip_theme = false;
     if (!t_skip_theme &&
@@ -2234,18 +2234,18 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #endif /* OXT-TOM */
     {
         if (selected)
-            t_control_state |= kMCPlatformControlStateSelected;
+            t_control_state |= kOXTPlatformControlStateSelected;
 #if defined(_MACOSX) && !defined(_SERVER)
         // OXT-Beyond: a stack or card printed takes the light appearance's
         // colours, as the dark ones above leave the printer out. So do the
         // words of the chosen tab, as the tab is light on paper
         if (dc_type == CONTEXT_TYPE_PRINTER &&
             (o->gettype() == CT_STACK || o->gettype() == CT_CARD ||
-             (p_di == DI_PSEUDO_BUTTON_TEXT_SEL && o->gettype() == CT_BUTTON && static_cast<MCButton *>(o)->getmenumode() == WM_TOP_LEVEL)))
-            t_control_state |= kMCPlatformControlStateLightAppearance;
+             (p_di == DI_PSEUDO_BUTTON_TEXT_SEL && o->gettype() == CT_BUTTON && static_cast<OXTButton *>(o)->getmenumode() == WM_TOP_LEVEL)))
+            t_control_state |= kOXTPlatformControlStateLightAppearance;
 #endif
 
-        if (MCPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, t_theme_prop, c))
+        if (OXTPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, t_theme_prop, c))
         {
             // OXT-Beyond: the words of an old stack's field or button, on a
             // light colour in the dark appearance (getlegacywords)
@@ -2268,21 +2268,21 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 	case DI_BOTTOM:
 	case DI_FORE:
 		if (rev)
-			c = MCscreen->getwhite();
+			c = OXTscreen->getwhite();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 		else
 		{
 #ifndef _SERVER
 			// Dark mode: use white foreground for unset foreColor
 			if (t_use_dark_mode)
-				c = MCscreen->getwhite();
+				c = OXTscreen->getwhite();
 			else
 #endif
-				c = MCscreen->getblack();
+				c = OXTscreen->getblack();
 		}
 #else /* OXT-TOM: Windows */
 		else
-			c = MCscreen->getblack();
+			c = OXTscreen->getblack();
 #endif /* OXT-TOM */
 		break;
 #if defined(_MACOSX) /* OXT-TOM: macOS */
@@ -2317,7 +2317,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 			// Light mode: buttons get white background, others use default
 			if (o->gettype() == CT_BUTTON)
 			{
-				c = MCscreen->getwhite();
+				c = OXTscreen->getwhite();
 			}
 			else
 			{
@@ -2329,15 +2329,15 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #ifdef _MAC_DESKTOP
 				if (IsMacLFAM() && dc_type != CONTEXT_TYPE_PRINTER)
 				{
-					extern bool MCMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, MCPatternRef &r_pattern);
+					extern bool OXTMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, OXTPatternRef &r_pattern);
 					x = 0;
 					y = 0;
 					
-					if (MCMacThemeGetBackgroundPattern(o -> getstack() -> getmode(), True, r_pattern))
+					if (OXTMacThemeGetBackgroundPattern(o -> getstack() -> getmode(), True, r_pattern))
 						return False;
 				}
 #endif
-				c = MCscreen->getbg();
+				c = OXTscreen->getbg();
 #ifndef _SERVER
 			}
 #endif
@@ -2346,31 +2346,31 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #ifdef _MAC_DESKTOP
 		if (IsMacLFAM() && dc_type != CONTEXT_TYPE_PRINTER)
 		{
-			extern bool MCMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, MCPatternRef &r_pattern);
+			extern bool OXTMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, OXTPatternRef &r_pattern);
 			x = 0;
 			y = 0;
 			
-			if (MCMacThemeGetBackgroundPattern(o -> getstack() -> getmode(), True, r_pattern))
+			if (OXTMacThemeGetBackgroundPattern(o -> getstack() -> getmode(), True, r_pattern))
 				return False;
 		}
 #endif
-		c = MCscreen->getbg();
+		c = OXTscreen->getbg();
 #endif /* OXT-TOM */
 		break;
 	case DI_HILITE:
-		c = o->gettype() == CT_BUTTON ? MCInterfaceSystemColorSettings() . accent_color : MCInterfaceSystemColorSettings() . hilite_color;
+		c = o->gettype() == CT_BUTTON ? OXTInterfaceSystemColorSettings() . accent_color : OXTInterfaceSystemColorSettings() . hilite_color;
 		break;
 	case DI_FOCUS:
 		{
-			MCColor *syscolors = MCscreen->getaccentcolors();
+			OXTColor *syscolors = OXTscreen->getaccentcolors();
 			if (syscolors != NULL)
 				c = syscolors[3];
 			else
-				c = MCInterfaceSystemColorSettings() . accent_color;
+				c = OXTInterfaceSystemColorSettings() . accent_color;
 		}
 		break;
 	default:
-		c = MCscreen->getblack();
+		c = OXTscreen->getblack();
 		break;
 	}
 	// OXT-Beyond: as above, where no theme gave the words their colour (the
@@ -2380,7 +2380,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 	return True;
 }
 
-void MCObject::setforeground(MCDC *dc, uint2 di, Boolean rev, Boolean hilite, bool selected)
+void OXTObject::setforeground(OXTDC *dc, uint2 di, Boolean rev, Boolean hilite, bool selected)
 {
 	uint2 idi = di;
 	if (rev)
@@ -2403,18 +2403,18 @@ void MCObject::setforeground(MCDC *dc, uint2 di, Boolean rev, Boolean hilite, bo
 		rev = False;
 	}
 
-	MCColor color;
-	MCPatternRef t_pattern = nil;
+	OXTColor color;
+	OXTPatternRef t_pattern = nil;
 	int2 x, y;
 	if (getforecolor(idi, rev, hilite, color, t_pattern, x, y, dc -> gettype(), this, selected))
 	{
-		MCColor fcolor;
+		OXTColor fcolor;
 		if (dc->getdepth() == 1 && di != DI_BACK
 		        && getforecolor((state & CS_HILITED && flags & F_OPAQUE)
 		                        ? DI_HILITE : DI_BACK, False, False, fcolor,
 		                        t_pattern, x, y, dc -> gettype(), this)
-		        && MCColorGetPixel(color) == MCColorGetPixel(fcolor))
-			MCColorSetPixel(color, ~MCColorGetPixel(color));
+		        && OXTColorGetPixel(color) == OXTColorGetPixel(fcolor))
+			OXTColorSetPixel(color, ~OXTColorGetPixel(color));
 		dc->setforeground(color);
 		dc->setfillstyle(FillSolid, nil, 0, 0);
 	}
@@ -2425,13 +2425,13 @@ void MCObject::setforeground(MCDC *dc, uint2 di, Boolean rev, Boolean hilite, bo
 		// MW-2011-09-22: [[ Layers ]] Check to see if the object is on a dynamic
 		//   layer. If it is we use the object's origin; rather than the inherited
 		//   one.
-		MCObject *t_parent;
+		OXTObject *t_parent;
 		t_parent = this;
 		while(t_parent -> gettype() >= CT_GROUP)
 		{
 			// We use the layermode hint rather than the effective setting, as this
 			// gives greater consistency of output.
-			if (((MCControl *)t_parent) -> layer_getmodehint() != kMCLayerModeHintStatic)
+			if (((OXTControl *)t_parent) -> layer_getmodehint() != kOXTLayerModeHintStatic)
 			{
 				x = rect . x;
 				y = rect . y;
@@ -2445,26 +2445,26 @@ void MCObject::setforeground(MCDC *dc, uint2 di, Boolean rev, Boolean hilite, bo
 	}
 }
 
-Boolean MCObject::setpattern(uint2 newpixmap, MCStringRef data)
+Boolean OXTObject::setpattern(uint2 newpixmap, OXTStringRef data)
 {
 	uint2 i;
 	bool t_isopened;
-	t_isopened = (opened != 0) || (gettype() == CT_STACK && static_cast<MCStack*>(this)->getextendedstate(ECS_ISEXTRAOPENED));
-	if (MCStringIsEmpty(data))
+	t_isopened = (opened != 0) || (gettype() == CT_STACK && static_cast<OXTStack*>(this)->getextendedstate(ECS_ISEXTRAOPENED));
+	if (OXTStringIsEmpty(data))
 	{
 		if (getpindex(newpixmap, i))
 		{
 			if (t_isopened)
-				MCPatternFree(patterns[i].pattern);
+				OXTPatternFree(patterns[i].pattern);
 			destroypindex(newpixmap, i);
 		}
 	}
 	else
 	{
 		uint4 newid;
-		if (!MCU_stoui4(data, newid))
+		if (!OXTU_stoui4(data, newid))
 		{
-			MCeerror->add
+			OXTeerror->add
 			(EE_OBJECT_PIXMAPNAN, 0, 0, data);
 			return False;
 		}
@@ -2472,19 +2472,19 @@ Boolean MCObject::setpattern(uint2 newpixmap, MCStringRef data)
 			i = createpindex(newpixmap);
 		else
 			if (t_isopened)
-				MCPatternFree(patterns[i].pattern);
+				OXTPatternFree(patterns[i].pattern);
 		if (newid < PI_PATTERNS)
 			newid += PI_PATTERNS;
 		patterns[i].id = newid;
 		if (t_isopened)
-			patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
+			patterns[i].pattern = OXTPatternAllocate(patterns[i].id, this);
 		if (getcindex(newpixmap, i))
 			destroycindex(newpixmap, i);
 		}
 	return True;
 }
 
-Boolean MCObject::setpatterns(MCStringRef data)
+Boolean OXTObject::setpatterns(OXTStringRef data)
 {
 	uint2 p;
 	uindex_t t_start_pos, t_end_pos;
@@ -2492,12 +2492,12 @@ Boolean MCObject::setpatterns(MCStringRef data)
     t_end_pos = t_start_pos;
 	for (p = P_FORE_PATTERN ; p <= P_FOCUS_PATTERN ; p++)
 	{
-		MCAutoStringRef t_substring;
-        if (!MCStringFirstIndexOfChar(data, '\n', t_start_pos, kMCCompareExact, t_end_pos))
-            MCStringCopySubstring(data, MCRangeMakeMinMax(t_start_pos, MCStringGetLength(data)), &t_substring);
+		OXTAutoStringRef t_substring;
+        if (!OXTStringFirstIndexOfChar(data, '\n', t_start_pos, kOXTCompareExact, t_end_pos))
+            OXTStringCopySubstring(data, OXTRangeMakeMinMax(t_start_pos, OXTStringGetLength(data)), &t_substring);
         else
         {
-            MCStringCopySubstring(data, MCRangeMakeMinMax(t_start_pos, t_end_pos), &t_substring);
+            OXTStringCopySubstring(data, OXTRangeMakeMinMax(t_start_pos, t_end_pos), &t_substring);
             t_start_pos = t_end_pos + 1;
         }
             
@@ -2509,13 +2509,13 @@ Boolean MCObject::setpatterns(MCStringRef data)
 	return True;
 }
 
-uint2 MCObject::createcindex(uint2 di)
+uint2 OXTObject::createcindex(uint2 di)
 {
-	MCColor *oldcolors = colors;
-	MCStringRef *oldnames = colornames;
+	OXTColor *oldcolors = colors;
+	OXTStringRef *oldnames = colornames;
 	ncolors++;
-	colors = new (nothrow) MCColor[ncolors];
-	colornames = new (nothrow) MCStringRef[ncolors];
+	colors = new (nothrow) OXTColor[ncolors];
+	colornames = new (nothrow) OXTStringRef[ncolors];
 	uint2 ri = 0;
 	uint2 i = 0;
 	uint2 c = 0;
@@ -2546,11 +2546,11 @@ uint2 MCObject::createcindex(uint2 di)
 	return ri;
 }
 
-void MCObject::destroycindex(uint2 di, uint2 i)
+void OXTObject::destroycindex(uint2 di, uint2 i)
 {
 	if (colornames[i] != nil)
 	{
-		MCValueRelease(colornames[i]);
+		OXTValueRelease(colornames[i]);
 		colornames[i] = nil;
 	}
 	
@@ -2567,7 +2567,7 @@ void MCObject::destroycindex(uint2 di, uint2 i)
 	dflags &= ~m;
 }
 
-Boolean MCObject::getpindex(uint2 di, uint2 &i)
+Boolean OXTObject::getpindex(uint2 di, uint2 &i)
 {
 	i = 0;
 	uint2 j = DF_FORE_PATTERN;
@@ -2583,11 +2583,11 @@ Boolean MCObject::getpindex(uint2 di, uint2 &i)
 		return False;
 }
 
-uint2 MCObject::createpindex(uint2 di)
+uint2 OXTObject::createpindex(uint2 di)
 {
-	MCPatternInfo *oldpatterns = patterns;
+	OXTPatternInfo *oldpatterns = patterns;
 	npatterns++;
-	/* UNCHECKED */ MCMemoryNewArray(npatterns, patterns);
+	/* UNCHECKED */ OXTMemoryNewArray(npatterns, patterns);
 	uint2 ri = 0;
 	uint2 i = 0;
 	uint2 p = 0;
@@ -2606,11 +2606,11 @@ uint2 MCObject::createpindex(uint2 di)
 		i++;
 		m <<= 1;
 	}
-	MCMemoryDeleteArray(oldpatterns);
+	OXTMemoryDeleteArray(oldpatterns);
 	return ri;
 }
 
-void MCObject::destroypindex(uint2 di, uint2 i)
+void OXTObject::destroypindex(uint2 di, uint2 i)
 {
 	npatterns--;
 	while (i < npatterns)
@@ -2626,21 +2626,21 @@ void MCObject::destroypindex(uint2 di, uint2 i)
 
 // MW-2012-02-21: [[ FieldExport ]] Compute the (effective) color for the given
 //   index.
-uint32_t MCObject::getcoloraspixel(uint2 di)
+uint32_t OXTObject::getcoloraspixel(uint2 di)
 {
 	uint2 t_index;
 	if (!getcindex(di, t_index))
 	{
-		if (parent && parent != MCdispatcher)
+		if (parent && parent != OXTdispatcher)
 			return parent -> getcoloraspixel(di);
 		switch(di)
 		{
 		case DI_BACK:
-			return MCColorGetPixel(MCscreen -> background_pixel);
+			return OXTColorGetPixel(OXTscreen -> background_pixel);
 		case DI_HILITE:
-			return MCColorGetPixel(MCInterfaceSystemColorSettings() . hilite_color);
+			return OXTColorGetPixel(OXTInterfaceSystemColorSettings() . hilite_color);
 		case DI_FOCUS:
-			return MCColorGetPixel(MCInterfaceSystemColorSettings() . accent_color);
+			return OXTColorGetPixel(OXTInterfaceSystemColorSettings() . accent_color);
 		case DI_TOP:
 		case DI_BOTTOM:
 		case DI_FORE:
@@ -2650,14 +2650,14 @@ uint32_t MCObject::getcoloraspixel(uint2 di)
 		return 0;
 	}
 
-	return MCColorGetPixel(colors[t_index]);
+	return OXTColorGetPixel(colors[t_index]);
 }
 
 
-void MCObject::drawshadow(MCDC *dc, const MCRectangle &drect, int2 soffset)
+void OXTObject::drawshadow(OXTDC *dc, const OXTRectangle &drect, int2 soffset)
 {
 	setforeground(dc, DI_SHADOW, False);
-	MCRectangle trect;
+	OXTRectangle trect;
 	if (soffset < 0)
 	{
 		trect.x = drect.x;
@@ -2690,7 +2690,7 @@ void MCObject::drawshadow(MCDC *dc, const MCRectangle &drect, int2 soffset)
 	dc->fillrect(trect);
 }
 
-static inline void gen_3d_top_points(MCPoint p_points[6], int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom, uint32_t p_width)
+static inline void gen_3d_top_points(OXTPoint p_points[6], int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom, uint32_t p_width)
 {
 	p_points[0].x = p_left;
 	p_points[0].y = p_top;
@@ -2706,7 +2706,7 @@ static inline void gen_3d_top_points(MCPoint p_points[6], int32_t p_left, int32_
 	p_points[5].y = p_bottom;
 }
 
-static inline void gen_3d_bottom_points(MCPoint p_points[6], int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom, uint32_t p_width)
+static inline void gen_3d_bottom_points(OXTPoint p_points[6], int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom, uint32_t p_width)
 {
 	p_points[0].x = p_right;
 	p_points[0].y = p_bottom;
@@ -2723,24 +2723,24 @@ static inline void gen_3d_bottom_points(MCPoint p_points[6], int32_t p_left, int
 }
 
 // IM-2013-09-06: [[ RefactorGraphics ]] Render all emulated theme 3D borders as polygons
-void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
+void OXTObject::draw3d(OXTDC *dc, const OXTRectangle &drect,
                       Etch style, uint2 bwidth)
 {
 	// MW-2013-10-29: [[ Bug 11324 ]] If the border width is zero, then don't render.
 	if (bwidth == 0)
 		return;
 	
-	bwidth = MCU_min(bwidth, drect.height >> 1);
+	bwidth = OXTU_min(bwidth, drect.height >> 1);
 	if (bwidth == 0)
 		return;
-	MCLineSegment tb[DEFAULT_BORDER * 2];
-	MCLineSegment bb[DEFAULT_BORDER * 2];
-	MCLineSegment *t = tb;
-	MCLineSegment *b = bb;
+	OXTLineSegment tb[DEFAULT_BORDER * 2];
+	OXTLineSegment bb[DEFAULT_BORDER * 2];
+	OXTLineSegment *t = tb;
+	OXTLineSegment *b = bb;
 	if (bwidth > DEFAULT_BORDER)
 	{
-		t = new (nothrow) MCLineSegment[bwidth * 2];
-		b = new (nothrow) MCLineSegment[bwidth * 2];
+		t = new (nothrow) OXTLineSegment[bwidth * 2];
+		b = new (nothrow) OXTLineSegment[bwidth * 2];
 	}
 	int2 lx = drect.x;
 	int2 rx = drect.x + drect.width;
@@ -2748,14 +2748,14 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 	int2 by = drect.y + drect.height;
 	
 	Boolean reversed = style == ETCH_SUNKEN || style == ETCH_SUNKEN_BUTTON;
-	switch (MCThemeGetLook())
+	switch (OXTThemeGetLook())
 	{
 	case LF_AM:
 	case LF_MAC:
 	case LF_WIN95:
 		if (bwidth == DEFAULT_BORDER)
 		{
-			MCPoint t_points[6];
+			OXTPoint t_points[6];
 
 			// MM-2013-11-26: [[ Bug 11523 ]] Tweak the positioning of top points.
 			gen_3d_top_points(t_points, lx + 1, ty + 1, rx, by, 1);
@@ -2782,7 +2782,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 			dc->fillpolygon(t_points, 6);
 
 			gen_3d_bottom_points(t_points, lx + 1, ty + 1, rx - 1, by - 1, 1);
-			if ((MCThemeGetLook() != LF_MAC && MCThemeGetLook() != LF_AM) || style != ETCH_SUNKEN)
+			if ((OXTThemeGetLook() != LF_MAC && OXTThemeGetLook() != LF_AM) || style != ETCH_SUNKEN)
 			{
 				if (reversed)
 				{
@@ -2806,7 +2806,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 		}
 	case LF_MOTIF:
 		// IM-2013-09-03: [[ RefactorGraphics ]] render Motif 3D border using polygons instead of line segments
-		MCPoint t_points[6];
+		OXTPoint t_points[6];
 
 		gen_3d_top_points(t_points, lx, ty, rx, by, bwidth);
 		setforeground(dc, DI_TOP, reversed);
@@ -2824,7 +2824,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 	}
 }
 
-void MCObject::drawborder(MCDC *dc, const MCRectangle &drect, uint2 bwidth)
+void OXTObject::drawborder(OXTDC *dc, const OXTRectangle &drect, uint2 bwidth)
 {
 	// MW-2013-10-29: [[ Bug 11324 ]] If the border width is zero, then don't render.
 	if (bwidth == 0)
@@ -2849,7 +2849,7 @@ void MCObject::drawborder(MCDC *dc, const MCRectangle &drect, uint2 bwidth)
 	dc->setmiterlimit(t_miter_limit);
 }
 
-void MCObject::positionrel(const MCRectangle &drect,
+void OXTObject::positionrel(const OXTRectangle &drect,
                            Object_pos xpos, Object_pos ypos)
 {
 	int2 x, y;
@@ -2906,14 +2906,14 @@ void MCObject::positionrel(const MCRectangle &drect,
 	}
 }
 
-void MCObject::drawmarquee(MCContext *p_context, const MCRectangle& p_rect)
+void OXTObject::drawmarquee(OXTContext *p_context, const OXTRectangle& p_rect)
 {
-    p_context -> setforeground(MCscreen -> getblack());
+    p_context -> setforeground(OXTscreen -> getblack());
     p_context -> setlineatts(0, LineOnOffDash, CapButt, JoinRound);
     p_context -> setdashes(0, dashlist, 2);
     p_context -> drawrect(p_rect);
     
-    p_context -> setforeground(MCscreen -> getwhite());
+    p_context -> setforeground(OXTscreen -> getwhite());
     p_context -> setdashes(dashlist[0], dashlist, 2);
     p_context -> drawrect(p_rect);
     
@@ -2922,51 +2922,51 @@ void MCObject::drawmarquee(MCContext *p_context, const MCRectangle& p_rect)
 }
 
 // SN-2014-04-03 [[ Bug 12075 ]] Tooltips need to be able to resolve the text direction of their label
-void MCObject::drawdirectionaltext(MCDC *dc, int2 sx, int2 sy, MCStringRef p_string, MCFontRef font)
+void OXTObject::drawdirectionaltext(OXTDC *dc, int2 sx, int2 sy, OXTStringRef p_string, OXTFontRef font)
 {
     
 #if defined(TARGET_SUBPLATFORM_ANDROID)
     // AL-2014-06-24: [[ Bug 12343 ]] Restore splitting of object text into differing directional sections
     //  when drawing on android; HarfBuzz needs all the directions resolved to display in the correct order.
-    // OXT-Beyond: MCFontDrawTextSubstring and MCTextLayout do so for every text now. Here each section starts at
+    // OXT-Beyond: OXTFontDrawTextSubstring and OXTTextLayout do so for every text now. Here each section starts at
     //  a whole pixel, which is where the labels on Android have had them. The sections are in the order in which a
     //  field has them: a number that a Hebrew label starts with was at its left end, and in an English label the
     //  Hebrew words around a number had changed places.
-    MCAutoArray<MCBidiRun> t_runs;
-    /* UNCHECKED */ MCBidiGetVisualRuns(p_string, MCBidiFirstStrongIsolate(p_string, 0), t_runs . PtrRef(), t_runs . SizeRef());
+    OXTAutoArray<OXTBidiRun> t_runs;
+    /* UNCHECKED */ OXTBidiGetVisualRuns(p_string, OXTBidiFirstStrongIsolate(p_string, 0), t_runs . PtrRef(), t_runs . SizeRef());
     
     for (uindex_t i = 0; i < t_runs . Size(); i++)
     {
         // RTL when the level is odd
-        dc -> drawtext_substring(sx, sy, p_string, t_runs[i] . range, font, false, kMCDrawTextNoBreak, (t_runs[i] . level & 1) ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
-        sx += MCFontMeasureTextSubstring(font, p_string, t_runs[i] . range, getstack() -> getdevicetransform());
+        dc -> drawtext_substring(sx, sy, p_string, t_runs[i] . range, font, false, kOXTDrawTextNoBreak, (t_runs[i] . level & 1) ? kOXTDrawTextDirectionRTL : kOXTDrawTextDirectionLTR);
+        sx += OXTFontMeasureTextSubstring(font, p_string, t_runs[i] . range, getstack() -> getdevicetransform());
     }
 #else
     bool t_is_rtl;
-    t_is_rtl = !MCStringResolvesLeftToRight(p_string);
-    dc -> drawtext(sx, sy, p_string, font, false, kMCDrawTextNoBreak, t_is_rtl ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+    t_is_rtl = !OXTStringResolvesLeftToRight(p_string);
+    dc -> drawtext(sx, sy, p_string, font, false, kOXTDrawTextNoBreak, t_is_rtl ? kOXTDrawTextDirectionRTL : kOXTDrawTextDirectionLTR);
 #endif
 }
 
 // MERG 2013-9-13: [[ EditScriptChunk ]] Added at expression that's passed through as a second parameter to editScript
-void MCObject::editscript(MCStringRef p_at)
+void OXTObject::editscript(OXTStringRef p_at)
 {
-    MCAutoValueRef t_name;
+    OXTAutoValueRef t_name;
 	names(P_LONG_ID, &t_name);
     if (p_at != nil)
-        getcard()->message_with_valueref_args(MCM_edit_script, *t_name, p_at);
+        getcard()->message_with_valueref_args(OXTM_edit_script, *t_name, p_at);
     else
-        getcard()->message_with_valueref_args(MCM_edit_script, *t_name);
+        getcard()->message_with_valueref_args(OXTM_edit_script, *t_name);
 }
 
-bool MCObject::hasmenu(MCStack *p_stack)
+bool OXTObject::hasmenu(OXTStack *p_stack)
 {
 	return (state & CS_MENU_ATTACHED) != 0 && s_attached_menu -> IsStack(p_stack);
 }
 
-void MCObject::alloccolors()
+void OXTObject::alloccolors()
 {
-	MCColor *syscolors = MCscreen->getaccentcolors();
+	OXTColor *syscolors = OXTscreen->getaccentcolors();
 	if (syscolors != NULL)
 	{
 		maccolors[MAC_THUMB_TOP] = syscolors[1];
@@ -2977,7 +2977,7 @@ void MCObject::alloccolors()
 	}
 }
 
-MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_size, MCGFloat p_scale_factor, bool p_with_effects, bool *r_failed)
+OXTImageBitmap *OXTObject::snapshot(const OXTRectangle *p_clip, const OXTPoint *p_size, OXTGFloat p_scale_factor, bool p_with_effects, bool *r_failed)
 {
 	if (r_failed != nullptr)
 		*r_failed = false;
@@ -2988,24 +2988,24 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 	if (t_type == CT_STACK)
 		return NULL;
 
-	MCBitmapEffectsRef t_effects;
+	OXTBitmapEffectsRef t_effects;
 	t_effects = nil;
 	if (t_type != CT_CARD && p_with_effects)
-		t_effects = static_cast<MCControl *>(this) -> getbitmapeffects();
+		t_effects = static_cast<OXTControl *>(this) -> getbitmapeffects();
 
-	MCRectangle t_effective_rect;
+	OXTRectangle t_effective_rect;
 	if (t_type == CT_CARD)
 		t_effective_rect = getrect();
 	else
 	{
-		t_effective_rect = MCU_reduce_rect(static_cast<MCControl *>(this) -> getrect(), -static_cast<MCControl *>(this) -> gettransient());
+		t_effective_rect = OXTU_reduce_rect(static_cast<OXTControl *>(this) -> getrect(), -static_cast<OXTControl *>(this) -> gettransient());
 		if (t_effects != nil)
-			MCBitmapEffectsComputeBounds(t_effects, t_effective_rect, t_effective_rect);
+			OXTBitmapEffectsComputeBounds(t_effects, t_effective_rect, t_effective_rect);
 	}
 	
-	MCRectangle r;
+	OXTRectangle r;
 	if (p_clip != nil)
-		r = MCU_intersect_rect(t_effective_rect, *p_clip);
+		r = OXTU_intersect_rect(t_effective_rect, *p_clip);
 	else
 		r = t_effective_rect;
 
@@ -3024,40 +3024,40 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 	// A bitmap too big to make (more than 4 GiB, or more than there is
 	// memory for) used to be used regardless, and the engine crashed
 	// drawing into it; now the snapshot fails and the caller throws.
-	MCImageBitmap *t_bitmap = nil;
-	if (!MCImageBitmapCreate(ceil(t_context_width * p_scale_factor), ceil(t_context_height * p_scale_factor), t_bitmap))
+	OXTImageBitmap *t_bitmap = nil;
+	if (!OXTImageBitmapCreate(ceil(t_context_width * p_scale_factor), ceil(t_context_height * p_scale_factor), t_bitmap))
 	{
 		if (r_failed != nullptr)
 			*r_failed = true;
 		return NULL;
 	}
-	MCImageBitmapClear(t_bitmap);
+	OXTImageBitmapClear(t_bitmap);
 
-	MCGContextRef t_gcontext = nil;
-	if (!MCGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_gcontext))
+	OXTGContextRef t_gcontext = nil;
+	if (!OXTGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_gcontext))
 	{
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 		if (r_failed != nullptr)
 			*r_failed = true;
 		return NULL;
 	}
 
 	// IM-2013-07-24: [[ ResIndependence ]] take snapshot at specified scale, rather than device scale
-	MCGContextScaleCTM(t_gcontext, p_scale_factor, p_scale_factor);
+	OXTGContextScaleCTM(t_gcontext, p_scale_factor, p_scale_factor);
 	
-	MCGAffineTransform t_transform = MCGAffineTransformMakeTranslation(-r.x, -r.y);
+	OXTGAffineTransform t_transform = OXTGAffineTransformMakeTranslation(-r.x, -r.y);
 	if (p_size != nil)
-		t_transform = MCGAffineTransformPreScale(t_transform, p_size->x / (float)r.width, p_size->y / (float)r.height);
+		t_transform = OXTGAffineTransformPreScale(t_transform, p_size->x / (float)r.width, p_size->y / (float)r.height);
 
-	MCGContextConcatCTM(t_gcontext, t_transform);
+	OXTGContextConcatCTM(t_gcontext, t_transform);
 	
 	// MW-2014-01-07: [[ bug 11632 ]] Use the offscreen variant of the context so its
 	//   type field is appropriate for use by the player.
-	MCContext *t_context = new (nothrow) MCOffscreenGraphicsContext(t_gcontext);
+	OXTContext *t_context = new (nothrow) OXTOffscreenGraphicsContext(t_gcontext);
 	if (t_context == nil)
 	{
-		MCGContextRelease(t_gcontext);
-		MCImageFreeBitmap(t_bitmap);
+		OXTGContextRelease(t_gcontext);
+		OXTImageFreeBitmap(t_bitmap);
 		if (r_failed != nullptr)
 			*r_failed = true;
 		return NULL;
@@ -3071,12 +3071,12 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
     // SN-2014-01-30: [[ Bug 11721 ]] Make sure the parentless templates are handled properly
     // as they need a temporary parent
     bool t_parent_added = false;
-	MCObject *t_opened_control = nil;
+	OXTObject *t_opened_control = nil;
 	if (opened == 0)
     {
         if (!parent)
         {
-            setparent(MCDefaultStackGet() -> getcard());
+            setparent(OXTDefaultStackGet() -> getcard());
             t_parent_added = true;
         }
         
@@ -3089,7 +3089,7 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 		while (t_opened_control->getparent() != nil && t_opened_control->getparent()->opened == 0)
 		{
 			t_opened_control = t_opened_control->getparent();
-			t_opened_control -> MCObject::open();
+			t_opened_control -> OXTObject::open();
 		}
 	}
 
@@ -3101,10 +3101,10 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 		t_context -> setfunction(GXblendSrcOver);
 
         // PM-2014-11-11: [[ Bug 13970 ]] Make sure each player is buffered correctly for export snapshot
-        MCPlayer::SyncPlayers(getstack(), t_context);
-        MCObjectGetHost() -> WaitForPlayers(0.0);
+        OXTPlayer::SyncPlayers(getstack(), t_context);
+        OXTObjectGetHost() -> WaitForPlayers(0.0);
 		if (t_effects != nil)
-			t_context -> begin_with_effects(t_effects, static_cast<MCControl *>(this) -> getrect());
+			t_context -> begin_with_effects(t_effects, static_cast<OXTControl *>(this) -> getrect());
 		drawsnapshot(t_context, r);
 		if (t_effects != nil)
 			t_context -> end();
@@ -3116,17 +3116,17 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
         // SN-2014-01-30: [[ Bug 11721 ]] Remove the temporary added parent for the parentless object (template)
         if (t_parent_added)
             setparent(nil);
-		MCObject *t_closing_control;
+		OXTObject *t_closing_control;
 		t_closing_control = this;
 		t_closing_control -> close();
 		while(t_closing_control != t_opened_control)
 		{
 			t_closing_control = t_closing_control -> getparent();
-			t_closing_control -> MCObject::close();
+			t_closing_control -> OXTObject::close();
 		}
 	}
 	delete t_context;
-	MCGContextRelease(t_gcontext);
+	OXTGContextRelease(t_gcontext);
 	return t_bitmap;
 }
 
@@ -3136,7 +3136,7 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 // past the end of the others, or from none (signal 11, getting the object's
 // focusPattern). The object does not have it: its flag goes. P_FIRST is the flag
 // of the first color or pattern.
-static uint2 MCObjectFlagsOfWhatIsThere(uint2 p_flags, uint2 p_first, uint2 p_count)
+static uint2 OXTObjectFlagsOfWhatIsThere(uint2 p_flags, uint2 p_first, uint2 p_count)
 {
 	uint2 t_flag = p_first;
 	for (uindex_t i = 0; i < 8; i++)
@@ -3153,10 +3153,10 @@ static uint2 MCObjectFlagsOfWhatIsThere(uint2 p_flags, uint2 p_first, uint2 p_co
 	return p_flags;
 }
 
-void MCObject::dropmissingcolors(void)
+void OXTObject::dropmissingcolors(void)
 {
-	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_COLOR, ncolors);
-	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_PATTERN, npatterns);
+	dflags = OXTObjectFlagsOfWhatIsThere(dflags, DF_FORE_COLOR, ncolors);
+	dflags = OXTObjectFlagsOfWhatIsThere(dflags, DF_FORE_PATTERN, npatterns);
 }
 
 // MW-2009-02-02: [[ Improved image search ]]
@@ -3164,7 +3164,7 @@ void MCObject::dropmissingcolors(void)
 // the behavior hierarchy. We first search the behavior chain's for successive ancestors
 // of the object, up to and including its stack. If this fails, fall back to the original
 // search.
-MCImage *MCObject::resolveimage(MCStringRef p_name, uint4 p_image_id)
+OXTImage *OXTObject::resolveimage(OXTStringRef p_name, uint4 p_image_id)
 {
 	// If the name string ptr is nil, then this is an id search.
 	bool t_is_id;
@@ -3172,30 +3172,30 @@ MCImage *MCObject::resolveimage(MCStringRef p_name, uint4 p_image_id)
 	if (p_name == nil)
 		t_is_id = true;
 
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = NULL;
 	
 	// Start with the behavior chain of the object itself.
-	MCObject *t_target;
+	OXTObject *t_target;
 	t_target = this;
 
 	// OK-2009-03-13: [[Bug 7742]] - Crash when copying text containing an imageSource character to another application
 	while (t_target != NULL)
 	{
 		// Loop up the behavior chain of the current target.
-		MCParentScript *t_behavior;
+		OXTParentScript *t_behavior;
 		t_behavior = t_target -> getparentscript();
 		while(t_behavior != NULL)
 		{
 			// Fetch the behavior's resolved object - if there is none then
 			// we are done.
-			MCObject *t_behavior_object;
+			OXTObject *t_behavior_object;
 			t_behavior_object = t_behavior -> GetObject();
 			if (t_behavior_object == NULL)
 				break;
 			
 			// Fetch the behavior object's owning stack.
-			MCStack *t_behavior_stack;
+			OXTStack *t_behavior_stack;
 			t_behavior_stack = t_behavior_object -> getstack();
 			
 			// Search for the image id on the behavior's stack, breaking if
@@ -3204,8 +3204,8 @@ MCImage *MCObject::resolveimage(MCStringRef p_name, uint4 p_image_id)
 				t_control = t_behavior_stack -> getcontrolid(CT_IMAGE, p_image_id, true);
 			else
 			{
-				MCNewAutoNameRef t_name;
-				/* UNCHECKED */ MCNameCreate(p_name, &t_name);
+				OXTNewAutoNameRef t_name;
+				/* UNCHECKED */ OXTNameCreate(p_name, &t_name);
 				t_control = t_behavior_stack -> getcontrolname(CT_IMAGE, *t_name);
 			}
 			if (t_control != NULL)
@@ -3233,24 +3233,24 @@ MCImage *MCObject::resolveimage(MCStringRef p_name, uint4 p_image_id)
 	if (t_control == NULL)
 	{
 		if (t_is_id)
-			t_control = static_cast<MCControl *>(getstack() -> getobjid(CT_IMAGE, p_image_id));
+			t_control = static_cast<OXTControl *>(getstack() -> getobjid(CT_IMAGE, p_image_id));
 		else
 		{
-			MCNewAutoNameRef t_name;
-			/* UNCHECKED */ MCNameCreate(p_name, &t_name);
-			t_control = static_cast<MCControl *>(MCObjectGetHost() -> FindImage(getstack(), *t_name));
+			OXTNewAutoNameRef t_name;
+			/* UNCHECKED */ OXTNameCreate(p_name, &t_name);
+			t_control = static_cast<OXTControl *>(OXTObjectGetHost() -> FindImage(getstack(), *t_name));
 		}
 	}
 	
-	return static_cast<MCImage *>(t_control);
+	return static_cast<OXTImage *>(t_control);
 }
 
-MCImage *MCObject::resolveimageid(uint32_t p_id)
+OXTImage *OXTObject::resolveimageid(uint32_t p_id)
 {
 	return resolveimage(nil, p_id);
 }
 
-MCImage *MCObject::resolveimagename(MCStringRef p_name)
+OXTImage *OXTObject::resolveimagename(OXTStringRef p_name)
 {
 	return resolveimage(p_name, 0);
 }
@@ -3261,41 +3261,41 @@ MCImage *MCObject::resolveimagename(MCStringRef p_name)
 struct object_mask_info
 {
 	// IM-2013-10-17: [[ FullscreenMode ]] The mask image bitmap
-	MCImageBitmap *image;
+	OXTImageBitmap *image;
 
 	// MM-2012-10-03: [[ ResIndependence ]] The scale of the mask.
-	MCGFloat scale;
+	OXTGFloat scale;
 
 	// IM-2013-10-17: [[ FullscreenMode ]] top-left corner of the mask image in stack coords
-	MCPoint origin;
+	OXTPoint origin;
 	
 	// This is freed after processing.
-	MCImageBitmap *temp_bitmap;
+	OXTImageBitmap *temp_bitmap;
 };
 
 // This method computes as small an non-transparent rect as it can for the
 // given shape.
-static MCRectangle compute_objectshape_rect(MCObjectShape& p_shape)
+static OXTRectangle compute_objectshape_rect(OXTObjectShape& p_shape)
 {
-	if (p_shape . type == kMCObjectShapeEmpty)
-		return MCU_make_rect(0, 0, 0, 0);
+	if (p_shape . type == kOXTObjectShapeEmpty)
+		return OXTU_make_rect(0, 0, 0, 0);
 	
-	if (p_shape . type == kMCObjectShapeRectangle)
-		return MCU_intersect_rect(p_shape . bounds, p_shape . rectangle);
+	if (p_shape . type == kOXTObjectShapeRectangle)
+		return OXTU_intersect_rect(p_shape . bounds, p_shape . rectangle);
 	
-	if (p_shape . type == kMCObjectShapeMask)
+	if (p_shape . type == kOXTObjectShapeMask)
 	{
-		MCImageBitmap *t_mask;
+		OXTImageBitmap *t_mask;
 		t_mask = p_shape . mask . bits;
 		
 		// IM-2013-10-17: [[ ResIndependence ]] Apply image scale factor when computing rect
-		MCGFloat t_scale;
+		OXTGFloat t_scale;
 		t_scale = p_shape . mask . scale == 0.0 ? 1.0 : p_shape . mask . scale;
 		
-		MCRectangle t_mask_rect;
-		t_mask_rect = MCRectangleMake(p_shape . mask . origin . x, p_shape . mask . origin . y, ceilf(p_shape . mask . bits -> width / t_scale), ceilf(p_shape . mask . bits -> height) / t_scale);
+		OXTRectangle t_mask_rect;
+		t_mask_rect = OXTRectangleMake(p_shape . mask . origin . x, p_shape . mask . origin . y, ceilf(p_shape . mask . bits -> width / t_scale), ceilf(p_shape . mask . bits -> height) / t_scale);
 		
-		return MCU_intersect_rect(p_shape . bounds, t_mask_rect);
+		return OXTU_intersect_rect(p_shape . bounds, t_mask_rect);
 	}
 
 	// Must be complex.
@@ -3304,15 +3304,15 @@ static MCRectangle compute_objectshape_rect(MCObjectShape& p_shape)
 
 // This method computes the mask details for a given shape, rasterizing the object
 // if necessary in the process. False if there is not enough memory for that.
-static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_shape, const MCRectangle& p_rect, uint32_t p_threshold, object_mask_info& r_mask)
+static bool compute_objectshape_mask(OXTObject *p_object, const OXTObjectShape& p_shape, const OXTRectangle& p_rect, uint32_t p_threshold, object_mask_info& r_mask)
 {
 	// Make sure everything is 0.
 	memset(&r_mask, 0, sizeof(r_mask));
 	
 	// IM-2013-10-17: [[ FullscreenMode ]] Only compute the mask for images & complex shapes
-	MCAssert(p_shape . type != kMCObjectShapeRectangle);
+	OXTAssert(p_shape . type != kOXTObjectShapeRectangle);
 	
-	if (p_shape . type == kMCObjectShapeMask)
+	if (p_shape . type == kOXTObjectShapeMask)
 	{
 		// IM-2013-10-17: [[ FullscreenMode ]] Simplified mask info
 		r_mask . scale = p_shape . mask . scale == 0.0 ? 1.0 : p_shape . mask . scale;
@@ -3333,21 +3333,21 @@ static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	// through. The object can be smaller now than when that was worked out: a group
 	// that is not open finds out how big it is when it is opened, with all that is in
 	// it, and that is done here to draw it. (What is behind the mask was read then.)
-	MCRectangle t_rect;
-	t_rect = MCU_intersect_rect(p_rect, p_object->getrect());
+	OXTRectangle t_rect;
+	t_rect = OXTU_intersect_rect(p_rect, p_object->getrect());
 	
-	MCImageBitmap *t_snapshot = nil;
-	if (!MCImageBitmapCreate(p_rect.width, p_rect.height, t_snapshot))
+	OXTImageBitmap *t_snapshot = nil;
+	if (!OXTImageBitmapCreate(p_rect.width, p_rect.height, t_snapshot))
 		return false;
-	MCImageBitmapClear(t_snapshot);
+	OXTImageBitmapClear(t_snapshot);
 
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(t_snapshot->width, t_snapshot->height, t_snapshot->stride, t_snapshot->data, true, t_context);
-	MCGContextTranslateCTM(t_context, -(MCGFloat)p_rect.x, -(MCGFloat)p_rect.y);
-	MCGContextClipToRect(t_context, MCRectangleToMCGRectangle(t_rect));
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(t_snapshot->width, t_snapshot->height, t_snapshot->stride, t_snapshot->data, true, t_context);
+	OXTGContextTranslateCTM(t_context, -(OXTGFloat)p_rect.x, -(OXTGFloat)p_rect.y);
+	OXTGContextClipToRect(t_context, OXTRectangleToOXTGRectangle(t_rect));
 
-	MCContext *t_gfxcontext = nil;
-	/* UNCHECKED */ t_gfxcontext = new (nothrow) MCGraphicsContext(t_context);
+	OXTContext *t_gfxcontext = nil;
+	/* UNCHECKED */ t_gfxcontext = new (nothrow) OXTGraphicsContext(t_context);
 	
 	// OXT-Beyond: a template, such as the templateGroup, is on no card, and what is
 	// drawn asks its owner for what it has not got itself. (The engine crashed.)
@@ -3356,7 +3356,7 @@ static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	bool t_needs_owner;
 	t_needs_owner = p_object -> getparent() == nil;
 	if (t_needs_owner)
-		p_object -> setparent(MCDefaultStackGet() -> getcurcard());
+		p_object -> setparent(OXTDefaultStackGet() -> getcurcard());
 
 	// Make sure the object is opened.
 	bool t_needs_open;
@@ -3365,7 +3365,7 @@ static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 		p_object -> open();
 	
 	// Render the object into the context (isolated).
-	((MCControl *)p_object) -> draw(t_gfxcontext, t_rect, true, false);
+	((OXTControl *)p_object) -> draw(t_gfxcontext, t_rect, true, false);
 	
 	// Close the object if we opened it.
 	if (t_needs_open)
@@ -3375,7 +3375,7 @@ static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 		p_object -> setparent(nil);
 
 	delete t_gfxcontext;
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
 	// IM-2013-08-15: [[ ResIndependence ]] Use bitmap as soft mask instead of extracting sharp mask
 	r_mask . temp_bitmap = t_snapshot;
@@ -3386,23 +3386,23 @@ static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	r_mask . scale = 1.0;
 	// IM-2013-11-22: [[ Bug 11494 ]] Set the object mask to our new snapshot image
 	r_mask . image = r_mask . temp_bitmap;
-	r_mask . origin = MCPointMake(p_rect.x, p_rect.y);
+	r_mask . origin = OXTPointMake(p_rect.x, p_rect.y);
 
 	return true;
 }
 
 // Returns true if any pixels within the given area have opacity at or above
 // the threshold level, as the mask against mask test does.
-static bool mask_intersects_with_rect(const MCRectangle &p_rect, const object_mask_info &p_mask, uint8_t p_threshold)
+static bool mask_intersects_with_rect(const OXTRectangle &p_rect, const object_mask_info &p_mask, uint8_t p_threshold)
 {
-	MCRectangle t_scaled_rect;
-	t_scaled_rect = MCGRectangleGetIntegerBounds(MCGRectangleScale(MCRectangleToMCGRectangle(p_rect), p_mask.scale));
+	OXTRectangle t_scaled_rect;
+	t_scaled_rect = OXTGRectangleGetIntegerBounds(OXTGRectangleScale(OXTRectangleToOXTGRectangle(p_rect), p_mask.scale));
 
-	MCRectangle t_scaled_mask_rect;
-	t_scaled_mask_rect = MCRectangleMake(floorf(p_mask.origin.x * p_mask.scale), floorf(p_mask.origin.y * p_mask.scale), p_mask.image->width, p_mask.image->height);
+	OXTRectangle t_scaled_mask_rect;
+	t_scaled_mask_rect = OXTRectangleMake(floorf(p_mask.origin.x * p_mask.scale), floorf(p_mask.origin.y * p_mask.scale), p_mask.image->width, p_mask.image->height);
 	
-	MCRectangle t_rect;
-	t_rect = MCU_intersect_rect(t_scaled_rect, t_scaled_mask_rect);
+	OXTRectangle t_rect;
+	t_rect = OXTU_intersect_rect(t_scaled_rect, t_scaled_mask_rect);
 	
 	if (t_rect.width == 0 || t_rect.height == 0)
 		return false;
@@ -3418,7 +3418,7 @@ static bool mask_intersects_with_rect(const MCRectangle &p_rect, const object_ma
 		t_src_row = (uint32_t*)t_src_ptr;
 		
 		for (uint32_t x = 0; x < t_rect.width; x++)
-			if (MCGPixelGetNativeAlpha(*t_src_row++) >= p_threshold)
+			if (OXTGPixelGetNativeAlpha(*t_src_row++) >= p_threshold)
 				return true;
 		
 		t_src_ptr += p_mask.image->stride;
@@ -3428,10 +3428,10 @@ static bool mask_intersects_with_rect(const MCRectangle &p_rect, const object_ma
 }
 
 // Fill the 1bpp scanline buffer, using the nearest pixel to the scaled positions
-static void mask_fill_scanline(const object_mask_info &p_mask, uint8_t p_threshold, uint32_t p_y, MCGFloat p_start_x, MCGFloat p_step, uint32_t p_width, uint8_t *p_scanline)
+static void mask_fill_scanline(const object_mask_info &p_mask, uint8_t p_threshold, uint32_t p_y, OXTGFloat p_start_x, OXTGFloat p_step, uint32_t p_width, uint8_t *p_scanline)
 {
 	const uint32_t *t_line;
-	t_line = p_mask.image->data + MCMin(p_y, p_mask.image->height - 1) * (p_mask.image->stride / sizeof(uint32_t));
+	t_line = p_mask.image->data + OXTMin(p_y, p_mask.image->height - 1) * (p_mask.image->stride / sizeof(uint32_t));
 	
 	uint32_t t_first;
 	t_first = floorf(p_start_x);
@@ -3444,9 +3444,9 @@ static void mask_fill_scanline(const object_mask_info &p_mask, uint8_t p_thresho
 		// OXT-Beyond: (never one that the mask has not got: the positions are added
 		// up, and so are the errors of rounding them)
 		uint32_t t_x;
-		t_x = MCMin(t_first + (uint32_t)floorf(p_start_x), p_mask.image->width - 1);
+		t_x = OXTMin(t_first + (uint32_t)floorf(p_start_x), p_mask.image->width - 1);
 		
-		if (MCGPixelGetNativeAlpha(t_line[t_x]) >= p_threshold)
+		if (OXTGPixelGetNativeAlpha(t_line[t_x]) >= p_threshold)
 			p_scanline[i / 8] |= 0x80 >> (i % 8);
 		
 		p_start_x += p_step;
@@ -3456,10 +3456,10 @@ static void mask_fill_scanline(const object_mask_info &p_mask, uint8_t p_thresho
 // Returns true if there is a pixel in the given area (in root coords) in which the
 // opacity of both masks is at or above the threshold level. The other two rects are
 // what that area is in the coords of each mask.
-static bool mask_intersects_with_mask(const MCRectangle& p_rect, const object_mask_info& p_this_mask, const MCRectangle& p_this_rect, const object_mask_info& p_other_mask, const MCRectangle& p_other_rect, uint8_t p_threshold)
+static bool mask_intersects_with_mask(const OXTRectangle& p_rect, const object_mask_info& p_this_mask, const OXTRectangle& p_this_rect, const object_mask_info& p_other_mask, const OXTRectangle& p_other_rect, uint8_t p_threshold)
 {
 	// (Less than a pixel of a stack that is drawn larger)
-	if (MCU_empty_rect(p_rect) || MCU_empty_rect(p_this_rect) || MCU_empty_rect(p_other_rect))
+	if (OXTU_empty_rect(p_rect) || OXTU_empty_rect(p_this_rect) || OXTU_empty_rect(p_other_rect))
 		return false;
 	
 	// We check for intersection by processing a scanline at a time.
@@ -3467,23 +3467,23 @@ static bool mask_intersects_with_mask(const MCRectangle& p_rect, const object_ma
 	t_scanline_width = (p_rect . width + 7) / 8;
 	
 	// We accumulate the normalized mask a scanline at a time.
-	MCAutoArray<uint8_t> t_this_scanline, t_other_scanline;
+	OXTAutoArray<uint8_t> t_this_scanline, t_other_scanline;
 	if (!t_this_scanline . New(t_scanline_width) || !t_other_scanline . New(t_scanline_width))
 		return false;
 	
 	// IM-2013-10-17: [[ FullscreenMode ]] Precompute initial pixel coords & row/column increments
-	MCGFloat t_this_x, t_this_y, t_this_x_inc, t_this_y_inc;
+	OXTGFloat t_this_x, t_this_y, t_this_x_inc, t_this_y_inc;
 	t_this_x = p_this_mask.scale * (p_this_rect.x - p_this_mask.origin.x);
 	t_this_y = p_this_mask.scale * (p_this_rect.y - p_this_mask.origin.y);
-	t_this_x_inc = p_this_mask.scale * ((MCGFloat)p_this_rect.width / (MCGFloat)p_rect.width);
-	t_this_y_inc = p_this_mask.scale * ((MCGFloat)p_this_rect.height / (MCGFloat)p_rect.height);
+	t_this_x_inc = p_this_mask.scale * ((OXTGFloat)p_this_rect.width / (OXTGFloat)p_rect.width);
+	t_this_y_inc = p_this_mask.scale * ((OXTGFloat)p_this_rect.height / (OXTGFloat)p_rect.height);
 	
 	// IM-2013-10-17: [[ FullscreenMode ]] Precompute initial pixel coords & row/column increments
-	MCGFloat t_other_x, t_other_y, t_other_x_inc, t_other_y_inc;
+	OXTGFloat t_other_x, t_other_y, t_other_x_inc, t_other_y_inc;
 	t_other_x = p_other_mask.scale * (p_other_rect.x - p_other_mask.origin.x);
 	t_other_y = p_other_mask.scale * (p_other_rect.y - p_other_mask.origin.y);
-	t_other_x_inc = p_other_mask.scale * ((MCGFloat)p_other_rect.width / (MCGFloat)p_rect.width);
-	t_other_y_inc = p_other_mask.scale * ((MCGFloat)p_other_rect.height / (MCGFloat)p_rect.height);
+	t_other_x_inc = p_other_mask.scale * ((OXTGFloat)p_other_rect.width / (OXTGFloat)p_rect.width);
+	t_other_y_inc = p_other_mask.scale * ((OXTGFloat)p_other_rect.height / (OXTGFloat)p_rect.height);
 	
 	// Now check for overlap!
 	for(uint32_t y = 0; y < p_rect . height; y++)
@@ -3505,19 +3505,19 @@ static bool mask_intersects_with_mask(const MCRectangle& p_rect, const object_ma
 	return false;
 }
 
-bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
+bool OXTObject::intersects(OXTObject *p_other, uint32_t p_threshold)
 {
 	// If the threshold is > 255 then the masks are empty, so no intersection.
 	if (p_threshold > 255)
 		return false;
 
 	// Fetch the stacks we need.
-	MCStack *t_this_stack, *t_other_stack;
+	OXTStack *t_this_stack, *t_other_stack;
 	t_this_stack = getstack();
 	t_other_stack = p_other -> getstack();
 
 	// If the bounds of the object's don't intersect, then we are done.
-	if (MCU_empty_rect(MCU_intersect_rect(t_this_stack -> recttoroot(getrect()), t_other_stack -> recttoroot(p_other -> getrect()))))
+	if (OXTU_empty_rect(OXTU_intersect_rect(t_this_stack -> recttoroot(getrect()), t_other_stack -> recttoroot(p_other -> getrect()))))
 		return false;
 	
 	// If the threshold is 0 then we are doing bounds checking, in which
@@ -3527,62 +3527,62 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 	
 	// Next compute the shape of the object. This will give us a rect, mask or
 	// complex shape.
-	MCObjectShape t_this_shape, t_other_shape;
+	OXTObjectShape t_this_shape, t_other_shape;
 	/* UNCHECKED */ lockshape(t_this_shape);
 	/* UNCHECKED */ p_other -> lockshape(t_other_shape);
 	
 	// Compute the intersection in screen co-ords.
-	// IM-2013-10-17: [[ FullscreenMode ]] Perform transformations & comparisons using MCGRectangles
-	MCRectangle t_this_objectshape_rect;
+	// IM-2013-10-17: [[ FullscreenMode ]] Perform transformations & comparisons using OXTGRectangles
+	OXTRectangle t_this_objectshape_rect;
 	t_this_objectshape_rect = compute_objectshape_rect(t_this_shape);
 	
-	MCRectangle t_other_objectshape_rect;
+	OXTRectangle t_other_objectshape_rect;
 	t_other_objectshape_rect = compute_objectshape_rect(t_other_shape);
 	
-	MCGRectangle t_this_root_rect;
-	MCGRectangle t_other_root_rect;
+	OXTGRectangle t_this_root_rect;
+	OXTGRectangle t_other_root_rect;
 	
-	t_this_root_rect = MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(t_this_objectshape_rect), t_this_stack->getroottransform());
-	t_other_root_rect = MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(t_other_objectshape_rect), t_other_stack->getroottransform());
+	t_this_root_rect = OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(t_this_objectshape_rect), t_this_stack->getroottransform());
+	t_other_root_rect = OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(t_other_objectshape_rect), t_other_stack->getroottransform());
 
-	MCGRectangle t_root_rect;
-	t_root_rect = MCGRectangleIntersection(t_this_root_rect, t_other_root_rect);
+	OXTGRectangle t_root_rect;
+	t_root_rect = OXTGRectangleIntersection(t_this_root_rect, t_other_root_rect);
 	
 	bool t_intersects;
-	if (MCGRectangleIsEmpty(t_root_rect))
+	if (OXTGRectangleIsEmpty(t_root_rect))
 	{
 		// If the actual intersection is empty, we don't intersect.
 		t_intersects = false;
 	}
-	else if (t_this_shape . type == kMCObjectShapeRectangle && t_other_shape . type == kMCObjectShapeRectangle)
+	else if (t_this_shape . type == kOXTObjectShapeRectangle && t_other_shape . type == kOXTObjectShapeRectangle)
 	{
 		// If both shapes are rects, then we are done (they must intersect).
 		t_intersects = true;
 	}
-	else if (t_this_shape . type == kMCObjectShapeRectangle && t_other_shape . type != kMCObjectShapeRectangle)
+	else if (t_this_shape . type == kOXTObjectShapeRectangle && t_other_shape . type != kOXTObjectShapeRectangle)
 	{
 		// IM-2013-10-17: Add special case handling for image / rect intersection
-		MCGRectangle t_other_rect;
-		t_other_rect = MCGRectangleApplyAffineTransform(t_root_rect, MCGAffineTransformInvert(t_other_stack->getroottransform()));
+		OXTGRectangle t_other_rect;
+		t_other_rect = OXTGRectangleApplyAffineTransform(t_root_rect, OXTGAffineTransformInvert(t_other_stack->getroottransform()));
 		
-		MCRectangle t_int_rect;
-		t_int_rect = MCGRectangleGetIntegerInterior(t_other_rect);
+		OXTRectangle t_int_rect;
+		t_int_rect = OXTGRectangleGetIntegerInterior(t_other_rect);
 		
 		object_mask_info t_other_mask;
 		t_intersects = compute_objectshape_mask(p_other, t_other_shape, t_int_rect, p_threshold, t_other_mask) &&
 				mask_intersects_with_rect(t_int_rect, t_other_mask, p_threshold);
 		
 		// Free the temporary masks that were generated (if any).
-		MCImageFreeBitmap(t_other_mask . temp_bitmap);
+		OXTImageFreeBitmap(t_other_mask . temp_bitmap);
 	}
-	else if (t_this_shape . type != kMCObjectShapeRectangle && t_other_shape . type == kMCObjectShapeRectangle)
+	else if (t_this_shape . type != kOXTObjectShapeRectangle && t_other_shape . type == kOXTObjectShapeRectangle)
 	{
 		// IM-2013-10-17: Add special case handling for image / rect intersection
-		MCGRectangle t_this_rect;
-		t_this_rect = MCGRectangleApplyAffineTransform(t_root_rect, MCGAffineTransformInvert(t_this_stack->getroottransform()));
+		OXTGRectangle t_this_rect;
+		t_this_rect = OXTGRectangleApplyAffineTransform(t_root_rect, OXTGAffineTransformInvert(t_this_stack->getroottransform()));
 		
-		MCRectangle t_int_rect;
-		t_int_rect = MCGRectangleGetIntegerInterior(t_this_rect);
+		OXTRectangle t_int_rect;
+		t_int_rect = OXTGRectangleGetIntegerInterior(t_this_rect);
 		
 		// The mask is this object's, so a complex shape (a graphic, say) is
 		// drawn from this object, not from the rectangle it is tested against.
@@ -3591,20 +3591,20 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 				mask_intersects_with_rect(t_int_rect, t_this_mask, p_threshold);
 		
 		// Free the temporary masks that were generated (if any).
-		MCImageFreeBitmap(t_this_mask . temp_bitmap);
+		OXTImageFreeBitmap(t_this_mask . temp_bitmap);
 	}
 	else
 	{
-		// IM-2013-10-17: [[ FullscreenMode ]] Perform transformations & comparisons using MCGRectangles
+		// IM-2013-10-17: [[ FullscreenMode ]] Perform transformations & comparisons using OXTGRectangles
 		// Now compute the rects of interest in both the objects.
 		
 		// IM-2013-10-24: [[ FullscreenMode ]] Use integer rects to avoid mask buffer
 		// underruns caused by floating-point rounding errors.
-		MCRectangle t_other_rect;
-		t_other_rect = MCGRectangleGetIntegerInterior(MCGRectangleApplyAffineTransform(t_root_rect, MCGAffineTransformInvert(t_other_stack->getroottransform())));
+		OXTRectangle t_other_rect;
+		t_other_rect = OXTGRectangleGetIntegerInterior(OXTGRectangleApplyAffineTransform(t_root_rect, OXTGAffineTransformInvert(t_other_stack->getroottransform())));
 		
-		MCRectangle t_this_rect;
-		t_this_rect = MCGRectangleGetIntegerInterior(MCGRectangleApplyAffineTransform(t_root_rect, MCGAffineTransformInvert(t_this_stack->getroottransform())));
+		OXTRectangle t_this_rect;
+		t_this_rect = OXTGRectangleGetIntegerInterior(OXTGRectangleApplyAffineTransform(t_root_rect, OXTGAffineTransformInvert(t_this_stack->getroottransform())));
 		
 		// Now resolve the masks - this may result in a temporary image being
 		// generated in <mask>.temp_bits - this is freed at the end.
@@ -3615,11 +3615,11 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 		
 		// IM-2013-10-17: [[ FullscreenMode ]] Use integer bounds when testing pixels
 		t_intersects = t_has_this && t_has_other &&
-				mask_intersects_with_mask(MCGRectangleGetIntegerInterior(t_root_rect), t_this_mask, t_this_rect, t_other_mask, t_other_rect, p_threshold);
+				mask_intersects_with_mask(OXTGRectangleGetIntegerInterior(t_root_rect), t_this_mask, t_this_rect, t_other_mask, t_other_rect, p_threshold);
 		
 		// Free the temporary masks that were generated (if any).
-		MCImageFreeBitmap(t_this_mask . temp_bitmap);
-		MCImageFreeBitmap(t_other_mask . temp_bitmap);
+		OXTImageFreeBitmap(t_this_mask . temp_bitmap);
+		OXTImageFreeBitmap(t_other_mask . temp_bitmap);
 	}
 	
 	p_other -> unlockshape(t_other_shape);
@@ -3628,57 +3628,57 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 	return t_intersects;
 }
 
-bool MCObject::lockshape(MCObjectShape& r_shape)
+bool OXTObject::lockshape(OXTObjectShape& r_shape)
 {
 	// By default we assume an object is complex - requiring rendering to
 	// determine its shape.
-	r_shape . type = kMCObjectShapeComplex;
+	r_shape . type = kOXTObjectShapeComplex;
 	r_shape . bounds = getrect();
 	return true;
 }
 
-void MCObject::unlockshape(MCObjectShape& p_shape)
+void OXTObject::unlockshape(OXTObjectShape& p_shape)
 {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 // MW-2012-06-08: [[ Relayer ]] No-op - only implemented for containers.
-void MCObject::relayercontrol(MCControl *source, MCControl *target)
+void OXTObject::relayercontrol(OXTControl *source, OXTControl *target)
 {
 }
 
-void MCObject::relayercontrol_remove(MCControl *p_control)
+void OXTObject::relayercontrol_remove(OXTControl *p_control)
 {
 }
 
-void MCObject::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
+void OXTObject::relayercontrol_insert(OXTControl *p_control, OXTControl *p_target)
 {
 }
 
-bool MCObject::setlayer(MCCard *p_card, uint2 p_layer)
+bool OXTObject::setlayer(OXTCard *p_card, uint2 p_layer)
 {
 	return false;
 }
 
-void MCObject::takecontrol(MCControl *p_control)
+void OXTObject::takecontrol(OXTControl *p_control)
 {
-	MCUnreachable();
+	OXTUnreachable();
 }
 
-bool MCObject::dropcontrol(MCControl *p_control)
+bool OXTObject::dropcontrol(OXTControl *p_control)
 {
-	MCUnreachableReturn(false);
+	OXTUnreachableReturn(false);
 }
 
-void MCObject::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
+void OXTObject::drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Gets the current native layer (if any) associated with this object
-bool MCObject::GetNativeView(void *&r_view)
+bool OXTObject::GetNativeView(void *&r_view)
 {
 	if (m_native_layer == nil)
 		return false;
@@ -3686,17 +3686,17 @@ bool MCObject::GetNativeView(void *&r_view)
 	return m_native_layer->GetNativeView(r_view);
 }
 
-bool MCObject::SetNativeView(void *p_view)
+bool OXTObject::SetNativeView(void *p_view)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCNativeLayer *t_layer;
+	OXTNativeLayer *t_layer;
 	t_layer = nil;
 	
 	if (t_success && p_view != nil)
 	{
-		t_layer = MCObjectGetHost() -> CreateNativeLayer(this, p_view);
+		t_layer = OXTObjectGetHost() -> CreateNativeLayer(this, p_view);
 		t_success = t_layer != nil;
 	}
 	
@@ -3711,14 +3711,14 @@ bool MCObject::SetNativeView(void *p_view)
 			if (opened)
 				m_native_layer->OnAttach();
 			
-			MCRectangle t_viewport;
+			OXTRectangle t_viewport;
 			if (getparent() != nil && getparent()->gettype() == CT_GROUP)
-				t_viewport = ((MCGroup*)getparent())->getviewportgeometry();
+				t_viewport = ((OXTGroup*)getparent())->getviewportgeometry();
 			else
 			{
 				// IM-2016-02-17: [[ Bug 16944 ]] If layer is not in a group, then viewport
 				//    should be unbounded.
-				t_viewport = MCRectangleMake(INT16_MIN, INT16_MIN, UINT16_MAX, UINT16_MAX);
+				t_viewport = OXTRectangleMake(INT16_MIN, INT16_MIN, UINT16_MAX, UINT16_MAX);
 			}
 				
 			m_native_layer->OnGeometryChanged(GetNativeViewRect(getrect()));
@@ -3731,37 +3731,37 @@ bool MCObject::SetNativeView(void *p_view)
 	return t_success;
 }
 
-MCRectangle MCObject::GetNativeViewRect(const MCRectangle &p_object_rect)
+OXTRectangle OXTObject::GetNativeViewRect(const OXTRectangle &p_object_rect)
 {
 	return p_object_rect;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCObject::scheduledelete(bool p_is_child)
+void OXTObject::scheduledelete(bool p_is_child)
 {
     if (!p_is_child)
-        MCDeletedObjectsOnObjectDeleted(this);
+        OXTDeletedObjectsOnObjectDeleted(this);
 }
 
 // AL-2015-06-30: [[ Bug 15556 ]] Refactored function to sync mouse focus
-void MCObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
+void OXTObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
 {
     bool needmfocus;
     needmfocus = false;
     
-    if (opened && getstack() == MCInputGetMouseStack())
+    if (opened && getstack() == OXTInputGetMouseStack())
     {
         if (!(flags & F_VISIBLE))
         {
-            MCObject *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
+            OXTObject *mfocused = OXTInputGetMouseStack()->getcard()->getmfocused();
             // MW-2012-02-22: [[ Bug 10018 ]] If the target is a group then check
             //   to see if it is the ancestor of the mfocused control; otherwise
             //   just compare directly.
             if (isancestorof(mfocused))
                 needmfocus = true;
         }
-        else if (MCU_point_in_rect(rect, MCInputGetMouseX(), MCInputGetMouseY()))
+        else if (OXTU_point_in_rect(rect, OXTInputGetMouseX(), OXTInputGetMouseY()))
             needmfocus = true;
     }
 	
@@ -3781,10 +3781,10 @@ void MCObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
 		resizeparent();
     
     if (needmfocus)
-        MCInputGetMouseStack()->getcard()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+        OXTInputGetMouseStack()->getcard()->mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 }
 
-bool MCObject::isancestorof(MCObject *p_object)
+bool OXTObject::isancestorof(OXTObject *p_object)
 {
     if (p_object == nil)
         return false;
@@ -3805,16 +3805,16 @@ bool MCObject::isancestorof(MCObject *p_object)
 // (Only the development engine listens to objects, and it starts once in a process.)
 static bool s_any_properties_changed = false;
 
-void MCObject::signallisteners(Properties which)
+void OXTObject::signallisteners(Properties which)
 {
     if (m_listening && which != P_CUSTOM_PROPERTY_SET)
     {
-        m_properties_changed |= kMCPropertyChangedMessageTypePropertyChanged;
+        m_properties_changed |= kOXTPropertyChangedMessageTypePropertyChanged;
         s_any_properties_changed = true;
     }
 }
 
-void MCObject::signallistenerswithmessage(uint8_t p_message)
+void OXTObject::signallistenerswithmessage(uint8_t p_message)
 {
     if (m_listening)
     {
@@ -3823,7 +3823,7 @@ void MCObject::signallistenerswithmessage(uint8_t p_message)
     }
 }
 
-bool MCObject::takeanypropertieschanged(void)
+bool OXTObject::takeanypropertieschanged(void)
 {
     bool t_changed = s_any_properties_changed;
     s_any_properties_changed = false;
@@ -3832,29 +3832,29 @@ bool MCObject::takeanypropertieschanged(void)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCObject::visit_self(MCObjectVisitor *p_visitor)
+bool OXTObject::visit_self(OXTObjectVisitor *p_visitor)
 {
 	return p_visitor -> OnObject(this);
 }
 
-bool MCObject::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTObject::visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
 	bool t_continue;
 	t_continue = true;
 	
-	if (MCObjectVisitorIsDepthLast(p_options))
+	if (OXTObjectVisitorIsDepthLast(p_options))
 		t_continue = visit_self(p_visitor);
 	
-	if (t_continue && MCObjectVisitorIsRecursive(p_options))
+	if (t_continue && OXTObjectVisitorIsRecursive(p_options))
 		t_continue = visit_children(p_options, p_part, p_visitor);
 	
-	if (t_continue && MCObjectVisitorIsDepthFirst(p_options))
+	if (t_continue && OXTObjectVisitorIsDepthFirst(p_options))
 		t_continue = visit_self(p_visitor);
 	
 	return t_continue;
 }
 
-bool MCObject::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTObject::visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
 	return true;
 }

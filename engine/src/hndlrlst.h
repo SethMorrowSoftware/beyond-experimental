@@ -20,22 +20,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCHandlerlist class declarations
+// OXTHandlerlist class declarations
 //
 #ifndef	HANDLERLIST_H
 #define	HANDLERLIST_H
 
 #include "handler.h"
 
-// The MCHandlerArray class wraps a list of MCHandler* pointers and provides log(n)
+// The OXTHandlerArray class wraps a list of OXTHandler* pointers and provides log(n)
 // searching for a handler using binary search. This is an improvement over the previous
 // method which just iterated through a linked-list.
 //
-class MCHandlerArray
+class OXTHandlerArray
 {
 public:
-	MCHandlerArray(void);
-	~MCHandlerArray(void);
+	OXTHandlerArray(void);
+	~OXTHandlerArray(void);
 
 	// Destroy the list of handlers.
 	void clear(void);
@@ -44,10 +44,10 @@ public:
 	void sort(void);
 
 	// Find the handler with the given name.
-	MCHandler *find(MCNameRef name);
+	OXTHandler *find(OXTNameRef name);
 
 	// Return the list of handler pointers.
-	MCHandler **get(void)
+	OXTHandler **get(void)
 	{
 		return m_handlers;
 	}
@@ -59,54 +59,54 @@ public:
 	}
 
 	// Add a handler to the list.
-	void append(MCHandler *p_handler);
+	void append(OXTHandler *p_handler);
 
 	// Search the array for a handler with the given name linearly.
 	// This is used for validity checks and does not assume the list
 	// is already sorted.
-	bool exists(MCNameRef name);
+	bool exists(OXTNameRef name);
 
 private:
 	uint32_t m_count;
-	MCHandler **m_handlers;
+	OXTHandler **m_handlers;
 
 	static int compare_handler(const void *a, const void *b);
 };
 
-typedef bool (*MCHandlerlistListConstantsCallback)(void *p_context, MCHandlerConstantInfo *info);
-typedef bool (*MCHandlerlistListVariablesCallback)(void *p_context, MCVariable *p_variable);
-typedef bool (*MCHandlerlistListHandlersCallback)(void *p_context, Handler_type p_type, MCHandler* p_handler, bool p_include_all);
+typedef bool (*OXTHandlerlistListConstantsCallback)(void *p_context, OXTHandlerConstantInfo *info);
+typedef bool (*OXTHandlerlistListVariablesCallback)(void *p_context, OXTVariable *p_variable);
+typedef bool (*OXTHandlerlistListHandlersCallback)(void *p_context, Handler_type p_type, OXTHandler* p_handler, bool p_include_all);
 
-class MCHandlerlist
+class OXTHandlerlist
 {
 	// MW-2012-08-08: [[ BeforeAfter ]] The before/after handlers are stored
 	//   in separate arrays - indices 4 and 5.
 	// Store the handlers in six parallel arrays. The correct array to use
 	// is given by (handlertype - 1).
-	MCHandlerArray handlers[6];
+	OXTHandlerArray handlers[6];
 
-	MCObject *parent;
-	MCVariable *vars;
-	MCVariable **globals;
-	MCHandlerConstantInfo *cinfo;
+	OXTObject *parent;
+	OXTVariable *vars;
+	OXTVariable **globals;
+	OXTHandlerConstantInfo *cinfo;
 	uindex_t nglobals;
 	uindex_t nconstants;
 
 	// MW-2008-10-28: [[ ParentScripts ]] We keep track of the number of script
-	//   local vars so we can store the index in the MCVarrefs for when we
+	//   local vars so we can store the index in the OXTVarrefs for when we
 	//   execute in parent script context.
 	uindex_t nvars;
 
 	// MW-2008-10-28: [[ ParentScripts ]] We keep track of the initializers for
 	//   the script locals so we can initialize the vars correctly when a use
 	//   is used.
-	MCValueRef *vinits;
+	OXTValueRef *vinits;
 
 	// MW-2008-10-28: [[ ParentScripts ]] Store the old variables in a vector
 	//   rather than a list. Once a variable has been re-used when re-compiling
 	//   its entry will be set to NULL. This change means we preserve the index
 	//   for variable preservation in parentScripts.
-	static MCVariable **s_old_variables;
+	static OXTVariable **s_old_variables;
 	static uint32_t s_old_variable_count;
 
 	// MW-2008-10-28: [[ ParentScripts ]] This is used when re-parsing if
@@ -115,57 +115,57 @@ class MCHandlerlist
 	//   index to new var index. OXT-Beyond: there is one for each script, so that
 	//   returnoldvariable finds which of the old ones a variable was.
 	static uint32_t *s_old_variable_map;
-	static bool returnoldvariable(MCVariable *p_variable, uint32_t p_new_index);
+	static bool returnoldvariable(OXTVariable *p_variable, uint32_t p_new_index);
 
 public:
-	MCHandlerlist();
-	~MCHandlerlist();
+	OXTHandlerlist();
+	~OXTHandlerlist();
 	void reset(void);
-	MCObject *getparent();
+	OXTObject *getparent();
 	// MW-2011-08-23: [[ UQL ]] 'ignore_uql' ignores UQL vars when searching.
     //   This is used when going from handler to script scope for var searches.
-	Parse_stat findvar(MCNameRef name, bool ignore_uql, MCVarref **);
-	Parse_stat newvar(MCNameRef name, MCValueRef init, MCVarref **, Boolean initialised);
-	Parse_stat findconstant(MCNameRef name, MCExpression **);
-	Parse_stat newconstant(MCNameRef name, MCValueRef value);
-	bool getlocalnames(MCListRef& r_list);
-	bool getglobalnames(MCListRef& r_list);
-    bool getconstantnames(MCListRef& r_list);
-    void appendglobalnames(MCStringRef& r_string, bool first);
-	void newglobal(MCNameRef name);
+	Parse_stat findvar(OXTNameRef name, bool ignore_uql, OXTVarref **);
+	Parse_stat newvar(OXTNameRef name, OXTValueRef init, OXTVarref **, Boolean initialised);
+	Parse_stat findconstant(OXTNameRef name, OXTExpression **);
+	Parse_stat newconstant(OXTNameRef name, OXTValueRef value);
+	bool getlocalnames(OXTListRef& r_list);
+	bool getglobalnames(OXTListRef& r_list);
+    bool getconstantnames(OXTListRef& r_list);
+    void appendglobalnames(OXTStringRef& r_string, bool first);
+	void newglobal(OXTNameRef name);
 	// OXT-Beyond: the counts of the script's variables, constants and
 	// globals, and taking back those declared since they were got
-	// (MCNewSyntaxRetry)
+	// (OXTNewSyntaxRetry)
 	void getdeclarations(uindex_t r_counts[3]);
 	void undeclare(const uindex_t p_counts[3]);
 	
-    Parse_stat parse(MCObject *, MCDataRef);
-    Parse_stat parse(MCObject *, MCStringRef);
+    Parse_stat parse(OXTObject *, OXTDataRef);
+    Parse_stat parse(OXTObject *, OXTStringRef);
 	
-	Exec_stat findhandler(Handler_type, MCNameRef name, MCHandler *&);
-	bool hashandler(Handler_type type, MCNameRef name);
-	void addhandler(Handler_type type, MCHandler *handler);
+	Exec_stat findhandler(Handler_type, OXTNameRef name, OXTHandler *&);
+	bool hashandler(Handler_type type, OXTNameRef name);
+	void addhandler(Handler_type type, OXTHandler *handler);
 
 	uindex_t getnglobals(void);
-	MCVariable *getglobal(uindex_t p_index);
-    bool enumerate(MCExecContext& ctxt, bool p_include_private, bool p_first, uindex_t& r_count, MCStringRef*& r_handlers);
+	OXTVariable *getglobal(uindex_t p_index);
+    bool enumerate(OXTExecContext& ctxt, bool p_include_private, bool p_first, uindex_t& r_count, OXTStringRef*& r_handlers);
 	
-	bool listconstants(MCHandlerlistListConstantsCallback p_callback, void *p_context);
-	bool listhandlers(MCHandlerlistListHandlersCallback p_callback, void *p_context, bool p_include_all);
-    bool listvariables(MCHandlerlistListVariablesCallback p_callback, void *p_context);
-    bool listglobals(MCHandlerlistListVariablesCallback p_callback, void *p_context);
+	bool listconstants(OXTHandlerlistListConstantsCallback p_callback, void *p_context);
+	bool listhandlers(OXTHandlerlistListHandlersCallback p_callback, void *p_context, bool p_include_all);
+    bool listvariables(OXTHandlerlistListVariablesCallback p_callback, void *p_context);
+    bool listglobals(OXTHandlerlistListVariablesCallback p_callback, void *p_context);
     
 	uindex_t getnvars(void)
 	{
 		return nvars;
 	}
 
-	MCVariable *getvars(void)
+	OXTVariable *getvars(void)
 	{
 		return vars;
 	}
 
-	MCValueRef *getvinits(void)
+	OXTValueRef *getvinits(void)
 	{
 		return vinits;
 	}

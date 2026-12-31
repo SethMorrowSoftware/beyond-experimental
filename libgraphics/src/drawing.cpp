@@ -23,9 +23,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /******************************************************************************/
 
-inline MCGPoint MCGPointReflect(const MCGPoint &origin, const MCGPoint &point)
+inline OXTGPoint OXTGPointReflect(const OXTGPoint &origin, const OXTGPoint &point)
 {
-	return MCGPointMake(origin.x - (point.x - origin.x), origin.y - (point.y - origin.y));
+	return OXTGPointMake(origin.x - (point.x - origin.x), origin.y - (point.y - origin.y));
 }
 
 /*******************************************************************************
@@ -76,61 +76,61 @@ inline MCGPoint MCGPointReflect(const MCGPoint &origin, const MCGPoint &point)
  *
  */
 
-/* MCGSolidColor represents a rgba color value. */
-typedef MCGColor4f MCGDrawingSolidColor;
+/* OXTGSolidColor represents a rgba color value. */
+typedef OXTGColor4f OXTGDrawingSolidColor;
 
-struct MCGDrawingRamp
+struct OXTGDrawingRamp
 {
     ssize_t count;
-    const MCGDrawingSolidColor *colors;
-    const MCGFloat *offsets;
+    const OXTGDrawingSolidColor *colors;
+    const OXTGFloat *offsets;
 };
 
-struct MCGDrawingGradient
+struct OXTGDrawingGradient
 {
-    MCGGradientSpreadMethod spread;
-    MCGAffineTransform transform;
-    MCGDrawingRamp ramp;
+    OXTGGradientSpreadMethod spread;
+    OXTGAffineTransform transform;
+    OXTGDrawingRamp ramp;
 };
 
-struct MCGDrawingLinearGradient: public MCGDrawingGradient
-{
-};
-
-struct MCGDrawingRadialGradient: public MCGDrawingGradient
+struct OXTGDrawingLinearGradient: public OXTGDrawingGradient
 {
 };
 
-struct MCGDrawingConicalGradient: public MCGDrawingGradient
+struct OXTGDrawingRadialGradient: public OXTGDrawingGradient
 {
-    MCGPoint focal_point;
-    MCGFloat focal_radius;
 };
 
-enum MCGDrawingPaintType
+struct OXTGDrawingConicalGradient: public OXTGDrawingGradient
 {
-    kMCGDrawingPaintTypeNone,
-    kMCGDrawingPaintTypeSolidColor,
-    kMCGDrawingPaintTypeLinearGradient,
-    kMCGDrawingPaintTypeRadialGradient,
-    kMCGDrawingPaintTypeConicalGradient,
-    kMCGDrawingPaintTypeCurrentColor,
+    OXTGPoint focal_point;
+    OXTGFloat focal_radius;
 };
 
-struct MCGDrawingPaint
+enum OXTGDrawingPaintType
 {
-    MCGDrawingPaintType type;
+    kOXTGDrawingPaintTypeNone,
+    kOXTGDrawingPaintTypeSolidColor,
+    kOXTGDrawingPaintTypeLinearGradient,
+    kOXTGDrawingPaintTypeRadialGradient,
+    kOXTGDrawingPaintTypeConicalGradient,
+    kOXTGDrawingPaintTypeCurrentColor,
+};
+
+struct OXTGDrawingPaint
+{
+    OXTGDrawingPaintType type;
     union
     {
-        MCGDrawingSolidColor solid_color;
-        MCGDrawingGradient gradient;
-        MCGDrawingLinearGradient linear_gradient;
-        MCGDrawingRadialGradient radial_gradient;
-        MCGDrawingConicalGradient conical_gradient;
+        OXTGDrawingSolidColor solid_color;
+        OXTGDrawingGradient gradient;
+        OXTGDrawingLinearGradient linear_gradient;
+        OXTGDrawingRadialGradient radial_gradient;
+        OXTGDrawingConicalGradient conical_gradient;
     };
     
-    MCGDrawingPaint(void)
-        : type(kMCGDrawingPaintTypeNone)
+    OXTGDrawingPaint(void)
+        : type(kOXTGDrawingPaintTypeNone)
     {
     }
 };
@@ -138,34 +138,34 @@ struct MCGDrawingPaint
 /* Constants describing the first four bytes of a drawing */
 enum : uint8_t
 {
-    kMCGDrawingIdent0 = 'L',
-    kMCGDrawingIdent1 = 'C',
-    kMCGDrawingIdent2 = 'D',
-    kMCGDrawingVersion = 0,
+    kOXTGDrawingIdent0 = 'L',
+    kOXTGDrawingIdent1 = 'C',
+    kOXTGDrawingIdent2 = 'D',
+    kOXTGDrawingVersion = 0,
 };
 
-/* MCGDrawingHeaderFlags is a bit set indicating which 'initialization' fields
+/* OXTGDrawingHeaderFlags is a bit set indicating which 'initialization' fields
  * are present in the drawing. */
-enum MCGDrawingHeaderFlags : uint32_t
+enum OXTGDrawingHeaderFlags : uint32_t
 {
     /* The drawing has a width specified which is not 100% */
-    kMCGDrawingHeaderFlagHasWidthBit = 1 << 0,
+    kOXTGDrawingHeaderFlagHasWidthBit = 1 << 0,
     
     /* The drawing has a height specified which is not 100% */
-    kMCGDrawingHeaderFlagHasHeightBit = 1 << 1,
+    kOXTGDrawingHeaderFlagHasHeightBit = 1 << 1,
     
     /* The drawing has a viewport specified (viewBox and preserveAspectRatio) */
-    kMCGDrawingHeaderFlagHasViewportBit = 1 << 2,
+    kOXTGDrawingHeaderFlagHasViewportBit = 1 << 2,
     
     /* The mask to use to check no undefined flags are set. */
-    kMCGDrawingHeaderFlagValidMask = 0x07,
+    kOXTGDrawingHeaderFlagValidMask = 0x07,
 };
 
-/* MCGDrawingHeader defines the layout of a drawing's header.
+/* OXTGDrawingHeader defines the layout of a drawing's header.
  *
  * Note: The definition is partial as the scalar_count and opcode_count are
  * not fixed. */
-struct MCGDrawingHeader
+struct OXTGDrawingHeader
 {
     uint8_t ident[4];
     float width;
@@ -178,147 +178,147 @@ struct MCGDrawingHeader
 
 /* MAIN OPCODES */
 
-/* MCGDrawingOpcode defines the main opcodes which appear in the opcode stream.
+/* OXTGDrawingOpcode defines the main opcodes which appear in the opcode stream.
  */
-enum MCGDrawingOpcode : uint8_t
+enum OXTGDrawingOpcode : uint8_t
 {
     /* End defines the end of an opcode stream */
-    kMCGDrawingOpcodeEnd = 0,
+    kOXTGDrawingOpcodeEnd = 0,
     
     /* Transform defines a transform attribute change. The transform is defined
      * by a following transform opcode stream. */
-    kMCGDrawingOpcodeTransform = 1,
+    kOXTGDrawingOpcodeTransform = 1,
     
     /* FillPaint defines a fill-paint attribute change. The paint is defined by
      * a following paint opcode stream. */
-    kMCGDrawingOpcodeFillPaint = 2,
+    kOXTGDrawingOpcodeFillPaint = 2,
     
     /* FillOpacity defines a fill-opacity attribute change. The opacity is
      * defined by a unit scalar. */
-    kMCGDrawingOpcodeFillOpacity = 3,
+    kOXTGDrawingOpcodeFillOpacity = 3,
     
     /* FillRule defines a fill-rule attribute change. The fill rule is defined
      * by a FillRule opcode. */
-    kMCGDrawingOpcodeFillRule = 4,
+    kOXTGDrawingOpcodeFillRule = 4,
     
     /* StrokePaint defines a stroke-paint attribute change. The paint is defined
      * by a following paint opcode stream. */
-    kMCGDrawingOpcodeStrokePaint = 5,
+    kOXTGDrawingOpcodeStrokePaint = 5,
     
     /* StrokeOpacity defines a stroke-opacity attribute change. The opacity is
      * defined by a unit length scalar. */
-    kMCGDrawingOpcodeStrokeOpacity = 6,
+    kOXTGDrawingOpcodeStrokeOpacity = 6,
     
     /* StrokeWidth defines a stroke-width attribute change. The stroke-width is
      * defined by a length scalar. */
-    kMCGDrawingOpcodeStrokeWidth = 7,
+    kOXTGDrawingOpcodeStrokeWidth = 7,
     
     /* StrokeLineJoin defines a stroke-line-join attribute change. The
      * stroke-line-join is defined by a StrokeLineJoin opcode. */
-    kMCGDrawingOpcodeStrokeLineJoin = 8,
+    kOXTGDrawingOpcodeStrokeLineJoin = 8,
     
     /* StrokeLineCap defines a stroke-line-cap attribute change. The
      * stroke-line-cap is defined by a StrokeLineCap opcode. */
-    kMCGDrawingOpcodeStrokeLineCap = 9,
+    kOXTGDrawingOpcodeStrokeLineCap = 9,
     
     /* StrokeDashArray defines a stroke-dash-array attribute change. The
      * stroke-dash-array is defined by a length scalar array. */
-    kMCGDrawingOpcodeStrokeDashArray = 10,
+    kOXTGDrawingOpcodeStrokeDashArray = 10,
     
     /* StrokeDashOffset defines a stroke-dash-offset attribute change. The
      * stroke-dash-offset is defined by a length scalar. */
-    kMCGDrawingOpcodeStrokeDashOffset = 11,
+    kOXTGDrawingOpcodeStrokeDashOffset = 11,
     
     /* StrokeMiterLimit defines a stroke-miter-limit attribute change. The
      * stroke-miter-limit is defined by a positive length scalar. */
-    kMCGDrawingOpcodeStrokeMiterLimit = 12,
+    kOXTGDrawingOpcodeStrokeMiterLimit = 12,
     
     /* Rectangle defines a rectangle shape. The rectangle is defined as:
      *   x, y: coordinate scalars
      *   width, height: length scalars */
-    kMCGDrawingOpcodeRectangle = 13,
+    kOXTGDrawingOpcodeRectangle = 13,
     
     /* RoundedRectangle defines a rounded rectangle shape. The rounded rectangle
      * is defined as:
      *   x, y: coordinate scalars
      *   width, height: length scalars
      *   rx, ry: length scalars */
-    kMCGDrawingOpcodeRoundedRectangle = 14,
+    kOXTGDrawingOpcodeRoundedRectangle = 14,
     
     /* Circle defines a circle shape. The circle is defined as:
      *   x, y: coordinate scalars
      *   r: length scalar */
-    kMCGDrawingOpcodeCircle = 15,
+    kOXTGDrawingOpcodeCircle = 15,
     
     /* Ellipse defines an ellipse shape. The ellipse is defined as:
      *   x, y: coordinate scalars
      *   rx, ry: length scalars */
-    kMCGDrawingOpcodeEllipse = 16,
+    kOXTGDrawingOpcodeEllipse = 16,
     
     /* Line defines a line shape. The line is defined as:
      *   x1, y1: coordinate scalars
      *   x2, y2: coordinate scalars */
-    kMCGDrawingOpcodeLine = 17,
+    kOXTGDrawingOpcodeLine = 17,
     
     /* Polyline defines a polyline shape. The polyline is defined as an array
      * of coordinate scalar pairs. */
-    kMCGDrawingOpcodePolyline = 18,
+    kOXTGDrawingOpcodePolyline = 18,
     
     /* Polyline defines a polygon shape. The polygon is defined as an array
      * of coordinate scalar pairs. */
-    kMCGDrawingOpcodePolygon = 19,
+    kOXTGDrawingOpcodePolygon = 19,
     
     /* Path defines a path shape. The path is defined by a path opcode stream.
      */
-    kMCGDrawingOpcodePath = 20,
+    kOXTGDrawingOpcodePath = 20,
     
     /* ClipBegin saves the drawing's state (its attributes and its clip),
      * then the shapes up to the next ClipEnd are not drawn: together they
      * make a clip path, each under its own transform (OXT-Beyond, SVG's
      * clip-path). An engine before these opcodes stops at one, so the
      * drawing library writes them only when a compile asks for clipping. */
-    kMCGDrawingOpcodeClipBegin = 21,
+    kOXTGDrawingOpcodeClipBegin = 21,
     
     /* ClipEnd ends the clip path's shapes, and the clip becomes what it was
      * intersected with the clip path. */
-    kMCGDrawingOpcodeClipEnd = 22,
+    kOXTGDrawingOpcodeClipEnd = 22,
     
     /* ClipRestore restores the state ClipBegin saved: the clip, and every
      * attribute (the transform, paints, opacities and so on) as it was
      * before ClipBegin. */
-    kMCGDrawingOpcodeClipRestore = 23,
+    kOXTGDrawingOpcodeClipRestore = 23,
     
     /* _Last is used for range checking on the main opcodes. */
-    kMCGDrawingOpcode_Last = kMCGDrawingOpcodeClipRestore,
+    kOXTGDrawingOpcode_Last = kOXTGDrawingOpcodeClipRestore,
 };
 
 /* TRANSFORM OPCODES */
 
-/* MCGDrawingTransformOpcode defines the opcodes used to build a transform. */
-enum MCGDrawingTransformOpcode : uint8_t
+/* OXTGDrawingTransformOpcode defines the opcodes used to build a transform. */
+enum OXTGDrawingTransformOpcode : uint8_t
 {
     /* Identity defines the identity transform */
-    kMCGDrawingTransformOpcodeIdentity = 0,
+    kOXTGDrawingTransformOpcodeIdentity = 0,
     
     /* Affine defines a general affine transformation. It is defined by 6
      * scalars - a b c d tx ty. */
-    kMCGDrawingTransformOpcodeAffine = 1,
+    kOXTGDrawingTransformOpcodeAffine = 1,
     
     /* _Last is used for range checking on the transform opcodes. */
-    kMCGDrawingTransformOpcode_Last = kMCGDrawingTransformOpcodeAffine,
+    kOXTGDrawingTransformOpcode_Last = kOXTGDrawingTransformOpcodeAffine,
 };
 
 /* PAINT OPCODES */
 
-/* MCGDrawingPaintOpcode defines the opcodes used to build a paint. */
-enum MCGDrawingPaintOpcode : uint8_t
+/* OXTGDrawingPaintOpcode defines the opcodes used to build a paint. */
+enum OXTGDrawingPaintOpcode : uint8_t
 {
     /* None defines no paint. */
-    kMCGDrawingPaintOpcodeNone = 0,
+    kOXTGDrawingPaintOpcodeNone = 0,
     
     /* SolidColor defines a solid color paint. It is defined by 4 unit scalars -
      * red green blue alpha. */
-    kMCGDrawingPaintOpcodeSolidColor = 1,
+    kOXTGDrawingPaintOpcodeSolidColor = 1,
     
     /* SolidLinearGradient defines a linear gradient paint. It is defined by:
      *   spread method : spread method opcode
@@ -327,126 +327,126 @@ enum MCGDrawingPaintOpcode : uint8_t
      *   colors : count sets of 4 unit scalars - red green blue alpha
      *   stops : count array of unit scalars
      */
-    kMCGDrawingPaintOpcodeLinearGradient = 2,
+    kOXTGDrawingPaintOpcodeLinearGradient = 2,
     
-    kMCGDrawingPaintOpcodeRadialGradient = 3,
+    kOXTGDrawingPaintOpcodeRadialGradient = 3,
     
-    kMCGDrawingPaintOpcodeConicalGradient = 4,
+    kOXTGDrawingPaintOpcodeConicalGradient = 4,
     
-    kMCGDrawingPaintOpcodeCurrentColor = 5,
+    kOXTGDrawingPaintOpcodeCurrentColor = 5,
     
     /* _Last is used for range checking on the paint opcodes. */
-    kMCGDrawingPaintOpcode_Last = kMCGDrawingPaintOpcodeCurrentColor,
+    kOXTGDrawingPaintOpcode_Last = kOXTGDrawingPaintOpcodeCurrentColor,
 };
 
 /* SPREAD METHOD OPCODES */
 
-/* MCGDrawingSpreadMethodOpcode defines the opcodes used to specify the spread
+/* OXTGDrawingSpreadMethodOpcode defines the opcodes used to specify the spread
  * method of a gradient. */
-enum MCGDrawingSpreadMethodOpcode : uint8_t
+enum OXTGDrawingSpreadMethodOpcode : uint8_t
 {
-    kMCGDrawingSpreadMethodOpcodePad = 0,
-    kMCGDrawingSpreadMethodOpcodeReflect = 1,
-    kMCGDrawingSpreadMethodOpcodeRepeat = 2,
+    kOXTGDrawingSpreadMethodOpcodePad = 0,
+    kOXTGDrawingSpreadMethodOpcodeReflect = 1,
+    kOXTGDrawingSpreadMethodOpcodeRepeat = 2,
     
-    kMCGDrawingSpreadMethodOpcode_Last = kMCGDrawingSpreadMethodOpcodeRepeat,
+    kOXTGDrawingSpreadMethodOpcode_Last = kOXTGDrawingSpreadMethodOpcodeRepeat,
 };
 
 /* FILL RULE OPCODES */
 
-/* MCGDrawingFillRuleOpcode defines the opcodes used to specify the fill-rule
+/* OXTGDrawingFillRuleOpcode defines the opcodes used to specify the fill-rule
  * attribute. */
-enum MCGDrawingFillRuleOpcode : uint8_t
+enum OXTGDrawingFillRuleOpcode : uint8_t
 {
     /* NonZero indicates that the non-zero winding rule should be used. */
-    kMCGDrawingFillRuleOpcodeNonZero = 0,
+    kOXTGDrawingFillRuleOpcodeNonZero = 0,
     
     /* EvenOdd indicates that the even-odd rule should be used. */
-    kMCGDrawingFillRuleOpcodeEvenOdd = 1,
+    kOXTGDrawingFillRuleOpcodeEvenOdd = 1,
     
     /* _Last is used for range checking on the fill rule opcodes. */
-    kMCGDrawingFillRuleOpcode_Last = kMCGDrawingFillRuleOpcodeEvenOdd,
+    kOXTGDrawingFillRuleOpcode_Last = kOXTGDrawingFillRuleOpcodeEvenOdd,
 };
 
 /* LINE JOIN OPCODES */
 
-/* MCGDrawingStrokeLineJoinOpcode defines the opcodes used to specify the
+/* OXTGDrawingStrokeLineJoinOpcode defines the opcodes used to specify the
  * stroke-line-join attribute. */
-enum MCGDrawingStrokeLineJoinOpcode : uint8_t
+enum OXTGDrawingStrokeLineJoinOpcode : uint8_t
 {
     /* Bevel indicates that the bevel line join should be used. A bevel line
      * join uses a single line segment between the outer points of a join. */
-    kMCGDrawingStrokeLineJoinOpcodeBevel = 0,
+    kOXTGDrawingStrokeLineJoinOpcodeBevel = 0,
     
     /* Round indicates that the round line join should be used. A round line
      * join uses a circular arc between the outer points of a join. */
-    kMCGDrawingStrokeLineJoinOpcodeRound = 1,
+    kOXTGDrawingStrokeLineJoinOpcodeRound = 1,
     
     /* Miter indicates that the miter line join should be used. A miter line
      * join extends the outer edges of a join so they meet in a point. Miter
      * joins fallback to a bevel join if the ratio of the angle and size between
      * them exceeds the miter-limit. */
-    kMCGDrawingStrokeLineJoinOpcodeMiter = 2,
+    kOXTGDrawingStrokeLineJoinOpcodeMiter = 2,
     
     /* _Last is used for range checking on the line join opcodes. */
-    kMCGDrawingStrokeLineJoinOpcode_Last = kMCGDrawingStrokeLineJoinOpcodeMiter
+    kOXTGDrawingStrokeLineJoinOpcode_Last = kOXTGDrawingStrokeLineJoinOpcodeMiter
 };
 
 /* LINE CAP OPCODES */
 
-/* MCGDrawingStrokeLineCapOpcode defines the opcodes used to specify the
+/* OXTGDrawingStrokeLineCapOpcode defines the opcodes used to specify the
  * stroke-line-cap attribute. */
-enum MCGDrawingStrokeLineCapOpcode : uint8_t
+enum OXTGDrawingStrokeLineCapOpcode : uint8_t
 {
     /* Butt indicates that the butt line cap should be used. A butt line cap
      * adds no cap to the ends of stroked lines. */
-    kMCGDrawingStrokeLineCapOpcodeButt = 0,
+    kOXTGDrawingStrokeLineCapOpcodeButt = 0,
     
     /* Round indicates that the round line cap should be used. A round line cap
      * adds a half circle of diameter the stroke width to the ends of stroked
      * lines. */
-    kMCGDrawingStrokeLineCapOpcodeRound = 1,
+    kOXTGDrawingStrokeLineCapOpcodeRound = 1,
     
     /* Square indicates that the square line cap should be used. A square line
      * cap adds a half square of size the stroke width to the ends of stroked
      * lines. */
-    kMCGDrawingStrokeLineCapOpcodeSquare = 2,
+    kOXTGDrawingStrokeLineCapOpcodeSquare = 2,
     
     /* _Last is used for range checking on the line cap opcodes. */
-    kMCGDrawingStrokeLineCapOpcode_Last = kMCGDrawingStrokeLineCapOpcodeSquare
+    kOXTGDrawingStrokeLineCapOpcode_Last = kOXTGDrawingStrokeLineCapOpcodeSquare
 };
 
 /* PATH OPCODES */
 
 /* MGDrawingPathOpcodes defines the opcodes used to specify a path shape. */
-enum MCGDrawingPathOpcode : uint8_t
+enum OXTGDrawingPathOpcode : uint8_t
 {
     /* End terminates a path definition. */
-    kMCGDrawingPathOpcodeEnd = 0,
+    kOXTGDrawingPathOpcodeEnd = 0,
     
-    kMCGDrawingPathOpcodeMoveTo = 1,
-    kMCGDrawingPathOpcodeLineTo = 2,
-    kMCGDrawingPathOpcodeHorizontalTo = 3,
-    kMCGDrawingPathOpcodeVerticalTo = 4,
-    kMCGDrawingPathOpcodeCubicTo = 5,
-    kMCGDrawingPathOpcodeSmoothCubicTo = 6,
-    kMCGDrawingPathOpcodeQuadraticTo= 7,
-    kMCGDrawingPathOpcodeSmoothQuadraticTo = 8,
-    kMCGDrawingPathOpcodeArcTo = 9,
-    kMCGDrawingPathOpcodeReflexArcTo = 10,
-    kMCGDrawingPathOpcodeReverseArcTo = 11,
-    kMCGDrawingPathOpcodeReverseReflexArcTo = 12,
-    kMCGDrawingPathOpcodeCloseSubpath = 13,
+    kOXTGDrawingPathOpcodeMoveTo = 1,
+    kOXTGDrawingPathOpcodeLineTo = 2,
+    kOXTGDrawingPathOpcodeHorizontalTo = 3,
+    kOXTGDrawingPathOpcodeVerticalTo = 4,
+    kOXTGDrawingPathOpcodeCubicTo = 5,
+    kOXTGDrawingPathOpcodeSmoothCubicTo = 6,
+    kOXTGDrawingPathOpcodeQuadraticTo= 7,
+    kOXTGDrawingPathOpcodeSmoothQuadraticTo = 8,
+    kOXTGDrawingPathOpcodeArcTo = 9,
+    kOXTGDrawingPathOpcodeReflexArcTo = 10,
+    kOXTGDrawingPathOpcodeReverseArcTo = 11,
+    kOXTGDrawingPathOpcodeReverseReflexArcTo = 12,
+    kOXTGDrawingPathOpcodeCloseSubpath = 13,
     
-    kMCGDrawingPathOpcode_Last = kMCGDrawingPathOpcodeCloseSubpath,
+    kOXTGDrawingPathOpcode_Last = kOXTGDrawingPathOpcodeCloseSubpath,
 };
 
-inline bool MCGDrawingPathOpcodeIsReflexArcTo(MCGDrawingPathOpcode p_opcode)
+inline bool OXTGDrawingPathOpcodeIsReflexArcTo(OXTGDrawingPathOpcode p_opcode)
 {
     switch(p_opcode)
     {
-    case kMCGDrawingPathOpcodeReflexArcTo:
-    case kMCGDrawingPathOpcodeReverseReflexArcTo:
+    case kOXTGDrawingPathOpcodeReflexArcTo:
+    case kOXTGDrawingPathOpcodeReverseReflexArcTo:
         return true;
     default:
         break;
@@ -454,12 +454,12 @@ inline bool MCGDrawingPathOpcodeIsReflexArcTo(MCGDrawingPathOpcode p_opcode)
     return false;
 }
 
-inline bool MCGDrawingPathOpcodeIsReverseArcTo(MCGDrawingPathOpcode p_opcode)
+inline bool OXTGDrawingPathOpcodeIsReverseArcTo(OXTGDrawingPathOpcode p_opcode)
 {
     switch(p_opcode)
     {
-    case kMCGDrawingPathOpcodeReverseArcTo:
-    case kMCGDrawingPathOpcodeReverseReflexArcTo:
+    case kOXTGDrawingPathOpcodeReverseArcTo:
+    case kOXTGDrawingPathOpcodeReverseReflexArcTo:
         return true;
     default:
         break;
@@ -469,54 +469,54 @@ inline bool MCGDrawingPathOpcodeIsReverseArcTo(MCGDrawingPathOpcode p_opcode)
 
 /**/
 
-/* MCGDrawingVisitor is the interface expected from the Visitor type used by
- * the Execute methods in MCGDrawingContext. */
-struct MCGDrawingVisitor
+/* OXTGDrawingVisitor is the interface expected from the Visitor type used by
+ * the Execute methods in OXTGDrawingContext. */
+struct OXTGDrawingVisitor
 {
     /* Path Operations */
     
     void PathBegin(void);
-    void PathMoveTo(bool is_relative, MCGPoint p_point);
-    void PathLineTo(bool is_relative, MCGPoint p_point);
-    void PathHorizontalTo(bool is_relative, MCGFloat x);
-    void PathVerticalTo(bool is_relative, MCGFloat y);
-    void PathCubicTo(bool is_relative, MCGPoint p_a, MCGPoint p_b, MCGPoint p_point);
-    void PathSmoothCubicTo(bool is_relative, MCGPoint p_b, MCGPoint p_point);
-    void PathQuadraticTo(bool is_relative, MCGPoint p_a, MCGPoint p_point);
-    void PathSmoothQuadraticTo(bool is_relative, MCGPoint p_point);
-    void PathArcTo(bool is_relative, bool is_reflex, bool is_reverse, MCGPoint p_center, MCGFloat rotation, MCGPoint p_point);
+    void PathMoveTo(bool is_relative, OXTGPoint p_point);
+    void PathLineTo(bool is_relative, OXTGPoint p_point);
+    void PathHorizontalTo(bool is_relative, OXTGFloat x);
+    void PathVerticalTo(bool is_relative, OXTGFloat y);
+    void PathCubicTo(bool is_relative, OXTGPoint p_a, OXTGPoint p_b, OXTGPoint p_point);
+    void PathSmoothCubicTo(bool is_relative, OXTGPoint p_b, OXTGPoint p_point);
+    void PathQuadraticTo(bool is_relative, OXTGPoint p_a, OXTGPoint p_point);
+    void PathSmoothQuadraticTo(bool is_relative, OXTGPoint p_point);
+    void PathArcTo(bool is_relative, bool is_reflex, bool is_reverse, OXTGPoint p_center, OXTGFloat rotation, OXTGPoint p_point);
     void PathCloseSubpath(void);
     void PathEnd(void);
     
     /* General Attribute Operations */
     
-    void Transform(MCGAffineTransform transform);
+    void Transform(OXTGAffineTransform transform);
     
     /* Fill Attribute Operations */
     
-    void FillPaint(const MCGDrawingPaint& paint);
-    void FillOpacity(MCGFloat opacity);
-    void FillRule(MCGFillRule fill_rule);
+    void FillPaint(const OXTGDrawingPaint& paint);
+    void FillOpacity(OXTGFloat opacity);
+    void FillRule(OXTGFillRule fill_rule);
    
     /* Stroke Attribute Operations */
     
-    void StrokePaint(const MCGDrawingPaint& paint);
-    void StrokeOpacity(MCGFloat opacity);
-    void StrokeWidth(MCGFloat width);
-    void StrokeLineJoin(MCGJoinStyle join_style);
-    void StrokeLineCap(MCGCapStyle cap_style);
-    void StrokeDashArray(MCSpan<const MCGFloat> lengths);
-    void StrokeDashOffset(MCGFloat offset);
-    void StrokeMiterLimit(MCGFloat miter_limit);
+    void StrokePaint(const OXTGDrawingPaint& paint);
+    void StrokeOpacity(OXTGFloat opacity);
+    void StrokeWidth(OXTGFloat width);
+    void StrokeLineJoin(OXTGJoinStyle join_style);
+    void StrokeLineCap(OXTGCapStyle cap_style);
+    void StrokeDashArray(OXTSpan<const OXTGFloat> lengths);
+    void StrokeDashOffset(OXTGFloat offset);
+    void StrokeMiterLimit(OXTGFloat miter_limit);
     
     /* Shape Operations */
     
-    void Rectangle(MCGRectangle p_bounds, MCGPoint p_radii);
-    void Circle(MCGPoint p_center, MCGFloat r);
-    void Ellipse(MCGPoint p_center, MCGSize p_radii);
-    void Line(MCGPoint p_from, MCGPoint p_to);
-    void Polyline(MCSpan<const MCGPoint> p_points);
-    void Polygon(MCSpan<const MCGPoint> p_points);
+    void Rectangle(OXTGRectangle p_bounds, OXTGPoint p_radii);
+    void Circle(OXTGPoint p_center, OXTGFloat r);
+    void Ellipse(OXTGPoint p_center, OXTGSize p_radii);
+    void Line(OXTGPoint p_from, OXTGPoint p_to);
+    void Polyline(OXTSpan<const OXTGPoint> p_points);
+    void Polygon(OXTSpan<const OXTGPoint> p_points);
     
     /* Clip Operations */
     
@@ -526,87 +526,87 @@ struct MCGDrawingVisitor
     
     /* Lifecycle Operations */
 
-    void Start(MCGRectangle p_src_rect, MCGRectangle p_dst_rect);
+    void Start(OXTGRectangle p_src_rect, OXTGRectangle p_dst_rect);
     void Finish(bool p_error);
 };
 
 /* DRAWING CONTEXT */
 
-/* MCGDrawingStatus is used to indicate the current status of playback of a
+/* OXTGDrawingStatus is used to indicate the current status of playback of a
  * drawing. */
-enum MCGDrawingStatus
+enum OXTGDrawingStatus
 {
     /* None indicates that there are no problems with the drawing so far. */
-    kMCGDrawingStatusNone,
+    kOXTGDrawingStatusNone,
     
     /* InvalidDrawing indicates that the drawing data is malformed and cannot
      * be unpacked. */
-    kMCGDrawingStatusInvalidDrawing,
+    kOXTGDrawingStatusInvalidDrawing,
     
     /* InvalidIdent indicates that the 3 main ident bytes do not match 'LCD'. */
-    kMCGDrawingStatusInvalidIdent,
+    kOXTGDrawingStatusInvalidIdent,
     
     /* InvalidVersion indicates that the version is not recognised. */
-    kMCGDrawingStatusInvalidVersion,
+    kOXTGDrawingStatusInvalidVersion,
     
     /* InvalidWidth indicates that the width field is not a valid value. */
-    kMCGDrawingStatusInvalidWidth,
+    kOXTGDrawingStatusInvalidWidth,
     
     /* InvalidHeight indicates that the height field is not a valid value. */
-    kMCGDrawingStatusInvalidHeight,
+    kOXTGDrawingStatusInvalidHeight,
     
     /* ScalarOverflow indicates that more scalars are required than are present.
      */
-    kMCGDrawingStatusScalarOverflow,
+    kOXTGDrawingStatusScalarOverflow,
     
     /* OpcodeOverflow indicates that more opcodes are required than are present.
      */
-    kMCGDrawingStatusOpcodeOverflow,
+    kOXTGDrawingStatusOpcodeOverflow,
     
     /* InvalidOpcode indicates that an undefined main opcode has been
      * encountered. */
-    kMCGDrawingStatusInvalidOpcode,
+    kOXTGDrawingStatusInvalidOpcode,
     
     /* InvalidPathOpcode indicates that an undefined path opcode has been
      * encountered. */
-    kMCGDrawingStatusInvalidPathOpcode
+    kOXTGDrawingStatusInvalidPathOpcode
     ,
     /* InvalidPaintOpcode indicates that an undefined paint opcode has been
      * encountered. */
-    kMCGDrawingStatusInvalidPaintOpcode,
+    kOXTGDrawingStatusInvalidPaintOpcode,
     
     /* InvalidTransformOpcode indicates that an undefined transform opcode has
      * been encountered. */
-    kMCGDrawingStatusInvalidTransformOpcode,
+    kOXTGDrawingStatusInvalidTransformOpcode,
     
     /* InvalidFillRuleOpcode indicates that an undefined fill rule opcode has
      * been encountered. */
-    kMCGDrawingStatusInvalidFillRuleOpcode,
+    kOXTGDrawingStatusInvalidFillRuleOpcode,
     
     /* InvalidStrokeLineJoinOpcode indicates that an undefined line join opcode
      * has been encountered. */
-    kMCGDrawingStatusInvalidStrokeLineJoinOpcode,
+    kOXTGDrawingStatusInvalidStrokeLineJoinOpcode,
     
     /* InvalidStrokeLineCapOpcode indicates that an undefined line cap opcode
      * has been encountered. */
-    kMCGDrawingStatusInvalidStrokeLineCapOpcode,
+    kOXTGDrawingStatusInvalidStrokeLineCapOpcode,
     
     /* InvalidSpreadMethodOpcode indicates that an undefined spread method
      * opcode has been encountered. */
-    kMCGDrawingStatusInvalidSpreadMethodOpcode,
+    kOXTGDrawingStatusInvalidSpreadMethodOpcode,
     
     /* InvalidPointArray indicates that a point array with an odd number of
      * scalars has been encountered. */
-    kMCGDrawingStatusInvalidPointArray,
+    kOXTGDrawingStatusInvalidPointArray,
 };
 
-/* MCGDrawingByteStream is a simple class which wraps a byte array, allowing
+/* OXTGDrawingByteStream is a simple class which wraps a byte array, allowing
  * decoding of individual and sequences of specific types. It is used to unpack
  * the drawing header. */
-class MCGDrawingByteStream
+class OXTGDrawingByteStream
 {
 public:
-    MCGDrawingByteStream(MCSpan<const byte_t> p_bytes)
+    OXTGDrawingByteStream(OXTSpan<const byte_t> p_bytes)
         : m_bytes(p_bytes)
     {
     }
@@ -641,7 +641,7 @@ public:
      * successful, or false if there are not enough bytes (sizeof(T) * p_count).
      */
     template<typename T>
-    bool Sequence(MCSpan<const T>& r_sequence)
+    bool Sequence(OXTSpan<const T>& r_sequence)
     {
         uint32_t t_size;
         if (!Singleton(t_size))
@@ -658,7 +658,7 @@ public:
         
         auto t_seq_ptr = reinterpret_cast<const T *>(m_bytes.data());
         
-        r_sequence = MCMakeSpan(t_seq_ptr, t_size);
+        r_sequence = OXTMakeSpan(t_seq_ptr, t_size);
         
         m_bytes = m_bytes.subspan(t_byte_size);
         
@@ -666,22 +666,22 @@ public:
     }
 
 private:
-    MCSpan<const byte_t> m_bytes;
+    OXTSpan<const byte_t> m_bytes;
 };
 
-/* MCGDrawingContext is a class which implements a visitor pattern over a
+/* OXTGDrawingContext is a class which implements a visitor pattern over a
  * drawing. It unpacks the header on construction, and then allows execution
  * of the drawing by calling 'Execute' and passing a suitably defined Visitor
  * type. */
-class MCGDrawingContext
+class OXTGDrawingContext
 {
 public:
-    /* MCGDrawingContext is the main constructor. It attempts to unpack the
+    /* OXTGDrawingContext is the main constructor. It attempts to unpack the
      * drawing header, and sets up for main execution. If an error occurs
      * with setting up, the status field is set appropriately. */
-    MCGDrawingContext(MCSpan<const byte_t> p_bytes)
+    OXTGDrawingContext(OXTSpan<const byte_t> p_bytes)
     {
-        MCGDrawingByteStream t_stream(p_bytes);
+        OXTGDrawingByteStream t_stream(p_bytes);
         
         /* Unpack the header. If the size of the provided data does not match
          * what is expected by unpacking the data, then it is an
@@ -697,37 +697,37 @@ public:
             !t_stream.Sequence(m_opcodes) ||
             !t_stream.IsFinished())
         {
-            m_status = kMCGDrawingStatusInvalidDrawing;
+            m_status = kOXTGDrawingStatusInvalidDrawing;
             return;
         }
         
         /* Check the ident field is correct. */
-        if (t_ident_0 != kMCGDrawingIdent0 ||
-            t_ident_1 != kMCGDrawingIdent1 ||
-            t_ident_2 != kMCGDrawingIdent2)
+        if (t_ident_0 != kOXTGDrawingIdent0 ||
+            t_ident_1 != kOXTGDrawingIdent1 ||
+            t_ident_2 != kOXTGDrawingIdent2)
         {
-            m_status = kMCGDrawingStatusInvalidIdent;
+            m_status = kOXTGDrawingStatusInvalidIdent;
             return;
         }
         
         /* Check the version field is correct. */
-        if (t_ident_version != kMCGDrawingVersion)
+        if (t_ident_version != kOXTGDrawingVersion)
         {
-            m_status = kMCGDrawingStatusInvalidVersion;
+            m_status = kOXTGDrawingStatusInvalidVersion;
             return;
         }
         
         /* Check the width is valid. */
         if (m_width < 0)
         {
-            m_status = kMCGDrawingStatusInvalidWidth;
+            m_status = kOXTGDrawingStatusInvalidWidth;
             return;
         }
         
         /* Check the height is valid. */
         if (m_height < 0)
         {
-            m_status = kMCGDrawingStatusInvalidHeight;
+            m_status = kOXTGDrawingStatusInvalidHeight;
             return;
         }
     }
@@ -736,72 +736,72 @@ public:
      */
     bool IsRunning(void) const
     {
-        return m_status == kMCGDrawingStatusNone;
+        return m_status == kOXTGDrawingStatusNone;
     }
     
     /* Opcode attempts to read the next opcode as a main opcode. */
-    bool Opcode(MCGDrawingOpcode& r_opcode)
+    bool Opcode(OXTGDrawingOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingOpcode,
-                             kMCGDrawingOpcode_Last,
-                             kMCGDrawingStatusInvalidOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingOpcode,
+                             kOXTGDrawingOpcode_Last,
+                             kOXTGDrawingStatusInvalidOpcode>(r_opcode);
     }
     
     /* TransformOpcode attempts to read the next opcode as a transform opcode. */
-    bool TransformOpcode(MCGDrawingTransformOpcode& r_opcode)
+    bool TransformOpcode(OXTGDrawingTransformOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingTransformOpcode,
-                             kMCGDrawingTransformOpcode_Last,
-                             kMCGDrawingStatusInvalidTransformOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingTransformOpcode,
+                             kOXTGDrawingTransformOpcode_Last,
+                             kOXTGDrawingStatusInvalidTransformOpcode>(r_opcode);
     }
     
     /* PaintOpcode attempts to read the next opcode as a paint opcode. */
-    bool PaintOpcode(MCGDrawingPaintOpcode& r_opcode)
+    bool PaintOpcode(OXTGDrawingPaintOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingPaintOpcode,
-                             kMCGDrawingPaintOpcode_Last,
-                             kMCGDrawingStatusInvalidPaintOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingPaintOpcode,
+                             kOXTGDrawingPaintOpcode_Last,
+                             kOXTGDrawingStatusInvalidPaintOpcode>(r_opcode);
     }
     
     /* PathOpcode attempts to read the next opcode as a path opcode. */
-    bool PathOpcode(MCGDrawingPathOpcode& r_opcode)
+    bool PathOpcode(OXTGDrawingPathOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingPathOpcode,
-                             kMCGDrawingPathOpcode_Last,
-                             kMCGDrawingStatusInvalidPathOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingPathOpcode,
+                             kOXTGDrawingPathOpcode_Last,
+                             kOXTGDrawingStatusInvalidPathOpcode>(r_opcode);
     }
     
     /* FillRuleOpcode attempts to read the next opcode as a fill rule opcode. */
-    bool FillRuleOpcode(MCGDrawingFillRuleOpcode& r_opcode)
+    bool FillRuleOpcode(OXTGDrawingFillRuleOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingFillRuleOpcode,
-                             kMCGDrawingFillRuleOpcode_Last,
-                             kMCGDrawingStatusInvalidFillRuleOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingFillRuleOpcode,
+                             kOXTGDrawingFillRuleOpcode_Last,
+                             kOXTGDrawingStatusInvalidFillRuleOpcode>(r_opcode);
     }
     
     /* StrokeLineJoin attempts to read the next opcode as a line join opcode. */
-    bool StrokeLineJoinOpcode(MCGDrawingStrokeLineJoinOpcode& r_opcode)
+    bool StrokeLineJoinOpcode(OXTGDrawingStrokeLineJoinOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingStrokeLineJoinOpcode,
-                             kMCGDrawingStrokeLineJoinOpcode_Last,
-                             kMCGDrawingStatusInvalidStrokeLineJoinOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingStrokeLineJoinOpcode,
+                             kOXTGDrawingStrokeLineJoinOpcode_Last,
+                             kOXTGDrawingStatusInvalidStrokeLineJoinOpcode>(r_opcode);
     }
     
     /* StrokeLineCape attempts to read the next opcode as a line cap opcode. */
-    bool StrokeLineCapOpcode(MCGDrawingStrokeLineCapOpcode& r_opcode)
+    bool StrokeLineCapOpcode(OXTGDrawingStrokeLineCapOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingStrokeLineCapOpcode,
-                             kMCGDrawingStrokeLineCapOpcode_Last,
-                             kMCGDrawingStatusInvalidStrokeLineCapOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingStrokeLineCapOpcode,
+                             kOXTGDrawingStrokeLineCapOpcode_Last,
+                             kOXTGDrawingStatusInvalidStrokeLineCapOpcode>(r_opcode);
     }
     
     /* SpreadMethodOpcode attempts to read the next opcode as a spread method
      * opcode. */
-    bool SpreadMethodOpcode(MCGDrawingSpreadMethodOpcode& r_opcode)
+    bool SpreadMethodOpcode(OXTGDrawingSpreadMethodOpcode& r_opcode)
     {
-        return GeneralOpcode<MCGDrawingSpreadMethodOpcode,
-                             kMCGDrawingSpreadMethodOpcode_Last,
-                             kMCGDrawingStatusInvalidSpreadMethodOpcode>(r_opcode);
+        return GeneralOpcode<OXTGDrawingSpreadMethodOpcode,
+                             kOXTGDrawingSpreadMethodOpcode_Last,
+                             kOXTGDrawingStatusInvalidSpreadMethodOpcode>(r_opcode);
     }
     
     /* Count attempts to read an non-negative integer from the opcode stream.
@@ -829,7 +829,7 @@ public:
              * overflow. */
             if (m_pc == m_opcodes.size())
             {
-                m_status = kMCGDrawingStatusOpcodeOverflow;
+                m_status = kOXTGDrawingStatusOpcodeOverflow;
                 return false;
             }
             
@@ -837,7 +837,7 @@ public:
              * treat it as running off the end of the stream. */
             if (t_shift > 21)
             {
-                m_status = kMCGDrawingStatusOpcodeOverflow;
+                m_status = kOXTGDrawingStatusOpcodeOverflow;
                 return false;
             }
             
@@ -867,13 +867,13 @@ public:
      * end of the scalar stream has been reached, ScalarOverflow is indicated
      * and false is returned. Otherwise, the next scalar is placed in r_scalar
      * and true is returned. */
-    bool Scalar(MCGFloat& r_scalar)
+    bool Scalar(OXTGFloat& r_scalar)
     {
         /* If the scalar counter is at the end of the scalar stream, then
          * indicate ScalarOverflow and return false. */
         if (m_sc == m_scalars.size())
         {
-            m_status = kMCGDrawingStatusScalarOverflow;
+            m_status = kOXTGDrawingStatusScalarOverflow;
             return false;
         }
         
@@ -887,13 +887,13 @@ public:
      * are not enough scalars left then ScalarOverflow is indicated and false is
      * returned. Otherwise, the pointer to the base of the scalars is returned
      * in r_scalars and true is returned. */
-    bool Scalars(ssize_t p_count, MCSpan<const MCGFloat>& r_scalars)
+    bool Scalars(ssize_t p_count, OXTSpan<const OXTGFloat>& r_scalars)
     {
         /* If there are not enough scalars left to satisfy the request then
          * indicate ScalarOverflow and return false. */
         if (m_sc + p_count > m_scalars.size())
         {
-            m_status = kMCGDrawingStatusScalarOverflow;
+            m_status = kOXTGDrawingStatusScalarOverflow;
             return false;
         }
         
@@ -906,58 +906,58 @@ public:
         return true;
     }
     
-    bool UnitScalars(ssize_t p_count, MCSpan<const MCGFloat>& r_scalars)
+    bool UnitScalars(ssize_t p_count, OXTSpan<const OXTGFloat>& r_scalars)
     {
         return Scalars(p_count, r_scalars);
     }
     
     /* LengthScalars attempts to read p_count length scalars - a length scalar
      * is non-negative scalar. */
-    bool LengthScalars(ssize_t p_count, MCSpan<const MCGFloat>& r_scalars)
+    bool LengthScalars(ssize_t p_count, OXTSpan<const OXTGFloat>& r_scalars)
     {
         return Scalars(p_count, r_scalars);
     }
     
     /* CoordinateScalars attempts to read p_count coordinate scalars. */
-    bool CoordinateScalars(ssize_t p_count, MCSpan<const MCGFloat>& r_scalars)
+    bool CoordinateScalars(ssize_t p_count, OXTSpan<const OXTGFloat>& r_scalars)
     {
         return Scalars(p_count, r_scalars);
     }
     
     /* Coordinate scalar attempte to read a single coordinate scalar. */
-    bool CoordinateScalar(MCGFloat& r_coord_scalar)
+    bool CoordinateScalar(OXTGFloat& r_coord_scalar)
     {
         return Scalar(r_coord_scalar);
     }
     
     /* UnitScalar attempts to read a single unit scalar - a unit scalar is a
      * scalar in the range [0, 1]. */
-    bool UnitScalar(MCGFloat& r_unit_scalar)
+    bool UnitScalar(OXTGFloat& r_unit_scalar)
     {
         return Scalar(r_unit_scalar);
     }
     
     /* LengthScalar attempts to read a single length scalar. */
-    bool LengthScalar(MCGFloat& r_length_scalar)
+    bool LengthScalar(OXTGFloat& r_length_scalar)
     {
         return Scalar(r_length_scalar);
     }
     
     /* PositiveScalar attempts to read a single positive scalar - a positive
      * scalar is a scalar in the range [1, +inf). */
-    bool PositiveScalar(MCGFloat& r_positive_scalar)
+    bool PositiveScalar(OXTGFloat& r_positive_scalar)
     {
         return Scalar(r_positive_scalar);
     }
     
     /* AngleScalar attempts to read a single angle scalar. */
-    bool AngleScalar(MCGFloat& r_angle_scalar)
+    bool AngleScalar(OXTGFloat& r_angle_scalar)
     {
         return Scalar(r_angle_scalar);
     }
     
     /* Point attempts to read a point defined as two coordinate scalars - x y. */
-    bool Point(MCGPoint& r_point)
+    bool Point(OXTGPoint& r_point)
     {
         if (!CoordinateScalar(r_point.x) ||
             !CoordinateScalar(r_point.y))
@@ -968,7 +968,7 @@ public:
     }
     
     /* Size attempts to read a size defined as two length scalars - rx ry. */
-    bool Size(MCGSize& r_size)
+    bool Size(OXTGSize& r_size)
     {
         if (!LengthScalar(r_size.width) ||
             !LengthScalar(r_size.height))
@@ -979,7 +979,7 @@ public:
     }
     
     /* AffineTransform attempts to read an transform defined as size scalars. */
-    bool AffineTransform(MCGAffineTransform& r_transform)
+    bool AffineTransform(OXTGAffineTransform& r_transform)
     {
         if (!Scalar(r_transform.a) ||
             !Scalar(r_transform.b) ||
@@ -995,7 +995,7 @@ public:
     
     /* Rectangle attempts to read a rectangle defined as four scalars - x, y
      * width, height. */
-    bool Rectangle(MCGRectangle& r_rect)
+    bool Rectangle(OXTGRectangle& r_rect)
     {
         if (!CoordinateScalar(r_rect.origin.x) ||
             !CoordinateScalar(r_rect.origin.y) ||
@@ -1009,7 +1009,7 @@ public:
     
     /* SolidColor attempts to read a solid color defined as three unit scalars -
      * red, green, blue. */
-    bool SolidColor(MCGDrawingSolidColor& r_color)
+    bool SolidColor(OXTGDrawingSolidColor& r_color)
     {
         if (!UnitScalar(r_color.red) ||
             !UnitScalar(r_color.green) ||
@@ -1023,7 +1023,7 @@ public:
     
     /* LengthArray attempts to read an array of scalars, using a count fetched
      * from the opcode stream. */
-    bool LengthArray(MCSpan<const MCGFloat>& r_lengths)
+    bool LengthArray(OXTSpan<const OXTGFloat>& r_lengths)
     {
         ssize_t t_count;
         if (!Count(t_count))
@@ -1044,7 +1044,7 @@ public:
      * the opcode stream indicates the number of scalars, not points. If the
      * fetched count is odd, then InvalidPointArray is indicated and false is
      * returned. */
-    bool PointArray(MCSpan<const MCGPoint>& r_points)
+    bool PointArray(OXTSpan<const OXTGPoint>& r_points)
     {
         /* Read the number of scalars to expect from the opcode stream. */
         ssize_t t_scalar_count;
@@ -1056,38 +1056,38 @@ public:
         /* Check that the count is even. */
         if (t_scalar_count % 2 != 0)
         {
-            m_status = kMCGDrawingStatusInvalidPointArray;
+            m_status = kOXTGDrawingStatusInvalidPointArray;
             return false;
         }
         
         /* Fetch t_scalar_count scalars from the scalar stream. */
-        MCSpan<const MCGFloat> t_scalars;
+        OXTSpan<const OXTGFloat> t_scalars;
         if (!CoordinateScalars(t_scalar_count, t_scalars))
         {
             return false;
         }
         
-        r_points = MCMakeSpan(reinterpret_cast<const MCGPoint*>(t_scalars.data()),
+        r_points = OXTMakeSpan(reinterpret_cast<const OXTGPoint*>(t_scalars.data()),
                               t_scalars.size() / 2);
         
         return true;
     }
     
-    bool Ramp(MCGDrawingRamp& r_ramp)
+    bool Ramp(OXTGDrawingRamp& r_ramp)
     {
         if (!Count(r_ramp.count))
         {
             return false;
         }
         
-        MCSpan<const MCGFloat> t_color_scalars;
+        OXTSpan<const OXTGFloat> t_color_scalars;
         if (!UnitScalars(r_ramp.count * 4, t_color_scalars))
         {
             return false;
         }
-        r_ramp.colors = reinterpret_cast<const MCGDrawingSolidColor*>(t_color_scalars.data());
+        r_ramp.colors = reinterpret_cast<const OXTGDrawingSolidColor*>(t_color_scalars.data());
         
-        MCSpan<const MCGFloat> t_offset_scalars;
+        OXTSpan<const OXTGFloat> t_offset_scalars;
         if (!UnitScalars(r_ramp.count, t_offset_scalars))
         {
             return false;
@@ -1097,23 +1097,23 @@ public:
         return true;
     }
     
-    bool Gradient(MCGDrawingGradient& r_gradient)
+    bool Gradient(OXTGDrawingGradient& r_gradient)
     {
-        MCGDrawingSpreadMethodOpcode t_spread_opcode;
+        OXTGDrawingSpreadMethodOpcode t_spread_opcode;
         if (!SpreadMethodOpcode(t_spread_opcode))
         {
             return false;
         }
         switch(t_spread_opcode)
         {
-            case kMCGDrawingSpreadMethodOpcodePad:
-                r_gradient.spread = kMCGGradientSpreadMethodPad;
+            case kOXTGDrawingSpreadMethodOpcodePad:
+                r_gradient.spread = kOXTGGradientSpreadMethodPad;
                 break;
-            case kMCGDrawingSpreadMethodOpcodeReflect:
-                r_gradient.spread = kMCGGradientSpreadMethodReflect;
+            case kOXTGDrawingSpreadMethodOpcodeReflect:
+                r_gradient.spread = kOXTGGradientSpreadMethodReflect;
                 break;
-            case kMCGDrawingSpreadMethodOpcodeRepeat:
-                r_gradient.spread = kMCGGradientSpreadMethodRepeat;
+            case kOXTGDrawingSpreadMethodOpcodeRepeat:
+                r_gradient.spread = kOXTGGradientSpreadMethodRepeat;
                 break;
         }
 
@@ -1129,9 +1129,9 @@ public:
         return true;
     }
     
-    bool Transform(MCGAffineTransform& r_transform)
+    bool Transform(OXTGAffineTransform& r_transform)
     {
-        MCGDrawingTransformOpcode t_opcode;
+        OXTGDrawingTransformOpcode t_opcode;
         if (!TransformOpcode(t_opcode))
         {
             return false;
@@ -1139,11 +1139,11 @@ public:
         
         switch(t_opcode)
         {
-            case kMCGDrawingTransformOpcodeIdentity:
-                r_transform = MCGAffineTransformMakeIdentity();
+            case kOXTGDrawingTransformOpcodeIdentity:
+                r_transform = OXTGAffineTransformMakeIdentity();
                 break;
                 
-            case kMCGDrawingTransformOpcodeAffine:
+            case kOXTGDrawingTransformOpcodeAffine:
                 if (!AffineTransform(r_transform))
                 {
                     return false;
@@ -1154,9 +1154,9 @@ public:
         return true;
     }
     
-    bool Paint(MCGDrawingPaint& r_paint)
+    bool Paint(OXTGDrawingPaint& r_paint)
     {
-        MCGDrawingPaintOpcode t_opcode;
+        OXTGDrawingPaintOpcode t_opcode;
         if (!PaintOpcode(t_opcode))
         {
             return false;
@@ -1164,36 +1164,36 @@ public:
         
         switch(t_opcode)
         {
-            case kMCGDrawingPaintOpcodeNone:
-                r_paint.type = kMCGDrawingPaintTypeNone;
+            case kOXTGDrawingPaintOpcodeNone:
+                r_paint.type = kOXTGDrawingPaintTypeNone;
                 break;
                 
-            case kMCGDrawingPaintOpcodeSolidColor:
-                r_paint.type = kMCGDrawingPaintTypeSolidColor;
+            case kOXTGDrawingPaintOpcodeSolidColor:
+                r_paint.type = kOXTGDrawingPaintTypeSolidColor;
                 if (!SolidColor(r_paint.solid_color))
                 {
                     return false;
                 }
                 break;
             
-            case kMCGDrawingPaintOpcodeLinearGradient:
-                r_paint.type = kMCGDrawingPaintTypeLinearGradient;
+            case kOXTGDrawingPaintOpcodeLinearGradient:
+                r_paint.type = kOXTGDrawingPaintTypeLinearGradient;
                 if (!Gradient(r_paint.gradient))
                 {
                     return false;
                 }
                 break;
                 
-            case kMCGDrawingPaintOpcodeRadialGradient:
-                r_paint.type = kMCGDrawingPaintTypeRadialGradient;
+            case kOXTGDrawingPaintOpcodeRadialGradient:
+                r_paint.type = kOXTGDrawingPaintTypeRadialGradient;
                 if (!Gradient(r_paint.gradient))
                 {
                     return false;
                 }
                 break;
                 
-            case kMCGDrawingPaintOpcodeConicalGradient:
-                r_paint.type = kMCGDrawingPaintTypeConicalGradient;
+            case kOXTGDrawingPaintOpcodeConicalGradient:
+                r_paint.type = kOXTGDrawingPaintTypeConicalGradient;
                 if (!Gradient(r_paint.gradient))
                 {
                     return false;
@@ -1208,8 +1208,8 @@ public:
                 }
                 break;
             
-            case kMCGDrawingPaintOpcodeCurrentColor:
-                r_paint.type = kMCGDrawingPaintTypeCurrentColor;
+            case kOXTGDrawingPaintOpcodeCurrentColor:
+                r_paint.type = kOXTGDrawingPaintTypeCurrentColor;
                 break;
         }
         
@@ -1220,7 +1220,7 @@ public:
      * operations. The rect into which the drawing should be 'rendered' is
      * indicated in p_dst_rect. */
     template<typename VisitorT>
-    void Execute(VisitorT& visitor, MCGRectangle p_src_rect, MCGRectangle p_dst_rect);
+    void Execute(VisitorT& visitor, OXTGRectangle p_src_rect, OXTGRectangle p_dst_rect);
     
 private:
      /* GeneralOpcode reads the next opcode from the opcode stream. If there is
@@ -1228,14 +1228,14 @@ private:
      * retrieved opcode is checked to ensure it is defined (that is bounded by
      * LastV) and if it is not, then StatusV is flagged and false is returned.
      * Otherwise, the opcode is placed in r_opcode and true is returned. */
-    template<typename T, T LastV, MCGDrawingStatus StatusV>
+    template<typename T, T LastV, OXTGDrawingStatus StatusV>
     bool GeneralOpcode(T& r_opcode)
     {
         /* If the program counter is at the end of the opcode stream, then there
          * is no opcode to fetch, so flag Overflow. */
         if (m_pc == m_opcodes.size())
         {
-            m_status = kMCGDrawingStatusOpcodeOverflow;
+            m_status = kOXTGDrawingStatusOpcodeOverflow;
             return false;
         }
         
@@ -1264,7 +1264,7 @@ private:
     
     /* m_status indicates the current state of the context. If this is not
      * None, then an error has occured. */
-    MCGDrawingStatus m_status = kMCGDrawingStatusNone;
+    OXTGDrawingStatus m_status = kOXTGDrawingStatusNone;
     
     /* m_pc indicates the current position in the opcode stream. */
     ssize_t m_pc = 0;
@@ -1274,24 +1274,24 @@ private:
     
     /* m_opcodes / m_opcode_count define the (const) array of opcodes which are
      * defined by the drawing. */
-    MCSpan<const byte_t> m_opcodes;
+    OXTSpan<const byte_t> m_opcodes;
     
     /* m_scalars / m_scalar_count define the (const) array of scalars which are
      * defined by the drawing. */
-    MCSpan<const MCGFloat> m_scalars;
+    OXTSpan<const OXTGFloat> m_scalars;
     
     /* m_width is the unpacked width field from the drawing. This is initialized
      * on construction of the context. */
-    MCGFloat m_width = 0.0f;
+    OXTGFloat m_width = 0.0f;
     
     /* m_height is the unpacked height field from the drawing. This is initialized
      * on construction of the context. */
-    MCGFloat m_height = 0.0f;
+    OXTGFloat m_height = 0.0f;
 };
 
 /* The (template based) implementation of the Execute method. */
 template<typename VisitorT>
-void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MCGRectangle p_dst_rect)
+void OXTGDrawingContext::Execute(VisitorT& p_visitor, OXTGRectangle p_src_rect, OXTGRectangle p_dst_rect)
 {
     /* If the width / height are zero. Then do nothing. */
     if (m_width == 0.0 ||
@@ -1304,17 +1304,17 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
     p_visitor.Start(p_src_rect, p_dst_rect);
     
     /* Loop until the status ceases to be None. */
-    while(m_status == kMCGDrawingStatusNone)
+    while(m_status == kOXTGDrawingStatusNone)
     {
         /* Fetch the next (main) opcode. */
-        MCGDrawingOpcode t_opcode;
+        OXTGDrawingOpcode t_opcode;
         if (!Opcode(t_opcode))
         {
             break;
         }
         
         /* If End is encountered, then the drawing is finished so break. */
-        if (t_opcode == kMCGDrawingOpcodeEnd)
+        if (t_opcode == kOXTGDrawingOpcodeEnd)
         {
             break;
         }
@@ -1323,16 +1323,16 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
         switch(t_opcode)
         {
             /* End has already been handled, so this shouldn't happen. */
-            case kMCGDrawingOpcodeEnd:
+            case kOXTGDrawingOpcodeEnd:
             {
-                MCUnreachable();
+                OXTUnreachable();
             }
             break;
                
             /* Transform opcodes require executing a transform opcode stream. */
-            case kMCGDrawingOpcodeTransform:
+            case kOXTGDrawingOpcodeTransform:
             {
-                MCGAffineTransform t_transform;
+                OXTGAffineTransform t_transform;
                 if (!Transform(t_transform))
                 {
                     break;
@@ -1344,15 +1344,15 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             /* FillPaint / StrokePaint require executing a paint opcode stream.
              * The attribute to apply is passed to the visitor after the paint
              * has been executed. */
-            case kMCGDrawingOpcodeFillPaint:
-            case kMCGDrawingOpcodeStrokePaint:
+            case kOXTGDrawingOpcodeFillPaint:
+            case kOXTGDrawingOpcodeStrokePaint:
             {
-                MCGDrawingPaint t_paint;
+                OXTGDrawingPaint t_paint;
                 if (!Paint(t_paint))
                 {
                     break;
                 }
-                if (t_opcode == kMCGDrawingOpcodeFillPaint)
+                if (t_opcode == kOXTGDrawingOpcodeFillPaint)
                 {
                     p_visitor.FillPaint(t_paint);
                 }
@@ -1364,11 +1364,11 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
                 
             /* FillOpacity / StrokeOpacity set the corresponding attribute. */
-            case kMCGDrawingOpcodeFillOpacity:
-            case kMCGDrawingOpcodeStrokeOpacity:
+            case kOXTGDrawingOpcodeFillOpacity:
+            case kOXTGDrawingOpcodeStrokeOpacity:
             {
                 /* Fetch the requested opacity as a unit scalar. */
-                MCGFloat t_opacity;
+                OXTGFloat t_opacity;
                 if (!UnitScalar(t_opacity))
                 {
                     break;
@@ -1376,7 +1376,7 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
                 
                 /* Visit the appropriate method depending on which opcode was
                  * encountered. */
-                if (t_opcode == kMCGDrawingOpcodeFillOpacity)
+                if (t_opcode == kOXTGDrawingOpcodeFillOpacity)
                 {
                     p_visitor.FillOpacity(t_opacity);
                 }
@@ -1388,24 +1388,24 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
             
             /* FillRule visits the FillRule method of the visitor. */
-            case kMCGDrawingOpcodeFillRule:
+            case kOXTGDrawingOpcodeFillRule:
             {
                 /* Fetch the fill rule opcode to apply. */
-                MCGDrawingFillRuleOpcode t_fill_rule_opcode;
+                OXTGDrawingFillRuleOpcode t_fill_rule_opcode;
                 if (!FillRuleOpcode(t_fill_rule_opcode))
                 {
                     break;
                 }
                 
                 /* Determine the fill rule type from the opcode. */
-                MCGFillRule t_fill_rule;
+                OXTGFillRule t_fill_rule;
                 switch(t_fill_rule_opcode)
                 {
-                    case kMCGDrawingFillRuleOpcodeNonZero:
-                        t_fill_rule = kMCGFillRuleNonZero;
+                    case kOXTGDrawingFillRuleOpcodeNonZero:
+                        t_fill_rule = kOXTGFillRuleNonZero;
                         break;
-                    case kMCGDrawingFillRuleOpcodeEvenOdd:
-                        t_fill_rule = kMCGFillRuleEvenOdd;
+                    case kOXTGDrawingFillRuleOpcodeEvenOdd:
+                        t_fill_rule = kOXTGFillRuleEvenOdd;
                         break;
                 }
                 
@@ -1415,10 +1415,10 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
             
             /* StrokeWidth visits the StrokeWidth method of the visitor. */
-            case kMCGDrawingOpcodeStrokeWidth:
+            case kOXTGDrawingOpcodeStrokeWidth:
             {
                 /* Fetch the requested width as a length scalar. */
-                MCGFloat t_width;
+                OXTGFloat t_width;
                 if (!LengthScalar(t_width))
                 {
                     break;
@@ -1430,27 +1430,27 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
             
             /* StrokeLineJoin visits the StrokeLineJoin method of the visitor. */
-            case kMCGDrawingOpcodeStrokeLineJoin:
+            case kOXTGDrawingOpcodeStrokeLineJoin:
             {
                 /* Fetch the requested line join as a LineJoin opcode. */
-                MCGDrawingStrokeLineJoinOpcode t_line_join_opcode;
+                OXTGDrawingStrokeLineJoinOpcode t_line_join_opcode;
                 if (!StrokeLineJoinOpcode(t_line_join_opcode))
                 {
                     break;
                 }
                 
                 /* Determine the join style from the opcode. */
-                MCGJoinStyle t_join_style;
+                OXTGJoinStyle t_join_style;
                 switch(t_line_join_opcode)
                 {
-                    case kMCGDrawingStrokeLineJoinOpcodeBevel:
-                        t_join_style = kMCGJoinStyleBevel;
+                    case kOXTGDrawingStrokeLineJoinOpcodeBevel:
+                        t_join_style = kOXTGJoinStyleBevel;
                         break;
-                    case kMCGDrawingStrokeLineJoinOpcodeRound:
-                        t_join_style = kMCGJoinStyleRound;
+                    case kOXTGDrawingStrokeLineJoinOpcodeRound:
+                        t_join_style = kOXTGJoinStyleRound;
                         break;
-                    case kMCGDrawingStrokeLineJoinOpcodeMiter:
-                        t_join_style = kMCGJoinStyleMiter;
+                    case kOXTGDrawingStrokeLineJoinOpcodeMiter:
+                        t_join_style = kOXTGJoinStyleMiter;
                         break;
                 }
                 
@@ -1460,27 +1460,27 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
                 
             /* StrokeLineCap visits the StrokeLineCap method of the visitor. */
-            case kMCGDrawingOpcodeStrokeLineCap:
+            case kOXTGDrawingOpcodeStrokeLineCap:
             {
                 /* Fetch the requested line cap as a LineCapOpcode. */
-                MCGDrawingStrokeLineCapOpcode t_line_cap_opcode;
+                OXTGDrawingStrokeLineCapOpcode t_line_cap_opcode;
                 if (!StrokeLineCapOpcode(t_line_cap_opcode))
                 {
                     break;
                 }
                 
                 /* Determine the cap style from the opcode. */
-                MCGCapStyle t_cap_style;
+                OXTGCapStyle t_cap_style;
                 switch(t_line_cap_opcode)
                 {
-                    case kMCGDrawingStrokeLineCapOpcodeButt:
-                        t_cap_style = kMCGCapStyleButt;
+                    case kOXTGDrawingStrokeLineCapOpcodeButt:
+                        t_cap_style = kOXTGCapStyleButt;
                         break;
-                    case kMCGDrawingStrokeLineCapOpcodeRound:
-                        t_cap_style = kMCGCapStyleRound;
+                    case kOXTGDrawingStrokeLineCapOpcodeRound:
+                        t_cap_style = kOXTGCapStyleRound;
                         break;
-                    case kMCGDrawingStrokeLineCapOpcodeSquare:
-                        t_cap_style = kMCGCapStyleSquare;
+                    case kOXTGDrawingStrokeLineCapOpcodeSquare:
+                        t_cap_style = kOXTGCapStyleSquare;
                         break;
                 }
                 
@@ -1491,11 +1491,11 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
                 
             /* StrokeDashArray visits the StrokeDashArray method of the visitor.
              */
-            case kMCGDrawingOpcodeStrokeDashArray:
+            case kOXTGDrawingOpcodeStrokeDashArray:
             {
                 /* Fetch the requested dash array as a length array (the count
                  * is encoded in the opcode stream). */
-                MCSpan<const MCGFloat> t_lengths;
+                OXTSpan<const OXTGFloat> t_lengths;
                 if (!LengthArray(t_lengths))
                 {
                     break;
@@ -1508,10 +1508,10 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             
             /* StrokeDashOffset visits the StrokeDashOffset method of the
              * visitor. */
-            case kMCGDrawingOpcodeStrokeDashOffset:
+            case kOXTGDrawingOpcodeStrokeDashOffset:
             {
                 /* Fetch the requested dash offset as a length scalar. */
-                MCGFloat t_offset;
+                OXTGFloat t_offset;
                 if (!LengthScalar(t_offset))
                 {
                     break;
@@ -1524,10 +1524,10 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
                 
             /* StrokeMiterLimit visits the StrokeMiterLimit method of the
              * visitor. */
-            case kMCGDrawingOpcodeStrokeMiterLimit:
+            case kOXTGDrawingOpcodeStrokeMiterLimit:
             {
                 /* Fetch the requested miter limit as a positive scalar. */
-                MCGFloat t_miter_limit;
+                OXTGFloat t_miter_limit;
                 if (!PositiveScalar(t_miter_limit))
                 {
                     break;
@@ -1539,14 +1539,14 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
             
             /* Rectangle visits the Rectangle method of the visitor. */
-            case kMCGDrawingOpcodeRectangle:
+            case kOXTGDrawingOpcodeRectangle:
             {
                 /* Fetch the requested (rounded) rectangle's geometry. The
                  * geometry is encoded as scalars:
                  *   x, y : coordinate scalars
                  *   width, height : length scalars
                  */
-                MCGRectangle t_bounds;
+                OXTGRectangle t_bounds;
                 if (!Rectangle(t_bounds))
                 {
                     break;
@@ -1558,7 +1558,7 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
             
             /* RoundedRectangle visits the RoundedRectangle method of the visitor. */
-            case kMCGDrawingOpcodeRoundedRectangle:
+            case kOXTGDrawingOpcodeRoundedRectangle:
             {
                 /* Fetch the requested (rounded) rectangle's geometry. The
                  * geometry is encoded as scalars:
@@ -1566,8 +1566,8 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
                  *   width, height : length scalars
                  *   rx, ry : length scalars
                  */
-                MCGRectangle t_bounds;
-                MCGSize t_radii;
+                OXTGRectangle t_bounds;
+                OXTGSize t_radii;
                 if (!Rectangle(t_bounds) ||
                     !Size(t_radii))
                 {
@@ -1580,15 +1580,15 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
                 
             /* Circle visits the Circle method of the visitor. */
-            case kMCGDrawingOpcodeCircle:
+            case kOXTGDrawingOpcodeCircle:
             {
                 /* Fetch the requested circle's geometry. The geometry is
                  * encoded as scalars:
                  *   cx, cy : coordinate scalars
                  *   r : length scalar
                  */
-                MCGPoint t_center;
-                MCGFloat t_radius;
+                OXTGPoint t_center;
+                OXTGFloat t_radius;
                 if (!Point(t_center) ||
                     !LengthScalar(t_radius))
                 {
@@ -1601,15 +1601,15 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
             
             /* Ellipse visits the Ellipse method of the visitor. */
-            case kMCGDrawingOpcodeEllipse:
+            case kOXTGDrawingOpcodeEllipse:
             {
                 /* Fetch the requested ellipse's geometry. The geometry is
                  * encoded as scalars:
                  *   cx, cy : coordinate scalars
                  *   rx, ry : length scalars
                  */
-                MCGPoint t_center;
-                MCGSize t_radii;
+                OXTGPoint t_center;
+                OXTGSize t_radii;
                 if (!Point(t_center) ||
                     !Size(t_radii))
                 {
@@ -1622,14 +1622,14 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             break;
                 
             /* Line visits the Line method of the visitor. */
-            case kMCGDrawingOpcodeLine:
+            case kOXTGDrawingOpcodeLine:
             {
                 /* Fetch the requested line's geometry. The geometry is
                  * encoded as scalars:
                  *   x1, y1 : coordinate scalars
                  *   x2, y2 : coordinate scalars
                  */
-                MCGPoint t_from, t_to;
+                OXTGPoint t_from, t_to;
                 if (!Point(t_from) ||
                     !Point(t_to))
                 {
@@ -1643,13 +1643,13 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
                 
             /* Polygon/Polyline visit the Polygon/Polyline methods of the
              * visitor. */
-            case kMCGDrawingOpcodePolygon:
-            case kMCGDrawingOpcodePolyline:
+            case kOXTGDrawingOpcodePolygon:
+            case kOXTGDrawingOpcodePolyline:
             {
                 /* Fetch the requested shape's geometry. The geometry is 
                  * encoded as a point array - the number of points (reflected
                  * as scalar count) in the opcode stream. */
-                MCSpan<const MCGPoint> t_points;
+                OXTSpan<const OXTGPoint> t_points;
                 if (!PointArray(t_points))
                 {
                     break;
@@ -1657,7 +1657,7 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
                 
                 /* Visit the appropriate visitor method depending on the opcode.
                  */
-                if (t_opcode == kMCGDrawingOpcodePolygon)
+                if (t_opcode == kOXTGDrawingOpcodePolygon)
                 {
                     p_visitor.Polygon(t_points);
                 }
@@ -1671,22 +1671,22 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
             /* Path executes a path opcode stream, causing appropriate Path
              * methods to be visited in the visitor. The path visit is bounded
              * by a visit of PathBegin and PathEnd. */
-            case kMCGDrawingOpcodePath:
+            case kOXTGDrawingOpcodePath:
             {
                 ExecutePath(p_visitor);
             }
             break;
             
             /* The clip opcodes have no operands. */
-            case kMCGDrawingOpcodeClipBegin:
+            case kOXTGDrawingOpcodeClipBegin:
                 p_visitor.ClipBegin();
                 break;
                 
-            case kMCGDrawingOpcodeClipEnd:
+            case kOXTGDrawingOpcodeClipEnd:
                 p_visitor.ClipEnd();
                 break;
                 
-            case kMCGDrawingOpcodeClipRestore:
+            case kOXTGDrawingOpcodeClipRestore:
                 p_visitor.ClipRestore();
                 break;
         }
@@ -1695,24 +1695,24 @@ void MCGDrawingContext::Execute(VisitorT& p_visitor, MCGRectangle p_src_rect, MC
     /* Tell the visitor that visiting has terminated - whether an error occurred
      * or not is flagged by the bool parameter. (None means no error, everything
      * else means error). */
-    p_visitor.Finish(m_status != kMCGDrawingStatusNone);
+    p_visitor.Finish(m_status != kOXTGDrawingStatusNone);
 }
 
 /* The (template based) implementation of the ExecutePath method. */
 template<typename VisitorT>
-void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
+void OXTGDrawingContext::ExecutePath(VisitorT& p_visitor)
 {
     p_visitor.PathBegin();
     
     while(IsRunning())
     {
-        MCGDrawingPathOpcode t_opcode;
+        OXTGDrawingPathOpcode t_opcode;
         if (!PathOpcode(t_opcode))
         {
             break;
         }
         
-        if (t_opcode == kMCGDrawingPathOpcodeEnd)
+        if (t_opcode == kOXTGDrawingPathOpcodeEnd)
         {
             p_visitor.PathEnd();
             break;
@@ -1720,15 +1720,15 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
         
         switch(t_opcode)
         {
-            case kMCGDrawingPathOpcodeEnd:
+            case kOXTGDrawingPathOpcodeEnd:
             {
-                MCUnreachable();
+                OXTUnreachable();
             }
             break;
                 
-            case kMCGDrawingPathOpcodeMoveTo:
+            case kOXTGDrawingPathOpcodeMoveTo:
             {
-                MCGPoint t_point;
+                OXTGPoint t_point;
                 if (!Point(t_point))
                 {
                     break;
@@ -1737,9 +1737,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeLineTo:
+            case kOXTGDrawingPathOpcodeLineTo:
             {
-                MCGPoint t_point;
+                OXTGPoint t_point;
                 if (!Point(t_point))
                 {
                     break;
@@ -1748,9 +1748,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break; 
             
-            case kMCGDrawingPathOpcodeHorizontalTo:
+            case kOXTGDrawingPathOpcodeHorizontalTo:
             {
-                MCGFloat t_x;
+                OXTGFloat t_x;
                 if (!CoordinateScalar(t_x))
                 {
                     break;
@@ -1759,9 +1759,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeVerticalTo:
+            case kOXTGDrawingPathOpcodeVerticalTo:
             {
-                MCGFloat t_y;
+                OXTGFloat t_y;
                 if (!CoordinateScalar(t_y))
                 {
                     break;
@@ -1770,9 +1770,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeCubicTo:
+            case kOXTGDrawingPathOpcodeCubicTo:
             {
-                MCGPoint t_a, t_b, t_point;
+                OXTGPoint t_a, t_b, t_point;
                 if (!Point(t_a) ||
                     !Point(t_b) ||
                     !Point(t_point))
@@ -1785,9 +1785,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeSmoothCubicTo:
+            case kOXTGDrawingPathOpcodeSmoothCubicTo:
             {
-                MCGPoint t_a, t_point;
+                OXTGPoint t_a, t_point;
                 if (!Point(t_a) ||
                     !Point(t_point))
                 {
@@ -1798,9 +1798,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeQuadraticTo:
+            case kOXTGDrawingPathOpcodeQuadraticTo:
             {
-                MCGPoint t_a, t_point;
+                OXTGPoint t_a, t_point;
                 if (!Point(t_a) ||
                     !Point(t_point))
                 {
@@ -1811,9 +1811,9 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeSmoothQuadraticTo:
+            case kOXTGDrawingPathOpcodeSmoothQuadraticTo:
             {
-                MCGPoint t_point;
+                OXTGPoint t_point;
                 if (!Point(t_point))
                 {
                     break;
@@ -1822,14 +1822,14 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
             }
             break;
                 
-            case kMCGDrawingPathOpcodeArcTo:
-            case kMCGDrawingPathOpcodeReflexArcTo:
-            case kMCGDrawingPathOpcodeReverseArcTo:
-            case kMCGDrawingPathOpcodeReverseReflexArcTo:
+            case kOXTGDrawingPathOpcodeArcTo:
+            case kOXTGDrawingPathOpcodeReflexArcTo:
+            case kOXTGDrawingPathOpcodeReverseArcTo:
+            case kOXTGDrawingPathOpcodeReverseReflexArcTo:
             {
-                MCGSize t_radii;
-                MCGFloat t_rotation;
-                MCGPoint t_point;
+                OXTGSize t_radii;
+                OXTGFloat t_rotation;
+                OXTGPoint t_point;
                 if (!Size(t_radii) ||
                     !AngleScalar(t_rotation) ||
                     !Point(t_point))
@@ -1837,15 +1837,15 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
                     break;
                 }
                 
-                p_visitor.PathArcTo(MCGDrawingPathOpcodeIsReflexArcTo(t_opcode),
-                                    MCGDrawingPathOpcodeIsReverseArcTo(t_opcode),
+                p_visitor.PathArcTo(OXTGDrawingPathOpcodeIsReflexArcTo(t_opcode),
+                                    OXTGDrawingPathOpcodeIsReverseArcTo(t_opcode),
                                     t_radii,
                                     t_rotation,
                                     t_point);
             }
             break;
             
-            case kMCGDrawingPathOpcodeCloseSubpath:
+            case kOXTGDrawingPathOpcodeCloseSubpath:
             {
                 p_visitor.PathCloseSubpath();
             }
@@ -1856,41 +1856,41 @@ void MCGDrawingContext::ExecutePath(VisitorT& p_visitor)
 
 /******************************************************************************/
 
-/* MCGDrawingRenderVisitor implements a visitor for the Execute method(s)
- * required by MCGDrawingContext. It performs rendering of a drawing using
- * a MCGContext. */
-struct MCGDrawingRenderVisitor
+/* OXTGDrawingRenderVisitor implements a visitor for the Execute method(s)
+ * required by OXTGDrawingContext. It performs rendering of a drawing using
+ * a OXTGContext. */
+struct OXTGDrawingRenderVisitor
 {
-    MCGContextRef gcontext = nullptr;
-    MCGPaintRef current_color = nullptr;
+    OXTGContextRef gcontext = nullptr;
+    OXTGPaintRef current_color = nullptr;
 
     /**/
     
-    MCGPoint first_point = {0, 0};
-    MCGPoint last_point = {0, 0};
-    MCGPoint last_control_point = {0, 0};
-    MCGDrawingPathOpcode last_curve_opcode = kMCGDrawingPathOpcodeEnd;
+    OXTGPoint first_point = {0, 0};
+    OXTGPoint last_point = {0, 0};
+    OXTGPoint last_control_point = {0, 0};
+    OXTGDrawingPathOpcode last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
     
     /* Clipping (OXT-Beyond). transform is the drawing's transform as last
      * set; clip_path, between ClipBegin and ClipEnd, gathers the clip's
      * shapes, each built in shape_path and moved into clip_path under its
      * transform when it ends; clip_depth counts the states ClipBegin saved
      * that ClipRestore has not restored, so Finish can restore them. */
-    MCGAffineTransform transform = MCGAffineTransformMakeIdentity();
-    MCGPathRef clip_path = nullptr;
-    MCGPathRef shape_path = nullptr;
+    OXTGAffineTransform transform = OXTGAffineTransformMakeIdentity();
+    OXTGPathRef clip_path = nullptr;
+    OXTGPathRef shape_path = nullptr;
     uindex_t clip_depth = 0;
     
     /**/
 
-    MCGPoint HorizontalPoint(MCGFloat p_x)
+    OXTGPoint HorizontalPoint(OXTGFloat p_x)
     {
-        return MCGPointMake(p_x, last_point.y);
+        return OXTGPointMake(p_x, last_point.y);
     }
     
-    MCGPoint VerticalPoint(MCGFloat p_y)
+    OXTGPoint VerticalPoint(OXTGFloat p_y)
     {
-        return MCGPointMake(last_point.x, p_y);
+        return OXTGPointMake(last_point.x, p_y);
     }
     
     /**/
@@ -1899,65 +1899,65 @@ struct MCGDrawingRenderVisitor
     {
         if (clip_path == nullptr)
         {
-            MCGContextBeginPath(gcontext);
+            OXTGContextBeginPath(gcontext);
         }
         
-        last_curve_opcode = kMCGDrawingPathOpcodeEnd;
-        first_point = last_point = MCGPointMake(0.0, 0.0);
+        last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
+        first_point = last_point = OXTGPointMake(0.0, 0.0);
     }
     
-    void PathMoveTo(MCGPoint p_point)
+    void PathMoveTo(OXTGPoint p_point)
     {
         if (Clipping())
-            MCGPathMoveTo(shape_path, p_point);
+            OXTGPathMoveTo(shape_path, p_point);
         else
-            MCGContextMoveTo(gcontext, p_point);
+            OXTGContextMoveTo(gcontext, p_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeEnd;
+        last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
         first_point = last_point = p_point;
     }
     
-    void PathLineTo(MCGPoint p_point)
+    void PathLineTo(OXTGPoint p_point)
     {
         AddLineTo(p_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeEnd;
+        last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
         last_point = p_point;
     }
     
-    void PathHorizontalTo(MCGFloat p_x)
+    void PathHorizontalTo(OXTGFloat p_x)
     {
-        MCGPoint t_point = HorizontalPoint(p_x);
+        OXTGPoint t_point = HorizontalPoint(p_x);
         AddLineTo(t_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeEnd;
+        last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
         last_point = t_point;
     }
     
-    void PathVerticalTo(MCGFloat p_y)
+    void PathVerticalTo(OXTGFloat p_y)
     {
-        MCGPoint t_point = VerticalPoint(p_y);
+        OXTGPoint t_point = VerticalPoint(p_y);
         AddLineTo(t_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeEnd;
+        last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
         last_point = t_point;
     }
     
-    void PathCubicTo(MCGPoint p_a, MCGPoint p_b, MCGPoint p_point)
+    void PathCubicTo(OXTGPoint p_a, OXTGPoint p_b, OXTGPoint p_point)
     {
         AddCubicTo(p_a, p_b, p_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeCubicTo;
+        last_curve_opcode = kOXTGDrawingPathOpcodeCubicTo;
         last_control_point = p_b;
         last_point = p_point;
     }
     
-    void PathSmoothCubicTo(MCGPoint p_b, MCGPoint p_point)
+    void PathSmoothCubicTo(OXTGPoint p_b, OXTGPoint p_point)
     {
-        MCGPoint t_a;
-        if (last_curve_opcode == kMCGDrawingPathOpcodeCubicTo)
+        OXTGPoint t_a;
+        if (last_curve_opcode == kOXTGDrawingPathOpcodeCubicTo)
         {
-            t_a = MCGPointReflect(last_point, last_control_point);
+            t_a = OXTGPointReflect(last_point, last_control_point);
         }
         else
         {
@@ -1966,26 +1966,26 @@ struct MCGDrawingRenderVisitor
         
         AddCubicTo(t_a, p_b, p_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeCubicTo;
+        last_curve_opcode = kOXTGDrawingPathOpcodeCubicTo;
         last_control_point = p_b;
         last_point = p_point;
     }
     
-    void PathQuadraticTo(MCGPoint p_a, MCGPoint p_point)
+    void PathQuadraticTo(OXTGPoint p_a, OXTGPoint p_point)
     {
         AddQuadraticTo(p_a, p_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeQuadraticTo;
+        last_curve_opcode = kOXTGDrawingPathOpcodeQuadraticTo;
         last_control_point = p_a;
         last_point = p_point;
     }
     
-    void PathSmoothQuadraticTo(MCGPoint p_point)
+    void PathSmoothQuadraticTo(OXTGPoint p_point)
     {
-        MCGPoint t_a;
-        if (last_curve_opcode == kMCGDrawingPathOpcodeQuadraticTo)
+        OXTGPoint t_a;
+        if (last_curve_opcode == kOXTGDrawingPathOpcodeQuadraticTo)
         {
-            t_a = MCGPointReflect(last_point, last_control_point);
+            t_a = OXTGPointReflect(last_point, last_control_point);
         }
         else
         {
@@ -1996,28 +1996,28 @@ struct MCGDrawingRenderVisitor
         
         /* A quadratic, so that a T after it reflects this one's control
          * point; it said cubic, and the next T lost it (OXT-Beyond). */
-        last_curve_opcode = kMCGDrawingPathOpcodeQuadraticTo;
+        last_curve_opcode = kOXTGDrawingPathOpcodeQuadraticTo;
         last_control_point = t_a;
         last_point = p_point;
     }
     
-    void PathArcTo(bool p_is_reflex, bool p_is_reverse, MCGSize p_radii, MCGFloat p_rotation, MCGPoint p_point)
+    void PathArcTo(bool p_is_reflex, bool p_is_reverse, OXTGSize p_radii, OXTGFloat p_rotation, OXTGPoint p_point)
     {
         if (Clipping())
-            MCGPathArcTo(shape_path, p_radii, p_rotation, p_is_reflex, p_is_reverse, p_point);
+            OXTGPathArcTo(shape_path, p_radii, p_rotation, p_is_reflex, p_is_reverse, p_point);
         else
-            MCGContextArcTo(gcontext, p_radii, p_rotation, p_is_reflex, p_is_reverse, p_point);
+            OXTGContextArcTo(gcontext, p_radii, p_rotation, p_is_reflex, p_is_reverse, p_point);
         
-        last_curve_opcode = kMCGDrawingPathOpcodeEnd;
+        last_curve_opcode = kOXTGDrawingPathOpcodeEnd;
         last_point = p_point;
     }
     
     void PathCloseSubpath(void)
     {
         if (Clipping())
-            MCGPathCloseSubpath(shape_path);
+            OXTGPathCloseSubpath(shape_path);
         else
-            MCGContextCloseSubpath(gcontext);
+            OXTGContextCloseSubpath(gcontext);
         last_point = first_point;
     }
     
@@ -2028,14 +2028,14 @@ struct MCGDrawingRenderVisitor
     
     /**/
     
-    void Start(MCGRectangle p_src_rect, MCGRectangle p_dst_rect)
+    void Start(OXTGRectangle p_src_rect, OXTGRectangle p_dst_rect)
     {
-        MCGContextSave(gcontext);
-        MCGContextTranslateCTM(gcontext, p_dst_rect.origin.x, p_dst_rect.origin.y);
-        MCGContextScaleCTM(gcontext, p_dst_rect.size.width / p_src_rect.size.width, p_dst_rect.size.height / p_src_rect.size.height);
-        MCGContextTranslateCTM(gcontext, -p_src_rect.origin.x, -p_src_rect.origin.y);
-        MCGContextSetShouldAntialias(gcontext, true);
-        MCGContextSave(gcontext);
+        OXTGContextSave(gcontext);
+        OXTGContextTranslateCTM(gcontext, p_dst_rect.origin.x, p_dst_rect.origin.y);
+        OXTGContextScaleCTM(gcontext, p_dst_rect.size.width / p_src_rect.size.width, p_dst_rect.size.height / p_src_rect.size.height);
+        OXTGContextTranslateCTM(gcontext, -p_src_rect.origin.x, -p_src_rect.origin.y);
+        OXTGContextSetShouldAntialias(gcontext, true);
+        OXTGContextSave(gcontext);
     }
     
     void Finish(bool p_error)
@@ -2044,145 +2044,145 @@ struct MCGDrawingRenderVisitor
          * early or is malformed. */
         if (clip_path != nullptr)
         {
-            MCGPathRelease(clip_path);
+            OXTGPathRelease(clip_path);
             clip_path = nullptr;
         }
         if (shape_path != nullptr)
         {
-            MCGPathRelease(shape_path);
+            OXTGPathRelease(shape_path);
             shape_path = nullptr;
         }
         while (clip_depth > 0)
         {
-            MCGContextRestore(gcontext);
+            OXTGContextRestore(gcontext);
             clip_depth -= 1;
         }
         
-        MCGContextRestore(gcontext);
-        MCGContextRestore(gcontext);
+        OXTGContextRestore(gcontext);
+        OXTGContextRestore(gcontext);
     }
     
-    void Transform(MCGAffineTransform p_transform)
+    void Transform(OXTGAffineTransform p_transform)
     {
         transform = p_transform;
-        MCGContextSetTransform(gcontext, p_transform);
+        OXTGContextSetTransform(gcontext, p_transform);
     }
     
-    void FillPaint(const MCGDrawingPaint& p_paint)
+    void FillPaint(const OXTGDrawingPaint& p_paint)
     {
         ApplyPaint(false, p_paint);
     }
     
-    void FillOpacity(MCGFloat p_opacity)
+    void FillOpacity(OXTGFloat p_opacity)
     {
-        MCGContextSetFillOpacity(gcontext, p_opacity);
+        OXTGContextSetFillOpacity(gcontext, p_opacity);
     }
     
-    void FillRule(MCGFillRule p_fill_rule)
+    void FillRule(OXTGFillRule p_fill_rule)
     {
-        MCGContextSetFillRule(gcontext, p_fill_rule);
+        OXTGContextSetFillRule(gcontext, p_fill_rule);
     }
     
-    void StrokePaint(const MCGDrawingPaint& p_paint)
+    void StrokePaint(const OXTGDrawingPaint& p_paint)
     {
         ApplyPaint(true, p_paint);
     }
     
-    void StrokeOpacity(MCGFloat p_opacity)
+    void StrokeOpacity(OXTGFloat p_opacity)
     {
-        MCGContextSetStrokeOpacity(gcontext, p_opacity);
+        OXTGContextSetStrokeOpacity(gcontext, p_opacity);
     }
     
-    void StrokeWidth(MCGFloat p_width)
+    void StrokeWidth(OXTGFloat p_width)
     {
-        MCGContextSetStrokeWidth(gcontext, p_width);
+        OXTGContextSetStrokeWidth(gcontext, p_width);
     }
     
-    void StrokeLineJoin(MCGJoinStyle p_join_style)
+    void StrokeLineJoin(OXTGJoinStyle p_join_style)
     {
-        MCGContextSetStrokeJoinStyle(gcontext, p_join_style);
+        OXTGContextSetStrokeJoinStyle(gcontext, p_join_style);
     }
     
-    void StrokeLineCap(MCGCapStyle p_cap_style)
+    void StrokeLineCap(OXTGCapStyle p_cap_style)
     {
-        MCGContextSetStrokeCapStyle(gcontext, p_cap_style);
+        OXTGContextSetStrokeCapStyle(gcontext, p_cap_style);
     }
     
-    void StrokeDashArray(MCSpan<const MCGFloat> p_lengths)
+    void StrokeDashArray(OXTSpan<const OXTGFloat> p_lengths)
     {
-        MCGContextSetStrokeDashArray(gcontext, p_lengths.data(), p_lengths.size());
+        OXTGContextSetStrokeDashArray(gcontext, p_lengths.data(), p_lengths.size());
     }
     
-    void StrokeDashOffset(MCGFloat p_offset)
+    void StrokeDashOffset(OXTGFloat p_offset)
     {
-        MCGContextSetStrokeDashOffset(gcontext, p_offset);
+        OXTGContextSetStrokeDashOffset(gcontext, p_offset);
     }
     
-    void StrokeMiterLimit(MCGFloat p_miter_limit)
+    void StrokeMiterLimit(OXTGFloat p_miter_limit)
     {
-        MCGContextSetStrokeMiterLimit(gcontext, p_miter_limit);
+        OXTGContextSetStrokeMiterLimit(gcontext, p_miter_limit);
     }
     
-    void Rectangle(MCGRectangle p_rect)
+    void Rectangle(OXTGRectangle p_rect)
     {
         if (Clipping())
-            MCGPathAddRectangle(shape_path, p_rect);
+            OXTGPathAddRectangle(shape_path, p_rect);
         else
-            MCGContextAddRectangle(gcontext, p_rect);
+            OXTGContextAddRectangle(gcontext, p_rect);
         Paint();
     }
     
-    void RoundedRectangle(MCGRectangle p_rect, MCGSize p_radii)
+    void RoundedRectangle(OXTGRectangle p_rect, OXTGSize p_radii)
     {
         if (Clipping())
-            MCGPathAddRoundedRectangle(shape_path, p_rect, p_radii);
+            OXTGPathAddRoundedRectangle(shape_path, p_rect, p_radii);
         else
-            MCGContextAddRoundedRectangle(gcontext, p_rect, p_radii);
+            OXTGContextAddRoundedRectangle(gcontext, p_rect, p_radii);
         Paint();
     }
 
-    void Circle(MCGPoint p_center, MCGFloat p_r)
+    void Circle(OXTGPoint p_center, OXTGFloat p_r)
     {
         if (Clipping())
-            MCGPathAddEllipse(shape_path, p_center, MCGSizeMake(p_r, p_r), 0.0);
+            OXTGPathAddEllipse(shape_path, p_center, OXTGSizeMake(p_r, p_r), 0.0);
         else
-            MCGContextAddEllipse(gcontext, p_center, MCGSizeMake(p_r, p_r), 0.0);
+            OXTGContextAddEllipse(gcontext, p_center, OXTGSizeMake(p_r, p_r), 0.0);
         Paint();
     }
     
-    void Ellipse(MCGPoint p_center, MCGSize p_radii)
+    void Ellipse(OXTGPoint p_center, OXTGSize p_radii)
     {
         if (Clipping())
-            MCGPathAddEllipse(shape_path, p_center, p_radii, 0.0);
+            OXTGPathAddEllipse(shape_path, p_center, p_radii, 0.0);
         else
-            MCGContextAddEllipse(gcontext, p_center, p_radii, 0.0);
+            OXTGContextAddEllipse(gcontext, p_center, p_radii, 0.0);
         Paint();
     }
     
-    void Line(MCGPoint p_from, MCGPoint p_to)
+    void Line(OXTGPoint p_from, OXTGPoint p_to)
     {
         if (Clipping())
-            MCGPathAddLine(shape_path, p_from, p_to);
+            OXTGPathAddLine(shape_path, p_from, p_to);
         else
-            MCGContextAddLine(gcontext, p_from, p_to);
+            OXTGContextAddLine(gcontext, p_from, p_to);
         Paint();
     }
     
-    void Polyline(MCSpan<const MCGPoint> p_points)
+    void Polyline(OXTSpan<const OXTGPoint> p_points)
     {
         if (Clipping())
-            MCGPathAddPolyline(shape_path, p_points.data(), uindex_t(p_points.size()));
+            OXTGPathAddPolyline(shape_path, p_points.data(), uindex_t(p_points.size()));
         else
-            MCGContextAddPolyline(gcontext, p_points.data(), uindex_t(p_points.size()));
+            OXTGContextAddPolyline(gcontext, p_points.data(), uindex_t(p_points.size()));
         Paint();
     }
     
-    void Polygon(MCSpan<const MCGPoint> p_points)
+    void Polygon(OXTSpan<const OXTGPoint> p_points)
     {
         if (Clipping())
-            MCGPathAddPolygon(shape_path, p_points.data(), uindex_t(p_points.size()));
+            OXTGPathAddPolygon(shape_path, p_points.data(), uindex_t(p_points.size()));
         else
-            MCGContextAddPolygon(gcontext, p_points.data(), uindex_t(p_points.size()));
+            OXTGContextAddPolygon(gcontext, p_points.data(), uindex_t(p_points.size()));
         Paint();
     }
     
@@ -2199,12 +2199,12 @@ struct MCGDrawingRenderVisitor
          * is then the drawing's frame, which the Transform opcodes after it
          * are relative to). Restore brings back the identity, which the
          * library sets again after a ClipRestore if it is not. */
-        MCGContextSetTransform(gcontext, MCGAffineTransformMakeIdentity());
-        transform = MCGAffineTransformMakeIdentity();
-        MCGContextSave(gcontext);
+        OXTGContextSetTransform(gcontext, OXTGAffineTransformMakeIdentity());
+        transform = OXTGAffineTransformMakeIdentity();
+        OXTGContextSave(gcontext);
         clip_depth += 1;
         
-        if (!MCGPathCreateMutable(clip_path))
+        if (!OXTGPathCreateMutable(clip_path))
         {
             clip_path = nullptr;
         }
@@ -2218,11 +2218,11 @@ struct MCGDrawingRenderVisitor
         }
         
         /* The clip's shapes are in the drawing's frame already. */
-        MCGContextSetTransform(gcontext, MCGAffineTransformMakeIdentity());
-        MCGContextClipToPath(gcontext, clip_path);
-        MCGContextSetTransform(gcontext, transform);
+        OXTGContextSetTransform(gcontext, OXTGAffineTransformMakeIdentity());
+        OXTGContextClipToPath(gcontext, clip_path);
+        OXTGContextSetTransform(gcontext, transform);
         
-        MCGPathRelease(clip_path);
+        OXTGPathRelease(clip_path);
         clip_path = nullptr;
     }
     
@@ -2235,12 +2235,12 @@ struct MCGDrawingRenderVisitor
         }
         if (clip_path != nullptr)
         {
-            MCGPathRelease(clip_path);
+            OXTGPathRelease(clip_path);
             clip_path = nullptr;
         }
-        MCGContextRestore(gcontext);
+        OXTGContextRestore(gcontext);
         clip_depth -= 1;
-        transform = MCGAffineTransformMakeIdentity();
+        transform = OXTGAffineTransformMakeIdentity();
     }
     
 private:
@@ -2253,7 +2253,7 @@ private:
             return false;
         }
         if (shape_path == nullptr &&
-            !MCGPathCreateMutable(shape_path))
+            !OXTGPathCreateMutable(shape_path))
         {
             shape_path = nullptr;
             return false;
@@ -2261,28 +2261,28 @@ private:
         return true;
     }
     
-    void AddLineTo(MCGPoint p_point)
+    void AddLineTo(OXTGPoint p_point)
     {
         if (Clipping())
-            MCGPathLineTo(shape_path, p_point);
+            OXTGPathLineTo(shape_path, p_point);
         else
-            MCGContextLineTo(gcontext, p_point);
+            OXTGContextLineTo(gcontext, p_point);
     }
     
-    void AddCubicTo(MCGPoint p_a, MCGPoint p_b, MCGPoint p_point)
+    void AddCubicTo(OXTGPoint p_a, OXTGPoint p_b, OXTGPoint p_point)
     {
         if (Clipping())
-            MCGPathCubicTo(shape_path, p_a, p_b, p_point);
+            OXTGPathCubicTo(shape_path, p_a, p_b, p_point);
         else
-            MCGContextCubicTo(gcontext, p_a, p_b, p_point);
+            OXTGContextCubicTo(gcontext, p_a, p_b, p_point);
     }
     
-    void AddQuadraticTo(MCGPoint p_a, MCGPoint p_point)
+    void AddQuadraticTo(OXTGPoint p_a, OXTGPoint p_point)
     {
         if (Clipping())
-            MCGPathQuadraticTo(shape_path, p_a, p_point);
+            OXTGPathQuadraticTo(shape_path, p_a, p_point);
         else
-            MCGContextQuadraticTo(gcontext, p_a, p_point);
+            OXTGContextQuadraticTo(gcontext, p_a, p_point);
     }
     
     /* The end of a shape: it is filled and stroked, or, while a clip path
@@ -2292,66 +2292,66 @@ private:
     {
         if (clip_path == nullptr)
         {
-            MCGContextFillAndStroke(gcontext);
+            OXTGContextFillAndStroke(gcontext);
             return;
         }
         if (shape_path != nullptr)
         {
-            MCGPathTransform(shape_path, transform);
-            MCGPathAddPath(clip_path, shape_path);
-            MCGPathRelease(shape_path);
+            OXTGPathTransform(shape_path, transform);
+            OXTGPathAddPath(clip_path, shape_path);
+            OXTGPathRelease(shape_path);
             shape_path = nullptr;
         }
     }
     
-    void ApplyPaint(bool p_is_stroke, const MCGDrawingPaint& p_paint)
+    void ApplyPaint(bool p_is_stroke, const OXTGDrawingPaint& p_paint)
     {
         switch(p_paint.type)
         {
-            case kMCGDrawingPaintTypeNone:
-                (!p_is_stroke ? MCGContextSetFillNone
-                              : MCGContextSetStrokeNone)(gcontext);
+            case kOXTGDrawingPaintTypeNone:
+                (!p_is_stroke ? OXTGContextSetFillNone
+                              : OXTGContextSetStrokeNone)(gcontext);
             break;
             
-            case kMCGDrawingPaintTypeSolidColor:
-                (!p_is_stroke ? MCGContextSetFillRGBAColor
-                              : MCGContextSetStrokeRGBAColor)(gcontext,
+            case kOXTGDrawingPaintTypeSolidColor:
+                (!p_is_stroke ? OXTGContextSetFillRGBAColor
+                              : OXTGContextSetStrokeRGBAColor)(gcontext,
                                                               p_paint.solid_color.red,
                                                               p_paint.solid_color.green,
                                                               p_paint.solid_color.blue,
                                                               p_paint.solid_color.alpha);
             break;
             
-            case kMCGDrawingPaintTypeLinearGradient:
-            case kMCGDrawingPaintTypeRadialGradient:
-            case kMCGDrawingPaintTypeConicalGradient:
+            case kOXTGDrawingPaintTypeLinearGradient:
+            case kOXTGDrawingPaintTypeRadialGradient:
+            case kOXTGDrawingPaintTypeConicalGradient:
             {
-                MCGRampRef t_ramp = nullptr;
-                if (!MCGRamp::Create4f(p_paint.gradient.ramp.offsets, p_paint.gradient.ramp.colors, p_paint.gradient.ramp.count, t_ramp))
+                OXTGRampRef t_ramp = nullptr;
+                if (!OXTGRamp::Create4f(p_paint.gradient.ramp.offsets, p_paint.gradient.ramp.colors, p_paint.gradient.ramp.count, t_ramp))
                 {
                     break;
                 }
                 
-                MCGGradientRef t_gradient = nullptr;
-                if (p_paint.type == kMCGDrawingPaintTypeLinearGradient)
+                OXTGGradientRef t_gradient = nullptr;
+                if (p_paint.type == kOXTGDrawingPaintTypeLinearGradient)
                 {
-                    if (!MCGLinearGradient::Create({0, 0}, {1, 0}, t_ramp, p_paint.gradient.spread, p_paint.gradient.transform, t_gradient))
+                    if (!OXTGLinearGradient::Create({0, 0}, {1, 0}, t_ramp, p_paint.gradient.spread, p_paint.gradient.transform, t_gradient))
                     {
-                        MCGRelease(t_ramp);
+                        OXTGRelease(t_ramp);
                         break;
                     }
                 }
-                else if (p_paint.type == kMCGDrawingPaintTypeRadialGradient)
+                else if (p_paint.type == kOXTGDrawingPaintTypeRadialGradient)
                 {
-                    if (!MCGRadialGradient::Create({0, 0}, 1, t_ramp, p_paint.gradient.spread, p_paint.gradient.transform, t_gradient))
+                    if (!OXTGRadialGradient::Create({0, 0}, 1, t_ramp, p_paint.gradient.spread, p_paint.gradient.transform, t_gradient))
                     {
-                        MCGRelease(t_ramp);
+                        OXTGRelease(t_ramp);
                         break;
                     }
                 }
-                else if (p_paint.type == kMCGDrawingPaintTypeConicalGradient)
+                else if (p_paint.type == kOXTGDrawingPaintTypeConicalGradient)
                 {
-                    if (!MCGConicalGradient::Create({0, 0}, 1,
+                    if (!OXTGConicalGradient::Create({0, 0}, 1,
                                                             p_paint.conical_gradient.focal_point,
                                                             p_paint.conical_gradient.focal_radius,
                                                             t_ramp,
@@ -2359,43 +2359,43 @@ private:
                                                             p_paint.gradient.transform,
                                                             t_gradient))
                     {
-                        MCGRelease(t_ramp);
+                        OXTGRelease(t_ramp);
                         break;
                     }
                 }
                 
-                MCGRelease(t_ramp);
+                OXTGRelease(t_ramp);
                 
-                (!p_is_stroke ? MCGContextSetFillPaint
-                              : MCGContextSetStrokePaint)(gcontext, t_gradient);
+                (!p_is_stroke ? OXTGContextSetFillPaint
+                              : OXTGContextSetStrokePaint)(gcontext, t_gradient);
                 
-                MCGRelease(t_gradient);
+                OXTGRelease(t_gradient);
             }
             break;
                 
-            case kMCGDrawingPaintTypeCurrentColor:
+            case kOXTGDrawingPaintTypeCurrentColor:
                 if (current_color != nullptr)
                 {
-                    (!p_is_stroke ? MCGContextSetFillPaint
-                                  : MCGContextSetStrokePaint)(gcontext, current_color);
+                    (!p_is_stroke ? OXTGContextSetFillPaint
+                                  : OXTGContextSetStrokePaint)(gcontext, current_color);
                 }
                 else
                 {
-                    (!p_is_stroke ? MCGContextSetFillNone
-                                  : MCGContextSetStrokeNone)(gcontext);
+                    (!p_is_stroke ? OXTGContextSetFillNone
+                                  : OXTGContextSetStrokeNone)(gcontext);
                 }
             break;
         }
     }
 };
 
-void MCGContextPlaybackRectOfDrawing(MCGContextRef p_gcontext, MCSpan<const byte_t> p_drawing, MCGRectangle p_src_rect, MCGRectangle p_dst_rect, MCGPaintRef p_current_color)
+void OXTGContextPlaybackRectOfDrawing(OXTGContextRef p_gcontext, OXTSpan<const byte_t> p_drawing, OXTGRectangle p_src_rect, OXTGRectangle p_dst_rect, OXTGPaintRef p_current_color)
 {
-    MCGDrawingRenderVisitor t_render_visitor;
+    OXTGDrawingRenderVisitor t_render_visitor;
     t_render_visitor.gcontext = p_gcontext;
     t_render_visitor.current_color = p_current_color;
     
-    MCGDrawingContext t_context(p_drawing);
+    OXTGDrawingContext t_context(p_drawing);
     t_context.Execute(t_render_visitor, p_src_rect, p_dst_rect);
 }
 

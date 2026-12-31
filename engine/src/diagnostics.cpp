@@ -30,35 +30,35 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void write_line(MCStringRef p_line)
+static void write_line(OXTStringRef p_line)
 {
 	// (A locale can lack a letter: ISO-8859-1 has nothing for Japanese. Then UTF-8
 	// is better than nothing at all)
-	MCAutoStringRefAsSysString t_line;
-	MCAutoStringRefAsUTF8String t_utf8_line;
+	OXTAutoStringRefAsSysString t_line;
+	OXTAutoStringRefAsUTF8String t_utf8_line;
 	if (t_line.Lock(p_line))
 		fprintf(stderr, "%s\n", *t_line);
 	else if (t_utf8_line.Lock(p_line))
 		fprintf(stderr, "%s\n", *t_utf8_line);
 }
 
-void MCDiagnosticsWriteLine(const char *p_format, ...)
+void OXTDiagnosticsWriteLine(const char *p_format, ...)
 {
-	MCAutoStringRef t_line;
+	OXTAutoStringRef t_line;
 	va_list t_args;
 	va_start(t_args, p_format);
-	if (MCStringFormatV(&t_line, p_format, t_args))
+	if (OXTStringFormatV(&t_line, p_format, t_args))
 		write_line(*t_line);
 	va_end(t_args);
 }
 
-void MCDiagnosticsWriteEngineLine(const char *p_format, ...)
+void OXTDiagnosticsWriteEngineLine(const char *p_format, ...)
 {
-	MCAutoStringRef t_text, t_line;
+	OXTAutoStringRef t_text, t_line;
 	va_list t_args;
 	va_start(t_args, p_format);
-	if (MCStringFormatV(&t_text, p_format, t_args) &&
-	    MCStringFormat(&t_line, "%@: %@", MCStartupGetEnginePath(), *t_text))
+	if (OXTStringFormatV(&t_text, p_format, t_args) &&
+	    OXTStringFormat(&t_line, "%@: %@", OXTStartupGetEnginePath(), *t_text))
 		write_line(*t_line);
 	va_end(t_args);
 }

@@ -101,7 +101,7 @@ static int4 StringCompare(const char *p_left, int4 p_left_length, const char *p_
 		p_right_length = strlen(p_right);
 		
 	int4 t_comparison;
-	t_comparison = strncmp(p_left, p_right, MCU_min(p_left_length, p_right_length));
+	t_comparison = strncmp(p_left, p_right, OXTU_min(p_left_length, p_right_length));
 		
 	if (p_left_length == p_right_length)
 		return t_comparison;
@@ -139,21 +139,21 @@ int CStringCompare(const char *a, const char *b)
 
 //
 
-static MCTextListStyle bullet_char_to_liststyle(uint16_t p_codepoint)
+static OXTTextListStyle bullet_char_to_liststyle(uint16_t p_codepoint)
 {
-	MCTextListStyle t_style;
-	t_style = kMCTextListStyleDisc;
+	OXTTextListStyle t_style;
+	t_style = kOXTTextListStyleDisc;
 
 	switch(p_codepoint)
 	{
 	case 0x2022:
-		t_style = kMCTextListStyleDisc;
+		t_style = kOXTTextListStyleDisc;
 		break;
 	case 0x25E6:
-		t_style = kMCTextListStyleCircle;
+		t_style = kOXTTextListStyleCircle;
 		break;
 	case 0x25AA:
-		t_style = kMCTextListStyleSquare;
+		t_style = kOXTTextListStyleSquare;
 		break;
 	default:
 		break;
@@ -188,12 +188,12 @@ RTFReader::RTFReader(void)
 
 	m_table_cell = false;
 
-	m_default_text_encoding = kMCTextEncodingWindows1252;
+	m_default_text_encoding = kOXTTextEncodingWindows1252;
 	m_default_font = -1;
 
 	m_listtable_level_count = 0;
 	
-	m_list_style = kMCTextListStyleNone;
+	m_list_style = kOXTTextListStyleNone;
 	m_list_level = 0;
 
 	m_field_inst = nil;
@@ -220,8 +220,8 @@ RTFReader::RTFReader(void)
 
 RTFReader::~RTFReader(void)
 {
-	MCValueRelease(m_attributes . text_link);
-    MCValueRelease(m_attributes . text_metadata);
+	OXTValueRelease(m_attributes . text_link);
+    OXTValueRelease(m_attributes . text_metadata);
 
 	if (m_font_name != NULL)
 		free(m_font_name);
@@ -229,7 +229,7 @@ RTFReader::~RTFReader(void)
 		free(m_field_inst);
 }
 
-void RTFReader::SetConverter(MCTextConvertCallback p_writer, void *p_context)
+void RTFReader::SetConverter(OXTTextConvertCallback p_writer, void *p_context)
 {
 	m_converter = p_writer;
 	m_converter_context = p_context;
@@ -334,7 +334,7 @@ RTFStatus RTFReader::Parse(void)
 			else if (t_was_list_text)
 			{
 				if (m_list_skip)
-					m_state . SetListStyle(kMCTextListStyleSkip);
+					m_state . SetListStyle(kOXTTextListStyleSkip);
 			}
 			else if (t_was_field && m_state . GetDestination() != kRTFDestinationFldInst)
 			{
@@ -360,7 +360,7 @@ RTFStatus RTFReader::Parse(void)
 			// handle it. We ignore 'pn' destinations if we have a listtable though.
 			if (t_token == kRTFTokenLegacyList && m_lists . Count() == 0)
 			{
-				m_list_style = kMCTextListStyleNone;
+				m_list_style = kOXTTextListStyleNone;
 				m_list_level = 0;
 				m_state . SetDestination(kRTFDestinationLegacyList);
 			}
@@ -727,19 +727,19 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 	break;
 
 	case kRTFTokenAnsi:
-		m_default_text_encoding = kMCTextEncodingWindows1252;
+		m_default_text_encoding = kOXTTextEncodingWindows1252;
 	break;
 
 	case kRTFTokenMac:
-		m_default_text_encoding = kMCTextEncodingMacRoman;
+		m_default_text_encoding = kOXTTextEncodingMacRoman;
 	break;
 
 	case kRTFTokenPC:
-		m_default_text_encoding = (MCTextEncoding)(kMCTextEncodingWindowsNative + 437);
+		m_default_text_encoding = (OXTTextEncoding)(kOXTTextEncodingWindowsNative + 437);
 	break;
 
 	case kRTFTokenPCA:
-		m_default_text_encoding = (MCTextEncoding)(kMCTextEncodingWindowsNative + 850);
+		m_default_text_encoding = (OXTTextEncoding)(kOXTTextEncodingWindowsNative + 850);
 	break;
 
 	case kRTFTokenAnsiCodepage:
@@ -748,7 +748,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 			if (p_value < 0)
 				p_value = 65536 + p_value;
 			
-			m_default_text_encoding = (MCTextEncoding)(kMCTextEncodingWindowsNative + p_value);
+			m_default_text_encoding = (OXTTextEncoding)(kOXTTextEncodingWindowsNative + p_value);
 		}
 	break;
 
@@ -770,7 +770,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 
 	case kRTFTokenResetParagraphStyle:
 		// MW-2012-03-14: [[ RtfParaStyles ]] Reset all the paragraph styles to defaults.
-		m_state . SetListStyle(kMCTextListStyleNone);
+		m_state . SetListStyle(kOXTTextListStyleNone);
 		m_state . SetListLevel(0);
 		m_state . SetListIndex(0);
 		m_state . SetBorderWidth(0);
@@ -784,7 +784,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 		m_state . SetBorderColor(0xffffffff);
 			
 		// MW-2014-01-08: [[ Bug 11627 ]] Make sure the text alignment attribute is reset.
-		m_state . SetTextAlign(kMCTextTextAlignLeft);
+		m_state . SetTextAlign(kOXTTextTextAlignLeft);
 		break;
 
 	case kRTFTokenRow:
@@ -803,7 +803,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 		if (m_table_cell)
 		{
 			m_table_cell = false;
-			t_status = m_text . Output(9, kMCTextEncodingUTF16);
+			t_status = m_text . Output(9, kOXTTextEncodingUTF16);
 		}
 		if (t_status == kRTFStatusSuccess && m_attributes_changed)
 			t_status = Flush();
@@ -837,27 +837,27 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 	case kRTFTokenFont:
 		if (t_has_parameter)
 		{
-			static struct { int charset; MCTextEncoding encoding; } s_charset_mapping[] =
+			static struct { int charset; OXTTextEncoding encoding; } s_charset_mapping[] =
 			{
-				{ ANSI_CHARSET, kMCTextEncodingWindows1252 },
-				{ SYMBOL_CHARSET, kMCTextEncodingSymbol },
-				{ MAC_CHARSET , kMCTextEncodingMacRoman },
-				{ SHIFTJIS_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 932) },
-				{ HANGEUL_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 949) },
-				{ JOHAB_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1361) },
-				{ GB2312_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 936) },
-				{ CHINESEBIG5_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 950) },
-				{ GREEK_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1253) },
-				{ TURKISH_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1254) },
-				{ VIETNAMESE_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1258) },
-				{ HEBREW_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1255) },
-				{ ARABIC_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1256) },
-				{ BALTIC_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1257) },
-				{ RUSSIAN_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1251) },
-				{ THAI_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 874) },
-				{ EASTEUROPE_CHARSET, MCTextEncoding(kMCTextEncodingWindowsNative + 1250) },
-				{ /* PC437_CHARSET */ 254, MCTextEncoding(kMCTextEncodingWindowsNative + 437) },
-				{ -1, kMCTextEncodingUndefined }
+				{ ANSI_CHARSET, kOXTTextEncodingWindows1252 },
+				{ SYMBOL_CHARSET, kOXTTextEncodingSymbol },
+				{ MAC_CHARSET , kOXTTextEncodingMacRoman },
+				{ SHIFTJIS_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 932) },
+				{ HANGEUL_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 949) },
+				{ JOHAB_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1361) },
+				{ GB2312_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 936) },
+				{ CHINESEBIG5_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 950) },
+				{ GREEK_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1253) },
+				{ TURKISH_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1254) },
+				{ VIETNAMESE_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1258) },
+				{ HEBREW_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1255) },
+				{ ARABIC_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1256) },
+				{ BALTIC_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1257) },
+				{ RUSSIAN_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1251) },
+				{ THAI_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 874) },
+				{ EASTEUROPE_CHARSET, OXTTextEncoding(kOXTTextEncodingWindowsNative + 1250) },
+				{ /* PC437_CHARSET */ 254, OXTTextEncoding(kOXTTextEncodingWindowsNative + 437) },
+				{ -1, kOXTTextEncodingUndefined }
 			};
 
 			const char *t_new_font;
@@ -866,7 +866,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 			uint4 t_new_charset;
 			t_new_charset = m_fonts . GetCharset(p_value);
 
-			MCTextEncoding t_new_encoding;
+			OXTTextEncoding t_new_encoding;
 			if (t_new_charset == DEFAULT_CHARSET)
 				t_new_encoding = m_default_text_encoding;
 			else
@@ -937,12 +937,12 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 		if (t_status == kRTFStatusSuccess && m_table_cell)
 		{
 			m_table_cell = false;
-			t_status = m_text . Output(9, kMCTextEncodingUTF16);
+			t_status = m_text . Output(9, kOXTTextEncodingUTF16);
 		}
 		if (m_attributes_changed)
 			t_status = Flush();
 		if (t_status == kRTFStatusSuccess)
-			t_status = m_text . Output(9, kMCTextEncodingUTF16);
+			t_status = m_text . Output(9, kOXTTextEncodingUTF16);
 	break;
 
 	case kRTFTokenUnicode:
@@ -952,7 +952,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 			if (t_status == kRTFStatusSuccess && m_table_cell)
 			{
 				m_table_cell = false;
-				t_status = m_text . Output(9, kMCTextEncodingUTF16);
+				t_status = m_text . Output(9, kOXTTextEncodingUTF16);
 			}
 			
 			// MW-2014-03-14: [[ Bug 11771 ]] On Mac, HTML on the clipboard is translated
@@ -975,7 +975,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 				if (m_attributes_changed)
 					t_status = Flush();
 				if (t_status == kRTFStatusSuccess)
-					t_status = m_text . Output(p_value & 0xFFFF, kMCTextEncodingUTF16);
+					t_status = m_text . Output(p_value & 0xFFFF, kOXTTextEncodingUTF16);
 				if (t_status == kRTFStatusSuccess)
 					m_input_skip_count = m_state . GetUnicodeSkip();
 			}
@@ -985,14 +985,14 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 
 	case kRTFTokenCharacter:
 	{
-		MCTextEncoding t_encoding;
+		OXTTextEncoding t_encoding;
 		t_encoding = m_state . GetTextEncoding();
-		if (t_encoding == kMCTextEncodingUndefined)
+		if (t_encoding == kOXTTextEncodingUndefined)
 			t_encoding = m_default_text_encoding;
 		if (t_status == kRTFStatusSuccess && m_table_cell)
 		{
 			m_table_cell = false;
-			t_status = m_text . Output(9, kMCTextEncodingUTF16);
+			t_status = m_text . Output(9, kOXTTextEncodingUTF16);
 		}
 		if (m_attributes_changed)
 			t_status = Flush();
@@ -1003,19 +1003,19 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 
 	// MW-2010-01-08: [[ Bug 8143 ]] Make sure we handle special chars and map then to UTF-16
 	case kRTFTokenBullet:
-		t_status = m_text . Output(0x2022, kMCTextEncodingUTF16);
+		t_status = m_text . Output(0x2022, kOXTTextEncodingUTF16);
 		break;
 	case kRTFTokenLeftQuote:
-		t_status = m_text . Output(0x2018, kMCTextEncodingUTF16);
+		t_status = m_text . Output(0x2018, kOXTTextEncodingUTF16);
 		break;
 	case kRTFTokenRightQuote:
-		t_status = m_text . Output(0x2019, kMCTextEncodingUTF16);
+		t_status = m_text . Output(0x2019, kOXTTextEncodingUTF16);
 		break;
 	case kRTFTokenLeftDoubleQuote:
-		t_status = m_text . Output(0x201C, kMCTextEncodingUTF16);
+		t_status = m_text . Output(0x201C, kOXTTextEncodingUTF16);
 		break;
 	case kRTFTokenRightDoubleQuote:
-		t_status = m_text . Output(0x201D, kMCTextEncodingUTF16);
+		t_status = m_text . Output(0x201D, kOXTTextEncodingUTF16);
 		break;
 			
 	// Handle the 'listselect' style lists.
@@ -1068,13 +1068,13 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 			m_state . SetSpaceBelow(p_value);
 		break;
 	case kRTFTokenLeftJustify:
-		m_state . SetTextAlign(kMCTextTextAlignLeft);
+		m_state . SetTextAlign(kOXTTextTextAlignLeft);
 		break;
 	case kRTFTokenRightJustify:
-		m_state . SetTextAlign(kMCTextTextAlignRight);
+		m_state . SetTextAlign(kOXTTextTextAlignRight);
 		break;
 	case kRTFTokenCenterJustify:
-		m_state . SetTextAlign(kMCTextTextAlignCenter);
+		m_state . SetTextAlign(kOXTTextTextAlignCenter);
 		break;
 	}
 	
@@ -1213,29 +1213,29 @@ void RTFReader::ProcessField(void)
 
 	if (t_type != nil && t_data != nil)
 	{
-		MCNameRef t_name;
-		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t *)t_data, strlen(t_data), t_name);
+		OXTNameRef t_name;
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)t_data, strlen(t_data), t_name);
         
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCStringCreateWithCString(t_data, &t_string);
-		if (MCU_strcasecmp(t_type, "HYPERLINK") == 0)
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTStringCreateWithCString(t_data, &t_string);
+		if (OXTU_strcasecmp(t_type, "HYPERLINK") == 0)
 		{
             m_state . SetHyperlink(t_name);
 			m_state . SetFontStyle(m_state . GetFontStyle() | kRTFFontStyleLink);
 		}
-		else if (MCU_strcasecmp(t_type, "LCANCHOR") == 0)
+		else if (OXTU_strcasecmp(t_type, "LCANCHOR") == 0)
 		{
 			m_state . SetHyperlink(t_name);
 		}
-		else if (MCU_strcasecmp(t_type, "LCMETADATA") == 0)
+		else if (OXTU_strcasecmp(t_type, "LCMETADATA") == 0)
         {
             m_state . SetMetadata(*t_string);
 		}
-		else if (MCU_strcasecmp(t_type, "LCLINEMETADATA") == 0)
+		else if (OXTU_strcasecmp(t_type, "LCLINEMETADATA") == 0)
         {
             m_state . SetParagraphMetadata(*t_string);
 		}
-		MCValueRelease(t_name);
+		OXTValueRelease(t_name);
 	}
 
 	free(m_field_inst);
@@ -1296,30 +1296,30 @@ RTFStatus RTFReader::ParseLegacyList(RTFToken p_token, int4 p_value)
 	switch(t_token)
 	{
 	case kRTFTokenLegacyListLevel:
-		m_list_level = MCU_max(MCU_min(p_value, 9), 1);
+		m_list_level = OXTU_max(OXTU_min(p_value, 9), 1);
 		break;
 	case kRTFTokenLegacyListBulletLevel:
-		m_list_style = kMCTextListStyleDisc;
+		m_list_style = kOXTTextListStyleDisc;
 		m_list_level = 1;
 		break;
 	case kRTFTokenLegacyListBodyLevel:
-		m_list_style = kMCTextListStyleDecimal;
+		m_list_style = kOXTTextListStyleDecimal;
 		m_list_level = 1;
 		break;
 	case kRTFTokenLegacyListDecimalNumbering:
-		m_list_style = kMCTextListStyleDecimal;
+		m_list_style = kOXTTextListStyleDecimal;
 		break;
 	case kRTFTokenLegacyListLowercaseAlphabeticNumbering:
-		m_list_style = kMCTextListStyleLowerCaseLetter;
+		m_list_style = kOXTTextListStyleLowerCaseLetter;
 		break;
 	case kRTFTokenLegacyListLowercaseRomanNumbering:
-		m_list_style = kMCTextListStyleLowerCaseRoman;
+		m_list_style = kOXTTextListStyleLowerCaseRoman;
 		break;
 	case kRTFTokenLegacyListUppercaseAlphabeticNumbering:
-		m_list_style = kMCTextListStyleUpperCaseLetter;
+		m_list_style = kOXTTextListStyleUpperCaseLetter;
 		break;
 	case kRTFTokenLegacyListUppercaseRomanNumbering:
-		m_list_style = kMCTextListStyleUpperCaseRoman;
+		m_list_style = kOXTTextListStyleUpperCaseRoman;
 		break;
 	case kRTFTokenLegacyListPrefixText:
 		m_state . SetDestination(kRTFDestinationLegacyListPrefix);
@@ -1361,9 +1361,9 @@ RTFStatus RTFReader::ParseLegacyListPrefix(RTFToken p_token, int4 p_value)
 
 		case kRTFTokenCharacter:
 		{
-			MCTextEncoding t_encoding;
+			OXTTextEncoding t_encoding;
 			t_encoding = m_state . GetTextEncoding();
-			if (t_encoding == kMCTextEncodingUndefined)
+			if (t_encoding == kOXTTextEncodingUndefined)
 				t_encoding = m_default_text_encoding;
 
 			uint8_t t_input;
@@ -1371,7 +1371,7 @@ RTFStatus RTFReader::ParseLegacyListPrefix(RTFToken p_token, int4 p_value)
 
 			uint16_t t_output;
 			uint32_t t_read;
-			if (MCTextEncodeToUnicode(t_encoding, &t_input, 1, &t_output, 2, t_read) && t_read == 2)
+			if (OXTTextEncodeToUnicode(t_encoding, &t_input, 1, &t_output, 2, t_read) && t_read == 2)
 				t_bullet_char = t_output;
 		}
 		break;
@@ -1406,19 +1406,19 @@ RTFStatus RTFReader::ParseListTable(RTFToken p_token, int4 p_value)
 	case kRTFTokenLevelFormat:
 		if (m_listtable_level_count < 9)
 		{
-			MCTextListStyle t_style;
+			OXTTextListStyle t_style;
 			switch(p_value)
 			{
 			// MW-2012-10-10: [[ Bug 10209 ]] Map 22 to decimal at the moment.
 			case 22:
-			case 0: t_style = kMCTextListStyleDecimal; break;
+			case 0: t_style = kOXTTextListStyleDecimal; break;
 			
-			case 1: t_style = kMCTextListStyleUpperCaseRoman; break;
-			case 2: t_style = kMCTextListStyleLowerCaseRoman; break;
-			case 3: t_style = kMCTextListStyleUpperCaseLetter; break;
-			case 4: t_style = kMCTextListStyleLowerCaseLetter; break;
-			case 23: t_style = kMCTextListStyleNone; break;
-			default: t_style = kMCTextListStyleNone; break;
+			case 1: t_style = kOXTTextListStyleUpperCaseRoman; break;
+			case 2: t_style = kOXTTextListStyleLowerCaseRoman; break;
+			case 3: t_style = kOXTTextListStyleUpperCaseLetter; break;
+			case 4: t_style = kOXTTextListStyleLowerCaseLetter; break;
+			case 23: t_style = kOXTTextListStyleNone; break;
+			default: t_style = kOXTTextListStyleNone; break;
 			}
 			m_lists . SetStyle(m_listtable_level_count, t_style);
 		}
@@ -1459,9 +1459,9 @@ RTFStatus RTFReader::ParseListTableLevelText(RTFToken p_token, int4 p_value)
 			
 		case kRTFTokenCharacter:
 		{
-			MCTextEncoding t_encoding;
+			OXTTextEncoding t_encoding;
 			t_encoding = m_state . GetTextEncoding();
-			if (t_encoding == kMCTextEncodingUndefined)
+			if (t_encoding == kOXTTextEncodingUndefined)
 				t_encoding = m_default_text_encoding;
 			
 			uint8_t t_input;
@@ -1471,7 +1471,7 @@ RTFStatus RTFReader::ParseListTableLevelText(RTFToken p_token, int4 p_value)
 			{
 				uint16_t t_output;
 				uint32_t t_read;
-				if (MCTextEncodeToUnicode(t_encoding, &t_input, 1, &t_output, 2, t_read) && t_read == 2)
+				if (OXTTextEncodeToUnicode(t_encoding, &t_input, 1, &t_output, 2, t_read) && t_read == 2)
 					t_bullet_char = t_output;
 			}
 		}
@@ -1538,9 +1538,9 @@ RTFStatus RTFReader::ParseListText(RTFToken p_token, int4 p_value)
 
 		case kRTFTokenCharacter:
 		{
-			MCTextEncoding t_encoding;
+			OXTTextEncoding t_encoding;
 			t_encoding = m_state . GetTextEncoding();
-			if (t_encoding == kMCTextEncodingUndefined)
+			if (t_encoding == kOXTTextEncodingUndefined)
 				t_encoding = m_default_text_encoding;
 
 			uint8_t t_input;
@@ -1548,7 +1548,7 @@ RTFStatus RTFReader::ParseListText(RTFToken p_token, int4 p_value)
 
 			uint16_t t_output;
 			uint32_t t_read;
-			if (MCTextEncodeToUnicode(t_encoding, &t_input, 1, &t_output, 2, t_read) && t_read == 2)
+			if (OXTTextEncodeToUnicode(t_encoding, &t_input, 1, &t_output, 2, t_read) && t_read == 2)
 				if (t_output != ' ')
 					m_list_skip = false;
 		}
@@ -1579,7 +1579,7 @@ RTFStatus RTFReader::Flush(bool p_force)
 	if (!m_attributes_changed && !p_force)
 		return t_status;
 
-	MCTextBlock t_block;
+	OXTTextBlock t_block;
 	bool t_changed;
 	t_changed = false;
 	if (m_attributes_changed)
@@ -1611,15 +1611,15 @@ RTFStatus RTFReader::Flush(bool p_force)
 		else
 			t_block . text_shift = 0;
 		
-		if (m_state . GetHyperlink() != kMCEmptyName)
-            t_block.text_link = MCValueRetain(m_state . GetHyperlink());
+		if (m_state . GetHyperlink() != kOXTEmptyName)
+            t_block.text_link = OXTValueRetain(m_state . GetHyperlink());
 		else
 			t_block . text_link = nil;
 
-        if (m_state . GetMetadata() != kMCEmptyString)
-            /* UNCHECKED */ MCStringCopy(m_state . GetMetadata(), t_block . text_metadata);
+        if (m_state . GetMetadata() != kOXTEmptyString)
+            /* UNCHECKED */ OXTStringCopy(m_state . GetMetadata(), t_block . text_metadata);
 		else
-			t_block . text_metadata = MCValueRetain(kMCEmptyString);
+			t_block . text_metadata = OXTValueRetain(kOXTEmptyString);
 
 		t_block . string_native = false;
 		t_block . string_buffer = NULL;
@@ -1661,9 +1661,9 @@ RTFStatus RTFReader::Flush(bool p_force)
 
 	if (t_changed)
 	{
-        MCValueRelease(m_attributes . text_metadata);
-        MCValueRelease(m_attributes . text_link);
-		memcpy(&m_attributes, &t_block, sizeof(MCTextBlock));
+        OXTValueRelease(m_attributes . text_metadata);
+        OXTValueRelease(m_attributes . text_link);
+		memcpy(&m_attributes, &t_block, sizeof(OXTTextBlock));
 		m_attributes_changed = false;
 	}
 
@@ -1674,8 +1674,8 @@ RTFStatus RTFReader::Paragraph(void)
 {
 	// MW-2012-03-14: [[ RtfParaStyles ]] Build the paragraph style record up
 	//   to apply to the new paragraph.
-	MCTextParagraph t_para;
-	memset(&t_para, 0, sizeof(MCTextParagraph));
+	OXTTextParagraph t_para;
+	memset(&t_para, 0, sizeof(OXTTextParagraph));
 	t_para . text_align = m_state . GetTextAlign();
 	t_para . border_width = twips_to_pixels(m_state . GetBorderWidth());
 	t_para . padding = twips_to_pixels(m_state . GetPadding());
@@ -1688,7 +1688,7 @@ RTFStatus RTFReader::Paragraph(void)
 	t_para . border_color = m_state . GetBorderColor();
 	t_para . metadata = m_state . GetParagraphMetadata();
 
-	if (m_lists . Count() == 0 || m_state . GetListStyle() == kMCTextListStyleSkip)
+	if (m_lists . Count() == 0 || m_state . GetListStyle() == kOXTTextListStyleSkip)
 	{
 		t_para . list_style = m_state . GetListStyle();
 		t_para . list_depth = m_state . GetListLevel() + 1;
@@ -1701,7 +1701,7 @@ RTFStatus RTFReader::Paragraph(void)
 			uint32_t t_level;
 			t_level = m_state . GetListLevel();
 
-			MCTextListStyle t_style;
+			OXTTextListStyle t_style;
 			if (m_lists . Get(t_list_id, t_level + 1, t_style))
 			{
 				t_para . list_style = t_style;
@@ -1858,7 +1858,7 @@ RTFStatus RTFReader::LookupNibble(int4 p_char, int4& r_nibble)
 	return kRTFStatusSuccess;
 }
 
-bool RTFRead(const char *p_rtf, uint4 p_rtf_length, MCTextConvertCallback p_writer, void *p_writer_context)
+bool RTFRead(const char *p_rtf, uint4 p_rtf_length, OXTTextConvertCallback p_writer, void *p_writer_context)
 {
 	RTFReader t_reader;
 	t_reader . SetConverter(p_writer, p_writer_context);

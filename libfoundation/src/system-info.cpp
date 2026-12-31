@@ -17,8 +17,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "system-private.h"
 
-MC_DLLEXPORT_DEF bool
-MCSInfoGetArchitecture(MCStringRef & r_string)
+OXT_DLLEXPORT_DEF bool
+OXTSInfoGetArchitecture(OXTStringRef & r_string)
 {
     const char t_arch[] =
 #if defined(__X86__) || defined(__i386__)
@@ -36,5 +36,5 @@ MCSInfoGetArchitecture(MCStringRef & r_string)
 #endif
     ;
     
-    return MCStringCreateWithCString (t_arch, r_string);
+    return OXTStringCreateWithCString (t_arch, r_string);
 }

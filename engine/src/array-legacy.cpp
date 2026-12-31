@@ -43,7 +43,7 @@ struct measure_array_context_t
 };
 
 // OXT-Beyond: A key as the formats before 7.0 write it: native, a character
-//   with no native form as "?". It is a copy. MCStringGetCString made the
+//   with no native form as "?". It is a copy. OXTStringGetCString made the
 //   key itself native when its record was measured, and a key is a name
 //   that every array with it shares, so arrayEncode with a version before
 //   7.0, and saving a stack in a format before 7.0 with arrays in its
@@ -51,15 +51,15 @@ struct measure_array_context_t
 //   the stack, to "?" in memory, where the key they had then found
 //   nothing. The copy has the characters the key was changed to, so what
 //   is written is as before.
-static bool legacy_array_key(MCNameRef p_key, MCStringRef& r_native)
+static bool legacy_array_key(OXTNameRef p_key, OXTStringRef& r_native)
 {
-	return MCStringNativeCopy(MCNameGetString(p_key), r_native);
+	return OXTStringNativeCopy(OXTNameGetString(p_key), r_native);
 }
 
 // The bytes of a native key up to its first nul, as before
-static uindex_t legacy_array_key_length(MCStringRef p_native_key)
+static uindex_t legacy_array_key_length(OXTStringRef p_native_key)
 {
-	return MCCStringLength(MCStringGetCString(p_native_key));
+	return OXTCStringLength(OXTStringGetCString(p_native_key));
 }
 
 // OXT-Beyond: The length of a text value as save_array_to_stream writes it:
@@ -68,22 +68,22 @@ static uindex_t legacy_array_key_length(MCStringRef p_native_key)
 //   that NFC composes (an "e" and its accent, one native "é"), so the
 //   size of the array custom properties was too big, and a stack saved in
 //   a format before 7.0 with such a character in one could not be opened.
-static uindex_t legacy_value_length(MCStringRef p_value)
+static uindex_t legacy_value_length(OXTStringRef p_value)
 {
-	if (MCStringIsNative(p_value))
-		return MCStringGetLength(p_value);
+	if (OXTStringIsNative(p_value))
+		return OXTStringGetLength(p_value);
 
-	MCAutoStringRefAsNativeChars t_native;
+	OXTAutoStringRefAsNativeChars t_native;
 	const char_t *t_chars;
 	uindex_t t_length;
 	if (!t_native.Lock(p_value, t_chars, t_length))
 		// (with no memory for it, as before: the value is written from such
 		// a copy, so then it is not written)
-		return MCStringGetLength(p_value);
+		return OXTStringGetLength(p_value);
 	return t_length;
 }
 
-static bool measure_array_entry_with_key(uindex_t p_key_length, MCValueRef p_value, uint32_t& r_size)
+static bool measure_array_entry_with_key(uindex_t p_key_length, OXTValueRef p_value, uint32_t& r_size)
 {
 	// Size of record is:
 	//   1 byte - identifier
@@ -92,43 +92,43 @@ static bool measure_array_entry_with_key(uindex_t p_key_length, MCValueRef p_val
 
 	uint32_t t_size;
 	t_size = 1 + 4 + p_key_length + 1;
-	switch(MCValueGetTypeCode(p_value))
+	switch(OXTValueGetTypeCode(p_value))
 	{
-	case kMCValueTypeCodeNull:
+	case kOXTValueTypeCodeNull:
 		break;
-	case kMCValueTypeCodeBoolean:
-		t_size += 4 + (p_value == kMCTrue ? 4 : 5);
+	case kOXTValueTypeCodeBoolean:
+		t_size += 4 + (p_value == kOXTTrue ? 4 : 5);
 		break;
-	case kMCValueTypeCodeString:
-		t_size += 4 + legacy_value_length((MCStringRef)p_value);
+	case kOXTValueTypeCodeString:
+		t_size += 4 + legacy_value_length((OXTStringRef)p_value);
 		break;
-	case kMCValueTypeCodeName:
-		t_size += 4 + legacy_value_length(MCNameGetString((MCNameRef)p_value));
+	case kOXTValueTypeCodeName:
+		t_size += 4 + legacy_value_length(OXTNameGetString((OXTNameRef)p_value));
         break;
-	case kMCValueTypeCodeNumber:
+	case kOXTValueTypeCodeNumber:
 		t_size += 8;
 		break;
-	case kMCValueTypeCodeArray:
+	case kOXTValueTypeCodeArray:
 		// OXT-Beyond: An empty array is written as empty text, its length
 		//   and no characters (save_array_to_stream): 4 bytes, where the 5
 		//   of an array with no entries was measured, and a stack saved in
 		//   a format before 7.0 with one in an array custom property could
 		//   not be opened.
-		if (MCArrayGetCount((MCArrayRef)p_value) == 0)
+		if (OXTArrayGetCount((OXTArrayRef)p_value) == 0)
 			t_size += 4;
 		else
 		{
 			uint32_t t_array_size;
-			if (!MCArrayMeasureForStreamLegacy((MCArrayRef)p_value, false, t_array_size))
+			if (!OXTArrayMeasureForStreamLegacy((OXTArrayRef)p_value, false, t_array_size))
 				return false;
 			t_size += t_array_size;
 		}
 		break;
-    case kMCValueTypeCodeData:
-        t_size += 4 + MCDataGetLength((MCDataRef)p_value);
+    case kOXTValueTypeCodeData:
+        t_size += 4 + OXTDataGetLength((OXTDataRef)p_value);
         break;
 	default:
-		MCAssert(false);
+		OXTAssert(false);
 		break;
 	}
 
@@ -136,23 +136,23 @@ static bool measure_array_entry_with_key(uindex_t p_key_length, MCValueRef p_val
 	return true;
 }
 
-static bool measure_array_entry(MCNameRef p_key, MCValueRef p_value, uint32_t& r_size)
+static bool measure_array_entry(OXTNameRef p_key, OXTValueRef p_value, uint32_t& r_size)
 {
-	MCAutoStringRef t_key;
+	OXTAutoStringRef t_key;
 	if (!legacy_array_key(p_key, &t_key))
 		// (with no memory for the copy, its length as it is: the key is
 		// written from a copy too, so then it is not written)
-		return measure_array_entry_with_key(MCStringGetLength(MCNameGetString(p_key)), p_value, r_size);
+		return measure_array_entry_with_key(OXTStringGetLength(OXTNameGetString(p_key)), p_value, r_size);
 	return measure_array_entry_with_key(legacy_array_key_length(*t_key), p_value, r_size);
 }
 
-static bool measure_array(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool measure_array(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	measure_array_context_t *ctxt;
 	ctxt = (measure_array_context_t *)p_context;
 
 	if (ctxt -> nested_only &&
-		MCValueGetTypeCode(p_value) != kMCValueTypeCodeArray)
+		OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeArray)
 		return true;
 
 	uint32_t t_size;
@@ -163,17 +163,17 @@ static bool measure_array(void *p_context, MCArrayRef p_array, MCNameRef p_key, 
 	return true;
 }
 
-bool MCArrayMeasureForStreamLegacy(MCArrayRef self, bool p_nested_only, uint32_t& r_size)
+bool OXTArrayMeasureForStreamLegacy(OXTArrayRef self, bool p_nested_only, uint32_t& r_size)
 {
 	char t_here;
-	if (MCCallStackIsNearlyFull(&t_here))
+	if (OXTCallStackIsNearlyFull(&t_here))
 		return false;
 
 	measure_array_context_t ctxt;
 	ctxt . size = 0;
 	ctxt . nested_only = p_nested_only;
 	
-	if (!MCArrayApply(self, measure_array, &ctxt))
+	if (!OXTArrayApply(self, measure_array, &ctxt))
 		return false;
 
 	// If we are measuring nested elements only, and there are none, we measure
@@ -185,22 +185,22 @@ bool MCArrayMeasureForStreamLegacy(MCArrayRef self, bool p_nested_only, uint32_t
 	return true;
 }
 
-static bool is_array_nested(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool is_array_nested(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
-	if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray)
+	if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeArray)
 		return false;
 
 	return true;
 }
 
-bool MCArrayIsNestedLegacy(MCArrayRef self)
+bool OXTArrayIsNestedLegacy(OXTArrayRef self)
 {
 	// The 'is_array_nested' method terminates when it encounters an array value;
 	// therefore if the array is nested, it will return false.
-	return !MCArrayApply(self, is_array_nested, nil);
+	return !OXTArrayApply(self, is_array_nested, nil);
 }
 
-IO_stat MCArrayLoadFromHandleLegacy(MCArrayRef self, IO_handle p_stream)
+IO_stat OXTArrayLoadFromHandleLegacy(OXTArrayRef self, IO_handle p_stream)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -216,8 +216,8 @@ IO_stat MCArrayLoadFromHandleLegacy(MCArrayRef self, IO_handle p_stream)
 		t_large = (t_nfilled & SAVE_LARGE) != 0;
 		t_nfilled &= ~(SAVE_ENCRYPTED | SAVE_LARGE);
 		
-		t_encrypted = MCStackSecurityIsIOEncryptionEnabled();
-		MCStackSecuritySetIOEncryptionEnabled(t_decrypt);
+		t_encrypted = OXTStackSecurityIsIOEncryptionEnabled();
+		OXTStackSecuritySetIOEncryptionEnabled(t_decrypt);
 	}
 
 	if (t_stat == IO_NORMAL)
@@ -229,8 +229,8 @@ IO_stat MCArrayLoadFromHandleLegacy(MCArrayRef self, IO_handle p_stream)
 		t_nprops = t_nfilled;
 		while(t_nprops-- && t_stat == IO_NORMAL)
 		{
-			MCNewAutoNameRef t_name;
-			MCAutoValueRef t_value;
+			OXTNewAutoNameRef t_name;
+			OXTAutoValueRef t_value;
 
 			char *t_key = nil;
 			uint32_t t_length = 0;
@@ -239,37 +239,37 @@ IO_stat MCArrayLoadFromHandleLegacy(MCArrayRef self, IO_handle p_stream)
 			// so we pass p_translate = true.
 			t_stat = IO_read_string_legacy_full(t_key, t_length, p_stream, 1, true, true);
 			if (t_stat == IO_NORMAL)
-				if (!MCNameCreateWithNativeChars((const char_t*)t_key, t_length, &t_name))
+				if (!OXTNameCreateWithNativeChars((const char_t*)t_key, t_length, &t_name))
 					t_stat = IO_ERROR;
 			
-			MCMemoryDeallocate(t_key);
+			OXTMemoryDeallocate(t_key);
 			
 			char *t_buffer = nil;
 			if (t_stat == IO_NORMAL)
 				t_stat = IO_read_string_legacy_full(t_buffer, t_length, p_stream, t_size, false, false);
 			
 			if (t_stat == IO_NORMAL)
-				if (!MCStringCreateWithNativeChars((const char_t *)t_buffer, t_length, (MCStringRef&)&t_value))
+				if (!OXTStringCreateWithNativeChars((const char_t *)t_buffer, t_length, (OXTStringRef&)&t_value))
 					t_stat = IO_ERROR;
 			
-			MCMemoryDeallocate(t_buffer);
+			OXTMemoryDeallocate(t_buffer);
 
 			if (t_stat == IO_NORMAL)
-				if (!MCArrayStoreValue(self, true, *t_name, *t_value))
+				if (!OXTArrayStoreValue(self, true, *t_name, *t_value))
 					t_stat = IO_ERROR;
 		}
 		
-		MCStackSecuritySetIOEncryptionEnabled(t_encrypted);
+		OXTStackSecuritySetIOEncryptionEnabled(t_encrypted);
 	}
 
 	return t_stat;
 }
 
-IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stream)
+IO_stat OXTArrayLoadFromStreamLegacy(OXTArrayRef self, OXTObjectInputStream& p_stream)
 {
 	// OXT-Beyond: Damage, or made up, when arrays are in each other so deep.
 	char t_here;
-	if (MCCallStackIsNearlyFull(&t_here))
+	if (OXTCallStackIsNearlyFull(&t_here))
 		return IO_ERROR;
 
 	IO_stat t_stat;
@@ -295,23 +295,23 @@ IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stre
 		if (t_stat == IO_NORMAL)
 			t_stat = p_stream . ReadU32(t_length);
 
-		MCAutoStringRef t_key;
+		OXTAutoStringRef t_key;
 		if (t_stat == IO_NORMAL)
 			t_stat = p_stream . ReadStringRefNew(&t_key, false);
         
-		MCNewAutoNameRef t_key_name;
+		OXTNewAutoNameRef t_key_name;
 		if (t_stat == IO_NORMAL)
 		{
-			if (!MCStringIsEmpty(*t_key))
+			if (!OXTStringIsEmpty(*t_key))
 			{
-				if (!MCNameCreate(*t_key, &t_key_name))
+				if (!OXTNameCreate(*t_key, &t_key_name))
 					t_stat = IO_ERROR;
 			}
 			else
-				t_key_name = kMCEmptyName;
+				t_key_name = kOXTEmptyName;
 		}
 
-		MCValueRef t_value;
+		OXTValueRef t_value;
 		t_value = nil;
 		if (t_stat == IO_NORMAL)
 		{
@@ -320,7 +320,7 @@ IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stre
 			case VF_UNDEFINED:
 				// OXT-Beyond: Kept, as it is released below. Without that the
 				//   engine lost its empty string after some hundred of these.
-				t_value = MCValueRetain(kMCEmptyString);
+				t_value = OXTValueRetain(kOXTEmptyString);
 				break;
 			case VF_STRING:
 				{
@@ -336,7 +336,7 @@ IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stre
 					char *t_string;
 					t_string = nil;
 					if (t_stat == IO_NORMAL)
-						if (!MCMemoryNewArray(t_string_length, t_string))
+						if (!OXTMemoryNewArray(t_string_length, t_string))
 							t_stat = IO_ERROR;
 
 					if (t_stat == IO_NORMAL)
@@ -345,18 +345,18 @@ IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stre
 					if (t_stat == IO_NORMAL)
 					{
                         // AL-2014-04-14: [[ Bug 11989 ]] Prevent memory leak in array loading.
-						MCStringRef t_string_val;
+						OXTStringRef t_string_val;
                         t_string_val = nil;
-						if (MCStringCreateWithNativeChars((const char_t *)t_string, t_string_length, t_string_val))
+						if (OXTStringCreateWithNativeChars((const char_t *)t_string, t_string_length, t_string_val))
 							t_value = t_string_val;
 						else
                         {
 							t_stat = IO_ERROR;
-                            MCValueRelease(t_string_val);
+                            OXTValueRelease(t_string_val);
                         }
 					}
 
-					MCMemoryDeleteArray(t_string);
+					OXTMemoryDeleteArray(t_string);
 				}
 				break;
 			case VF_BOTH:
@@ -367,30 +367,30 @@ IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stre
 					if (t_stat == IO_NORMAL)
 					{
                         // AL-2014-04-14: [[ Bug 11989 ]] Prevent memory leak in array loading.
-						MCNumberRef t_number;
+						OXTNumberRef t_number;
                         t_number = nil;
-						if (MCNumberCreateWithReal(t_real, t_number))
+						if (OXTNumberCreateWithReal(t_real, t_number))
 							t_value = t_number;
 						else
                         {
 							t_stat = IO_ERROR;
-                            MCValueRelease(t_number);
+                            OXTValueRelease(t_number);
                         }
 					}
 				}
 				break;
 			case VF_ARRAY:
 				{
-					MCArrayRef t_array;
+					OXTArrayRef t_array;
 					t_array = nil;
-					if (!MCArrayCreateMutable(t_array))
+					if (!OXTArrayCreateMutable(t_array))
 						t_stat = IO_ERROR;
 					if (t_stat == IO_NORMAL)
-						t_stat = MCArrayLoadFromStreamLegacy(t_array, p_stream);
+						t_stat = OXTArrayLoadFromStreamLegacy(t_array, p_stream);
 					if (t_stat == IO_NORMAL)
 						t_value = t_array;
 					else
-						MCValueRelease(t_array);
+						OXTValueRelease(t_array);
 				}
 				break;
             // AL-2014-05-23: [[ Bug 12493 ]] Prevent crash cause by bad type data while decoding array
@@ -400,10 +400,10 @@ IO_stat MCArrayLoadFromStreamLegacy(MCArrayRef self, MCObjectInputStream& p_stre
 		}
 
 		if (t_stat == IO_NORMAL)
-			if (!MCArrayStoreValue(self, true, *t_key_name, t_value))
+			if (!OXTArrayStoreValue(self, true, *t_key_name, t_value))
 				t_stat = IO_ERROR;
 
-		MCValueRelease(t_value);
+		OXTValueRelease(t_value);
 	}
 
 	return t_stat;
@@ -415,22 +415,22 @@ struct array_info_context_t
 	uindex_t non_array_count;
 };
 
-static bool get_array_info(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool get_array_info(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	array_info_context_t *ctxt;
 	ctxt = (array_info_context_t *)p_context;
 
-	if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString &&
-		MCStringGetLength((MCStringRef)p_value) > MAXUINT2)
+	if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString &&
+		OXTStringGetLength((OXTStringRef)p_value) > MAXUINT2)
 		ctxt -> is_large = true;
     
     // MW-2014-10-21: [[ Bug 13732 ]] Make sure we check the length of dataref's too to
     //   ensure we mark the array as large if necessary.
-    if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeData &&
-        MCDataGetLength((MCDataRef)p_value) > MAXUINT2)
+    if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeData &&
+        OXTDataGetLength((OXTDataRef)p_value) > MAXUINT2)
         ctxt -> is_large = true;
 
-	if (MCValueGetTypeCode(p_value) != kMCValueTypeCodeArray)
+	if (OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeArray)
 		ctxt -> non_array_count += 1;
 
 	return true;
@@ -442,7 +442,7 @@ struct save_array_to_handle_context_t
 	IO_handle stream;
 };
 
-static bool save_array_to_handle(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool save_array_to_handle(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	save_array_to_handle_context_t *ctxt;
 	ctxt = (save_array_to_handle_context_t *)p_context;
@@ -450,7 +450,7 @@ static bool save_array_to_handle(void *p_context, MCArrayRef p_array, MCNameRef 
 	IO_handle t_stream;
 	t_stream = ctxt -> stream;
 
-	if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray)
+	if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeArray)
 		return true;
 
 	IO_stat t_stat;
@@ -458,11 +458,11 @@ static bool save_array_to_handle(void *p_context, MCArrayRef p_array, MCNameRef 
 
 	if (t_stat == IO_NORMAL)
 	{
-		MCAutoMallocPointer<char> t_key_string;
+		OXTAutoMallocPointer<char> t_key_string;
         
         // SN-2015-04-23: [[ Bug 15258 ]] We don't want to nativise the string,
         //  but rather to get a C-String copy of it.
-        if (!MCStringConvertToCString(MCNameGetString(p_key), &t_key_string))
+        if (!OXTStringConvertToCString(OXTNameGetString(p_key), &t_key_string))
             return false;
         
 		// IM-2013-04-04: [[ BZ 10811 ]] pre 6.0 versions of loadkeys() expect
@@ -481,9 +481,9 @@ static bool save_array_to_handle(void *p_context, MCArrayRef p_array, MCNameRef 
 			t_stat = IO_write_cstring_legacy(*t_key_string, t_stream, 1);
 	}
 
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	if (t_stat == IO_NORMAL)
-		if (!MCValueConvertToStringForSave(p_value, &t_string))
+		if (!OXTValueConvertToStringForSave(p_value, &t_string))
 			t_stat = IO_ERROR;
 
 	if (t_stat == IO_NORMAL)
@@ -496,30 +496,30 @@ static bool save_array_to_handle(void *p_context, MCArrayRef p_array, MCNameRef 
 		
         // SN-2015-04-23: [[ Bug 15258 ]] We don't want to nativise the string,
         //  but rather to get a C-String copy of it.
-        MCAutoMallocPointer<char_t> t_c_string;
+        OXTAutoMallocPointer<char_t> t_c_string;
         uindex_t t_length;
         
         // SN-2015-06-03: [[ Bug 15455 ]] The length can be different from a
         //  C-string length, as image for instance can be stored as custom props
-        if (!MCStringConvertToNative(*t_string, &t_c_string, t_length))
+        if (!OXTStringConvertToNative(*t_string, &t_c_string, t_length))
             return false;
         
-		t_stat = IO_write_string_legacy_full(MCString((const char*)*t_c_string, (uint4)t_length), t_stream, t_size, false);
+		t_stat = IO_write_string_legacy_full(OXTString((const char*)*t_c_string, (uint4)t_length), t_stream, t_size, false);
 	}
 	
 	return t_stat == IO_NORMAL;
 }
 
-IO_stat MCArraySaveToHandleLegacy(MCArrayRef self, IO_handle p_stream)
+IO_stat OXTArraySaveToHandleLegacy(OXTArrayRef self, IO_handle p_stream)
 {
 	array_info_context_t t_info;
 	t_info . is_large = false;
 	t_info . non_array_count = 0;
-	MCArrayApply(self, get_array_info, &t_info);
+	OXTArrayApply(self, get_array_info, &t_info);
 
 	uint32_t t_writable_nfilled;
 	t_writable_nfilled = t_info . non_array_count;
-	if (MCStackSecurityIsIOEncrypted())
+	if (OXTStackSecurityIsIOEncrypted())
 		t_writable_nfilled |= SAVE_ENCRYPTED;
 	if (t_info . is_large)
 		t_writable_nfilled |= SAVE_LARGE;
@@ -533,7 +533,7 @@ IO_stat MCArraySaveToHandleLegacy(MCArrayRef self, IO_handle p_stream)
 	if (t_stat == IO_NORMAL)
 		t_stat = IO_write_uint4(t_writable_nfilled, p_stream);
 
-	if (!MCArrayApply(self, save_array_to_handle, &t_save))
+	if (!OXTArrayApply(self, save_array_to_handle, &t_save))
 		t_stat = IO_ERROR;
 
 	return t_stat;
@@ -542,49 +542,49 @@ IO_stat MCArraySaveToHandleLegacy(MCArrayRef self, IO_handle p_stream)
 struct save_array_to_stream_context_t
 {
 	bool nested_only;
-	MCObjectOutputStream *stream;
+	OXTObjectOutputStream *stream;
 };
 
-static bool save_array_to_stream(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool save_array_to_stream(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	save_array_to_stream_context_t *ctxt;
 	ctxt = (save_array_to_stream_context_t *)p_context;
 
-	if (ctxt -> nested_only && MCValueGetTypeCode(p_value) != kMCValueTypeCodeArray)
+	if (ctxt -> nested_only && OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeArray)
 		return true;
 
-	MCStringRef t_str_value;
-    MCAutoStringRef t_string_buffer;
+	OXTStringRef t_str_value;
+    OXTAutoStringRef t_string_buffer;
 	unsigned int t_type;
-	switch(MCValueGetTypeCode(p_value))
+	switch(OXTValueGetTypeCode(p_value))
 	{
-	case kMCValueTypeCodeNull:
+	case kOXTValueTypeCodeNull:
 		t_type = VF_UNDEFINED;
-		t_str_value = kMCEmptyString;
+		t_str_value = kOXTEmptyString;
 		break;
-	case kMCValueTypeCodeBoolean:
+	case kOXTValueTypeCodeBoolean:
 		t_type = VF_STRING;
-		t_str_value = p_value == kMCTrue ? kMCTrueString : kMCFalseString;
+		t_str_value = p_value == kOXTTrue ? kOXTTrueString : kOXTFalseString;
 		break;
-	case kMCValueTypeCodeName:
+	case kOXTValueTypeCodeName:
 		t_type = VF_STRING;
-		t_str_value = MCNameGetString((MCNameRef)p_value);
+		t_str_value = OXTNameGetString((OXTNameRef)p_value);
 		break;
-	case kMCValueTypeCodeString:
+	case kOXTValueTypeCodeString:
 		t_type = VF_STRING;
-		t_str_value = (MCStringRef)p_value;
+		t_str_value = (OXTStringRef)p_value;
 		break;
-    case kMCValueTypeCodeData:
+    case kOXTValueTypeCodeData:
         t_type = VF_STRING;
-        MCStringDecode((MCDataRef)p_value, kMCStringEncodingNative, false, &t_string_buffer);
+        OXTStringDecode((OXTDataRef)p_value, kOXTStringEncodingNative, false, &t_string_buffer);
         t_str_value = *t_string_buffer;
         break;
-	case kMCValueTypeCodeNumber:
+	case kOXTValueTypeCodeNumber:
 		t_type = VF_NUMBER;
 		t_str_value = nil;
 		break;
-	case kMCValueTypeCodeArray:
-        if (MCArrayGetCount((MCArrayRef)p_value) != 0)
+	case kOXTValueTypeCodeArray:
+        if (OXTArrayGetCount((OXTArrayRef)p_value) != 0)
         {
             t_type = VF_ARRAY;
             t_str_value = nil;
@@ -592,16 +592,16 @@ static bool save_array_to_stream(void *p_context, MCArrayRef p_array, MCNameRef 
         else
         {
             t_type = VF_STRING;
-            t_str_value = kMCEmptyString;
+            t_str_value = kOXTEmptyString;
         }
 		break;
     default:
-        MCUnreachableReturn(false);
+        OXTUnreachableReturn(false);
 	}
 
 	// OXT-Beyond: The key written, and measured, is a native copy
 	//   (legacy_array_key).
-	MCAutoStringRef t_key;
+	OXTAutoStringRef t_key;
 	if (!legacy_array_key(p_key, &t_key))
 		return false;
 
@@ -624,7 +624,7 @@ static bool save_array_to_stream(void *p_context, MCArrayRef p_array, MCNameRef 
         {
 			// SN-2014-08-05: [[ Bug 13050 ]] VF_STRING is used for binary as well, so that
 			//  we can't use strlen() to get the size of the string.
-			MCAutoStringRefAsNativeChars t_native_string;
+			OXTAutoStringRefAsNativeChars t_native_string;
 			const char_t *t_native_chars;
 			uindex_t t_native_length;
 			if (!t_native_string.Lock(t_str_value, t_native_chars, t_native_length))
@@ -637,38 +637,38 @@ static bool save_array_to_stream(void *p_context, MCArrayRef p_array, MCNameRef 
         }
 			break;
 		case VF_NUMBER:
-			t_stat = ctxt -> stream -> WriteFloat64(MCNumberFetchAsReal((MCNumberRef)p_value));
+			t_stat = ctxt -> stream -> WriteFloat64(OXTNumberFetchAsReal((OXTNumberRef)p_value));
 			break;
 		case VF_ARRAY:
-			t_stat = MCArraySaveToStreamLegacy((MCArrayRef)p_value, false, *(ctxt -> stream));
+			t_stat = OXTArraySaveToStreamLegacy((OXTArrayRef)p_value, false, *(ctxt -> stream));
 			break;
 		default:
-			MCAssert(false);
+			OXTAssert(false);
 			break;
 		}
 
 	return t_stat == IO_NORMAL;
 }
 
-IO_stat MCArraySaveToStreamLegacy(MCArrayRef self, bool p_nested_only, MCObjectOutputStream& p_stream)
+IO_stat OXTArraySaveToStreamLegacy(OXTArrayRef self, bool p_nested_only, OXTObjectOutputStream& p_stream)
 {
 	// OXT-Beyond: No room for as many arrays as there are in each other
 	char t_here;
-	if (MCCallStackIsNearlyFull(&t_here))
+	if (OXTCallStackIsNearlyFull(&t_here))
 		return IO_ERROR;
 
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
 
 	if (t_stat == IO_NORMAL)
-		t_stat = p_stream . WriteU32(MCArrayGetCount(self));
+		t_stat = p_stream . WriteU32(OXTArrayGetCount(self));
 
 	if (t_stat == IO_NORMAL)
 	{
 		save_array_to_stream_context_t t_save;
 		t_save . nested_only = p_nested_only;
 		t_save . stream = &p_stream;
-		if (!MCArrayApply(self, save_array_to_stream, &t_save))
+		if (!OXTArrayApply(self, save_array_to_stream, &t_save))
 			t_stat = IO_ERROR;
 	}
 

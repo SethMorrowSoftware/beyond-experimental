@@ -47,35 +47,35 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Locales
  * ================================================================ */
 
-MCLocaleRef
-MCS_getsystemlocale()
+OXTLocaleRef
+OXTS_getsystemlocale()
 {
 	/* Emscripten locale is basically C.UTF-8.  There's no standard
 	 * way to get the user's desired locale from ECMAScript,
 	 * either. */
-	MCLocaleRef t_locale;
-	/* UNCHECKED */ MCLocaleCreateWithName(MCSTR("C"), t_locale);
+	OXTLocaleRef t_locale;
+	/* UNCHECKED */ OXTLocaleCreateWithName(OXTSTR("C"), t_locale);
 	return t_locale;
 }
 
 
 bool
-MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_string)
+OXTS_put(OXTExecContext &ctxt, OXTSPutKind p_kind, OXTStringRef p_string)
 {
 	bool t_success;
 	switch (p_kind)
 	{
-	case kMCSPutBeforeMessage:
+	case kOXTSPutBeforeMessage:
         // SN-2014-04-11 [[ FasterVariable ]] parameter updated to use the new 'set' operation on variables
-        t_success = MCGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kMCVariableSetBefore);
+        t_success = OXTGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kOXTVariableSetBefore);
         break;
-    case kMCSPutOutput:
-    case kMCSPutIntoMessage:
-		t_success = MCGlobalVariablesGetMessageBox() -> set(ctxt, p_string);
+    case kOXTSPutOutput:
+    case kOXTSPutIntoMessage:
+		t_success = OXTGlobalVariablesGetMessageBox() -> set(ctxt, p_string);
 		break;
-	case kMCSPutAfterMessage:
+	case kOXTSPutAfterMessage:
 		// SN-2014-04-11 [[ FasterVariable ]] parameter updated to use the new 'set' operation on variables
-		t_success = MCGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kMCVariableSetAfter);
+		t_success = OXTGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kOXTVariableSetAfter);
 		break;
 	default:
 		t_success = false;
@@ -89,9 +89,9 @@ MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_string)
 
 /* As on mobile, there is no binary output. */
 bool
-MCS_put_binary(MCExecContext & ctxt,
-               MCSPutKind p_kind,
-               MCDataRef p_data)
+OXTS_put_binary(OXTExecContext & ctxt,
+               OXTSPutKind p_kind,
+               OXTDataRef p_data)
 {
 	return false;
 }
@@ -105,86 +105,86 @@ MCS_put_binary(MCExecContext & ctxt,
  * ================================================================ */
 
 void
-MCS_set_errormode(MCSErrorMode p_mode)
+OXTS_set_errormode(OXTSErrorMode p_mode)
 {
 }
 
-MCSErrorMode
-MCS_get_errormode()
+OXTSErrorMode
+OXTS_get_errormode()
 {
-	return kMCSErrorModeNone;
-}
-
-void
-MCS_set_outputtextencoding(MCSOutputTextEncoding p_encoding)
-{
-}
-
-MCSOutputTextEncoding
-MCS_get_outputtextencoding()
-{
-	return kMCSOutputTextEncodingNative;
+	return kOXTSErrorModeNone;
 }
 
 void
-MCS_set_outputlineendings(MCSOutputLineEndings p_ending)
+OXTS_set_outputtextencoding(OXTSOutputTextEncoding p_encoding)
 {
 }
 
-MCSOutputLineEndings
-MCS_get_outputlineendings()
+OXTSOutputTextEncoding
+OXTS_get_outputtextencoding()
 {
-	return kMCSOutputLineEndingsNative;
+	return kOXTSOutputTextEncodingNative;
+}
+
+void
+OXTS_set_outputlineendings(OXTSOutputLineEndings p_ending)
+{
+}
+
+OXTSOutputLineEndings
+OXTS_get_outputlineendings()
+{
+	return kOXTSOutputLineEndingsNative;
 }
 
 bool
-MCS_set_session_save_path(MCStringRef p_path)
+OXTS_set_session_save_path(OXTStringRef p_path)
 {
 	return true;
 }
 
 bool
-MCS_get_session_save_path(MCStringRef & r_path)
+OXTS_get_session_save_path(OXTStringRef & r_path)
 {
-	r_path = MCValueRetain(kMCEmptyString);
+	r_path = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 bool
-MCS_set_session_lifetime(uint32_t p_lifetime)
+OXTS_set_session_lifetime(uint32_t p_lifetime)
 {
 	return true;
 }
 
 uint32_t
-MCS_get_session_lifetime()
+OXTS_get_session_lifetime()
 {
 	return 0;
 }
 
 bool
-MCS_set_session_name(MCStringRef p_name)
+OXTS_set_session_name(OXTStringRef p_name)
 {
 	return true;
 }
 
 bool
-MCS_get_session_name(MCStringRef & r_name)
+OXTS_get_session_name(OXTStringRef & r_name)
 {
-	r_name = MCValueRetain(kMCEmptyString);
+	r_name = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 bool
-MCS_set_session_id(MCStringRef p_id)
+OXTS_set_session_id(OXTStringRef p_id)
 {
 	return true;
 }
 
 bool
-MCS_get_session_id(MCStringRef & r_id)
+OXTS_get_session_id(OXTStringRef & r_id)
 {
-	r_id = MCValueRetain(kMCEmptyString);
+	r_id = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
@@ -193,10 +193,10 @@ MCS_get_session_id(MCStringRef & r_id)
  * ================================================================ */
 
 /* Other threads post their callbacks to the main thread with
- * MCNotifyPush() (notify.cpp).  The web engine has one thread, so
+ * OXTNotifyPush() (notify.cpp).  The web engine has one thread, so
  * nothing can post one; the engine's shared code refers to it. */
 bool
-MCNotifyPush(void (*p_callback)(void *),
+OXTNotifyPush(void (*p_callback)(void *),
              void *p_state,
              bool p_block,
              bool p_safe,
@@ -210,7 +210,7 @@ MCNotifyPush(void (*p_callback)(void *),
  *
  * answer file, answer folder, ask file and answer color use the page's
  * dialogs and the browser's file picker (em-dialog.js): the screen
- * reports the features (MCScreenDC::hasfeature), so the engine calls
+ * reports the features (OXTScreenDC::hasfeature), so the engine calls
  * these rather than the IDE's dialog stacks, which a web standalone
  * does not have.
  *
@@ -225,80 +225,80 @@ MCNotifyPush(void (*p_callback)(void *),
  * dialog (em-async.js), so in one these dialogs return as cancelled.
  * ================================================================ */
 
-extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
+extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
 
 /* Removes the spaces and tabs at the ends of a mutable string */
 static bool
-MCEmscriptenTrim(MCStringRef x_string)
+OXTEmscriptenTrim(OXTStringRef x_string)
 {
-	uindex_t t_length = MCStringGetLength(x_string);
+	uindex_t t_length = OXTStringGetLength(x_string);
 	uindex_t t_end = t_length;
 	while (t_end > 0 &&
-	       (MCStringGetCharAtIndex(x_string, t_end - 1) == ' ' ||
-	        MCStringGetCharAtIndex(x_string, t_end - 1) == '\t'))
+	       (OXTStringGetCharAtIndex(x_string, t_end - 1) == ' ' ||
+	        OXTStringGetCharAtIndex(x_string, t_end - 1) == '\t'))
 		t_end--;
 	uindex_t t_start = 0;
 	while (t_start < t_end &&
-	       (MCStringGetCharAtIndex(x_string, t_start) == ' ' ||
-	        MCStringGetCharAtIndex(x_string, t_start) == '\t'))
+	       (OXTStringGetCharAtIndex(x_string, t_start) == ' ' ||
+	        OXTStringGetCharAtIndex(x_string, t_start) == '\t'))
 		t_start++;
 
-	return (t_end == t_length || MCStringRemove(x_string, MCRangeMake(t_end, t_length - t_end))) &&
-		(t_start == 0 || MCStringRemove(x_string, MCRangeMake(0, t_start)));
+	return (t_end == t_length || OXTStringRemove(x_string, OXTRangeMake(t_end, t_length - t_end))) &&
+		(t_start == 0 || OXTStringRemove(x_string, OXTRangeMake(0, t_start)));
 }
 
 /* Appends the extension <p_extension> ("txt" or ".txt") to the accept
  * attribute of the file picker, as ".txt". False if it names no
  * extension ("", "*" or a pattern), and so every file. */
 static bool
-MCEmscriptenAcceptAppendExtension(MCStringRef x_accept, MCStringRef p_extension)
+OXTEmscriptenAcceptAppendExtension(OXTStringRef x_accept, OXTStringRef p_extension)
 {
-	MCAutoStringRef t_extension;
-	if (!MCStringMutableCopy(p_extension, &t_extension) ||
-	    !MCEmscriptenTrim(*t_extension))
+	OXTAutoStringRef t_extension;
+	if (!OXTStringMutableCopy(p_extension, &t_extension) ||
+	    !OXTEmscriptenTrim(*t_extension))
 		return false;
 
-	if (MCStringBeginsWithCString(*t_extension, (const char_t *)".", kMCStringOptionCompareExact))
-		/* UNCHECKED */ MCStringRemove(*t_extension, MCRangeMake(0, 1));
+	if (OXTStringBeginsWithCString(*t_extension, (const char_t *)".", kOXTStringOptionCompareExact))
+		/* UNCHECKED */ OXTStringRemove(*t_extension, OXTRangeMake(0, 1));
 
 	uindex_t t_offset;
-	if (MCStringIsEmpty(*t_extension) ||
-	    MCStringFirstIndexOfChar(*t_extension, '*', 0, kMCStringOptionCompareExact, t_offset) ||
-	    MCStringFirstIndexOfChar(*t_extension, '?', 0, kMCStringOptionCompareExact, t_offset) ||
-	    MCStringFirstIndexOfChar(*t_extension, '.', 0, kMCStringOptionCompareExact, t_offset) ||
-	    MCStringFirstIndexOfChar(*t_extension, ',', 0, kMCStringOptionCompareExact, t_offset))
+	if (OXTStringIsEmpty(*t_extension) ||
+	    OXTStringFirstIndexOfChar(*t_extension, '*', 0, kOXTStringOptionCompareExact, t_offset) ||
+	    OXTStringFirstIndexOfChar(*t_extension, '?', 0, kOXTStringOptionCompareExact, t_offset) ||
+	    OXTStringFirstIndexOfChar(*t_extension, '.', 0, kOXTStringOptionCompareExact, t_offset) ||
+	    OXTStringFirstIndexOfChar(*t_extension, ',', 0, kOXTStringOptionCompareExact, t_offset))
 		return false;
 
-	if (!MCStringIsEmpty(x_accept) &&
-	    !MCStringAppendNativeChar(x_accept, ','))
+	if (!OXTStringIsEmpty(x_accept) &&
+	    !OXTStringAppendNativeChar(x_accept, ','))
 		return false;
-	return MCStringAppendFormat(x_accept, ".%@", *t_extension);
+	return OXTStringAppendFormat(x_accept, ".%@", *t_extension);
 }
 
 /* The accept attribute of the file picker for the types of answer file
  * with type ("Text files|txt,text|TEXT"): ".txt,.text". Empty (every
  * file) when a type is "All files", or names no extension. */
 static void
-MCEmscriptenAcceptFromTypes(MCStringRef *p_types, uindex_t p_type_count, MCStringRef &r_accept)
+OXTEmscriptenAcceptFromTypes(OXTStringRef *p_types, uindex_t p_type_count, OXTStringRef &r_accept)
 {
-	MCAutoStringRef t_accept;
+	OXTAutoStringRef t_accept;
 	bool t_every = p_type_count == 0;
-	if (!MCStringCreateMutable(0, &t_accept))
+	if (!OXTStringCreateMutable(0, &t_accept))
 		t_every = true;
 
 	for (uindex_t i = 0; !t_every && i < p_type_count; i++)
 	{
-		MCAutoStringRefArray t_parts;
-		if (!MCStringsSplit(p_types[i], '|', t_parts.PtrRef(), t_parts.CountRef()) ||
+		OXTAutoStringRefArray t_parts;
+		if (!OXTStringsSplit(p_types[i], '|', t_parts.PtrRef(), t_parts.CountRef()) ||
 		    t_parts.Count() < 2 ||
-		    MCStringIsEqualToCString(t_parts[0], "All files", kMCStringOptionCompareCaseless))
+		    OXTStringIsEqualToCString(t_parts[0], "All files", kOXTStringOptionCompareCaseless))
 		{
 			t_every = true;
 			break;
 		}
 
-		MCAutoStringRefArray t_extensions;
-		if (!MCStringsSplit(t_parts[1], ',', t_extensions.PtrRef(), t_extensions.CountRef()) ||
+		OXTAutoStringRefArray t_extensions;
+		if (!OXTStringsSplit(t_parts[1], ',', t_extensions.PtrRef(), t_extensions.CountRef()) ||
 		    t_extensions.Count() == 0)
 		{
 			t_every = true;
@@ -306,13 +306,13 @@ MCEmscriptenAcceptFromTypes(MCStringRef *p_types, uindex_t p_type_count, MCStrin
 		}
 		for (uindex_t j = 0; !t_every && j < t_extensions.Count(); j++)
 		{
-			if (!MCEmscriptenAcceptAppendExtension(*t_accept, t_extensions[j]))
+			if (!OXTEmscriptenAcceptAppendExtension(*t_accept, t_extensions[j]))
 				t_every = true;
 		}
 	}
 
-	if (t_every || !MCStringCopy(*t_accept, r_accept))
-		r_accept = MCValueRetain(kMCEmptyString);
+	if (t_every || !OXTStringCopy(*t_accept, r_accept))
+		r_accept = OXTValueRetain(kOXTEmptyString);
 }
 
 /* The accept attribute of the file picker for the filter of answer file
@@ -321,25 +321,25 @@ MCEmscriptenAcceptFromTypes(MCStringRef *p_types, uindex_t p_type_count, MCStrin
  * or line feeds ("Text files,*.txt,Images,*.jpg;*.png"). Empty (every
  * file) for a pattern that is not "*.<extension>". */
 static void
-MCEmscriptenAcceptFromFilter(MCStringRef p_filter, MCStringRef &r_accept)
+OXTEmscriptenAcceptFromFilter(OXTStringRef p_filter, OXTStringRef &r_accept)
 {
-	r_accept = MCValueRetain(kMCEmptyString);
-	if (p_filter == nil || MCStringIsEmpty(p_filter))
+	r_accept = OXTValueRetain(kOXTEmptyString);
+	if (p_filter == nil || OXTStringIsEmpty(p_filter))
 		return;
 
-	MCAutoStringRef t_filter, t_accept;
-	MCAutoStringRefArray t_parts;
-	if (!MCStringMutableCopy(p_filter, &t_filter) ||
-	    !MCStringFindAndReplaceChar(*t_filter, '\n', ',', kMCStringOptionCompareExact) ||
-	    !MCStringsSplit(*t_filter, ',', t_parts.PtrRef(), t_parts.CountRef()) ||
-	    !MCStringCreateMutable(0, &t_accept))
+	OXTAutoStringRef t_filter, t_accept;
+	OXTAutoStringRefArray t_parts;
+	if (!OXTStringMutableCopy(p_filter, &t_filter) ||
+	    !OXTStringFindAndReplaceChar(*t_filter, '\n', ',', kOXTStringOptionCompareExact) ||
+	    !OXTStringsSplit(*t_filter, ',', t_parts.PtrRef(), t_parts.CountRef()) ||
+	    !OXTStringCreateMutable(0, &t_accept))
 		return;
 
 	uindex_t t_count = t_parts.Count();
 	for (uindex_t i = 0; i < t_count; i += 2)
 	{
 		/* A single item is the pattern */
-		MCStringRef t_patterns;
+		OXTStringRef t_patterns;
 		if (t_count == 1)
 			t_patterns = t_parts[0];
 		else if (i + 1 < t_count)
@@ -347,47 +347,47 @@ MCEmscriptenAcceptFromFilter(MCStringRef p_filter, MCStringRef &r_accept)
 		else
 			break;
 
-		MCAutoStringRefArray t_list;
-		if (!MCStringsSplit(t_patterns, ';', t_list.PtrRef(), t_list.CountRef()))
+		OXTAutoStringRefArray t_list;
+		if (!OXTStringsSplit(t_patterns, ';', t_list.PtrRef(), t_list.CountRef()))
 			return;
 		for (uindex_t j = 0; j < t_list.Count(); j++)
 		{
-			MCAutoStringRef t_pattern;
-			if (!MCStringMutableCopy(t_list[j], &t_pattern) ||
-			    !MCEmscriptenTrim(*t_pattern))
+			OXTAutoStringRef t_pattern;
+			if (!OXTStringMutableCopy(t_list[j], &t_pattern) ||
+			    !OXTEmscriptenTrim(*t_pattern))
 				return;
-			if (MCStringIsEmpty(*t_pattern))
+			if (OXTStringIsEmpty(*t_pattern))
 				continue;
 			/* "*.txt": its extension; anything else, every file */
-			if (!MCStringBeginsWithCString(*t_pattern, (const char_t *)"*.", kMCStringOptionCompareExact))
+			if (!OXTStringBeginsWithCString(*t_pattern, (const char_t *)"*.", kOXTStringOptionCompareExact))
 				return;
-			MCAutoStringRef t_extension;
-			if (!MCStringCopySubstring(*t_pattern, MCRangeMake(2, MCStringGetLength(*t_pattern) - 2), &t_extension) ||
-			    !MCEmscriptenAcceptAppendExtension(*t_accept, *t_extension))
+			OXTAutoStringRef t_extension;
+			if (!OXTStringCopySubstring(*t_pattern, OXTRangeMake(2, OXTStringGetLength(*t_pattern) - 2), &t_extension) ||
+			    !OXTEmscriptenAcceptAppendExtension(*t_accept, *t_extension))
 				return;
 		}
 	}
 
-	MCValueRelease(r_accept);
-	if (!MCStringCopy(*t_accept, r_accept))
-		r_accept = MCValueRetain(kMCEmptyString);
+	OXTValueRelease(r_accept);
+	if (!OXTStringCopy(*t_accept, r_accept))
+		r_accept = OXTValueRetain(kOXTEmptyString);
 }
 
 static int
-MCEmscriptenAnswerFile(MCStringRef p_title,
-                       MCStringRef p_prompt,
-                       MCStringRef p_accept,
+OXTEmscriptenAnswerFile(OXTStringRef p_title,
+                       OXTStringRef p_prompt,
+                       OXTStringRef p_accept,
                        unsigned int p_options,
                        bool p_folder,
-                       MCStringRef & r_value,
-                       MCStringRef & r_result)
+                       OXTStringRef & r_value,
+                       OXTStringRef & r_result)
 {
-	MCStringRef t_paths = nil;
-	if (!MCEmscriptenPickFiles(p_title, p_prompt,
-	                           (p_options & MCA_OPTION_PLURAL) != 0 && !p_folder,
+	OXTStringRef t_paths = nil;
+	if (!OXTEmscriptenPickFiles(p_title, p_prompt,
+	                           (p_options & OXTA_OPTION_PLURAL) != 0 && !p_folder,
 	                           p_folder, p_accept, t_paths))
 	{
-		MCLog("answer %s: the engine cannot wait for the file picker in a handler that the page called",
+		OXTLog("answer %s: the engine cannot wait for the file picker in a handler that the page called",
 		      p_folder ? "folder" : "file");
 	}
 
@@ -398,43 +398,43 @@ MCEmscriptenAnswerFile(MCStringRef p_title,
 }
 
 int
-MCA_file(MCStringRef p_title,
-         MCStringRef p_prompt,
-         MCStringRef p_filter,
-         MCStringRef p_initial,
+OXTA_file(OXTStringRef p_title,
+         OXTStringRef p_prompt,
+         OXTStringRef p_filter,
+         OXTStringRef p_initial,
          unsigned int p_options,
-         MCStringRef & r_value,
-         MCStringRef & r_result)
+         OXTStringRef & r_value,
+         OXTStringRef & r_result)
 {
-	MCAutoStringRef t_accept;
-	MCEmscriptenAcceptFromFilter(p_filter, &t_accept);
-	return MCEmscriptenAnswerFile(p_title, p_prompt, *t_accept, p_options, false, r_value, r_result);
+	OXTAutoStringRef t_accept;
+	OXTEmscriptenAcceptFromFilter(p_filter, &t_accept);
+	return OXTEmscriptenAnswerFile(p_title, p_prompt, *t_accept, p_options, false, r_value, r_result);
 }
 
 int
-MCA_file_with_types(MCStringRef p_title,
-                    MCStringRef p_prompt,
-                    MCStringRef *p_types,
+OXTA_file_with_types(OXTStringRef p_title,
+                    OXTStringRef p_prompt,
+                    OXTStringRef *p_types,
                     uint4 p_type_count,
-                    MCStringRef p_initial,
+                    OXTStringRef p_initial,
                     unsigned int p_options,
-                    MCStringRef & r_value,
-                    MCStringRef & r_result)
+                    OXTStringRef & r_value,
+                    OXTStringRef & r_result)
 {
-	MCAutoStringRef t_accept;
-	MCEmscriptenAcceptFromTypes(p_types, p_type_count, &t_accept);
-	return MCEmscriptenAnswerFile(p_title, p_prompt, *t_accept, p_options, false, r_value, r_result);
+	OXTAutoStringRef t_accept;
+	OXTEmscriptenAcceptFromTypes(p_types, p_type_count, &t_accept);
+	return OXTEmscriptenAnswerFile(p_title, p_prompt, *t_accept, p_options, false, r_value, r_result);
 }
 
 int
-MCA_folder(MCStringRef p_title,
-           MCStringRef p_prompt,
-           MCStringRef p_initial,
+OXTA_folder(OXTStringRef p_title,
+           OXTStringRef p_prompt,
+           OXTStringRef p_initial,
            unsigned int p_options,
-           MCStringRef & r_value,
-           MCStringRef & r_result)
+           OXTStringRef & r_value,
+           OXTStringRef & r_result)
 {
-	return MCEmscriptenAnswerFile(p_title, p_prompt, kMCEmptyString, p_options, true, r_value, r_result);
+	return OXTEmscriptenAnswerFile(p_title, p_prompt, kOXTEmptyString, p_options, true, r_value, r_result);
 }
 
 /* The label of the type that the name <p_name> has, of the types of ask
@@ -443,118 +443,118 @@ MCA_folder(MCStringRef p_title,
  * extension, the first extension of the first type that has one is
  * added to it, as the Windows dialog does. */
 static void
-MCEmscriptenAskFileType(MCStringRef *p_types, uindex_t p_type_count, MCStringRef x_name, MCStringRef &r_label)
+OXTEmscriptenAskFileType(OXTStringRef *p_types, uindex_t p_type_count, OXTStringRef x_name, OXTStringRef &r_label)
 {
 	r_label = nil;
 
 	uindex_t t_dot;
-	bool t_has_extension = MCStringLastIndexOfChar(x_name, '.', UINDEX_MAX, kMCStringOptionCompareExact, t_dot) &&
-		t_dot > 0 && t_dot + 1 < MCStringGetLength(x_name);
-	MCAutoStringRef t_extension;
+	bool t_has_extension = OXTStringLastIndexOfChar(x_name, '.', UINDEX_MAX, kOXTStringOptionCompareExact, t_dot) &&
+		t_dot > 0 && t_dot + 1 < OXTStringGetLength(x_name);
+	OXTAutoStringRef t_extension;
 	if (t_has_extension &&
-	    !MCStringCopySubstring(x_name, MCRangeMake(t_dot + 1, MCStringGetLength(x_name) - t_dot - 1), &t_extension))
+	    !OXTStringCopySubstring(x_name, OXTRangeMake(t_dot + 1, OXTStringGetLength(x_name) - t_dot - 1), &t_extension))
 		return;
 
-	MCStringRef t_first_label = nil;
-	MCAutoStringRef t_first_extension;
+	OXTStringRef t_first_label = nil;
+	OXTAutoStringRef t_first_extension;
 	for (uindex_t i = 0; i < p_type_count && r_label == nil; i++)
 	{
-		MCAutoStringRefArray t_parts;
-		if (!MCStringsSplit(p_types[i], '|', t_parts.PtrRef(), t_parts.CountRef()) ||
+		OXTAutoStringRefArray t_parts;
+		if (!OXTStringsSplit(p_types[i], '|', t_parts.PtrRef(), t_parts.CountRef()) ||
 		    t_parts.Count() == 0)
 			continue;
 		if (t_first_label == nil)
-			t_first_label = MCValueRetain(t_parts[0]);
+			t_first_label = OXTValueRetain(t_parts[0]);
 		if (t_parts.Count() < 2)
 			continue;
 
-		MCAutoStringRefArray t_extensions;
-		if (!MCStringsSplit(t_parts[1], ',', t_extensions.PtrRef(), t_extensions.CountRef()))
+		OXTAutoStringRefArray t_extensions;
+		if (!OXTStringsSplit(t_parts[1], ',', t_extensions.PtrRef(), t_extensions.CountRef()))
 			continue;
 		for (uindex_t j = 0; j < t_extensions.Count(); j++)
 		{
-			MCAutoStringRef t_candidate;
-			if (!MCStringMutableCopy(t_extensions[j], &t_candidate) ||
-			    !MCEmscriptenTrim(*t_candidate))
+			OXTAutoStringRef t_candidate;
+			if (!OXTStringMutableCopy(t_extensions[j], &t_candidate) ||
+			    !OXTEmscriptenTrim(*t_candidate))
 				continue;
-			if (MCStringBeginsWithCString(*t_candidate, (const char_t *)".", kMCStringOptionCompareExact))
-				/* UNCHECKED */ MCStringRemove(*t_candidate, MCRangeMake(0, 1));
+			if (OXTStringBeginsWithCString(*t_candidate, (const char_t *)".", kOXTStringOptionCompareExact))
+				/* UNCHECKED */ OXTStringRemove(*t_candidate, OXTRangeMake(0, 1));
 			uindex_t t_offset;
-			if (MCStringIsEmpty(*t_candidate) ||
-			    MCStringFirstIndexOfChar(*t_candidate, '*', 0, kMCStringOptionCompareExact, t_offset))
+			if (OXTStringIsEmpty(*t_candidate) ||
+			    OXTStringFirstIndexOfChar(*t_candidate, '*', 0, kOXTStringOptionCompareExact, t_offset))
 				continue;
 			if (*t_first_extension == nil)
-				/* UNCHECKED */ MCStringCopy(*t_candidate, &t_first_extension);
+				/* UNCHECKED */ OXTStringCopy(*t_candidate, &t_first_extension);
 			if (t_has_extension &&
-			    MCStringIsEqualTo(*t_candidate, *t_extension, kMCStringOptionCompareCaseless))
+			    OXTStringIsEqualTo(*t_candidate, *t_extension, kOXTStringOptionCompareCaseless))
 			{
-				r_label = MCValueRetain(t_parts[0]);
+				r_label = OXTValueRetain(t_parts[0]);
 				break;
 			}
 		}
 	}
 
 	if (!t_has_extension && *t_first_extension != nil)
-		/* UNCHECKED */ MCStringAppendFormat(x_name, ".%@", *t_first_extension);
+		/* UNCHECKED */ OXTStringAppendFormat(x_name, ".%@", *t_first_extension);
 
 	if (r_label == nil)
 		r_label = t_first_label;
 	else if (t_first_label != nil)
-		MCValueRelease(t_first_label);
+		OXTValueRelease(t_first_label);
 }
 
 static int
-MCEmscriptenAskFile(MCStringRef p_title,
-                    MCStringRef p_prompt,
-                    MCStringRef *p_types,
+OXTEmscriptenAskFile(OXTStringRef p_title,
+                    OXTStringRef p_prompt,
+                    OXTStringRef *p_types,
                     uindex_t p_type_count,
-                    MCStringRef p_initial,
-                    MCStringRef & r_value,
-                    MCStringRef & r_result)
+                    OXTStringRef p_initial,
+                    OXTStringRef & r_value,
+                    OXTStringRef & r_result)
 {
 	/* The field shows the name of the initial file */
-	MCAutoStringRef t_initial_name;
+	OXTAutoStringRef t_initial_name;
 	uindex_t t_slash;
 	if (p_initial == nil)
-		t_initial_name = kMCEmptyString;
-	else if (MCStringLastIndexOfChar(p_initial, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_slash))
-		/* UNCHECKED */ MCStringCopySubstring(p_initial, MCRangeMake(t_slash + 1, MCStringGetLength(p_initial) - t_slash - 1), &t_initial_name);
+		t_initial_name = kOXTEmptyString;
+	else if (OXTStringLastIndexOfChar(p_initial, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_slash))
+		/* UNCHECKED */ OXTStringCopySubstring(p_initial, OXTRangeMake(t_slash + 1, OXTStringGetLength(p_initial) - t_slash - 1), &t_initial_name);
 	else
 		t_initial_name = p_initial;
 
-	MCStringRef t_buttons[2] = { MCSTR("Cancel"), MCSTR("Save") };
+	OXTStringRef t_buttons[2] = { OXTSTR("Cancel"), OXTSTR("Save") };
 	int32_t t_button;
-	MCAutoStringRef t_text;
-	if (!MCEmscriptenShowDialog(kMCEmscriptenDialogKindSave, 0, p_title, p_prompt,
+	OXTAutoStringRef t_text;
+	if (!OXTEmscriptenShowDialog(kOXTEmscriptenDialogKindSave, 0, p_title, p_prompt,
 	                            t_buttons, 2, *t_initial_name, t_button, &(&t_text)))
 	{
-		MCLog("ask file: the engine cannot wait for a dialog in a handler that the page called");
+		OXTLog("ask file: the engine cannot wait for a dialog in a handler that the page called");
 		return 0;
 	}
 	if (t_button != 1)
 		return 0;
 
 	/* A name, not a path: "/" in it becomes "_" */
-	MCAutoStringRef t_name;
-	if (!MCStringMutableCopy(*t_text, &t_name) ||
-	    !MCEmscriptenTrim(*t_name) ||
-	    !MCStringFindAndReplaceChar(*t_name, '/', '_', kMCStringOptionCompareExact) ||
-	    MCStringIsEmpty(*t_name) ||
-	    MCStringIsEqualToCString(*t_name, ".", kMCStringOptionCompareExact) ||
-	    MCStringIsEqualToCString(*t_name, "..", kMCStringOptionCompareExact))
+	OXTAutoStringRef t_name;
+	if (!OXTStringMutableCopy(*t_text, &t_name) ||
+	    !OXTEmscriptenTrim(*t_name) ||
+	    !OXTStringFindAndReplaceChar(*t_name, '/', '_', kOXTStringOptionCompareExact) ||
+	    OXTStringIsEmpty(*t_name) ||
+	    OXTStringIsEqualToCString(*t_name, ".", kOXTStringOptionCompareExact) ||
+	    OXTStringIsEqualToCString(*t_name, "..", kOXTStringOptionCompareExact))
 		return 0;
 
-	MCStringRef t_label = nil;
+	OXTStringRef t_label = nil;
 	if (p_type_count > 0)
-		MCEmscriptenAskFileType(p_types, p_type_count, *t_name, t_label);
+		OXTEmscriptenAskFileType(p_types, p_type_count, *t_name, t_label);
 
-	mkdir(kMCEmscriptenDownloadsFolder, 0777);
+	mkdir(kOXTEmscriptenDownloadsFolder, 0777);
 
-	if (!MCStringFormat(r_value, kMCEmscriptenDownloadsFolder "/%@", *t_name))
+	if (!OXTStringFormat(r_value, kOXTEmscriptenDownloadsFolder "/%@", *t_name))
 	{
 		r_value = nil;
 		if (t_label != nil)
-			MCValueRelease(t_label);
+			OXTValueRelease(t_label);
 		return 0;
 	}
 	if (t_label != nil)
@@ -563,35 +563,35 @@ MCEmscriptenAskFile(MCStringRef p_title,
 }
 
 int
-MCA_ask_file(MCStringRef p_title,
-             MCStringRef p_prompt,
-             MCStringRef p_filter,
-             MCStringRef p_initial,
+OXTA_ask_file(OXTStringRef p_title,
+             OXTStringRef p_prompt,
+             OXTStringRef p_filter,
+             OXTStringRef p_initial,
              unsigned int p_options,
-             MCStringRef & r_value,
-             MCStringRef & r_result)
+             OXTStringRef & r_value,
+             OXTStringRef & r_result)
 {
-	return MCEmscriptenAskFile(p_title, p_prompt, nil, 0, p_initial, r_value, r_result);
+	return OXTEmscriptenAskFile(p_title, p_prompt, nil, 0, p_initial, r_value, r_result);
 }
 
 int
-MCA_ask_file_with_types(MCStringRef p_title,
-                        MCStringRef p_prompt,
-                        MCStringRef *p_types,
+OXTA_ask_file_with_types(OXTStringRef p_title,
+                        OXTStringRef p_prompt,
+                        OXTStringRef *p_types,
                         uint4 p_type_count,
-                        MCStringRef p_initial,
+                        OXTStringRef p_initial,
                         unsigned int p_options,
-                        MCStringRef & r_value,
-                        MCStringRef & r_result)
+                        OXTStringRef & r_value,
+                        OXTStringRef & r_result)
 {
-	return MCEmscriptenAskFile(p_title, p_prompt, p_types, p_type_count, p_initial, r_value, r_result);
+	return OXTEmscriptenAskFile(p_title, p_prompt, p_types, p_type_count, p_initial, r_value, r_result);
 }
 
 /* Parses "#rrggbb" */
 static bool
-MCEmscriptenParseHexColor(MCStringRef p_text, MCColor &r_color)
+OXTEmscriptenParseHexColor(OXTStringRef p_text, OXTColor &r_color)
 {
-	MCAutoStringRefAsCString t_text;
+	OXTAutoStringRefAsCString t_text;
 	unsigned int t_red, t_green, t_blue;
 	char t_extra;
 	if (!t_text.Lock(p_text) ||
@@ -606,43 +606,43 @@ MCEmscriptenParseHexColor(MCStringRef p_text, MCColor &r_color)
 }
 
 bool
-MCA_color(MCStringRef p_title,
-          MCColor p_initial_color,
+OXTA_color(OXTStringRef p_title,
+          OXTColor p_initial_color,
           bool p_as_sheet,
           bool & r_chosen,
-          MCColor & r_chosen_color)
+          OXTColor & r_chosen_color)
 {
 	r_chosen = false;
 
-	MCAutoStringRef t_initial;
-	if (!MCStringFormat(&t_initial, "#%02x%02x%02x",
+	OXTAutoStringRef t_initial;
+	if (!OXTStringFormat(&t_initial, "#%02x%02x%02x",
 	                    p_initial_color.red >> 8, p_initial_color.green >> 8, p_initial_color.blue >> 8))
 		return false;
 
-	MCStringRef t_buttons[2] = { MCSTR("Cancel"), MCSTR("OK") };
+	OXTStringRef t_buttons[2] = { OXTSTR("Cancel"), OXTSTR("OK") };
 	int32_t t_button;
-	MCAutoStringRef t_text;
-	if (!MCEmscriptenShowDialog(kMCEmscriptenDialogKindColor, 0, p_title, kMCEmptyString,
+	OXTAutoStringRef t_text;
+	if (!OXTEmscriptenShowDialog(kOXTEmscriptenDialogKindColor, 0, p_title, kOXTEmptyString,
 	                            t_buttons, 2, *t_initial, t_button, &(&t_text)))
 	{
-		MCLog("answer color: the engine cannot wait for a dialog in a handler that the page called");
+		OXTLog("answer color: the engine cannot wait for a dialog in a handler that the page called");
 		return true;
 	}
 
-	if (t_button == 1 && MCEmscriptenParseHexColor(*t_text, r_chosen_color))
+	if (t_button == 1 && OXTEmscriptenParseHexColor(*t_text, r_chosen_color))
 		r_chosen = true;
 	return true;
 }
 
 /* The page's colour picker has no custom colours */
 void
-MCA_setcolordialogcolors(MCColor *p_colors,
+OXTA_setcolordialogcolors(OXTColor *p_colors,
                          uindex_t p_count)
 {
 }
 
 void
-MCA_getcolordialogcolors(MCColor *& r_colors,
+OXTA_getcolordialogcolors(OXTColor *& r_colors,
                          uindex_t & r_count)
 {
 	r_colors = nil;

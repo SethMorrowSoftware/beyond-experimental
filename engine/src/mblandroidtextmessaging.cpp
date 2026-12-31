@@ -53,39 +53,39 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef enum
 {
-    kMCAndroidTextWaiting,
-	kMCAndroidTextSent,
-	kMCAndroidTextCanceled,
-} MCAndroidTextStatus;
+    kOXTAndroidTextWaiting,
+	kOXTAndroidTextSent,
+	kOXTAndroidTextCanceled,
+} OXTAndroidTextStatus;
 
-static MCAndroidTextStatus s_text_status = kMCAndroidTextWaiting; 
+static OXTAndroidTextStatus s_text_status = kOXTAndroidTextWaiting; 
 
-void MCAndroidTextDone()
+void OXTAndroidTextDone()
 {
-	s_text_status = kMCAndroidTextSent;
+	s_text_status = kOXTAndroidTextSent;
 }
 
-void MCAndroidTextCanceled()
+void OXTAndroidTextCanceled()
 {
-	s_text_status = kMCAndroidTextCanceled;
+	s_text_status = kOXTAndroidTextCanceled;
 }
 
-bool MCSystemCanSendTextMessage()
+bool OXTSystemCanSendTextMessage()
 {
     bool t_can_send = false;
-	MCAndroidEngineCall("canSendTextMessage", "b", &t_can_send);
+	OXTAndroidEngineCall("canSendTextMessage", "b", &t_can_send);
 	return t_can_send;
 }
 
-bool MCSystemComposeTextMessage(MCStringRef p_recipients, MCStringRef p_body)
+bool OXTSystemComposeTextMessage(OXTStringRef p_recipients, OXTStringRef p_body)
 {
-    s_text_status = kMCAndroidTextWaiting;
+    s_text_status = kOXTAndroidTextWaiting;
 
-    MCAndroidEngineRemoteCall("composeTextMessage", "vxx", nil, p_recipients, p_body);
-    while (s_text_status == kMCAndroidTextWaiting)
-		MCscreen->wait(60.0, False, True);
+    OXTAndroidEngineRemoteCall("composeTextMessage", "vxx", nil, p_recipients, p_body);
+    while (s_text_status == kOXTAndroidTextWaiting)
+		OXTscreen->wait(60.0, False, True);
 	
-	MCScriptResultSet(s_text_status == kMCAndroidTextSent ? "sent" : "cancel");
+	OXTScriptResultSet(s_text_status == kOXTAndroidTextSent ? "sent" : "cancel");
 
     return true;
 }

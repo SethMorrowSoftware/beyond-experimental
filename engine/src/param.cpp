@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "param.h"
 
-Parse_stat MCParameter::parse(MCScriptPoint &sp)
+Parse_stat OXTParameter::parse(OXTScriptPoint &sp)
 {
 	line = sp.getline();
 	pos = sp.getpos();
@@ -41,78 +41,78 @@ Parse_stat MCParameter::parse(MCScriptPoint &sp)
 }
 /////////
 
-void MCParameter::setvalueref_argument(MCValueRef p_value)
+void OXTParameter::setvalueref_argument(OXTValueRef p_value)
 {
-	MCValueRef t_value;
-	t_value = MCValueRetain(p_value);
+	OXTValueRef t_value;
+	t_value = OXTValueRetain(p_value);
 
-	MCExecTypeRelease(value);
-    MCExecTypeSetValueRef(value, t_value);
+	OXTExecTypeRelease(value);
+    OXTExecTypeSetValueRef(value, t_value);
 }
 
-void MCParameter::give_exec_argument(MCExecValue p_value)
+void OXTParameter::give_exec_argument(OXTExecValue p_value)
 {
-    if (MCExecTypeIsValueRef(p_value . type))
+    if (OXTExecTypeIsValueRef(p_value . type))
     {
         setvalueref_argument(p_value . valueref_value);
         // SN-2014-07-09: [[ MemoryLeak ]] give_exec_argument should give the ExecValue, not copy it
-        MCExecTypeRelease(p_value);
+        OXTExecTypeRelease(p_value);
     }
     else
     {
-        MCExecTypeRelease(value);
+        OXTExecTypeRelease(value);
         value = p_value;
     }
 }
 
 // Converts the exec value to a valueref
-MCValueRef MCParameter::getvalueref_argument(void)
+OXTValueRef OXTParameter::getvalueref_argument(void)
 {
-    MCExecContext ctxt(nil, nil, nil);
-    MCExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kMCExecValueTypeValueRef, &value);
+    OXTExecContext ctxt(nil, nil, nil);
+    OXTExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kOXTExecValueTypeValueRef, &value);
     
 	return value . valueref_value;
 }
 
-void MCParameter::setn_argument(real8 p_number)
+void OXTParameter::setn_argument(real8 p_number)
 {
-    MCExecTypeRelease(value);
-    value . type  = kMCExecValueTypeDouble;
+    OXTExecTypeRelease(value);
+    value . type  = kOXTExecValueTypeDouble;
     value . double_value = p_number;
 }
 
-void MCParameter::setrect_argument(MCRectangle p_rect)
+void OXTParameter::setrect_argument(OXTRectangle p_rect)
 {
-    MCExecTypeRelease(value);
-    value . type  = kMCExecValueTypeRectangle;
+    OXTExecTypeRelease(value);
+    value . type  = kOXTExecValueTypeRectangle;
     value . rectangle_value = p_rect;
 }
 
-void MCParameter::clear_argument(void)
+void OXTParameter::clear_argument(void)
 {
     container = nil;
-	MCExecTypeRelease(value);
+	OXTExecTypeRelease(value);
 }
 
 ////////
 
-bool MCParameter::eval(MCExecContext &ctxt, MCValueRef &r_value)
+bool OXTParameter::eval(OXTExecContext &ctxt, OXTValueRef &r_value)
 {
     if (exp != nullptr)
     {
-        if (!ctxt . EvalOptionalExprAsValueRef(exp, (MCValueRef)kMCEmptyString, EE_PARAM_BADEXP, r_value))
+        if (!ctxt . EvalOptionalExprAsValueRef(exp, (OXTValueRef)kOXTEmptyString, EE_PARAM_BADEXP, r_value))
         {
             return false;
         }
     }
     else
     {
-        r_value = MCValueRetain(kMCEmptyString);
+        r_value = OXTValueRetain(kOXTEmptyString);
     }
     return true;
 }
 
-bool MCParameter::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+bool OXTParameter::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     if (exp != nil)
     {
@@ -123,12 +123,12 @@ bool MCParameter::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     }
     else
     {
-        MCExecTypeSetValueRef(r_value, MCValueRetain(kMCEmptyString));
+        OXTExecTypeSetValueRef(r_value, OXTValueRetain(kOXTEmptyString));
     }
     return true;
 }
 
-bool MCParameter::evalcontainer(MCExecContext &ctxt, MCContainer& r_container)
+bool OXTParameter::evalcontainer(OXTExecContext &ctxt, OXTContainer& r_container)
 {
     if (exp == NULL)
         return false;
@@ -136,24 +136,24 @@ bool MCParameter::evalcontainer(MCExecContext &ctxt, MCContainer& r_container)
     return exp -> evalcontainer(ctxt, r_container);
 }
 
-bool MCParameter::eval_argument(MCExecContext &ctxt, MCValueRef &r_value)
+bool OXTParameter::eval_argument(OXTExecContext &ctxt, OXTValueRef &r_value)
 {
-    // AL-2014-08-28: [[ ArrayElementRefParams ]] MCParameter argument can now be a container
+    // AL-2014-08-28: [[ ArrayElementRefParams ]] OXTParameter argument can now be a container
     if (container != nil)
         return container -> eval(ctxt, r_value);
     
-    if (value . type == kMCExecValueTypeNone)
-        return r_value = MCValueRetain(kMCEmptyString), true;
+    if (value . type == kOXTExecValueTypeNone)
+        return r_value = OXTValueRetain(kOXTEmptyString), true;
 
-    MCValueRef t_value;
-    if (MCExecTypeIsValueRef(value . type))
+    OXTValueRef t_value;
+    if (OXTExecTypeIsValueRef(value . type))
     {
-        if (!MCValueCopy(value . valueref_value, t_value))
+        if (!OXTValueCopy(value . valueref_value, t_value))
             return false;
     }
     else
     {
-        MCExecTypeConvertToValueRefAndReleaseAlways(ctxt, value . type, &value, t_value);
+        OXTExecTypeConvertToValueRefAndReleaseAlways(ctxt, value . type, &value, t_value);
     }
     
 
@@ -161,27 +161,27 @@ bool MCParameter::eval_argument(MCExecContext &ctxt, MCValueRef &r_value)
     return true;
 }
 
-bool MCParameter::eval_argument_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+bool OXTParameter::eval_argument_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     if (container != nil)
         return container -> eval_ctxt(ctxt, r_value);
     
-    MCExecTypeCopy(value, r_value);
+    OXTExecTypeCopy(value, r_value);
     return true;
 }
 
-MCContainer *MCParameter::eval_argument_container(void)
+OXTContainer *OXTParameter::eval_argument_container(void)
 {
 	return container;
 }
 
-unsigned MCParameter::count_containers(void)
+unsigned OXTParameter::count_containers(void)
 {
     /* Loop through the parameter list (starting at this node) and count the
      * number of parameters with expressions which have a root variable - these
      * require containers when being passed to handlers. */
     unsigned t_count = 0;
-    for(MCParameter *t_param = this; t_param != nullptr; t_param = t_param->next)
+    for(OXTParameter *t_param = this; t_param != nullptr; t_param = t_param->next)
     {
         if (t_param->exp == nullptr)
         {
@@ -198,23 +198,23 @@ unsigned MCParameter::count_containers(void)
 
 /////////
 
-void MCParameter::set_argument(MCExecContext& ctxt, MCValueRef p_value)
+void OXTParameter::set_argument(OXTExecContext& ctxt, OXTValueRef p_value)
 {
-    MCValueRef t_new_value;
-    t_new_value = MCValueRetain(p_value);
-    MCExecTypeRelease(value);
-    MCExecTypeSetValueRef(value, t_new_value);
+    OXTValueRef t_new_value;
+    t_new_value = OXTValueRetain(p_value);
+    OXTExecTypeRelease(value);
+    OXTExecTypeSetValueRef(value, t_new_value);
 }
 
-void MCParameter::set_exec_argument(MCExecContext& ctxt, MCExecValue p_value)
+void OXTParameter::set_exec_argument(OXTExecContext& ctxt, OXTExecValue p_value)
 {
-	MCExecValue t_old_value;
+	OXTExecValue t_old_value;
 	t_old_value = value;
-    MCExecTypeCopy(p_value, value);
-	MCExecTypeRelease(t_old_value);
+    OXTExecTypeCopy(p_value, value);
+	OXTExecTypeRelease(t_old_value);
 }
 
-void MCParameter::set_argument_container(MCContainer* p_container)
+void OXTParameter::set_argument_container(OXTContainer* p_container)
 {
 	container = p_container;
 }

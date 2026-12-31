@@ -43,41 +43,41 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCNameRef *s_dialog_types[] = 
+static OXTNameRef *s_dialog_types[] = 
 {
-	&MCN_plain,
-	&MCN_clear,
-	&MCN_color,
-	&MCN_effect,
-	&MCN_error,
-	&MCN_file,
-	&MCN_folder,
-	&MCN_information,
-	&MCN_password,
-	&MCN_printer,
-	&MCN_program,
-	&MCN_question,
-	&MCN_record,
-	&MCN_titled,
-	&MCN_warning,
+	&OXTN_plain,
+	&OXTN_clear,
+	&OXTN_color,
+	&OXTN_effect,
+	&OXTN_error,
+	&OXTN_file,
+	&OXTN_folder,
+	&OXTN_information,
+	&OXTN_password,
+	&OXTN_printer,
+	&OXTN_program,
+	&OXTN_question,
+	&OXTN_record,
+	&OXTN_titled,
+	&OXTN_warning,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCStringRef p_title, bool p_as_sheet)
+void OXTDialogExecAnswerColor(OXTExecContext &ctxt, OXTColor *p_initial_color, OXTStringRef p_title, bool p_as_sheet)
 {
-    MCAutoStringRef t_value;
+    OXTAutoStringRef t_value;
 	bool t_chosen = false;
-	if (MCInterfaceWindowSettings() . system_color_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS))
+	if (OXTInterfaceWindowSettings() . system_color_selector && OXTscreen->hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS))
 	{
-		MCColor t_color;
+		OXTColor t_color;
 		if (p_initial_color != nil)
 			t_color = *p_initial_color;
 		else
-			t_color = MCInterfacePaintToolSettings() . pen_color;
+			t_color = OXTInterfacePaintToolSettings() . pen_color;
 		
-		MCColor t_chosen_color;
-		if (!MCA_color(p_title, t_color, p_as_sheet, t_chosen, t_chosen_color))
+		OXTColor t_chosen_color;
+		if (!OXTA_color(p_title, t_color, p_as_sheet, t_chosen, t_chosen_color))
 		{
 			ctxt.Throw();
 			return;
@@ -85,7 +85,7 @@ void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCSt
 
 		if (t_chosen)
 		{
-			if (!MCStringFormat(&t_value, "%d,%d,%d",
+			if (!OXTStringFormat(&t_value, "%d,%d,%d",
                 t_chosen_color.red >> 8, t_chosen_color.green >> 8, t_chosen_color.blue >> 8))
 			{
 				ctxt.Throw();
@@ -95,26 +95,26 @@ void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCSt
 	}
 	else
 	{
-		MCAutoStringRef t_initial_color_as_string;
+		OXTAutoStringRef t_initial_color_as_string;
 		if (p_initial_color != nil)
 		{
-			if (!MCStringFormat(&t_initial_color_as_string, "%d,%d,%d", p_initial_color -> red >> 8, p_initial_color -> green >> 8, p_initial_color -> blue >> 8))
+			if (!OXTStringFormat(&t_initial_color_as_string, "%d,%d,%d", p_initial_color -> red >> 8, p_initial_color -> green >> 8, p_initial_color -> blue >> 8))
 			{
 				ctxt . Throw();
 				return;
 			}
 		}
 		else
-			t_initial_color_as_string = kMCEmptyString;
+			t_initial_color_as_string = kOXTEmptyString;
 		
-		MCStringRef t_args[2];
+		OXTStringRef t_args[2];
 		t_args[0] = p_title;
 		t_args[1] = *t_initial_color_as_string;
-		MCDialogExecCustomAnswerDialog(ctxt, MCN_color_chooser, MCN_color, p_as_sheet, t_args, 2, &t_value);
+		OXTDialogExecCustomAnswerDialog(ctxt, OXTN_color_chooser, OXTN_color, p_as_sheet, t_args, 2, &t_value);
 		if (ctxt.HasError())
 			return;
 
-		if (MCStringGetLength(*t_value) == 0)
+		if (OXTStringGetLength(*t_value) == 0)
 			t_chosen = false;
 	}
     
@@ -127,53 +127,53 @@ void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCSt
 	else
     {
         ctxt.SetItToEmpty();
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecAnswerFile(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_title, bool p_sheet)
+void OXTDialogExecAnswerFile(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_title, bool p_sheet)
 {
-	MCDialogExecAnswerFileWithFilter(ctxt, p_plural, p_prompt, p_initial, nil, p_title, p_sheet);
+	OXTDialogExecAnswerFileWithFilter(ctxt, p_plural, p_prompt, p_initial, nil, p_title, p_sheet);
 }
 
-void MCDialogExecAnswerFileWithFilter(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_filter, MCStringRef p_title, bool p_sheet)
+void OXTDialogExecAnswerFileWithFilter(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_filter, OXTStringRef p_title, bool p_sheet)
 {
-	MCAutoStringRef t_value, t_result;
+	OXTAutoStringRef t_value, t_result;
 
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_plural)
-            t_options |= MCA_OPTION_PLURAL;
+            t_options |= OXTA_OPTION_PLURAL;
         if (p_sheet)
-            t_options |= MCA_OPTION_SHEET;
+            t_options |= OXTA_OPTION_SHEET;
 
-        MCA_file(p_title, p_prompt, p_filter, p_initial, t_options, &t_value, &t_result);
+        OXTA_file(p_title, p_prompt, p_filter, p_initial, t_options, &t_value, &t_result);
 	}
 	else
 	{
-		MCStringRef t_args[5];
+		OXTStringRef t_args[5];
 		uindex_t t_arg_count = 5;
 		t_args[0] = p_title;
 		t_args[1] = p_prompt;
 		t_args[2] = p_filter;
 		t_args[3] = p_initial;
 		t_args[4] = nil;
-		MCDialogExecCustomAnswerDialog(ctxt, MCN_file_selector, p_plural ? MCN_files : MCN_file, p_sheet, t_args, t_arg_count, &t_value);
+		OXTDialogExecCustomAnswerDialog(ctxt, OXTN_file_selector, p_plural ? OXTN_files : OXTN_file, p_sheet, t_args, t_arg_count, &t_value);
 		if (ctxt.HasError())
 			return;
 
-		if (MCStringGetLength(*t_value) == 0)
+		if (OXTStringGetLength(*t_value) == 0)
 		{
-			if (!MCStringCopy(MCNameGetString(MCN_cancel), &t_result))
+			if (!OXTStringCopy(OXTNameGetString(OXTN_cancel), &t_result))
 			{
 				ctxt.Throw();
 				return;
@@ -193,65 +193,65 @@ void MCDialogExecAnswerFileWithFilter(MCExecContext &ctxt, bool p_plural, MCStri
     {
         // SN-2014-08-11: [[ Bug 13144 ]] it should be set to empty if nothing has been made
         ctxt.SetItToEmpty();
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
     }
 }
 
-bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
-void MCDialogExecAnswerFileWithTypes(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef *p_types, uindex_t p_type_count, MCStringRef p_title, bool p_sheet)
+bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
+void OXTDialogExecAnswerFileWithTypes(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef *p_types, uindex_t p_type_count, OXTStringRef p_title, bool p_sheet)
 {
-	MCAutoStringRef t_value, t_result;
+	OXTAutoStringRef t_value, t_result;
 	bool t_success = true;
 
-	MCAutoStringRefArray t_types;
+	OXTAutoStringRefArray t_types;
 	for (uindex_t i = 0; t_success && i < p_type_count; i++)
 	{
-		MCAutoStringRefArray t_split;
-		t_success = MCStringsSplit(p_types[i], '\n', t_split.PtrRef(), t_split.CountRef());
+		OXTAutoStringRefArray t_split;
+		t_success = OXTStringsSplit(p_types[i], '\n', t_split.PtrRef(), t_split.CountRef());
 		if (t_success)
 			t_success = t_types.Append(t_split);
 	}
 	if (t_success)
 	{
-		if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+		if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 		{
 			uint32_t t_options = 0;
 			if (p_plural)
-				t_options |= MCA_OPTION_PLURAL;
+				t_options |= OXTA_OPTION_PLURAL;
 			if (p_sheet)
-				t_options |= MCA_OPTION_SHEET;
+				t_options |= OXTA_OPTION_SHEET;
 
 			int error;
-			error = MCA_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
+			error = OXTA_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
 		}
 		else
 		{
-			MCAutoListRef t_type_list;
-			MCAutoStringRef t_types_string;
-			t_success = MCListCreateMutable('\n', &t_type_list);
+			OXTAutoListRef t_type_list;
+			OXTAutoStringRef t_types_string;
+			t_success = OXTListCreateMutable('\n', &t_type_list);
 			
 			for (uindex_t i = 0; t_success && i < t_types.Count(); i++)
-				t_success = MCListAppend(*t_type_list, t_types[i]);
+				t_success = OXTListAppend(*t_type_list, t_types[i]);
 			
 			if (t_success)
-				t_success = MCListCopyAsString(*t_type_list, &t_types_string);
+				t_success = OXTListCopyAsString(*t_type_list, &t_types_string);
 
 			if (t_success)
 			{
-				MCStringRef t_args[5];
+				OXTStringRef t_args[5];
 				uindex_t t_arg_count = 5;
 				t_args[0] = p_title;
 				t_args[1] = p_prompt;
 				t_args[2] = nil;
 				t_args[3] = p_initial;
 				t_args[4] = *t_types_string;
-				MCDialogExecCustomAnswerDialog(ctxt, MCN_file_selector, p_plural ? MCN_files : MCN_file, p_sheet, t_args, t_arg_count, &t_value);
+				OXTDialogExecCustomAnswerDialog(ctxt, OXTN_file_selector, p_plural ? OXTN_files : OXTN_file, p_sheet, t_args, t_arg_count, &t_value);
 				if (ctxt.HasError())
 					return;
 			}
 
-			if (t_success && MCStringGetLength(*t_value) == 0)
-				t_success = MCStringCopy(MCNameGetString(MCN_cancel), &t_result);
+			if (t_success && OXTStringGetLength(*t_value) == 0)
+				t_success = OXTStringCopy(OXTNameGetString(OXTN_cancel), &t_result);
 		}
 	}
 	
@@ -274,48 +274,48 @@ void MCDialogExecAnswerFileWithTypes(MCExecContext &ctxt, bool p_plural, MCStrin
     {
         // SN-2014-08-11: [[ Bug 13144 ]] it should be set to empty if nothing has been made
         ctxt.SetItToEmpty();
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecAnswerFolder(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_title, bool p_sheet)
+void OXTDialogExecAnswerFolder(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_title, bool p_sheet)
 {
-	MCAutoStringRef t_value, t_result;
+	OXTAutoStringRef t_value, t_result;
 
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_plural)
-            t_options |= MCA_OPTION_PLURAL;
+            t_options |= OXTA_OPTION_PLURAL;
         if (p_sheet)
-            t_options |= MCA_OPTION_SHEET;
+            t_options |= OXTA_OPTION_SHEET;
 
         int t_error;
-        t_error = MCA_folder(p_title, p_prompt, p_initial, t_options, &t_value, &t_result);
+        t_error = OXTA_folder(p_title, p_prompt, p_initial, t_options, &t_value, &t_result);
 	}
 	else
 	{
-		MCStringRef t_args[4];
+		OXTStringRef t_args[4];
 		uindex_t t_arg_count = 4;
 		t_args[0] = p_title;
 		t_args[1] = p_prompt;
 		t_args[2] = nil;
 		t_args[3] = p_initial;
-		MCDialogExecCustomAnswerDialog(ctxt, MCN_file_selector, p_plural ? MCN_folders : MCN_folder, p_sheet, t_args, t_arg_count, &t_value);
+		OXTDialogExecCustomAnswerDialog(ctxt, OXTN_file_selector, p_plural ? OXTN_folders : OXTN_folder, p_sheet, t_args, t_arg_count, &t_value);
 		if (ctxt.HasError())
 			return;
 
-		if (MCStringGetLength(*t_value) == 0)
+		if (OXTStringGetLength(*t_value) == 0)
 		{
-			if (!MCStringCopy(MCNameGetString(MCN_cancel), &t_result))
+			if (!OXTStringCopy(OXTNameGetString(OXTN_cancel), &t_result))
 			{
 				ctxt.Throw();
 				return;
@@ -336,28 +336,28 @@ void MCDialogExecAnswerFolder(MCExecContext &ctxt, bool p_plural, MCStringRef p_
     {
         // SN-2014-08-11: [[ Bug 13144 ]] it should be set to empty if nothing has been made
         ctxt.SetItToEmpty();
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef p_prompt, MCStringRef *p_buttons, uindex_t p_button_count, MCStringRef p_title, bool p_sheet)
+void OXTDialogExecAnswerNotify(OXTExecContext &ctxt, integer_t p_type, OXTStringRef p_prompt, OXTStringRef *p_buttons, uindex_t p_button_count, OXTStringRef p_title, bool p_sheet)
 {
 #if !defined(_MOBILE) && !defined(__EMSCRIPTEN__)
-	MCAutoStringRef t_value, t_result;
-	MCAutoListRef t_button_list;
-	MCAutoStringRef t_buttons_string;
+	OXTAutoStringRef t_value, t_result;
+	OXTAutoListRef t_button_list;
+	OXTAutoStringRef t_buttons_string;
 
 	bool t_success;
 	t_success = true;
 	
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_button_list);
+		t_success = OXTListCreateMutable('\n', &t_button_list);
 	for (uindex_t i = 0; t_success && i < p_button_count; i++)
-		t_success = MCListAppend(*t_button_list, p_buttons[i]);
+		t_success = OXTListAppend(*t_button_list, p_buttons[i]);
 	if (t_success)
-		t_success = MCListCopyAsString(*t_button_list, &t_buttons_string);
+		t_success = OXTListCopyAsString(*t_button_list, &t_buttons_string);
 
 	if (!t_success)
 	{
@@ -365,25 +365,25 @@ void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef
 		return;
 	}
 	
-	MCStringRef t_args[4];
+	OXTStringRef t_args[4];
 	t_args[0] = p_title;
 	t_args[1] = p_prompt;
 	t_args[2] = *t_buttons_string;
 
     // AL-2014-05-21: [[ Bug 12074 ]] Pass through directionality of prompt to
     //  dialogData for appropriate dialog layout.
-    if (!MCStringResolvesLeftToRight(p_prompt))
-        t_args[3] = kMCTrueString;
+    if (!OXTStringResolvesLeftToRight(p_prompt))
+        t_args[3] = kOXTTrueString;
     else
-        t_args[3] = kMCFalseString;
+        t_args[3] = kOXTFalseString;
     
     
-	MCDialogExecCustomAnswerDialog(ctxt, MCN_answer_dialog, *s_dialog_types[p_type], p_sheet, t_args, 4, &t_value);
+	OXTDialogExecCustomAnswerDialog(ctxt, OXTN_answer_dialog, *s_dialog_types[p_type], p_sheet, t_args, 4, &t_value);
 
 	if (ctxt.HasError())
 		return;
 
-	if (*t_value != nil && MCStringGetLength(*t_value) != 0)
+	if (*t_value != nil && OXTStringGetLength(*t_value) != 0)
 	{
 		ctxt.SetItToValue(*t_value);
 		ctxt.SetTheResultToEmpty();
@@ -392,7 +392,7 @@ void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef
     {
         // SN-2014-08-11: [[ Bug 13144 ]] it should be set to empty if nothing has been made
         ctxt.SetItToEmpty();
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
     }
 #elif defined(__EMSCRIPTEN__)
 	/* The web engine's dialog (a dialog of the page, em-dc.cpp) gives it
@@ -402,14 +402,14 @@ void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef
 	uint32_t t_type;
 	switch(p_type)
 	{
-	case AT_ERROR: t_type = kMCAnswerDialogTypeError; break;
-	case AT_QUESTION: t_type = kMCAnswerDialogTypeQuestion; break;
-	case AT_WARNING: t_type = kMCAnswerDialogTypeWarning; break;
-	case AT_INFORMATION: t_type = kMCAnswerDialogTypeInformation; break;
-	default: t_type = kMCAnswerDialogTypePlain; break;
+	case AT_ERROR: t_type = kOXTAnswerDialogTypeError; break;
+	case AT_QUESTION: t_type = kOXTAnswerDialogTypeQuestion; break;
+	case AT_WARNING: t_type = kOXTAnswerDialogTypeWarning; break;
+	case AT_INFORMATION: t_type = kOXTAnswerDialogTypeInformation; break;
+	default: t_type = kOXTAnswerDialogTypePlain; break;
 	}
 
-	MCStringRef t_ok = MCSTR("OK");
+	OXTStringRef t_ok = OXTSTR("OK");
 	if (p_button_count == 0)
 	{
 		p_buttons = &t_ok;
@@ -417,7 +417,7 @@ void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef
 	}
 
 	int32_t t_result;
-	t_result = MCscreen->popupanswerdialog(p_buttons, p_button_count, t_type, p_title, p_prompt, false);
+	t_result = OXTscreen->popupanswerdialog(p_buttons, p_button_count, t_type, p_title, p_prompt, false);
 	if (t_result >= 0 && uindex_t(t_result) < p_button_count)
 	{
 		ctxt.SetItToValue(p_buttons[t_result]);
@@ -426,24 +426,24 @@ void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef
 	else
 	{
 		ctxt.SetItToEmpty();
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
 	}
 #else
 	uint32_t t_type;
 	switch(p_type)
 	{
-	case AT_ERROR: t_type = kMCAnswerDialogTypeError; break;
-	case AT_QUESTION: t_type = kMCAnswerDialogTypeQuestion; break;
-	case AT_WARNING: t_type = kMCAnswerDialogTypeWarning; break;
-	default: t_type = kMCAnswerDialogTypeInformation; break;
+	case AT_ERROR: t_type = kOXTAnswerDialogTypeError; break;
+	case AT_QUESTION: t_type = kOXTAnswerDialogTypeQuestion; break;
+	case AT_WARNING: t_type = kOXTAnswerDialogTypeWarning; break;
+	default: t_type = kOXTAnswerDialogTypeInformation; break;
 	}
 
 	int32_t t_result;
-	t_result = MCscreen->popupanswerdialog(p_buttons, p_button_count, t_type, p_title, p_prompt, false);
+	t_result = OXTscreen->popupanswerdialog(p_buttons, p_button_count, t_type, p_title, p_prompt, false);
 	if (t_result == -1)
-		ctxt.SetTheResultToValue(MCN_cancel);
+		ctxt.SetTheResultToValue(OXTN_cancel);
 	else if (p_button_count == 0)
-		ctxt.SetItToValue(kMCEmptyString);
+		ctxt.SetItToValue(kOXTEmptyString);
 	else
 		ctxt.SetItToValue(p_buttons[t_result]);
 #endif
@@ -451,40 +451,40 @@ void MCDialogExecAnswerNotify(MCExecContext &ctxt, integer_t p_type, MCStringRef
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNameRef p_type, bool p_sheet, MCStringRef *p_arg_list, uindex_t p_arg_count, MCStringRef &r_result)
+void OXTDialogExecCustomAnswerDialog(OXTExecContext &ctxt, OXTNameRef p_stack, OXTNameRef p_type, bool p_sheet, OXTStringRef *p_arg_list, uindex_t p_arg_count, OXTStringRef &r_result)
 {
 	bool t_success = true;
 
-	MCAutoStringRef t_arg_string;
-	t_success = MCStringCreateMutable(0, &t_arg_string) &&
-		MCStringAppendFormat(*t_arg_string, "answer %@", p_type);
+	OXTAutoStringRef t_arg_string;
+	t_success = OXTStringCreateMutable(0, &t_arg_string) &&
+		OXTStringAppendFormat(*t_arg_string, "answer %@", p_type);
 
 	for (uindex_t i = 0; t_success && i < p_arg_count; i++)
-		t_success = MCStringAppendNativeChar(*t_arg_string, '\0') &&
-			(p_arg_list[i] == nil || MCStringAppend(*t_arg_string, p_arg_list[i]));
+		t_success = OXTStringAppendNativeChar(*t_arg_string, '\0') &&
+			(p_arg_list[i] == nil || OXTStringAppend(*t_arg_string, p_arg_list[i]));
 
 	if (t_success)
 	{
-		MCInterfaceSetDialogData(ctxt, *t_arg_string);
+		OXTInterfaceSetDialogData(ctxt, *t_arg_string);
 		t_success = !ctxt.HasError();
 	}
 
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	if (t_success)
 		t_stack = ctxt.GetObject()->getstack()->findstackname(p_stack);
 	
-	MCDebuggerPause t_pause;
+	OXTDebuggerPause t_pause;
 
 	if (t_success && t_stack != nil)
 	{
-		MCStack *t_parent_stack = nil;
+		OXTStack *t_parent_stack = nil;
 
-		if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
-			t_parent_stack = MCDefaultStackGet();
+		if (OXTDefaultStackGet()->getopened() || OXTTopStackGet() == nil)
+			t_parent_stack = OXTDefaultStackGet();
 		else
-			t_parent_stack = MCTopStackGet();
+			t_parent_stack = OXTTopStackGet();
         
-        MCScriptContextsEntry t_entry(ctxt);
+        OXTScriptContextsEntry t_entry(ctxt);
         
 		t_success = ES_NORMAL == t_stack->openrect(t_parent_stack->getrect(), p_sheet ? WM_SHEET : WM_MODAL, p_sheet ? t_parent_stack : nil, WP_DEFAULT, OP_NONE);
 	}
@@ -493,8 +493,8 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 
 	if (t_success)
 	{
-		MCAutoValueRef t_answer;
-		MCInterfaceGetDialogData(ctxt, &t_answer);
+		OXTAutoValueRef t_answer;
+		OXTInterfaceGetDialogData(ctxt, &t_answer);
 		t_success = ctxt.ConvertToString(*t_answer, r_result);
 	}
 
@@ -506,24 +506,24 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecAskQuestion(MCExecContext& ctxt, int p_type, MCStringRef p_prompt, MCStringRef p_answer, bool p_hint_answer, MCStringRef p_title, bool p_as_sheet)
+void OXTDialogExecAskQuestion(OXTExecContext& ctxt, int p_type, OXTStringRef p_prompt, OXTStringRef p_answer, bool p_hint_answer, OXTStringRef p_title, bool p_as_sheet)
 {
 #if !defined(_MOBILE) && !defined(__EMSCRIPTEN__)
-	MCStringRef t_args[4];
+	OXTStringRef t_args[4];
 	t_args[0] = p_title;
 	t_args[1] = p_prompt;
 	t_args[2] = p_answer;
 	
     // AL-2014-05-21: [[ Bug 12074 ]] Pass through directionality of prompt to
     //  dialogData for appropriate dialog layout.
-    if (!MCStringResolvesLeftToRight(p_prompt))
-        t_args[3] = kMCTrueString;
+    if (!OXTStringResolvesLeftToRight(p_prompt))
+        t_args[3] = kOXTTrueString;
     else
-        t_args[3] = kMCFalseString;
+        t_args[3] = kOXTFalseString;
     
 	bool t_cancelled;
-	MCAutoStringRef t_result;
-	MCDialogExecCustomAskDialog(ctxt, MCN_ask_dialog, *s_dialog_types[p_type], p_as_sheet, t_args, 4, t_cancelled, &t_result);
+	OXTAutoStringRef t_result;
+	OXTDialogExecCustomAskDialog(ctxt, OXTN_ask_dialog, *s_dialog_types[p_type], p_as_sheet, t_args, 4, t_cancelled, &t_result);
 	if (ctxt . HasError())
 		return;
 	
@@ -535,12 +535,12 @@ void MCDialogExecAskQuestion(MCExecContext& ctxt, int p_type, MCStringRef p_prom
 	else
 	{
 		ctxt . SetItToEmpty();
-        ctxt . SetTheResultToValue(MCN_cancel);
+        ctxt . SetTheResultToValue(OXTN_cancel);
 	}
 
 #else
-	MCAutoStringRef t_result;
-	if (MCscreen -> popupaskdialog(AT_QUESTION, p_title, p_prompt, p_answer, p_hint_answer, &t_result))
+	OXTAutoStringRef t_result;
+	if (OXTscreen -> popupaskdialog(AT_QUESTION, p_title, p_prompt, p_answer, p_hint_answer, &t_result))
 	{
 		ctxt . SetItToValue(*t_result);
 		ctxt . SetTheResultToEmpty();
@@ -548,22 +548,22 @@ void MCDialogExecAskQuestion(MCExecContext& ctxt, int p_type, MCStringRef p_prom
 	else
 	{
 		ctxt . SetItToEmpty();
-		ctxt . SetTheResultToValue(MCN_cancel);
+		ctxt . SetTheResultToValue(OXTN_cancel);
 	}
 #endif
 }
 
-void MCDialogExecAskPassword(MCExecContext& ctxt, bool p_clear, MCStringRef p_prompt, MCStringRef p_answer, bool p_hint_answer, MCStringRef p_title, bool p_as_sheet)
+void OXTDialogExecAskPassword(OXTExecContext& ctxt, bool p_clear, OXTStringRef p_prompt, OXTStringRef p_answer, bool p_hint_answer, OXTStringRef p_title, bool p_as_sheet)
 {
 #if !defined(_MOBILE) && !defined(__EMSCRIPTEN__)
-	MCStringRef t_args[3];
+	OXTStringRef t_args[3];
 	t_args[0] = p_title;
 	t_args[1] = p_prompt;
 	t_args[2] = p_answer;
 	
 	bool t_cancelled;
-	MCAutoStringRef t_result;
-	MCDialogExecCustomAskDialog(ctxt, MCN_ask_dialog, *s_dialog_types[p_clear ? AT_CLEAR : AT_PASSWORD], p_as_sheet, t_args, 3, t_cancelled, &t_result);
+	OXTAutoStringRef t_result;
+	OXTDialogExecCustomAskDialog(ctxt, OXTN_ask_dialog, *s_dialog_types[p_clear ? AT_CLEAR : AT_PASSWORD], p_as_sheet, t_args, 3, t_cancelled, &t_result);
 	if (ctxt . HasError())
 		return;
 	
@@ -575,12 +575,12 @@ void MCDialogExecAskPassword(MCExecContext& ctxt, bool p_clear, MCStringRef p_pr
 	else
 	{
 		ctxt . SetItToEmpty();
-		ctxt . SetTheResultToValue(MCN_cancel);
+		ctxt . SetTheResultToValue(OXTN_cancel);
 	}
 	
 #else
-	MCAutoStringRef t_result;
-	if (MCscreen -> popupaskdialog(AT_PASSWORD, p_title, p_prompt, p_answer, p_hint_answer, &t_result))
+	OXTAutoStringRef t_result;
+	if (OXTscreen -> popupaskdialog(AT_PASSWORD, p_title, p_prompt, p_answer, p_hint_answer, &t_result))
 	{
 		ctxt . SetItToValue(*t_result);
 		ctxt . SetTheResultToEmpty();
@@ -588,40 +588,40 @@ void MCDialogExecAskPassword(MCExecContext& ctxt, bool p_clear, MCStringRef p_pr
 	else
 	{
 		ctxt . SetItToEmpty();
-		ctxt . SetTheResultToValue(MCN_cancel);
+		ctxt . SetTheResultToValue(OXTN_cancel);
 	}
 #endif
 }
 
-void MCDialogExecAskFile(MCExecContext& ctxt, MCStringRef prompt, MCStringRef initial, MCStringRef title, bool as_sheet)
+void OXTDialogExecAskFile(OXTExecContext& ctxt, OXTStringRef prompt, OXTStringRef initial, OXTStringRef title, bool as_sheet)
 {
-	MCDialogExecAskFileWithFilter(ctxt, prompt, initial, nil, title, as_sheet);
+	OXTDialogExecAskFileWithFilter(ctxt, prompt, initial, nil, title, as_sheet);
 }
 
-void MCDialogExecAskFileWithFilter(MCExecContext& ctxt, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_filter, MCStringRef p_title, bool p_as_sheet)
+void OXTDialogExecAskFileWithFilter(OXTExecContext& ctxt, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_filter, OXTStringRef p_title, bool p_as_sheet)
 {
-	MCAutoStringRef t_value, t_result;
-	if (!MCSecureModeCanAccessDisk())
+	OXTAutoStringRef t_value, t_result;
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 	
 	bool t_cancelled;
-	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
     {
         uint32_t t_options = 0;
         if (p_as_sheet)
-            t_options |= MCA_OPTION_SHEET;
+            t_options |= OXTA_OPTION_SHEET;
 
         int t_error;
-        t_error = MCA_ask_file(p_title, p_prompt, p_filter, p_initial, t_options, &t_value, &t_result);
+        t_error = OXTA_ask_file(p_title, p_prompt, p_filter, p_initial, t_options, &t_value, &t_result);
 
         t_cancelled = *t_value == nil;
     }
 	else
 	{
-		MCStringRef t_args[5];
+		OXTStringRef t_args[5];
 		uindex_t t_arg_count = 5;
 		t_args[0] = p_title;
 		t_args[1] = p_prompt;
@@ -629,7 +629,7 @@ void MCDialogExecAskFileWithFilter(MCExecContext& ctxt, MCStringRef p_prompt, MC
 		t_args[3] = p_initial;
 		t_args[4] = nil;
 		
-		MCDialogExecCustomAskDialog(ctxt, MCN_file_selector, MCN_file, p_as_sheet, t_args, t_arg_count, t_cancelled, &t_value);
+		OXTDialogExecCustomAskDialog(ctxt, OXTN_file_selector, OXTN_file, p_as_sheet, t_args, t_arg_count, t_cancelled, &t_value);
 		if (ctxt.HasError())
 			return;
 	}
@@ -646,24 +646,24 @@ void MCDialogExecAskFileWithFilter(MCExecContext& ctxt, MCStringRef p_prompt, MC
 	else
 	{
 		ctxt . SetItToEmpty();
-		ctxt . SetTheResultToValue(MCN_cancel);
+		ctxt . SetTheResultToValue(OXTN_cancel);
 	}
 }
 
-void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef *p_types, uindex_t p_type_count, MCStringRef p_title, bool p_as_sheet)
+void OXTDialogExecAskFileWithTypes(OXTExecContext& ctxt, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef *p_types, uindex_t p_type_count, OXTStringRef p_title, bool p_as_sheet)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 	
 	bool t_success = true;
-	MCAutoStringRefArray t_types;
+	OXTAutoStringRefArray t_types;
 	for (uindex_t i = 0; t_success && i < p_type_count; i++)
 	{
-		MCAutoStringRefArray t_split;
-		t_success = MCStringsSplit(p_types[i], '\n', t_split.PtrRef(), t_split.CountRef());
+		OXTAutoStringRefArray t_split;
+		t_success = OXTStringsSplit(p_types[i], '\n', t_split.PtrRef(), t_split.CountRef());
 		if (t_success)
 			t_success = t_types.Append(t_split);
 	}
@@ -675,29 +675,29 @@ void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef p_prompt, MCS
 	}
 	
 	bool t_cancelled;
-	MCAutoStringRef t_value, t_result;
-	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	OXTAutoStringRef t_value, t_result;
+	if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_as_sheet)
-            t_options |= MCA_OPTION_SHEET;
+            t_options |= OXTA_OPTION_SHEET;
 
         int t_error;
 		// t_value contains the filename, t_result the chosen type
-        t_error = MCA_ask_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
+        t_error = OXTA_ask_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
 
 		t_cancelled = *t_value == nil;
 	}
 	else
 	{
-		MCAutoListRef t_type_list;
-		MCAutoStringRef t_types_string;
+		OXTAutoListRef t_type_list;
+		OXTAutoStringRef t_types_string;
 		
-		t_success = MCListCreateMutable('\n', &t_type_list);
+		t_success = OXTListCreateMutable('\n', &t_type_list);
 		for (uindex_t i = 0; t_success && i < t_types.Count(); i++)
-			t_success = MCListAppend(*t_type_list, t_types[i]);
+			t_success = OXTListAppend(*t_type_list, t_types[i]);
 		if (t_success)
-			t_success = MCListCopyAsString(*t_type_list, &t_types_string);
+			t_success = OXTListCopyAsString(*t_type_list, &t_types_string);
 		
 		if (!t_success)
 		{
@@ -705,14 +705,14 @@ void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef p_prompt, MCS
 			return;
 		}
 		
-		MCStringRef t_args[5];
+		OXTStringRef t_args[5];
 		uindex_t t_arg_count = 5;
 		t_args[0] = p_title;
 		t_args[1] = p_prompt;
 		t_args[2] = nil;
 		t_args[3] = p_initial;
 		t_args[4] = *t_types_string;
-		MCDialogExecCustomAskDialog(ctxt, MCN_file_selector, MCN_file, p_as_sheet, t_args, t_arg_count, t_cancelled, &t_value);
+		OXTDialogExecCustomAskDialog(ctxt, OXTN_file_selector, OXTN_file, p_as_sheet, t_args, t_arg_count, t_cancelled, &t_value);
 		if (ctxt . HasError())
 			return;
 	}
@@ -728,17 +728,17 @@ void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef p_prompt, MCS
 	else
 	{
 		ctxt . SetItToEmpty();
-		ctxt . SetTheResultToValue(MCN_cancel);
+		ctxt . SetTheResultToValue(OXTN_cancel);
 	}
 }
 
-void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameRef p_type, bool p_as_sheet, MCStringRef *p_args, uindex_t p_arg_count, bool& r_cancelled, MCStringRef& r_filename)
+void OXTDialogExecCustomAskDialog(OXTExecContext& ctxt, OXTNameRef p_stack, OXTNameRef p_type, bool p_as_sheet, OXTStringRef *p_args, uindex_t p_arg_count, bool& r_cancelled, OXTStringRef& r_filename)
 {
 	bool t_success = true;
 	
-	MCAutoStringRef t_arg_string;
-	t_success = MCStringCreateMutable(0, &t_arg_string) &&
-	MCStringAppendFormat(*t_arg_string, "ask %@", p_type);
+	OXTAutoStringRef t_arg_string;
+	t_success = OXTStringCreateMutable(0, &t_arg_string) &&
+	OXTStringAppendFormat(*t_arg_string, "ask %@", p_type);
 	
     /* Custom ask dialog parameters are '\0' separated. Prior to 7, any arguments
      * containing '\0' would be truncated at the NUL. However, since 7 such strings
@@ -746,41 +746,41 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
      * behavior and truncate. */
 	for (uindex_t i = 0; t_success && i < p_arg_count; i++)
     {
-        t_success = MCStringAppendNativeChar(*t_arg_string, '\0');
+        t_success = OXTStringAppendNativeChar(*t_arg_string, '\0');
         if (t_success && p_args[i] != nullptr)
         {
-            MCRange t_range;
+            OXTRange t_range;
             t_range.offset = 0;
-            if (!MCStringFirstIndexOfChar(p_args[i], '\0', 0, kMCStringOptionCompareExact, t_range.length))
+            if (!OXTStringFirstIndexOfChar(p_args[i], '\0', 0, kOXTStringOptionCompareExact, t_range.length))
             {
                 t_range.length = UINDEX_MAX;
             }
-            t_success = MCStringAppendSubstring(*t_arg_string, p_args[i], t_range);
+            t_success = OXTStringAppendSubstring(*t_arg_string, p_args[i], t_range);
         }
     }
     
 	if (t_success)
 	{
-		MCInterfaceSetDialogData(ctxt, *t_arg_string);
+		OXTInterfaceSetDialogData(ctxt, *t_arg_string);
 		t_success = !ctxt.HasError();
 	}
 	
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	if (t_success)
 		t_stack = ctxt.GetObject()->getstack()->findstackname(p_stack);
 	
-	MCDebuggerPause t_pause;
+	OXTDebuggerPause t_pause;
 	
 	if (t_success && t_stack != nil)
 	{
-		MCStack *t_parent_stack = nil;
+		OXTStack *t_parent_stack = nil;
 		
-		if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
-			t_parent_stack = MCDefaultStackGet();
+		if (OXTDefaultStackGet()->getopened() || OXTTopStackGet() == nil)
+			t_parent_stack = OXTDefaultStackGet();
 		else
-			t_parent_stack = MCTopStackGet();
+			t_parent_stack = OXTTopStackGet();
 		
-        MCScriptContextsEntry t_entry(ctxt);
+        OXTScriptContextsEntry t_entry(ctxt);
         
 		t_success = ES_NORMAL == t_stack->openrect(t_parent_stack->getrect(), p_as_sheet ? WM_SHEET : WM_MODAL, p_as_sheet ? t_parent_stack : nil, WP_DEFAULT, OP_NONE);
 	}
@@ -789,14 +789,14 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
 	
 	if (t_success)
 	{
-		MCAutoValueRef t_answer;
-		MCInterfaceGetDialogData(ctxt, &t_answer);
+		OXTAutoValueRef t_answer;
+		OXTInterfaceGetDialogData(ctxt, &t_answer);
 		t_success = ctxt.ConvertToString(*t_answer, r_filename);
 	}
 	
 	if (t_success)
 	{
-		if (MCStringGetLength(r_filename) == 1 && MCStringGetCharAtIndex(r_filename, 0) == 0)
+		if (OXTStringGetLength(r_filename) == 1 && OXTStringGetCharAtIndex(r_filename, 0) == 0)
 			r_cancelled = true;
 		else
 			r_cancelled = false;
@@ -807,14 +807,14 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogGetColorDialogColors(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_color_list)
+void OXTDialogGetColorDialogColors(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_color_list)
 {
     // OXT-Beyond: (nil, as only Windows has these colors and sets it)
-    MCColor *t_list = nil;
+    OXTColor *t_list = nil;
     uindex_t t_count;
-    MCA_getcolordialogcolors(t_list, t_count);
+    OXTA_getcolordialogcolors(t_list, t_count);
     
-    MCAutoArray<MCStringRef> t_colors;
+    OXTAutoArray<OXTStringRef> t_colors;
     
     bool t_success;
     t_success = true;
@@ -823,23 +823,23 @@ void MCDialogGetColorDialogColors(MCExecContext& ctxt, uindex_t& r_count, MCStri
     {
 		if (t_list[i].red != 0 || t_list[i].green != 0 || t_list[i].blue != 0)
 		{
-			MCStringRef t_color;
-			t_success = MCStringFormat(t_color, "%d,%d,%d", t_list[i] . red, t_list[i] . green, t_list[i] . blue) && t_colors . Push(t_color);
+			OXTStringRef t_color;
+			t_success = OXTStringFormat(t_color, "%d,%d,%d", t_list[i] . red, t_list[i] . green, t_list[i] . blue) && t_colors . Push(t_color);
 		}
 		else
 			// OXT-Beyond: each string is released by the caller. Without this
 			//   the empty string was, up to sixteen times, for good.
-			t_success = t_colors.Push(MCValueRetain(kMCEmptyString));
+			t_success = t_colors.Push(OXTValueRetain(kOXTEmptyString));
     }
     
-    MCMemoryDeleteArray(t_list);
+    OXTMemoryDeleteArray(t_list);
     
     t_colors . Take(r_color_list, r_count);
 }
 
-void MCDialogSetColorDialogColors(MCExecContext& ctxt, uindex_t p_count, MCStringRef* p_color_list)
+void OXTDialogSetColorDialogColors(OXTExecContext& ctxt, uindex_t p_count, OXTStringRef* p_color_list)
 {
-    MCAutoArray<MCColor> t_list;
+    OXTAutoArray<OXTColor> t_list;
     bool t_success;
     t_success = true;
     
@@ -847,10 +847,10 @@ void MCDialogSetColorDialogColors(MCExecContext& ctxt, uindex_t p_count, MCStrin
     {
         // OXT-Beyond: what is no color leaves its place empty, as in LiveCode 6.
         //   The list ended there, and all sixteen are read from it on Windows.
-        MCColor t_color;
-        if (i >= p_count || MCStringIsEmpty(p_color_list[i]) ||
-            !MCscreen -> parsecolor(p_color_list[i], t_color))
-			t_color = MCscreen->zero_pixel;
+        OXTColor t_color;
+        if (i >= p_count || OXTStringIsEmpty(p_color_list[i]) ||
+            !OXTscreen -> parsecolor(p_color_list[i], t_color))
+			t_color = OXTscreen->zero_pixel;
         t_success = t_list . Push(t_color);
     }
     
@@ -860,5 +860,5 @@ void MCDialogSetColorDialogColors(MCExecContext& ctxt, uindex_t p_count, MCStrin
         return;
     }
     
-    MCA_setcolordialogcolors(t_list . Ptr(), p_count);
+    OXTA_setcolordialogcolors(t_list . Ptr(), p_count);
 }

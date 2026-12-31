@@ -33,24 +33,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool check_point(MCImageBitmap *p_bitmap, int32_t x, int32_t y)
+static bool check_point(OXTImageBitmap *p_bitmap, int32_t x, int32_t y)
 {
 	return (x >= 0) && (x < p_bitmap->width) && (y >= 0) && (y < p_bitmap->height);
 }
 
-static bool check_bounds(MCImageBitmap *p_bitmap, int32_t x, int32_t y, uint32_t width, uint32_t height)
+static bool check_bounds(OXTImageBitmap *p_bitmap, int32_t x, int32_t y, uint32_t width, uint32_t height)
 {
 	return check_point(p_bitmap, x, y) && check_point(p_bitmap, x + width - 1, y + height - 1);
 }
 
-static void clamp_region(MCImageBitmap *p_bitmap, int32_t &x, int32_t &y, uint32_t &width, uint32_t &height)
+static void clamp_region(OXTImageBitmap *p_bitmap, int32_t &x, int32_t &y, uint32_t &width, uint32_t &height)
 {
 	int32_t t_x1, t_y1, t_x2, t_y2;
 
-	t_x1 = MCMax(0, MCMin((int32_t)p_bitmap->width, x));
-	t_y1 = MCMax(0, MCMin((int32_t)p_bitmap->height, y));
-	t_x2 = MCMax(0, MCMin((int32_t)p_bitmap->width, x + (int32_t)width));
-	t_y2 = MCMax(0, MCMin((int32_t)p_bitmap->height, y + (int32_t)height));
+	t_x1 = OXTMax(0, OXTMin((int32_t)p_bitmap->width, x));
+	t_y1 = OXTMax(0, OXTMin((int32_t)p_bitmap->height, y));
+	t_x2 = OXTMax(0, OXTMin((int32_t)p_bitmap->width, x + (int32_t)width));
+	t_y2 = OXTMax(0, OXTMin((int32_t)p_bitmap->height, y + (int32_t)height));
 
 	x = t_x1;
 	y = t_y1;
@@ -58,11 +58,11 @@ static void clamp_region(MCImageBitmap *p_bitmap, int32_t &x, int32_t &y, uint32
 	height = t_y2 - t_y1;
 }
 
-bool MCImageBitmapCreate(uindex_t p_width, uindex_t p_height, MCImageBitmap *&r_bitmap)
+bool OXTImageBitmapCreate(uindex_t p_width, uindex_t p_height, OXTImageBitmap *&r_bitmap)
 {
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 
-	if (!MCMemoryNew(t_bitmap))
+	if (!OXTMemoryNew(t_bitmap))
 		return false;
 
 	t_bitmap->width = p_width;
@@ -78,16 +78,16 @@ bool MCImageBitmapCreate(uindex_t p_width, uindex_t p_height, MCImageBitmap *&r_
 	uint64_t t_size = t_stride * p_height;
 	if (t_stride > UINT32_MAX || t_size > UINT32_MAX)
 	{
-		MCMemoryDelete(t_bitmap);
+		OXTMemoryDelete(t_bitmap);
 		return false;
 	}
 
 	t_bitmap->stride = uint32_t(t_stride);
 	uindex_t t_data_size = uindex_t(t_size);
 
-	if (!MCMemoryAllocate(t_data_size, t_bitmap->data))
+	if (!OXTMemoryAllocate(t_data_size, t_bitmap->data))
 	{
-		MCMemoryDelete(t_bitmap);
+		OXTMemoryDelete(t_bitmap);
 		return false;
 	}
 
@@ -95,64 +95,64 @@ bool MCImageBitmapCreate(uindex_t p_width, uindex_t p_height, MCImageBitmap *&r_
 	return true;
 }
 
-void MCImageFreeBitmap(MCImageBitmap *p_bitmap)
+void OXTImageFreeBitmap(OXTImageBitmap *p_bitmap)
 {
 	if (p_bitmap != nil)
 	{
-		MCMemoryDeallocate(p_bitmap->data);
-		MCMemoryDelete(p_bitmap);
+		OXTMemoryDeallocate(p_bitmap->data);
+		OXTMemoryDelete(p_bitmap);
 	}
 }
 
-bool MCImageCopyBitmap(MCImageBitmap *p_bitmap, MCImageBitmap *&r_copy)
+bool OXTImageCopyBitmap(OXTImageBitmap *p_bitmap, OXTImageBitmap *&r_copy)
 {
-	if (p_bitmap == nil || !MCImageBitmapCreate(p_bitmap->width, p_bitmap->height, r_copy))
+	if (p_bitmap == nil || !OXTImageBitmapCreate(p_bitmap->width, p_bitmap->height, r_copy))
 		return false;
 
 	r_copy->has_alpha = p_bitmap->has_alpha;
 	r_copy->has_transparency = p_bitmap->has_transparency;
 	
-	MCMemoryCopy(r_copy->data, p_bitmap->data, r_copy->stride * r_copy->height);
+	OXTMemoryCopy(r_copy->data, p_bitmap->data, r_copy->stride * r_copy->height);
 	return true;
 }
 
-bool MCImageCopyBitmapRegion(MCImageBitmap *p_bitmap, MCRectangle &p_region, MCImageBitmap *&r_copy)
+bool OXTImageCopyBitmapRegion(OXTImageBitmap *p_bitmap, OXTRectangle &p_region, OXTImageBitmap *&r_copy)
 {
 	if (p_region.x == 0 && p_region.y == 0 && 
 		p_region.width == p_bitmap->width && p_region.height == p_bitmap->height)
-		return MCImageCopyBitmap(p_bitmap, r_copy);
+		return OXTImageCopyBitmap(p_bitmap, r_copy);
 
-	MCAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
+	OXTAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
 
-	if (!MCImageBitmapCreate(p_region.width, p_region.height, r_copy))
+	if (!OXTImageBitmapCreate(p_region.width, p_region.height, r_copy))
 		return false;
 
-	MCImageBitmapCopyRegionToBitmap(p_bitmap, r_copy, p_region.x, p_region.y, 0, 0, p_region.width, p_region.height);
+	OXTImageBitmapCopyRegionToBitmap(p_bitmap, r_copy, p_region.x, p_region.y, 0, 0, p_region.width, p_region.height);
 
 	if (p_bitmap->has_transparency)
-		MCImageBitmapCheckTransparency(r_copy);
+		OXTImageBitmapCheckTransparency(r_copy);
 	
 	return true;
 }
 
 //////////
 
-void MCImageBitmapClear(MCImageBitmap *p_bitmap)
+void OXTImageBitmapClear(OXTImageBitmap *p_bitmap)
 {
-	MCMemoryClear(p_bitmap->data, p_bitmap->height * p_bitmap->stride);
+	OXTMemoryClear(p_bitmap->data, p_bitmap->height * p_bitmap->stride);
 
 	p_bitmap->has_transparency = true;
 }
 
-void MCImageBitmapClearRegion(MCImageBitmap *p_bitmap, MCRectangle p_region)
+void OXTImageBitmapClearRegion(OXTImageBitmap *p_bitmap, OXTRectangle p_region)
 {
-	MCAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
+	OXTAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
 
 	uint32_t t_line_bytes = p_region.width * sizeof(uint32_t);
 	uint8_t *t_row_ptr = (uint8_t*)p_bitmap->data + p_region.y * p_bitmap->stride + p_region.x * sizeof(uint32_t);
 	for (uindex_t i = 0; i < p_region.height; i++)
 	{
-		MCMemoryClear(t_row_ptr, t_line_bytes);
+		OXTMemoryClear(t_row_ptr, t_line_bytes);
 		t_row_ptr += p_bitmap->stride;
 	}
 
@@ -161,7 +161,7 @@ void MCImageBitmapClearRegion(MCImageBitmap *p_bitmap, MCRectangle p_region)
 
 //////////
 
-void MCImageBitmapSet(MCImageBitmap *p_bitmap, uint32_t p_pixel_value)
+void OXTImageBitmapSet(OXTImageBitmap *p_bitmap, uint32_t p_pixel_value)
 {
 	uint8_t *t_row_ptr = (uint8_t*)p_bitmap->data;
 	for (uindex_t y = 0; y < p_bitmap->height; y++)
@@ -173,7 +173,7 @@ void MCImageBitmapSet(MCImageBitmap *p_bitmap, uint32_t p_pixel_value)
 	}
 }
 
-void MCImageBitmapSetMask(MCImageBitmap *p_bitmap, uint8_t *p_mask_data, uint32_t p_mask_stride)
+void OXTImageBitmapSetMask(OXTImageBitmap *p_bitmap, uint8_t *p_mask_data, uint32_t p_mask_stride)
 {
 	uint8_t *t_src_ptr = p_mask_data;
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
@@ -217,44 +217,44 @@ static void copy_bitmap_data(uint8_t *p_dst, uindex_t p_dst_stride, const uint8_
 	uint32_t t_line_bytes = p_width * sizeof(uint32_t);
 	for (uindex_t y = 0; y < p_height; y++)
 	{
-		MCMemoryCopy(p_dst, p_src, t_line_bytes);
+		OXTMemoryCopy(p_dst, p_src, t_line_bytes);
 		p_dst += p_dst_stride;
 		p_src += p_src_stride;
 	}
 }
 
-void MCImageBitmapCopyRegionToBitmap(MCImageBitmap *p_src, MCImageBitmap *p_dst, int32_t sx, int32_t sy, int32_t dx, int32_t dy, uint32_t sw, uint32_t sh)
+void OXTImageBitmapCopyRegionToBitmap(OXTImageBitmap *p_src, OXTImageBitmap *p_dst, int32_t sx, int32_t sy, int32_t dx, int32_t dy, uint32_t sw, uint32_t sh)
 {
 	int32_t t_src_x, t_src_y;
 	int32_t t_dst_x, t_dst_y;
 	uint32_t t_width, t_height;
 
-	t_src_x = MCMax(0, sx);
-	t_src_y = MCMax(0, sy);
+	t_src_x = OXTMax(0, sx);
+	t_src_y = OXTMax(0, sy);
 
-	t_dst_x = MCMax(0, dx);
-	t_dst_y = MCMax(0, dy);
+	t_dst_x = OXTMax(0, dx);
+	t_dst_y = OXTMax(0, dy);
 
     // SN-2014-01-31: [[ Bug 10910 ]] Make sure width and height
     // aren't less than 0 in the signed comparison.
     // The second comparison is done with unsigned integers, since the
     // floor of t_height/t_width is ensured to be 0.
-	t_width = MCMax(MCMin((int32_t)p_src->width - t_src_x, (int32_t)sw), 0);
-	t_height = MCMax(MCMin((int32_t)p_src->height - t_src_y, (int32_t)sh), 0);
+	t_width = OXTMax(OXTMin((int32_t)p_src->width - t_src_x, (int32_t)sw), 0);
+	t_height = OXTMax(OXTMin((int32_t)p_src->height - t_src_y, (int32_t)sh), 0);
 
 	// (All of it can be beyond the destination's right or bottom edge)
-	t_width = MCMax(MCMin((int32_t)p_dst->width - t_dst_x, (int32_t)t_width), 0);
-	t_height = MCMax(MCMin((int32_t)p_dst->height - t_dst_y, (int32_t)t_height), 0);
+	t_width = OXTMax(OXTMin((int32_t)p_dst->width - t_dst_x, (int32_t)t_width), 0);
+	t_height = OXTMax(OXTMin((int32_t)p_dst->height - t_dst_y, (int32_t)t_height), 0);
 	if (t_width == 0 || t_height == 0)
 		return;
 
 	copy_bitmap_data((uint8_t*)p_dst->data + p_dst->stride * t_dst_y + t_dst_x * sizeof(uint32_t), p_dst->stride, (uint8_t*)p_src->data + p_src->stride * t_src_y + t_src_x * sizeof(uint32_t), p_src->stride, t_width, t_height);
 
 	if (p_src->has_transparency || p_dst->has_transparency)
-		MCImageBitmapCheckTransparency(p_dst);
+		OXTImageBitmapCheckTransparency(p_dst);
 }
 
-void MCImageBitmapCopyRegionToBitmap(MCImageBitmap *p_dst, MCImageBitmap *p_src, MCPoint p_dst_offset, MCRectangle p_src_rect)
+void OXTImageBitmapCopyRegionToBitmap(OXTImageBitmap *p_dst, OXTImageBitmap *p_src, OXTPoint p_dst_offset, OXTRectangle p_src_rect)
 {
 	int32_t t_src_x, t_src_y;
 	int32_t t_dst_x, t_dst_y;
@@ -278,32 +278,32 @@ void MCImageBitmapCopyRegionToBitmap(MCImageBitmap *p_dst, MCImageBitmap *p_src,
 	copy_bitmap_data((uint8_t*)p_dst->data + p_dst->stride * t_dst_y + t_dst_x * sizeof(uint32_t), p_dst->stride, (uint8_t*)p_src->data + p_src->stride * t_src_y + t_src_x * sizeof(uint32_t), p_src->stride, t_width, t_height);
 
 	if (p_src->has_transparency || p_dst->has_transparency)
-		MCImageBitmapCheckTransparency(p_dst);
+		OXTImageBitmapCheckTransparency(p_dst);
 }
 
-void MCImageBitmapCopyRegionToBuffer(MCImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uindex_t p_buffer_stride, uint8_t *p_buffer)
+void OXTImageBitmapCopyRegionToBuffer(OXTImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uindex_t p_buffer_stride, uint8_t *p_buffer)
 {
-	MCAssert(check_bounds(p_bitmap, p_sx, p_sy, p_sw, p_sh));
+	OXTAssert(check_bounds(p_bitmap, p_sx, p_sy, p_sw, p_sh));
 
 	copy_bitmap_data(p_buffer, p_buffer_stride,
 		(uint8_t*)p_bitmap->data + p_sy * p_bitmap->stride + p_sx * sizeof(uint32_t), p_bitmap->stride,
 		p_sw, p_sh);
 }
 
-void MCImageBitmapCopyRegionFromBuffer(MCImageBitmap *p_bitmap, MCRectangle &p_region, const uint8_t *p_buffer, uindex_t p_buffer_stride)
+void OXTImageBitmapCopyRegionFromBuffer(OXTImageBitmap *p_bitmap, OXTRectangle &p_region, const uint8_t *p_buffer, uindex_t p_buffer_stride)
 {
-	MCAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
+	OXTAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
 
 	copy_bitmap_data((uint8_t*)p_bitmap->data + p_region.y * p_bitmap->stride + p_region.x * sizeof(uint32_t), p_bitmap->stride,
 		p_buffer, p_buffer_stride,
 		p_region.width, p_region.height);
 
-	MCImageBitmapCheckTransparency(p_bitmap);
+	OXTImageBitmapCheckTransparency(p_bitmap);
 }
 
 //////////
 
-void MCImageBitmapCheckTransparency(MCImageBitmap *p_bitmap)
+void OXTImageBitmapCheckTransparency(OXTImageBitmap *p_bitmap)
 {
     if (p_bitmap == nil)
         return;
@@ -332,14 +332,14 @@ void MCImageBitmapCheckTransparency(MCImageBitmap *p_bitmap)
 	}
 }
 
-bool MCImageBitmapHasTransparency(MCImageBitmap *p_bitmap)
+bool OXTImageBitmapHasTransparency(OXTImageBitmap *p_bitmap)
 {
     if (p_bitmap == nil)
         return false;
 	return p_bitmap->has_transparency;
 }
 
-bool MCImageBitmapHasTransparency(MCImageBitmap *p_bitmap, bool &r_has_alpha)
+bool OXTImageBitmapHasTransparency(OXTImageBitmap *p_bitmap, bool &r_has_alpha)
 {
     if (p_bitmap == nil)
         return false;
@@ -349,7 +349,7 @@ bool MCImageBitmapHasTransparency(MCImageBitmap *p_bitmap, bool &r_has_alpha)
 
 //////////
 
-uint32_t MCImageBitmapGetPixel(MCImageBitmap *p_bitmap, uindex_t x, uindex_t y)
+uint32_t OXTImageBitmapGetPixel(OXTImageBitmap *p_bitmap, uindex_t x, uindex_t y)
 {
 	if (p_bitmap == nil || x >= p_bitmap->width || y >= p_bitmap->height)
 		return 0;
@@ -357,23 +357,23 @@ uint32_t MCImageBitmapGetPixel(MCImageBitmap *p_bitmap, uindex_t x, uindex_t y)
 	return p_bitmap->data[y * p_bitmap->stride / 4 + x];
 }
 
-void MCImageBitmapSetPixel(MCImageBitmap *p_bitmap, uindex_t x, uindex_t y, uint32_t p_pixel)
+void OXTImageBitmapSetPixel(OXTImageBitmap *p_bitmap, uindex_t x, uindex_t y, uint32_t p_pixel)
 {
 	p_bitmap->data[y * p_bitmap->stride / 4 + x] = p_pixel;
 }
 
 //////////
 
-void MCImageBitmapPremultiplyRegion(MCImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uint32_t p_pixel_stride, uint32_t *p_pixel_ptr)
+void OXTImageBitmapPremultiplyRegion(OXTImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uint32_t p_pixel_stride, uint32_t *p_pixel_ptr)
 {
-	int32_t t_src_x = MCMax(0, p_sx);
-	int32_t t_src_y = MCMax(0, p_sy);
+	int32_t t_src_x = OXTMax(0, p_sx);
+	int32_t t_src_y = OXTMax(0, p_sy);
 
 	int32_t t_dst_x = t_src_x - p_sx;
 	int32_t t_dst_y = t_src_y - p_sy;
 
-	int32_t t_width = MCMin((int32_t)p_bitmap->width - t_src_x, (int32_t)p_sw);
-	int32_t t_height = MCMin((int32_t)p_bitmap->height - t_src_y, (int32_t)p_sh);
+	int32_t t_width = OXTMin((int32_t)p_bitmap->width - t_src_x, (int32_t)p_sw);
+	int32_t t_height = OXTMin((int32_t)p_bitmap->height - t_src_y, (int32_t)p_sh);
 
 	if (t_width <= 0 || t_height <= 0)
 		return;
@@ -407,7 +407,7 @@ void MCImageBitmapPremultiplyRegion(MCImageBitmap *p_bitmap, int32_t p_sx, int32
 	}
 }
 
-void MCImageBitmapPremultiply(MCImageBitmap *p_bitmap)
+void OXTImageBitmapPremultiply(OXTImageBitmap *p_bitmap)
 {
 	if (!p_bitmap->has_transparency)
 		return;
@@ -447,7 +447,7 @@ static inline uint32_t packed_divide_bounded(uint32_t x, uint8_t a)
 	return u | v | w;
 }
 
-void MCImageBitmapUnpremultiply(MCImageBitmap *p_bitmap)
+void OXTImageBitmapUnpremultiply(OXTImageBitmap *p_bitmap)
 {
 	if (!p_bitmap->has_transparency)
 		return;
@@ -472,7 +472,7 @@ void MCImageBitmapUnpremultiply(MCImageBitmap *p_bitmap)
 	}
 }
 
-void MCImageBitmapFixPremultiplied(MCImageBitmap *p_bitmap)
+void OXTImageBitmapFixPremultiplied(OXTImageBitmap *p_bitmap)
 {
 	if (!p_bitmap->has_transparency)
 		return;
@@ -504,7 +504,7 @@ void MCImageBitmapFixPremultiplied(MCImageBitmap *p_bitmap)
 	}
 }
 
-void MCImageBitmapUnpremultiplyChecking(MCImageBitmap *p_bitmap)
+void OXTImageBitmapUnpremultiplyChecking(OXTImageBitmap *p_bitmap)
 {
 	uint8_t *t_src_ptr = (uint8_t*) p_bitmap->data;
 	for (uindex_t y = 0; y < p_bitmap->height; y++)
@@ -537,13 +537,13 @@ void MCImageBitmapUnpremultiplyChecking(MCImageBitmap *p_bitmap)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageCreateIndexedBitmap(uindex_t p_width, uindex_t p_height, MCImageIndexedBitmap *&r_indexed)
+bool OXTImageCreateIndexedBitmap(uindex_t p_width, uindex_t p_height, OXTImageIndexedBitmap *&r_indexed)
 {
 	bool t_success;
 
-	MCImageIndexedBitmap *t_indexed = nil;
+	OXTImageIndexedBitmap *t_indexed = nil;
 
-	t_success = MCMemoryNew(t_indexed) && MCMemoryNewArray(256, t_indexed->palette) && MCMemoryAllocate(p_width * p_height, t_indexed->data);
+	t_success = OXTMemoryNew(t_indexed) && OXTMemoryNewArray(256, t_indexed->palette) && OXTMemoryAllocate(p_width * p_height, t_indexed->data);
 
 	if (t_success)
 	{
@@ -554,40 +554,40 @@ bool MCImageCreateIndexedBitmap(uindex_t p_width, uindex_t p_height, MCImageInde
 		t_indexed->palette_size = 0;
 		t_indexed->transparent_index = 256;
 
-		MCMemoryClear(t_indexed->data, p_width * p_height);
+		OXTMemoryClear(t_indexed->data, p_width * p_height);
 		r_indexed = t_indexed;
 	}
 	else
 	{
 		if (t_indexed != nil)
 		{
-			MCMemoryDeleteArray(t_indexed->palette);
-			MCMemoryDeallocate(t_indexed->data);
-			MCMemoryDelete(t_indexed);
+			OXTMemoryDeleteArray(t_indexed->palette);
+			OXTMemoryDeallocate(t_indexed->data);
+			OXTMemoryDelete(t_indexed);
 		}
 	}
 
 	return t_success;
 }
 
-void MCImageFreeIndexedBitmap(MCImageIndexedBitmap *p_bitmap)
+void OXTImageFreeIndexedBitmap(OXTImageIndexedBitmap *p_bitmap)
 {
 	if (p_bitmap != nil)
 	{
-		MCMemoryDeallocate(p_bitmap->palette);
-		MCMemoryDeallocate(p_bitmap->data);
-		MCMemoryDelete(p_bitmap);
+		OXTMemoryDeallocate(p_bitmap->palette);
+		OXTMemoryDeallocate(p_bitmap->data);
+		OXTMemoryDelete(p_bitmap);
 	}
 }
 
-bool MCImageIndexedBitmapHasTransparency(MCImageIndexedBitmap *p_bitmap)
+bool OXTImageIndexedBitmapHasTransparency(OXTImageIndexedBitmap *p_bitmap)
 {
 	return p_bitmap->transparent_index < p_bitmap->palette_size;
 }
 
-bool MCImageIndexedBitmapAddTransparency(MCImageIndexedBitmap *p_bitmap)
+bool OXTImageIndexedBitmapAddTransparency(OXTImageIndexedBitmap *p_bitmap)
 {
-	if (MCImageIndexedBitmapHasTransparency(p_bitmap))
+	if (OXTImageIndexedBitmapHasTransparency(p_bitmap))
 		return true;
 	if (p_bitmap->palette_size == 256)
 		return false;
@@ -605,14 +605,14 @@ bool MCImageIndexedBitmapAddTransparency(MCImageIndexedBitmap *p_bitmap)
 
 #define COLOR_HASH_SIZE 719
 
-typedef struct _MCimagehash
+typedef struct _OXTimagehash
 {
-	_MCimagehash *next;
+	_OXTimagehash *next;
 	uint4 pixel;
 	uint2 index;
-} MCimagehash;
+} OXTimagehash;
 
-void MCImageFreeHashTable(MCimagehash **hashtable)
+void OXTImageFreeHashTable(OXTimagehash **hashtable)
 {
 	uint2 filled = 0;
 	uint2 maxdepth = 0;
@@ -621,31 +621,31 @@ void MCImageFreeHashTable(MCimagehash **hashtable)
 		if (hashtable[i] != NULL)
 		{
 			filled++;
-			MCimagehash *hashentry = hashtable[i];
+			OXTimagehash *hashentry = hashtable[i];
 			uint2 depth = 0;
 			while (hashentry != NULL)
 			{
 				depth++;
 				if (depth > maxdepth)
 					maxdepth = depth;
-				MCimagehash *tentry = hashentry;
+				OXTimagehash *tentry = hashentry;
 				hashentry = hashentry->next;
-				// OXT-Beyond: (MCMemoryNew in MCImageConvertBitmapToIndexed)
-				MCMemoryDelete(tentry);
+				// OXT-Beyond: (OXTMemoryNew in OXTImageConvertBitmapToIndexed)
+				OXTMemoryDelete(tentry);
 			}
 		}
 }
 
-bool MCImageConvertBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_ignore_transparent, MCImageIndexedBitmap *&r_indexed)
+bool OXTImageConvertBitmapToIndexed(OXTImageBitmap *p_bitmap, bool p_ignore_transparent, OXTImageIndexedBitmap *&r_indexed)
 {
 	bool t_success = true;
 
-	MCImageIndexedBitmap *t_indexed = nil;
+	OXTImageIndexedBitmap *t_indexed = nil;
 
-	MCimagehash *hashtable[COLOR_HASH_SIZE];
-	memset((char *)hashtable, 0, COLOR_HASH_SIZE * sizeof(MCimagehash *));
+	OXTimagehash *hashtable[COLOR_HASH_SIZE];
+	memset((char *)hashtable, 0, COLOR_HASH_SIZE * sizeof(OXTimagehash *));
 
-	t_success = MCImageCreateIndexedBitmap(p_bitmap->width, p_bitmap->height, t_indexed);
+	t_success = OXTImageCreateIndexedBitmap(p_bitmap->width, p_bitmap->height, t_indexed);
 
 	if (t_success)
 	{
@@ -659,7 +659,7 @@ bool MCImageConvertBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_ignore_transp
 			{
 				uint32_t t_pixel = *t_src_row++;
 				uint8_t t_r, t_g, t_b, t_alpha;
-				MCGPixelUnpackNative(t_pixel, t_r, t_g, t_b, t_alpha);
+				OXTGPixelUnpackNative(t_pixel, t_r, t_g, t_b, t_alpha);
 				if (t_alpha > 0 && t_alpha < 255)
 				{
 					t_success = false;
@@ -674,14 +674,14 @@ bool MCImageConvertBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_ignore_transp
 				}
 				else if (t_transparent)
 				{
-					t_success = MCImageIndexedBitmapAddTransparency(t_indexed);
+					t_success = OXTImageIndexedBitmapAddTransparency(t_indexed);
 					if (t_success)
 						*t_dst_row++ = t_indexed->transparent_index;
 				}
 				else
 				{
 					uint4 i = t_pixel % COLOR_HASH_SIZE;
-					MCimagehash *hashentry = hashtable[i];
+					OXTimagehash *hashentry = hashtable[i];
 					while (hashentry != NULL && hashentry->pixel != t_pixel	&&
 						hashentry->index != t_indexed->transparent_index)
 						hashentry = hashentry->next;
@@ -693,7 +693,7 @@ bool MCImageConvertBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_ignore_transp
 							t_success = false;
 							break;
 						}
-						t_success = MCMemoryNew(hashentry);
+						t_success = OXTMemoryNew(hashentry);
 						if (t_success)
 						{
 							hashentry->pixel = t_pixel;
@@ -721,42 +721,42 @@ bool MCImageConvertBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_ignore_transp
 		}
 	}
 
-	MCImageFreeHashTable(hashtable);
+	OXTImageFreeHashTable(hashtable);
 
 	if (t_success)
-		t_success = MCMemoryResizeArray(t_indexed->palette_size, t_indexed->palette, t_indexed->palette_size);
+		t_success = OXTMemoryResizeArray(t_indexed->palette_size, t_indexed->palette, t_indexed->palette_size);
 
 	if (t_success)
 		r_indexed = t_indexed;
 	else
-		MCImageFreeIndexedBitmap(t_indexed);
+		OXTImageFreeIndexedBitmap(t_indexed);
 
 	return t_success;
 }
 
-bool MCImageConvertIndexedToBitmap(MCImageIndexedBitmap *p_indexed, MCImageBitmap *&r_bitmap)
+bool OXTImageConvertIndexedToBitmap(OXTImageIndexedBitmap *p_indexed, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success = true;
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	uint32_t *t_pixels = nil;
 
-	t_success = MCImageBitmapCreate(p_indexed->width, p_indexed->height, t_bitmap);
+	t_success = OXTImageBitmapCreate(p_indexed->width, p_indexed->height, t_bitmap);
 	if (t_success)
-		t_success = MCMemoryNewArray(p_indexed->palette_size, t_pixels);
+		t_success = OXTMemoryNewArray(p_indexed->palette_size, t_pixels);
 
 	if (t_success)
 	{
 		for (uindex_t i = 0; i < p_indexed->palette_size; i++)
 		{
-			t_pixels[i] = MCGPixelPackNative(
+			t_pixels[i] = OXTGPixelPackNative(
 									   p_indexed->palette[i].red >> 8,
 									   p_indexed->palette[i].green >> 8,
 									   p_indexed->palette[i].blue >> 8,
 									   255);
 		}
 
-		if (MCImageIndexedBitmapHasTransparency(p_indexed))
+		if (OXTImageIndexedBitmapHasTransparency(p_indexed))
 			t_pixels[p_indexed->transparent_index] = 0x0;
 
 		uint8_t *t_src_ptr = p_indexed->data;
@@ -777,36 +777,36 @@ bool MCImageConvertIndexedToBitmap(MCImageIndexedBitmap *p_indexed, MCImageBitma
 		}
 	}
 
-	MCMemoryDeleteArray(t_pixels);
+	OXTMemoryDeleteArray(t_pixels);
 
 	if (t_success)
 		r_bitmap = t_bitmap;
 	else
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 
 	return t_success;
 }
 
-bool MCImageForceBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_dither, MCImageIndexedBitmap *&r_indexed)
+bool OXTImageForceBitmapToIndexed(OXTImageBitmap *p_bitmap, bool p_dither, OXTImageIndexedBitmap *&r_indexed)
 {
 	bool t_success = true;
 
-	if (MCImageConvertBitmapToIndexed(p_bitmap, false, r_indexed))
+	if (OXTImageConvertBitmapToIndexed(p_bitmap, false, r_indexed))
 		return true;
 
-	MCColor *t_colors = nil;
+	OXTColor *t_colors = nil;
 	
-	t_success = MCMemoryNewArray(255, t_colors);
+	t_success = OXTMemoryNewArray(255, t_colors);
 
 	if (t_success)
 	{
 		for (uindex_t i = 0; i < 255; i++)
-			MCImageGetStandardPaletteColor(i, t_colors[i]);
+			OXTImageGetStandardPaletteColor(i, t_colors[i]);
 
-		t_success = MCImageQuantizeImageBitmap(p_bitmap, t_colors, 255, p_dither, true, r_indexed);
+		t_success = OXTImageQuantizeImageBitmap(p_bitmap, t_colors, 255, p_dither, true, r_indexed);
 	}
 
-	MCMemoryDeleteArray(t_colors);
+	OXTMemoryDeleteArray(t_colors);
 
 	return t_success;
 }
@@ -814,20 +814,20 @@ bool MCImageForceBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_dither, MCImage
 ////////////////////////////////////////////////////////////////////////////////
 
 void surface_extract_mask(void *p_pixels, uint4 p_pixel_stride, void *p_mask, uint4 p_mask_stride, uint4 p_width, uint4 p_height, uint1 p_threshold);
-void MCImageBitmapExtractMask(MCImageBitmap *p_bitmap, void *p_mask, uint32_t p_mask_stride, uint8_t p_threshold)
+void OXTImageBitmapExtractMask(OXTImageBitmap *p_bitmap, void *p_mask, uint32_t p_mask_stride, uint8_t p_threshold)
 {
 	surface_extract_mask(p_bitmap->data, p_bitmap->stride, p_mask, p_mask_stride, p_bitmap->width, p_bitmap->height, p_threshold);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageDataIsJPEG(MCDataRef p_input)
+bool OXTImageDataIsJPEG(OXTDataRef p_input)
 {
 	const byte_t *t_data;
-	t_data = MCDataGetBytePtr(p_input);
+	t_data = OXTDataGetBytePtr(p_input);
     
 	uint4 t_length;
-	t_length = MCDataGetLength(p_input);
+	t_length = OXTDataGetLength(p_input);
     
 	if (t_length < 9)
 		return false;
@@ -840,13 +840,13 @@ bool MCImageDataIsJPEG(MCDataRef p_input)
 	return true;
 }
 
-bool MCImageDataIsPNG(MCDataRef p_input)
+bool OXTImageDataIsPNG(OXTDataRef p_input)
 {
 	const byte_t *t_data;
-	t_data = MCDataGetBytePtr(p_input);
+	t_data = OXTDataGetBytePtr(p_input);
 	
 	uint4 t_length;
-	t_length = MCDataGetLength(p_input);
+	t_length = OXTDataGetLength(p_input);
     
 	if (t_length < 8)
 		return false;
@@ -854,13 +854,13 @@ bool MCImageDataIsPNG(MCDataRef p_input)
 	return memcmp(t_data, "\x89PNG\x0d\x0a\x1a\x0a", 8) == 0;
 }
 
-bool MCImageDataIsGIF(MCDataRef p_input)
+bool OXTImageDataIsGIF(OXTDataRef p_input)
 {
     const byte_t *t_data;
-	t_data = MCDataGetBytePtr(p_input);
+	t_data = OXTDataGetBytePtr(p_input);
 	
 	uint4 t_length;
-	t_length = MCDataGetLength(p_input);
+	t_length = OXTDataGetLength(p_input);
     
 	if (t_length < 6)
 		return false;
@@ -868,10 +868,10 @@ bool MCImageDataIsGIF(MCDataRef p_input)
 	return memcmp(t_data, "GIF87a", 6) == 0 || memcmp(t_data, "GIF89a", 6) == 0;
 }
 
-bool MCImageDataIsBMP(MCDataRef p_input)
+bool OXTImageDataIsBMP(OXTDataRef p_input)
 {
-	const byte_t* t_data = MCDataGetBytePtr(p_input);
-	uindex_t t_length = MCDataGetLength(p_input);
+	const byte_t* t_data = OXTDataGetBytePtr(p_input);
+	uindex_t t_length = OXTDataGetLength(p_input);
 
 	// This only recognises Win32-format BMPs (all other formats are obsolete)
 	if (t_length < 2)
@@ -882,47 +882,47 @@ bool MCImageDataIsBMP(MCDataRef p_input)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGRaster MCImageBitmapGetMCGRaster(MCImageBitmap *p_bitmap, bool p_is_premultiplied)
+OXTGRaster OXTImageBitmapGetOXTGRaster(OXTImageBitmap *p_bitmap, bool p_is_premultiplied)
 {
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	t_raster.width = p_bitmap->width;
 	t_raster.height = p_bitmap->height;
 	t_raster.stride = p_bitmap->stride;
 	t_raster.pixels = p_bitmap->data;
-	t_raster.format = MCImageBitmapHasTransparency(p_bitmap) ? (p_is_premultiplied ? kMCGRasterFormat_ARGB : kMCGRasterFormat_U_ARGB) : kMCGRasterFormat_xRGB;
+	t_raster.format = OXTImageBitmapHasTransparency(p_bitmap) ? (p_is_premultiplied ? kOXTGRasterFormat_ARGB : kOXTGRasterFormat_U_ARGB) : kOXTGRasterFormat_xRGB;
 	
 	return t_raster;
 }
 
-MCImageBitmap MCImageBitmapFromMCGRaster(const MCGRaster &p_raster)
+OXTImageBitmap OXTImageBitmapFromOXTGRaster(const OXTGRaster &p_raster)
 {
-	MCImageBitmap t_bitmap;
+	OXTImageBitmap t_bitmap;
 	t_bitmap.width = p_raster.width;
 	t_bitmap.height = p_raster.height;
 	t_bitmap.stride = p_raster.stride;
 	t_bitmap.data = (uint32_t*)p_raster.pixels;
-	t_bitmap.has_alpha = t_bitmap.has_transparency = p_raster.format != kMCGRasterFormat_xRGB;
+	t_bitmap.has_alpha = t_bitmap.has_transparency = p_raster.format != kOXTGRasterFormat_xRGB;
 	
 	return t_bitmap;
 }
 
-bool MCImageBitmapCopyAsMCGImage(MCImageBitmap *p_bitmap, bool p_is_premultiplied, MCGImageRef &r_image)
+bool OXTImageBitmapCopyAsOXTGImage(OXTImageBitmap *p_bitmap, bool p_is_premultiplied, OXTGImageRef &r_image)
 {
-	return MCGImageCreateWithRaster(MCImageBitmapGetMCGRaster(p_bitmap, p_is_premultiplied), r_image);
+	return OXTGImageCreateWithRaster(OXTImageBitmapGetOXTGRaster(p_bitmap, p_is_premultiplied), r_image);
 }
 
-bool MCImageBitmapCopyAsMCGImageAndRelease(MCImageBitmap *&x_bitmap, bool p_is_premultiplied, MCGImageRef &r_image)
+bool OXTImageBitmapCopyAsOXTGImageAndRelease(OXTImageBitmap *&x_bitmap, bool p_is_premultiplied, OXTGImageRef &r_image)
 {
-	MCGRaster t_raster;
-	t_raster = MCImageBitmapGetMCGRaster(x_bitmap, p_is_premultiplied);
+	OXTGRaster t_raster;
+	t_raster = OXTImageBitmapGetOXTGRaster(x_bitmap, p_is_premultiplied);
 
 	bool t_success;
-	t_success = MCGImageCreateWithRasterAndRelease(t_raster, r_image);
+	t_success = OXTGImageCreateWithRasterAndRelease(t_raster, r_image);
 
 	if (t_success)
 	{
 		x_bitmap->data = nil;
-		MCImageFreeBitmap(x_bitmap);
+		OXTImageFreeBitmap(x_bitmap);
 		x_bitmap = nil;
 	}
 
@@ -931,28 +931,28 @@ bool MCImageBitmapCopyAsMCGImageAndRelease(MCImageBitmap *&x_bitmap, bool p_is_p
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCImageFreeFrames(MCBitmapFrame *p_frames, uindex_t p_count)
+void OXTImageFreeFrames(OXTBitmapFrame *p_frames, uindex_t p_count)
 {
 	if (p_frames != nil)
 	{
 		for (uindex_t i = 0; i < p_count; i++)
-			MCImageFreeBitmap(p_frames[i].image);
-		MCMemoryDeleteArray(p_frames);
+			OXTImageFreeBitmap(p_frames[i].image);
+		OXTMemoryDeleteArray(p_frames);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageBitmapApplyColorTransform(MCImageBitmap *p_bitmap, MCColorTransformRef p_transform)
+bool OXTImageBitmapApplyColorTransform(OXTImageBitmap *p_bitmap, OXTColorTransformRef p_transform)
 {
-	return MCscreen->transformimagecolors(p_transform, p_bitmap);
+	return OXTscreen->transformimagecolors(p_transform, p_bitmap);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Legacy Functions
 
-void MCImageBitmapSetAlphaValue(MCImageBitmap *p_bitmap, uint8_t p_alpha)
+void OXTImageBitmapSetAlphaValue(OXTImageBitmap *p_bitmap, uint8_t p_alpha)
 {
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
 	uindex_t t_height = p_bitmap->height;
@@ -974,47 +974,47 @@ void MCImageBitmapSetAlphaValue(MCImageBitmap *p_bitmap, uint8_t p_alpha)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageCreateCompressedBitmap(uint32_t p_compression, MCImageCompressedBitmap *&r_compressed)
+bool OXTImageCreateCompressedBitmap(uint32_t p_compression, OXTImageCompressedBitmap *&r_compressed)
 {
-	if (!MCMemoryNew(r_compressed))
+	if (!OXTMemoryNew(r_compressed))
 		return false;
 
 	r_compressed->compression = p_compression;
 	return true;
 }
 
-bool MCImageCopyCompressedBitmap(MCImageCompressedBitmap *p_src, MCImageCompressedBitmap *&r_dst)
+bool OXTImageCopyCompressedBitmap(OXTImageCompressedBitmap *p_src, OXTImageCompressedBitmap *&r_dst)
 {
 	bool t_success = true;
 
-	MCImageCompressedBitmap *t_copy = nil;
+	OXTImageCompressedBitmap *t_copy = nil;
 
-	t_success = MCImageCreateCompressedBitmap(p_src->compression, t_copy);
+	t_success = OXTImageCreateCompressedBitmap(p_src->compression, t_copy);
 	if (t_success && p_src->data != nil)
 	{
 		t_copy->size = p_src->size;
-		t_success = MCMemoryAllocateCopy(p_src->data, p_src->size, t_copy->data);
+		t_success = OXTMemoryAllocateCopy(p_src->data, p_src->size, t_copy->data);
 	}
 
 	if (t_success && p_src->colors != nil)
 	{
 		t_copy->color_count = p_src->color_count;
-		t_success = MCMemoryAllocateCopy(p_src->colors, sizeof(MCColor) * p_src->color_count, t_copy->colors);
+		t_success = OXTMemoryAllocateCopy(p_src->colors, sizeof(OXTColor) * p_src->color_count, t_copy->colors);
 	}
 
 	if (t_success && p_src->mask != nil)
 	{
 		t_copy->mask_size = p_src->mask_size;
-		t_success = MCMemoryAllocateCopy(p_src->mask, p_src->mask_size, t_copy->mask);
+		t_success = OXTMemoryAllocateCopy(p_src->mask, p_src->mask_size, t_copy->mask);
 	}
 
 	if (t_success && p_src->planes != nil)
 	{
-		t_success = MCMemoryNewArray(p_src->color_count, t_copy->planes) &&
-			MCMemoryAllocateCopy(p_src->plane_sizes, sizeof(p_src->plane_sizes[0]) * p_src->color_count, t_copy->plane_sizes);
+		t_success = OXTMemoryNewArray(p_src->color_count, t_copy->planes) &&
+			OXTMemoryAllocateCopy(p_src->plane_sizes, sizeof(p_src->plane_sizes[0]) * p_src->color_count, t_copy->plane_sizes);
 
 		for (uindex_t i = 0; t_success && i < p_src->color_count; i++)
-			t_success = MCMemoryAllocateCopy(p_src->planes[i], p_src->plane_sizes[i], t_copy->planes[i]);
+			t_success = OXTMemoryAllocateCopy(p_src->planes[i], p_src->plane_sizes[i], t_copy->planes[i]);
 	}
 
 	if (t_success)
@@ -1025,29 +1025,29 @@ bool MCImageCopyCompressedBitmap(MCImageCompressedBitmap *p_src, MCImageCompress
 		r_dst = t_copy;
 	}
 	else
-		MCImageFreeCompressedBitmap(t_copy);
+		OXTImageFreeCompressedBitmap(t_copy);
 
 	return t_success;
 }
 
-void MCImageFreeCompressedBitmap(MCImageCompressedBitmap *p_compressed)
+void OXTImageFreeCompressedBitmap(OXTImageCompressedBitmap *p_compressed)
 {
 	if (p_compressed != nil)
 	{
-		MCMemoryDeleteArray(p_compressed->data);
+		OXTMemoryDeleteArray(p_compressed->data);
 
 		if (p_compressed->planes != nil)
 		{
 			for (uindex_t i = 0; i < p_compressed->color_count; i++)
-				MCMemoryDeleteArray(p_compressed->planes[i]);
+				OXTMemoryDeleteArray(p_compressed->planes[i]);
 		}
-		MCMemoryDeleteArray(p_compressed->planes);
-		MCMemoryDeleteArray(p_compressed->plane_sizes);
+		OXTMemoryDeleteArray(p_compressed->planes);
+		OXTMemoryDeleteArray(p_compressed->plane_sizes);
 
-		MCMemoryDeleteArray(p_compressed->colors);
-		MCMemoryDeleteArray(p_compressed->mask);
+		OXTMemoryDeleteArray(p_compressed->colors);
+		OXTMemoryDeleteArray(p_compressed->mask);
 
-		MCMemoryDelete(p_compressed);
+		OXTMemoryDelete(p_compressed);
 	}
 }
 

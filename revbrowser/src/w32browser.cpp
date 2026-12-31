@@ -2018,7 +2018,7 @@ CWebBrowserModule _AtlModule;
 
 HINSTANCE theInstance;
 
-HINSTANCE MCWin32BrowserGetHINSTANCE()
+HINSTANCE OXTWin32BrowserGetHINSTANCE()
 {
 	return theInstance;
 }

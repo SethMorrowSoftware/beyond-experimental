@@ -257,8 +257,8 @@ protected:
 	// Compiles it, or not. Either way nothing may be left behind
 	void compile(const std::string& p_script)
 	{
-		MCAutoStringRef t_script;
-		ASSERT_TRUE(MCStringCreateWithBytes((const byte_t *)p_script.data(), p_script.size(), kMCStringEncodingUTF8, false, &t_script));
+		OXTAutoStringRef t_script;
+		ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_script.data(), p_script.size(), kOXTStringEncodingUTF8, false, &t_script));
 		bool t_compiles = m_object->compile(*t_script);
 		m_compiled += t_compiles;
 		m_count++;
@@ -266,9 +266,9 @@ protected:
 		// error can be written down for what compiles, too: script_language.
 		// notes_an_error_and_compiles)
 		if (!t_compiles)
-			EXPECT_FALSE(MCperror->isclear());
-		EXPECT_FALSE(MCErrorsLocked::Any());
-		EXPECT_TRUE(MCeerror->isclear()) << text_of(*MCeerror);
+			EXPECT_FALSE(OXTperror->isclear());
+		EXPECT_FALSE(OXTErrorsLocked::Any());
+		EXPECT_TRUE(OXTeerror->isclear()) << text_of(*OXTeerror);
 	}
 
 	unsigned long m_count = 0;
@@ -288,7 +288,7 @@ TEST_F(damaged_scripts, these_are_none)
 	for (const char *t_script : s_scripts)
 	{
 		compile(t_script);
-		EXPECT_TRUE(MCperror->isclear()) << t_script << "\n" << text_of(*MCperror);
+		EXPECT_TRUE(OXTperror->isclear()) << t_script << "\n" << text_of(*OXTperror);
 	}
 }
 
@@ -297,7 +297,7 @@ TEST_F(damaged_scripts, are_compiled_or_refused)
 	if (const char *t_only = setting("OXT_DAMAGED_ONLY"))
 	{
 		compile(contents_of(t_only));
-		printf("%s\n", m_compiled != 0 ? "compiles" : text_of(*MCperror).c_str());
+		printf("%s\n", m_compiled != 0 ? "compiles" : text_of(*OXTperror).c_str());
 		return;
 	}
 
@@ -310,11 +310,11 @@ TEST_F(damaged_scripts, are_compiled_or_refused)
 	time_t t_end = time(nullptr) + (t_seconds != nullptr ? atoi(t_seconds) : 0);
 
 	uint32_t t_first = t_seed != nullptr ? uint32_t(strtoul(t_seed, nullptr, 10)) : 1;
-	bool t_explicit_variables = MCEngineScriptSettings().explicit_variables;
+	bool t_explicit_variables = OXTEngineScriptSettings().explicit_variables;
 	for (uint32_t i = t_first; ; i++)
 	{
 		// Each other thousand has to declare its variables
-		MCEngineChangeExplicitVariables((i & 1) != 0);
+		OXTEngineChangeExplicitVariables((i & 1) != 0);
 		Damage t_damage(i, t_scripts);
 		for (int j = 0; j < 1000 && !HasFailure(); j++)
 		{
@@ -328,7 +328,7 @@ TEST_F(damaged_scripts, are_compiled_or_refused)
 		if (HasFailure() || (t_seconds != nullptr ? time(nullptr) >= t_end : i - t_first >= 19))
 			break;
 	}
-	MCEngineChangeExplicitVariables(t_explicit_variables);
+	OXTEngineChangeExplicitVariables(t_explicit_variables);
 	if (t_seconds != nullptr)
 		printf("%lu damaged scripts, %lu of them compile\n", m_count, m_compiled);
 	// (what is damaged a little is often a script still. If hardly one was, most of the

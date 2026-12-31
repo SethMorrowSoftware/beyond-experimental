@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static bool MCBrowserMallocWrapper(size_t p_size, void *&r_mem)
+static bool OXTBrowserMallocWrapper(size_t p_size, void *&r_mem)
 {
 	void *t_mem;
 	t_mem = malloc(p_size);
@@ -34,7 +34,7 @@ static bool MCBrowserMallocWrapper(size_t p_size, void *&r_mem)
 	return true;
 }
 
-static bool MCBrowserReallocWrapper(void *p_mem, size_t p_new_size, void *&r_new_mem)
+static bool OXTBrowserReallocWrapper(void *p_mem, size_t p_new_size, void *&r_new_mem)
 {
 	void *t_mem;
 	t_mem = realloc(p_mem, p_new_size);
@@ -45,45 +45,45 @@ static bool MCBrowserReallocWrapper(void *p_mem, size_t p_new_size, void *&r_new
 	return true;
 }
 
-static MCBrowserAllocator s_mem_allocate = MCBrowserMallocWrapper;
-static MCBrowserReallocator s_mem_reallocate = MCBrowserReallocWrapper;
-static MCBrowserDeallocator s_mem_deallocate = free;
+static OXTBrowserAllocator s_mem_allocate = OXTBrowserMallocWrapper;
+static OXTBrowserReallocator s_mem_reallocate = OXTBrowserReallocWrapper;
+static OXTBrowserDeallocator s_mem_deallocate = free;
 
 //////////
 
-bool MCBrowserMemoryAllocate(size_t p_size, void *&r_mem)
+bool OXTBrowserMemoryAllocate(size_t p_size, void *&r_mem)
 {
 	return s_mem_allocate(p_size, r_mem);
 }
 
-bool MCBrowserMemoryReallocate(void *p_mem, size_t p_new_size, void *&r_new_mem)
+bool OXTBrowserMemoryReallocate(void *p_mem, size_t p_new_size, void *&r_new_mem)
 {
 	return s_mem_reallocate(p_mem, p_new_size, r_new_mem);
 }
 
-void MCBrowserMemoryDeallocate(void *p_mem)
+void OXTBrowserMemoryDeallocate(void *p_mem)
 {
 	s_mem_deallocate(p_mem);
 }
 
-void MCBrowserMemoryClear(void *p_mem, size_t p_size)
+void OXTBrowserMemoryClear(void *p_mem, size_t p_size)
 {
 	memset(p_mem, 0, p_size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserLibrarySetAllocator(MCBrowserAllocator p_alloc)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserLibrarySetAllocator(OXTBrowserAllocator p_alloc)
 {
 	if (p_alloc != nil)
 		s_mem_allocate = p_alloc;
 	else
-		s_mem_allocate = MCBrowserMallocWrapper; // default allocator (malloc-based)
+		s_mem_allocate = OXTBrowserMallocWrapper; // default allocator (malloc-based)
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserLibrarySetDeallocator(MCBrowserDeallocator p_dealloc)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserLibrarySetDeallocator(OXTBrowserDeallocator p_dealloc)
 {
 	if (p_dealloc != nil)
 		s_mem_deallocate = p_dealloc;
@@ -91,13 +91,13 @@ void MCBrowserLibrarySetDeallocator(MCBrowserDeallocator p_dealloc)
 		s_mem_deallocate = free; // default deallocator
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserLibrarySetReallocator(MCBrowserReallocator p_realloc)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserLibrarySetReallocator(OXTBrowserReallocator p_realloc)
 {
 	if (p_realloc != nil)
 		s_mem_reallocate = p_realloc;
 	else
-		s_mem_reallocate = MCBrowserReallocWrapper; // default reallocator (realloc-based)
+		s_mem_reallocate = OXTBrowserReallocWrapper; // default reallocator (realloc-based)
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define PATH_MAX 4096
 #endif
 
-bool MCFileSystemPathResolve(const char *p_path, char*& r_resolved_path)
+bool OXTFileSystemPathResolve(const char *p_path, char*& r_resolved_path)
 {
 	char t_path[PATH_MAX];
 	ssize_t t_size;
@@ -35,17 +35,17 @@ bool MCFileSystemPathResolve(const char *p_path, char*& r_resolved_path)
 	if (t_size == -1 || t_size == PATH_MAX)
 	{
 		if (errno == EINVAL)
-			return MCCStringClone(p_path, r_resolved_path);
+			return OXTCStringClone(p_path, r_resolved_path);
 		return false;
 	}
 	t_path[t_size] = '\0';
-	return MCCStringClone(t_path, r_resolved_path);
+	return OXTCStringClone(t_path, r_resolved_path);
 }
 
-bool MCFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
+bool OXTFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
 {
 	char *t_resolved_path;
-	if (!MCFileSystemPathResolve(p_path, t_resolved_path))
+	if (!OXTFileSystemPathResolve(p_path, t_resolved_path))
 		return false;
 
 	struct stat t_stat;
@@ -58,18 +58,18 @@ bool MCFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
 	else
 		r_exists = false;
 
-	MCCStringFree(t_resolved_path);
+	OXTCStringFree(t_resolved_path);
 
 	return true;
 }
 
-bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSystemListCallback p_callback, void *p_context)
+bool OXTFileSystemListEntries(const char *p_folder, uint32_t p_options, OXTFileSystemListCallback p_callback, void *p_context)
 {
 	bool t_success = true;
 	
 	char *t_resolved_path = nil;
 	DIR *t_dir = nil;
-	t_success = MCFileSystemPathResolve(p_folder, t_resolved_path);
+	t_success = OXTFileSystemPathResolve(p_folder, t_resolved_path);
 	
 	if (t_success)
 	{
@@ -81,25 +81,25 @@ bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSys
 	{
 		struct dirent *t_entry = nil;
 		struct stat t_entry_stat;
-		MCFileSystemEntry t_fs_entry;
+		OXTFileSystemEntry t_fs_entry;
 		while (t_success && nil != (t_entry = readdir(t_dir)))
 		{
-			if (!MCCStringEqual(t_entry->d_name, ".") && !MCCStringEqual(t_entry->d_name, ".."))
+			if (!OXTCStringEqual(t_entry->d_name, ".") && !OXTCStringEqual(t_entry->d_name, ".."))
 			{
 				char *t_child_path = nil;
-				t_success = MCCStringFormat(t_child_path, "%s/%s", t_resolved_path, t_entry->d_name);
+				t_success = OXTCStringFormat(t_child_path, "%s/%s", t_resolved_path, t_entry->d_name);
 				if (t_success)
 					t_success = -1 != lstat(t_child_path, &t_entry_stat);
-				MCCStringFree(t_child_path);
+				OXTCStringFree(t_child_path);
 				if (t_success)
 				{
-					MCStringCreateWithSysString(t_entry->d_name, t_fs_entry.filename);
+					OXTStringCreateWithSysString(t_entry->d_name, t_fs_entry.filename);
 					if (S_ISLNK(t_entry_stat.st_mode))
-						t_fs_entry.type = kMCFileSystemEntryLink;
+						t_fs_entry.type = kOXTFileSystemEntryLink;
 					else if (S_ISDIR(t_entry_stat.st_mode))
-						t_fs_entry.type = kMCFileSystemEntryFolder;
+						t_fs_entry.type = kOXTFileSystemEntryFolder;
 					else
-						t_fs_entry.type = kMCFileSystemEntryFile;
+						t_fs_entry.type = kOXTFileSystemEntryFile;
 					
 					t_success = p_callback(p_context, t_fs_entry);
 				}
@@ -107,7 +107,7 @@ bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSys
 		}
 		closedir(t_dir);
 	}
-	MCCStringFree(t_resolved_path);
+	OXTCStringFree(t_resolved_path);
 	
 	return t_success;
 }

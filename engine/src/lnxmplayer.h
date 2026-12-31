@@ -22,13 +22,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef MPLAYER_H
 #define MPLAYER_H
 
-class MCGstPlayer;
+class OXTGstPlayer;
 
-enum MCPlayerPropertyType
+enum OXTPlayerPropertyType
 {
-	kMCPlayerPropertyTypeBool,
-	kMCPlayerPropertyTypeUInt,
-	kMCPlayerPropertyTypeDouble,
+	kOXTPlayerPropertyTypeBool,
+	kOXTPlayerPropertyTypeUInt,
+	kOXTPlayerPropertyTypeDouble,
 };
 
 class MPlayer
@@ -39,13 +39,13 @@ class MPlayer
 	
 		// Initilize the mplayer process and load in the specified media file.
 		// This also creates a new child window of the given stack
-        bool init (const char *p_filename, MCStack *p_stack, MCRectangle p_rect );
+        bool init (const char *p_filename, OXTStack *p_stack, OXTRectangle p_rect );
 		bool shutdown ( void ) ;
 		// Start mplayer again, paused, for the file it played to its end
 		bool restart ( void ) ;
 		// OXT-Beyond: true once when GStreamer has played the movie to its
 		// end (or failed): the event loop then treats the player as it does
-		// one whose mplayer has ended (dsklnx.cpp, MCS_handlechildexits)
+		// one whose mplayer has ended (dsklnx.cpp, OXTS_handlechildexits)
 		bool takeended ( void ) ;
 	
 		// Basic commands for manipulating the media
@@ -71,7 +71,7 @@ class MPlayer
 		// that has ended. The handler of a signal reads it (dsklnx.cpp)
 		static Window getlastwindow(void) ;
 
-		MCRectangle getrect (void) { return m_player_rect; };
+		OXTRectangle getrect (void) { return m_player_rect; };
 		pid_t getpid(void) { return m_cpid; } ;
 		uint4 getduration(void);
 		bool getvideosize(uint4& r_width, uint4& r_height);
@@ -82,15 +82,15 @@ class MPlayer
 
 	
 		// Commands used to manipulate the media players window.
-		void resize( MCRectangle p_rect);
+		void resize( OXTRectangle p_rect);
 		
 	private:
 		bool m_playing ;
 		char * m_filename ;
 		uint4 m_osd_level ;
-		MCStack *m_stack ;
+		OXTStack *m_stack ;
 		GdkWindow *m_window;
-		MCRectangle m_player_rect ;
+		OXTRectangle m_player_rect ;
 		int m_pfd_write[2];
 		int m_pfd_read[2];
 	    pid_t m_cpid;
@@ -104,14 +104,14 @@ class MPlayer
 	
 		// OXT-Beyond: the movie through GStreamer, when it plays it
 		// instead of mplayer (lnxgstplayer.h); nil otherwise
-		MCGstPlayer *m_gst;
+		OXTGstPlayer *m_gst;
 
 		bool launch_player(void);
 		bool launch_gstreamer(void);
-		void write_command(MCStringRef p_cmd);
-		bool read_command(MCStringRef p_ans, MCStringRef& r_ret);
-		bool get_property(const char *p_prop, MCPlayerPropertyType p_type, void *r_value);
-		void set_property(const char *p_prop, MCPlayerPropertyType p_type, void *p_value);
+		void write_command(OXTStringRef p_cmd);
+		bool read_command(OXTStringRef p_ans, OXTStringRef& r_ret);
+		bool get_property(const char *p_prop, OXTPlayerPropertyType p_type, void *r_value);
+		void set_property(const char *p_prop, OXTPlayerPropertyType p_type, void *p_value);
 		
 } ;
 

@@ -65,8 +65,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 //////////
 
-extern bool MCFiltersBase64Encode(MCDataRef p_src, MCStringRef& r_dst);
-extern void copy_custom_list_as_string_and_release(MCExecContext& ctxt, MCExecCustomTypeInfo *p_type, void *p_elements, uindex_t p_count, char_t p_delimiter, MCStringRef& r_string);
+extern bool OXTFiltersBase64Encode(OXTDataRef p_src, OXTStringRef& r_dst);
+extern void copy_custom_list_as_string_and_release(OXTExecContext& ctxt, OXTExecCustomTypeInfo *p_type, void *p_elements, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string);
 
 //-----------------------------------------------------------------------------
 // Control Implementation
@@ -75,7 +75,7 @@ extern void copy_custom_list_as_string_and_release(MCExecContext& ctxt, MCExecCu
 #define XANIM_WAIT 10.0
 #define XANIM_COMMAND 1024
 
-MCPlayer::MCPlayer()
+OXTPlayer::OXTPlayer()
 {	
 	flags |= F_TRAVERSAL_ON;
 	nextplayer = nil;
@@ -83,14 +83,14 @@ MCPlayer::MCPlayer()
 	m_web = nil;
 #endif
 	rect.width = rect.height = 128;
-	filename = MCValueRetain(kMCEmptyString);
+	filename = OXTValueRetain(kOXTEmptyString);
 	istmpfile = False;
 	scale = 1.0;
 	rate = 1.0;
 	lasttime = 0;
 	starttime = endtime = MAXUINT4;
 	disposable = istmpfile = False;
-	userCallbackStr = MCValueRetain(kMCEmptyString);
+	userCallbackStr = OXTValueRetain(kOXTEmptyString);
 	formattedwidth = formattedheight = 0;
 	loudness = 100;
 	dontuseqt = False;
@@ -110,13 +110,13 @@ MCPlayer::MCPlayer()
     
 }
 
-MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
+OXTPlayer::OXTPlayer(const OXTPlayer &sref) : OXTControl(sref)
 {
 	nextplayer = nil;
 #ifdef __EMSCRIPTEN__
 	m_web = nil;
 #endif
-	filename = MCValueRetain(sref.filename);
+	filename = OXTValueRetain(sref.filename);
 	istmpfile = False;
 	scale = 1.0;
 	rate = sref.rate;
@@ -124,7 +124,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
 	starttime = sref.starttime;
 	endtime = sref.endtime;
 	disposable = istmpfile = False;
-	userCallbackStr = MCValueRetain(sref.userCallbackStr);
+	userCallbackStr = OXTValueRetain(sref.userCallbackStr);
 	formattedwidth = formattedheight = 0;
 	loudness = sref.loudness;
 	dontuseqt = False;
@@ -144,7 +144,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
     
 }
 
-MCPlayer::~MCPlayer()
+OXTPlayer::~OXTPlayer()
 {
     removefromplayers();
     
@@ -155,38 +155,38 @@ MCPlayer::~MCPlayer()
 	web_release();
 #endif
     
-	MCValueRelease(filename);
-	MCValueRelease(userCallbackStr);
+	OXTValueRelease(filename);
+	OXTValueRelease(userCallbackStr);
 }
 
-Chunk_term MCPlayer::gettype() const
+Chunk_term OXTPlayer::gettype() const
 {
 	return CT_PLAYER;
 }
 
-const char *MCPlayer::gettypestring()
+const char *OXTPlayer::gettypestring()
 {
-	return MCplayerstring;
+	return OXTplayerstring;
 }
 
-void MCPlayer::open()
+void OXTPlayer::open()
 {
-	MCControl::open();
+	OXTControl::open();
 #ifdef __EMSCRIPTEN__
 	// As the Mac and Windows players do, the page loads the movie when the
 	// player opens, so it shows its first frame (play videoClip prepares
 	// its player once it has placed it)
 	if (!disposable)
-		prepare(kMCEmptyString);
+		prepare(kOXTEmptyString);
 #else
 	if (flags & F_ALWAYS_BUFFER && !isbuffering())
-		prepare(kMCEmptyString);
+		prepare(kOXTEmptyString);
 #endif
 }
 
-void MCPlayer::close()
+void OXTPlayer::close()
 {
-	MCControl::close();
+	OXTControl::close();
 	if (opened == 0)
 	{
 		state |= CS_CLOSING;
@@ -195,21 +195,21 @@ void MCPlayer::close()
 	}
 }
 
-Boolean MCPlayer::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTPlayer::kdown(OXTStringRef p_string, KeySym key)
 {
 	if (!(state & CS_NO_MESSAGES))
-		if (MCObject::kdown(p_string, key))
+		if (OXTObject::kdown(p_string, key))
 			return True;
     
 	return False;
 }
 
-Boolean MCPlayer::kup(MCStringRef p_string, KeySym key)
+Boolean OXTPlayer::kup(OXTStringRef p_string, KeySym key)
 {
 	return False;
 }
 
-Boolean MCPlayer::mfocus(int2 x, int2 y)
+Boolean OXTPlayer::mfocus(int2 x, int2 y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
         || (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
@@ -223,30 +223,30 @@ Boolean MCPlayer::mfocus(int2 x, int2 y)
 		m_controller_seeking = false;
 	if (m_controller_seeking)
 	{
-		MCControl::mfocus(x, y);
+		OXTControl::mfocus(x, y);
 		x11_controllerseek(x);
 		return True;
 	}
 #endif
 
-	return MCControl::mfocus(x, y);
+	return OXTControl::mfocus(x, y);
 }
 
-void MCPlayer::munfocus()
+void OXTPlayer::munfocus()
 {
 	getstack()->resetcursor(True);
-	MCControl::munfocus();
+	OXTControl::munfocus();
 }
 
-Boolean MCPlayer::mdown(uint2 which)
+Boolean OXTPlayer::mdown(uint2 which)
 {
 	if (state & CS_MFOCUSED || flags & F_DISABLED)
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
+		return OXTObject::mdown(which);
 	state |= CS_MFOCUSED;
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-		MCControlGetHost()->SetKeyFocus(getstack(), this);
+		OXTControlGetHost()->SetKeyFocus(getstack(), this);
 	switch (which)
 	{
         case Button1:
@@ -258,11 +258,11 @@ Boolean MCPlayer::mdown(uint2 which)
                 // it, as the Mac and Windows players' one does
                 if (x11_controllerdown())
                 {
-                    message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+                    message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
                     return True;
                 }
 #endif
-                if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL)
+                if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("1")) == ES_NORMAL)
                     return True;
                 break;
             case T_POINTER:
@@ -277,22 +277,22 @@ Boolean MCPlayer::mdown(uint2 which)
 		}
             break;
 		case Button2:
-            if (message_with_valueref_args(MCM_mouse_down, MCSTR("2")) == ES_NORMAL)
+            if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("2")) == ES_NORMAL)
                 return True;
             break;
 		case Button3:
-            message_with_valueref_args(MCM_mouse_down, MCSTR("3"));
+            message_with_valueref_args(OXTM_mouse_down, OXTSTR("3"));
             break;
 	}
 	return True;
 }
 
-Boolean MCPlayer::mup(uint2 which, bool p_release) //mouse up
+Boolean OXTPlayer::mup(uint2 which, bool p_release) //mouse up
 {
 	if (!(state & CS_MFOCUSED))
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
+		return OXTObject::mup(which, p_release);
 	state &= ~CS_MFOCUSED;
 	if (state & CS_GRAB)
 	{
@@ -308,10 +308,10 @@ Boolean MCPlayer::mup(uint2 which, bool p_release) //mouse up
 #ifdef X11
                 x11_controllerup();
 #endif
-                if (!p_release && MCU_point_in_rect(rect, mx, my))
-                    message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+                if (!p_release && OXTU_point_in_rect(rect, mx, my))
+                    message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
                 else
-                    message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+                    message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
                 
                 break;
             case T_PLAYER:
@@ -327,53 +327,53 @@ Boolean MCPlayer::mup(uint2 which, bool p_release) //mouse up
             break;
         case Button2:
         case Button3:
-            if (!p_release && MCU_point_in_rect(rect, mx, my))
-                message_with_args(MCM_mouse_up, which);
+            if (!p_release && OXTU_point_in_rect(rect, mx, my))
+                message_with_args(OXTM_mouse_up, which);
             else
-                message_with_args(MCM_mouse_release, which);
+                message_with_args(OXTM_mouse_release, which);
             break;
 	}
 	return True;
 }
 
-Boolean MCPlayer::doubledown(uint2 which)
+Boolean OXTPlayer::doubledown(uint2 which)
 {
 #ifdef X11
 	// A second click on the controller is a click of its own
 	if (which == Button1 && getstack() -> gettool(this) == T_BROWSE && x11_controllerdown())
 		return True;
 #endif
-	return MCControl::doubledown(which);
+	return OXTControl::doubledown(which);
 }
 
-Boolean MCPlayer::doubleup(uint2 which)
+Boolean OXTPlayer::doubleup(uint2 which)
 {
 #ifdef X11
 	if (which == Button1 && getstack() -> gettool(this) == T_BROWSE &&
-		(m_controller_seeking || (x11_hascontroller() && MCU_point_in_rect(x11_getcontrollerrect(), mx, my))))
+		(m_controller_seeking || (x11_hascontroller() && OXTU_point_in_rect(x11_getcontrollerrect(), mx, my))))
 	{
 		x11_controllerup();
 		return True;
 	}
 #endif
-	return MCControl::doubleup(which);
+	return OXTControl::doubleup(which);
 }
 
-void MCPlayer::applyrect(const MCRectangle &nrect)
+void OXTPlayer::applyrect(const OXTRectangle &nrect)
 {
 #if defined(X11)
 	x11_setrect(nrect);
 #elif defined(__EMSCRIPTEN__)
 	// The page's video element follows the rect (as the native layer of
-	// the player, MCObject::setrect moves it)
+	// the player, OXTObject::setrect moves it)
 	rect = nrect;
 #endif
 }
 
-void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
+void OXTPlayer::timer(OXTNameRef mptr, OXTParameter *params)
 {
 #ifdef X11
-    if (MCNameIsEqualToCaseless(mptr, MCM_internal))
+    if (OXTNameIsEqualToCaseless(mptr, OXTM_internal))
     {
         x11_controllertick();
         return;
@@ -382,9 +382,9 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
 #ifdef __EMSCRIPTEN__
     // The page plays the movie as the Mac and Windows players do, and so
     // sends playStarted and currentTimeChanged as they do
-    if (MCNameIsEqualToCaseless(mptr, MCM_play_started))
+    if (OXTNameIsEqualToCaseless(mptr, OXTM_play_started))
         state &= ~CS_PAUSED;
-    else if (MCNameIsEqualToCaseless(mptr, MCM_current_time_changed))
+    else if (OXTNameIsEqualToCaseless(mptr, OXTM_current_time_changed))
     {
         // The time when the message is sent, and another may follow
         if (params != nil)
@@ -395,7 +395,7 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
     }
     else
 #endif
-    if (MCNameIsEqualToCaseless(mptr, MCM_play_stopped))
+    if (OXTNameIsEqualToCaseless(mptr, OXTM_play_stopped))
     {
         state |= CS_PAUSED;
 #ifdef X11
@@ -415,7 +415,7 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
             return; //obj is already deleted, do not pass msg up.
         }
     }
-    else if (MCNameIsEqualToCaseless(mptr, MCM_play_paused))
+    else if (OXTNameIsEqualToCaseless(mptr, OXTM_play_paused))
     {
         state |= CS_PAUSED;
         if (isbuffering()) //so the last frame gets to be drawn
@@ -425,28 +425,28 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
         }
     }
     
-	MCControl::timer(mptr, params);
+	OXTControl::timer(mptr, params);
 }
 
 // MW-2011-09-23: Make sure we sync the buffer state at this point, rather than
 //   during drawing.
-void MCPlayer::select(void)
+void OXTPlayer::select(void)
 {
-	MCControl::select();
+	OXTControl::select();
 	syncbuffering(nil);
 }
 
 // MW-2011-09-23: Make sure we sync the buffer state at this point, rather than
 //   during drawing.
-void MCPlayer::deselect(void)
+void OXTPlayer::deselect(void)
 {
-	MCControl::deselect();
+	OXTControl::deselect();
 	syncbuffering(nil);
 }
 
-MCControl *MCPlayer::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCPlayer *newplayer = new (nothrow) MCPlayer(*this);
+	OXTPlayer *newplayer = new (nothrow) OXTPlayer(*this);
 	if (attach)
 		newplayer->attach(p, invisible);
 	return newplayer;
@@ -454,7 +454,7 @@ MCControl *MCPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 
 // MW-2011-09-23: Ensures the buffering state is consistent with current flags
 //   and state.
-void MCPlayer::syncbuffering(MCContext *p_dc)
+void OXTPlayer::syncbuffering(OXTContext *p_dc)
 {
 	bool t_should_buffer;
 	
@@ -467,26 +467,26 @@ void MCPlayer::syncbuffering(MCContext *p_dc)
 
 // MW-2007-08-14: [[ Bug 1949 ]] On Windows ensure we load and unload QT if not
 //   currently in use.
-bool MCPlayer::getversion(MCStringRef& r_string)
+bool OXTPlayer::getversion(OXTStringRef& r_string)
 {
 #if defined(X11)
-	return MCStringCreateWithNativeChars((const char_t*)"2.0", 3, r_string);
+	return OXTStringCreateWithNativeChars((const char_t*)"2.0", 3, r_string);
 #else
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
     return true;
 #endif
 }
 
-void MCPlayer::freetmp()
+void OXTPlayer::freetmp()
 {
 	if (istmpfile)
 	{
-		MCS_unlink(filename);
-		MCValueAssign(filename, kMCEmptyString);
+		OXTS_unlink(filename);
+		OXTValueAssign(filename, kOXTEmptyString);
 	}
 }
 
-MCPlayerDuration MCPlayer::getduration() //get movie duration/length
+OXTPlayerDuration OXTPlayer::getduration() //get movie duration/length
 {
 #if defined(X11)
 	return x11_getduration();
@@ -497,7 +497,7 @@ MCPlayerDuration MCPlayer::getduration() //get movie duration/length
 #endif
 }
 
-MCPlayerDuration MCPlayer::gettimescale() //get moive time scale
+OXTPlayerDuration OXTPlayer::gettimescale() //get moive time scale
 {
 #if defined(X11) //X11 stuff
 	return x11_gettimescale();
@@ -508,7 +508,7 @@ MCPlayerDuration MCPlayer::gettimescale() //get moive time scale
 #endif
 }
 
-MCPlayerDuration MCPlayer::getmoviecurtime()
+OXTPlayerDuration OXTPlayer::getmoviecurtime()
 {
 #if defined(X11)
 	return x11_getmoviecurtime();
@@ -519,7 +519,7 @@ MCPlayerDuration MCPlayer::getmoviecurtime()
 #endif
 }
 
-void MCPlayer::setcurtime(MCPlayerDuration newtime, bool notify)
+void OXTPlayer::setcurtime(OXTPlayerDuration newtime, bool notify)
 {
 	lasttime = newtime;
 #if defined(X11)
@@ -529,7 +529,7 @@ void MCPlayer::setcurtime(MCPlayerDuration newtime, bool notify)
 #endif
 }
 
-void MCPlayer::setselection(bool notify)
+void OXTPlayer::setselection(bool notify)
 {
 #if defined(X11)
 	x11_setselection();
@@ -538,7 +538,7 @@ void MCPlayer::setselection(bool notify)
 #endif
 }
 
-void MCPlayer::setlooping(Boolean loop)
+void OXTPlayer::setlooping(Boolean loop)
 {
 #if defined(X11)
 	x11_setlooping(loop);
@@ -547,7 +547,7 @@ void MCPlayer::setlooping(Boolean loop)
 #endif
 }
 
-void MCPlayer::setplayrate()
+void OXTPlayer::setplayrate()
 {
 #if defined(X11)
 	x11_setplayrate();
@@ -559,9 +559,9 @@ void MCPlayer::setplayrate()
 	{
 		web_setplayrate();
 		if (rate > 0 && getstate(CS_PAUSED))
-			timer(MCM_play_started, nil);
+			timer(OXTM_play_started, nil);
 		else if (rate <= 0 && !getstate(CS_PAUSED))
-			timer(MCM_play_paused, nil);
+			timer(OXTM_play_paused, nil);
 		setstate(rate <= 0, CS_PAUSED);
 		return;
 	}
@@ -573,21 +573,21 @@ void MCPlayer::setplayrate()
 		state = state | CS_PAUSED;
 }
 
-void MCPlayer::showbadge(Boolean show)
+void OXTPlayer::showbadge(Boolean show)
 {
 #if defined(X11)
 	x11_showbadge(show);
 #endif
 }
 
-void MCPlayer::editmovie(Boolean edit)
+void OXTPlayer::editmovie(Boolean edit)
 {
 #if defined(X11)
 	x11_editmovie(edit);
 #endif
 }
 
-void MCPlayer::playselection(Boolean play)
+void OXTPlayer::playselection(Boolean play)
 {
 #if defined(X11)
 	x11_playselection(play);
@@ -596,7 +596,7 @@ void MCPlayer::playselection(Boolean play)
 #endif
 }
 
-Boolean MCPlayer::ispaused()
+Boolean OXTPlayer::ispaused()
 {
 #if defined(X11)
 	return x11_ispaused();
@@ -607,7 +607,7 @@ Boolean MCPlayer::ispaused()
 #endif
 }
 
-void MCPlayer::showcontroller(Boolean show)
+void OXTPlayer::showcontroller(Boolean show)
 {
 #if defined(X11)
 	x11_showcontroller(show);
@@ -616,11 +616,11 @@ void MCPlayer::showcontroller(Boolean show)
 #endif
 }
 
-Boolean MCPlayer::prepare(MCStringRef options)
+Boolean OXTPlayer::prepare(OXTStringRef options)
 {
 	Boolean ok = False;
     
-	if (state & CS_PREPARED || MCStringIsEmpty(filename))
+	if (state & CS_PREPARED || OXTStringIsEmpty(filename))
 		return True;
 	
 	if (!opened)
@@ -654,7 +654,7 @@ Boolean MCPlayer::prepare(MCStringRef options)
 	return ok;
 }
 
-Boolean MCPlayer::playstart(MCStringRef options)
+Boolean OXTPlayer::playstart(OXTStringRef options)
 {
 	if (!prepare(options))
 		return False;
@@ -662,7 +662,7 @@ Boolean MCPlayer::playstart(MCStringRef options)
 	return True;
 }
 
-Boolean MCPlayer::playpause(Boolean on)
+Boolean OXTPlayer::playpause(Boolean on)
 {
 	if (!(state & CS_PREPARED))
 		return False;
@@ -680,9 +680,9 @@ Boolean MCPlayer::playpause(Boolean on)
 	if (ok)
 	{
 		if (getstate(CS_PAUSED) && !on)
-			timer(MCM_play_started, nil);
+			timer(OXTM_play_started, nil);
 		else if (!getstate(CS_PAUSED) && on)
-			timer(MCM_play_paused, nil);
+			timer(OXTM_play_paused, nil);
 	}
 #endif
 	
@@ -692,7 +692,7 @@ Boolean MCPlayer::playpause(Boolean on)
 	return ok;
 }
 
-void MCPlayer::playstepforward()
+void OXTPlayer::playstepforward()
 {
 	if (!getstate(CS_PREPARED))
 		return;
@@ -704,7 +704,7 @@ void MCPlayer::playstepforward()
 #endif
 }
 
-void MCPlayer::playstepback()
+void OXTPlayer::playstepback()
 {
 	if (!getstate(CS_PREPARED))
 		return;
@@ -716,7 +716,7 @@ void MCPlayer::playstepback()
 #endif
 }
 
-Boolean MCPlayer::playstop()
+Boolean OXTPlayer::playstop()
 {
 	formattedwidth = formattedheight = 0;
 	if (!getstate(CS_PREPARED))
@@ -744,43 +744,43 @@ Boolean MCPlayer::playstop()
 	if (disposable)
 	{
 		if (needmessage)
-			getcard()->message_with_valueref_args(MCM_play_stopped, getname());
+			getcard()->message_with_valueref_args(OXTM_play_stopped, getname());
 		delete this;
 	}
 	else
 		if (needmessage)
-			message_with_valueref_args(MCM_play_stopped, getname());
+			message_with_valueref_args(OXTM_play_stopped, getname());
     
 	return True;
 }
 
 
-void MCPlayer::setfilename(MCStringRef vcname,
-                           MCStringRef fname, Boolean istmp)
+void OXTPlayer::setfilename(OXTStringRef vcname,
+                           OXTStringRef fname, Boolean istmp)
 {
 	// AL-2014-05-27: [[ Bug 12517 ]] Incoming strings can be nil
-    MCNewAutoNameRef t_vcname;
+    OXTNewAutoNameRef t_vcname;
     if (vcname != nil)
-        MCNameCreate(vcname, &t_vcname);
+        OXTNameCreate(vcname, &t_vcname);
     else
-        t_vcname = kMCEmptyName;
+        t_vcname = kOXTEmptyName;
     
 	setname(*t_vcname);
-	filename = MCValueRetain(fname != nil ? fname : kMCEmptyString);
+	filename = OXTValueRetain(fname != nil ? fname : kOXTEmptyString);
 	istmpfile = istmp;
 	disposable = True;
 }
 
-void MCPlayer::setvolume(uint2 tloudness)
+void OXTPlayer::setvolume(uint2 tloudness)
 {
 }
 
-MCRectangle MCPlayer::getpreferredrect()
+OXTRectangle OXTPlayer::getpreferredrect()
 {
 	if (!getstate(CS_PREPARED))
 	{
-		MCRectangle t_bounds;
-		MCU_set_rect(t_bounds, 0, 0, formattedwidth, formattedheight);
+		OXTRectangle t_bounds;
+		OXTU_set_rect(t_bounds, 0, 0, formattedwidth, formattedheight);
 		return t_bounds;
 	}
     
@@ -789,13 +789,13 @@ MCRectangle MCPlayer::getpreferredrect()
 #elif defined(__EMSCRIPTEN__)
 	return web_getpreferredrect();
 #else
-	MCRectangle t_bounds;
-	MCU_set_rect(t_bounds, 0, 0, 0, 0);
+	OXTRectangle t_bounds;
+	OXTU_set_rect(t_bounds, 0, 0, 0, 0);
 	return t_bounds;
 #endif
 }
 
-uint2 MCPlayer::getloudness()
+uint2 OXTPlayer::getloudness()
 {
 	if (getstate(CS_PREPARED))
 #if defined(X11)
@@ -808,7 +808,7 @@ uint2 MCPlayer::getloudness()
 	return loudness;
 }
 
-void MCPlayer::setloudness()
+void OXTPlayer::setloudness()
 {
 	if (state & CS_PREPARED)
 #if defined(X11)
@@ -820,40 +820,40 @@ void MCPlayer::setloudness()
 #endif
 }
 
-double MCPlayer::getleftbalance()
+double OXTPlayer::getleftbalance()
 {
 	/* UNSUPPORTED */
 	return 1.0;
 }
 
-void MCPlayer::setleftbalance(double p_left_balance)
+void OXTPlayer::setleftbalance(double p_left_balance)
 {
 	/* UNSUPPORTED */
 }
 
-double MCPlayer::getrightbalance()
+double OXTPlayer::getrightbalance()
 {
 	/* UNSUPPORTED */
 	return 1.0;
 }
 
-void MCPlayer::setrightbalance(double p_right_balance)
+void OXTPlayer::setrightbalance(double p_right_balance)
 {
 	/* UNSUPPORTED */
 }
 
-double MCPlayer::getaudiopan()
+double OXTPlayer::getaudiopan()
 {
 	/* UNSUPPORTED */
 	return 0.0;
 }
 
-void MCPlayer::setaudiopan(double p_pan)
+void OXTPlayer::setaudiopan(double p_pan)
 {
 	/* UNSUPPORTED */
 }
 
-void MCPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
+void OXTPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
 {
 	if (getstate(CS_PREPARED))
 #if defined(X11)
@@ -863,58 +863,58 @@ void MCPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
 #endif
 }
 
-integer_t MCPlayer::getmediatypes()
+integer_t OXTPlayer::getmediatypes()
 {
-    MCPlayerMediaTypeSet types = 0;
+    OXTPlayerMediaTypeSet types = 0;
     return (integer_t)types;
 }
 
-uinteger_t MCPlayer::getcurrentnode()
+uinteger_t OXTPlayer::getcurrentnode()
 {
     uint2 i = 0;
     return i;
 }
 
-bool MCPlayer::changecurrentnode(uinteger_t nodeid)
+bool OXTPlayer::changecurrentnode(uinteger_t nodeid)
 {
     return false;
 }
 
-real8 MCPlayer::getpan()
+real8 OXTPlayer::getpan()
 {
     real8 pan = 0.0;
     return pan;
 }
 
-bool MCPlayer::changepan(real8 pan)
+bool OXTPlayer::changepan(real8 pan)
 {
     return isbuffering() == True;
 }
 
-real8 MCPlayer::gettilt()
+real8 OXTPlayer::gettilt()
 {
     real8 tilt = 0.0;
     return tilt;
 }
 
-bool MCPlayer::changetilt(real8 tilt)
+bool OXTPlayer::changetilt(real8 tilt)
 {
     return isbuffering() == True;
 }
 
-real8 MCPlayer::getzoom()
+real8 OXTPlayer::getzoom()
 {
     real8 zoom = 0.0;
     return zoom;
 }
 
-bool MCPlayer::changezoom(real8 zoom)
+bool OXTPlayer::changezoom(real8 zoom)
 {
     return isbuffering() == True;
 }
 
 
-void MCPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
+void OXTPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
 {
     uindex_t t_count;
     uint32_t *t_tracks_id;
@@ -934,66 +934,66 @@ void MCPlayer::getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id)
     r_tracks_id = t_tracks_id;
 }
 
-void MCPlayer::gettracks(MCStringRef &r_tracks)
+void OXTPlayer::gettracks(OXTStringRef &r_tracks)
 {
     if (getstate(CS_PREPARED))
 #if defined(X11)
         x11_gettracks(r_tracks);
 #else
-        r_tracks = MCValueRetain(kMCEmptyString);
+        r_tracks = OXTValueRetain(kOXTEmptyString);
 #endif
     else
-        r_tracks = MCValueRetain(kMCEmptyString);
+        r_tracks = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCPlayer::getconstraints(MCMultimediaQTVRConstraints &r_constraints)
+void OXTPlayer::getconstraints(OXTMultimediaQTVRConstraints &r_constraints)
 {
     // OXT-Beyond: zeroes, as player-platform.cpp's for a player without a
     //   QTVR movie. The script got what happened to be in memory.
-    MCMemoryClear(&r_constraints, sizeof(r_constraints));
+    OXTMemoryClear(&r_constraints, sizeof(r_constraints));
 }
 
-void MCPlayer::getnodes(MCStringRef &r_nodes)
+void OXTPlayer::getnodes(OXTStringRef &r_nodes)
 {
-    MCStringRef t_nodes;
-    t_nodes = MCValueRetain(kMCEmptyString);
+    OXTStringRef t_nodes;
+    t_nodes = OXTValueRetain(kOXTEmptyString);
     r_nodes = t_nodes;
 }
 
-void MCPlayer::gethotspots(MCStringRef &r_hotspots)
+void OXTPlayer::gethotspots(OXTStringRef &r_hotspots)
 {
-    MCStringRef t_spots;
-    t_spots = MCValueRetain(kMCEmptyString);
+    OXTStringRef t_spots;
+    t_spots = OXTValueRetain(kOXTEmptyString);
     
     r_hotspots = t_spots;
 }
 
-void MCPlayer::updatevisibility()
+void OXTPlayer::updatevisibility()
 {
 }
 
-void MCPlayer::updatetraversal()
+void OXTPlayer::updatetraversal()
 {
 }
 
-void MCPlayer::setmoviecontrollerid(integer_t p_id)
+void OXTPlayer::setmoviecontrollerid(integer_t p_id)
 {
 }
 
-integer_t MCPlayer::getmoviecontrollerid()
+integer_t OXTPlayer::getmoviecontrollerid()
 {
     return (integer_t)NULL;
 }
 
-uinteger_t MCPlayer::gettrackcount()
+uinteger_t OXTPlayer::gettrackcount()
 {
     uint2 i = 0;
     return i;
 }
 
-void MCPlayer::setcallbacks(MCStringRef p_callbacks)
+void OXTPlayer::setcallbacks(OXTStringRef p_callbacks)
 {
-    MCValueAssign(userCallbackStr, p_callbacks);
+    OXTValueAssign(userCallbackStr, p_callbacks);
 #ifdef __EMSCRIPTEN__
     web_synccallbacks();
 #endif
@@ -1006,9 +1006,9 @@ void MCPlayer::setcallbacks(MCStringRef p_callbacks)
 //  Redraw Management
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTPlayer::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
     
 	if (!p_isolated)
@@ -1031,14 +1031,14 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (OXTThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
 	setforeground(dc, DI_BACK, False);
-	dc->setbackground(MCscreen->getwhite());
+	dc->setbackground(OXTscreen->getwhite());
 	dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
 	dc->fillrect(rect);
-	dc->setbackground(MCscreen->zero_pixel);
+	dc->setbackground(OXTscreen->zero_pixel);
 	dc->setfillstyle(FillSolid, nil, 0, 0);
 
 #ifdef __EMSCRIPTEN__
@@ -1047,7 +1047,7 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 	// Browse-mode rendering remains unchanged for existing stacks.
 	if (getstack()->gettool(this) != T_BROWSE)
 	{
-		MCColor t_color;
+		OXTColor t_color;
 		t_color.red = t_color.green = t_color.blue = 0x6666;
 		dc->setforeground(t_color);
 		dc->fillrect(rect);
@@ -1055,10 +1055,10 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		{
 			int2 t_x = rect.x + rect.width / 2;
 			int2 t_y = rect.y + rect.height / 2;
-			MCPoint t_play[3] = {{(int2)(t_x - 6), (int2)(t_y - 9)},
+			OXTPoint t_play[3] = {{(int2)(t_x - 6), (int2)(t_y - 9)},
 			                      {(int2)(t_x - 6), (int2)(t_y + 9)},
 			                      {(int2)(t_x + 9), t_y}};
-			dc->setforeground(MCscreen->getwhite());
+			dc->setforeground(OXTscreen->getwhite());
 			dc->fillpolygon(t_play, 3);
 		}
 	}
@@ -1087,28 +1087,28 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 ////////////////////////////////////////////////////////////////////
 // QUICKTIME ACCESSORS
 
-void MCPlayer::getqtvrconstraints(uint1 index, real4& minrange, real4& maxrange)
+void OXTPlayer::getqtvrconstraints(uint1 index, real4& minrange, real4& maxrange)
 {
 }
 
-uint2 MCPlayer::getnodecount()
+uint2 OXTPlayer::getnodecount()
 {
     uint2 numnodes = 0;
     return numnodes;
 }
 
-bool MCPlayer::getnode(uindex_t index, uint2 &id, MCMultimediaQTVRNodeType &type)
+bool OXTPlayer::getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type)
 {
     return false;
 }
 
-uint2 MCPlayer::gethotspotcount()
+uint2 OXTPlayer::gethotspotcount()
 {
     uint2 numspots = 0;
     return numspots;
 }
 
-bool MCPlayer::gethotspot(uindex_t index, uint2 &id, MCMultimediaQTVRHotSpotType &type)
+bool OXTPlayer::gethotspot(uindex_t index, uint2 &id, OXTMultimediaQTVRHotSpotType &type)
 {
     return false;
 }

@@ -41,16 +41,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // A utility class used to manage a stack of windows.
-class MCWindowStack
+class OXTWindowStack
 {
 public:
-	MCWindowStack(void)
+	OXTWindowStack(void)
 	{
 		m_windows = nil;
 		m_window_count = 0;
 	}
 	
-	~MCWindowStack(void)
+	~OXTWindowStack(void)
 	{
 		free(m_windows);
 	}
@@ -97,9 +97,9 @@ private:
 };
 
 // The record that maps a touch to an id for all currently active touches.
-struct MCActiveTouch
+struct OXTActiveTouch
 {
-	MCActiveTouch *next;
+	OXTActiveTouch *next;
 	uint32_t ident;
 	void *touch;
 	int32_t x, y;
@@ -108,16 +108,16 @@ struct MCActiveTouch
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScreenDC::MCScreenDC(void)
+OXTScreenDC::OXTScreenDC(void)
 {
 	// Initialize the window stacks.
-	m_main_windows = new (nothrow) MCWindowStack;
+	m_main_windows = new (nothrow) OXTWindowStack;
 	
 	// Initialize the list of active touches.
 	m_active_touches = nil;
 }
 
-MCScreenDC::~MCScreenDC(void)
+OXTScreenDC::~OXTScreenDC(void)
 {
 	// Delete any lingering active touches (clear_touches does just the job)
 	clear_touches();
@@ -128,7 +128,7 @@ MCScreenDC::~MCScreenDC(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::common_open(void)
+void OXTScreenDC::common_open(void)
 {
 	// Initialize all the color related fields.
 	redbits = greenbits = bluebits = 8;
@@ -141,10 +141,10 @@ void MCScreenDC::common_open(void)
 	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MCSystemColorSettings t_colors;
+	OXTSystemColorSettings t_colors;
 	t_colors . accent_color = t_colors . hilite_color;
 	t_colors . selection_handle_color = black_pixel;
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTInterfaceChangeSystemColors(t_colors);
 	
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xC0C0;
 	
@@ -160,17 +160,17 @@ void MCScreenDC::common_open(void)
 	m_mouse_touch = nil;
 }
 
-void MCScreenDC::compact_memory(void)
+void OXTScreenDC::compact_memory(void)
 {
 	if (m_current_window == nil)
 		return;
 	
-	MCStack *t_stack;
-	t_stack = (MCStack *)m_current_window;
+	OXTStack *t_stack;
+	t_stack = (OXTStack *)m_current_window;
 	t_stack -> view_compacttilecache();
 }
 
-void MCScreenDC::handle_mouse_press(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y, int32_t p_button, MCMousePressState p_state)
+void OXTScreenDC::handle_mouse_press(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y, int32_t p_button, OXTMousePressState p_state)
 {
 	if (m_current_window == nil)
 		return;
@@ -181,13 +181,13 @@ void MCScreenDC::handle_mouse_press(uint32_t p_time, uint32_t p_modifiers, int32
 		m_mouse_y = y;
 
 		// IM-2014-01-30: [[ HiDPI ]] Mouse position should now be given in logical coords
-		MCEventQueuePostMousePosition((MCStack *)m_current_window, p_time, p_modifiers, x, y);
+		OXTEventQueuePostMousePosition((OXTStack *)m_current_window, p_time, p_modifiers, x, y);
 	}
 	
-	MCEventQueuePostMousePress((MCStack *)m_current_window, p_time, p_modifiers, p_state, p_button);
+	OXTEventQueuePostMousePress((OXTStack *)m_current_window, p_time, p_modifiers, p_state, p_button);
 }
 
-void MCScreenDC::handle_mouse_move(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y)
+void OXTScreenDC::handle_mouse_move(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y)
 {
 	if (m_current_window == nil)
 		return;
@@ -199,26 +199,26 @@ void MCScreenDC::handle_mouse_move(uint32_t p_time, uint32_t p_modifiers, int32_
 	m_mouse_y = y;
 
 	// IM-2014-01-30: [[ HiDPI ]] Mouse position should now be given in logical coords
-	MCEventQueuePostMousePosition((MCStack *)m_current_window, p_time, p_modifiers, x, y);
+	OXTEventQueuePostMousePosition((OXTStack *)m_current_window, p_time, p_modifiers, x, y);
 }
 
-void MCScreenDC::handle_key_press(uint32_t p_modifiers, uint32_t p_char_code, uint32_t p_key_code)
+void OXTScreenDC::handle_key_press(uint32_t p_modifiers, uint32_t p_char_code, uint32_t p_key_code)
 {
 	if (m_current_window == nil)
 		return;
 	
-	MCStack *t_stack;
-	t_stack = (MCStack *)m_current_window;
+	OXTStack *t_stack;
+	t_stack = (OXTStack *)m_current_window;
 	
 	// MW-2013-10-01: [[ Bug 11199 ]] If the char code is ASCII, then make the keycode
 	//   match.
 	if (p_char_code >= 32 && p_char_code < 128)
 		p_key_code = p_char_code;
 	
-	MCEventQueuePostKeyPress(t_stack, p_modifiers, p_char_code, p_key_code, kMCEventKeyStatePressed);
+	OXTEventQueuePostKeyPress(t_stack, p_modifiers, p_char_code, p_key_code, kOXTEventKeyStatePressed);
 }
 
-void MCScreenDC::handle_key_focus(bool p_gain_focus)
+void OXTScreenDC::handle_key_focus(bool p_gain_focus)
 {
 	if (m_current_window == nil)
 		return;
@@ -226,21 +226,21 @@ void MCScreenDC::handle_key_focus(bool p_gain_focus)
 	if (m_current_focus == p_gain_focus)
 		return;
 	
-	MCStack *t_stack;
-	t_stack = (MCStack *)m_current_window;
+	OXTStack *t_stack;
+	t_stack = (OXTStack *)m_current_window;
 	
 	m_current_focus = p_gain_focus;
-	MCEventQueuePostKeyFocus(t_stack, p_gain_focus);
+	OXTEventQueuePostKeyFocus(t_stack, p_gain_focus);
 }
 
-void MCScreenDC::handle_motion(MCEventMotionType p_type, double p_timestamp)
+void OXTScreenDC::handle_motion(OXTEventMotionType p_type, double p_timestamp)
 {
-	MCEventQueuePostMotion((MCStack *)m_current_window, p_type, (uint32_t)p_timestamp);
+	OXTEventQueuePostMotion((OXTStack *)m_current_window, p_type, (uint32_t)p_timestamp);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::process_touch(MCEventTouchPhase p_phase, void *p_touch_handle, int32_t p_timestamp, int32_t p_x, int32_t p_y)
+void OXTScreenDC::process_touch(OXTEventTouchPhase p_phase, void *p_touch_handle, int32_t p_timestamp, int32_t p_x, int32_t p_y)
 {
 	/* It is possible for the engine to receive touch messages between initial startup and
 	 * there being a stack shown, so ignore the touch if there is no current window. */
@@ -249,20 +249,20 @@ void MCScreenDC::process_touch(MCEventTouchPhase p_phase, void *p_touch_handle, 
 		return;
 	}
 
-	MCActiveTouch *t_touch, *t_previous_touch;
+	OXTActiveTouch *t_touch, *t_previous_touch;
 	t_previous_touch = nil;
 	for(t_touch = m_active_touches; t_touch != nil; t_previous_touch = t_touch, t_touch = t_touch -> next)
 		if (t_touch -> touch == p_touch_handle)
 			break;
 	
-	if (p_phase == kMCEventTouchPhaseBegan)
+	if (p_phase == kOXTEventTouchPhaseBegan)
 	{
 		if (t_touch == nil)
 		{
 			uint32_t t_touch_id;
 			t_touch_id = ++m_last_touch_id;
 			
-			t_touch = new (nothrow) MCActiveTouch;
+			t_touch = new (nothrow) OXTActiveTouch;
 			t_touch -> ident = t_touch_id;
 			t_touch -> touch = p_touch_handle;
 			t_touch -> next = m_active_touches;
@@ -280,9 +280,9 @@ void MCScreenDC::process_touch(MCEventTouchPhase p_phase, void *p_touch_handle, 
 	t_touch -> timestamp = p_timestamp;
 	
 	// IM-2014-01-30: [[ HiDPI ]] Touch position should now be given in logical coords
-	MCEventQueuePostTouch((MCStack *)m_current_window, p_phase, t_touch -> ident, 1, p_x, p_y);
+	OXTEventQueuePostTouch((OXTStack *)m_current_window, p_phase, t_touch -> ident, 1, p_x, p_y);
 	
-	if (p_phase == kMCEventTouchPhaseEnded || p_phase == kMCEventTouchPhaseCancelled)
+	if (p_phase == kOXTEventTouchPhaseEnded || p_phase == kOXTEventTouchPhaseCancelled)
 	{
 		if (t_previous_touch != nil)
 			t_previous_touch -> next = t_touch -> next;
@@ -294,17 +294,17 @@ void MCScreenDC::process_touch(MCEventTouchPhase p_phase, void *p_touch_handle, 
 	
 }
 
-void MCScreenDC::cancel_touches(void)
+void OXTScreenDC::cancel_touches(void)
 {
 	while(m_active_touches != nil)
-		process_touch(kMCEventTouchPhaseCancelled, m_active_touches -> touch, m_active_touches -> timestamp, m_active_touches -> x, m_active_touches -> y);
+		process_touch(kOXTEventTouchPhaseCancelled, m_active_touches -> touch, m_active_touches -> timestamp, m_active_touches -> x, m_active_touches -> y);
 }
 
-void MCScreenDC::clear_touches(void)
+void OXTScreenDC::clear_touches(void)
 {
 	while(m_active_touches != nil)
 	{
-		MCActiveTouch *t_touch;
+		OXTActiveTouch *t_touch;
 		t_touch = m_active_touches;
 		m_active_touches = m_active_touches -> next;
 		
@@ -315,41 +315,41 @@ void MCScreenDC::clear_touches(void)
 		m_mouse_touch = nil;
 }
 
-void MCScreenDC::handle_touch(MCEventTouchPhase p_phase, void *p_touch, int32_t p_timestamp, int32_t p_x, int32_t p_y)
+void OXTScreenDC::handle_touch(OXTEventTouchPhase p_phase, void *p_touch, int32_t p_timestamp, int32_t p_x, int32_t p_y)
 {
 	switch(p_phase)
 	{
-		case kMCEventTouchPhaseBegan:
+		case kOXTEventTouchPhaseBegan:
 			if (m_mouse_touch == nil)
 			{
 				m_mouse_touch = p_touch;
-				handle_mouse_press(p_timestamp, 0, p_x, p_y, 0, kMCMousePressStateDown);
+				handle_mouse_press(p_timestamp, 0, p_x, p_y, 0, kOXTMousePressStateDown);
 			}
 				
-			process_touch(kMCEventTouchPhaseBegan, p_touch, p_timestamp, p_x, p_y);
+			process_touch(kOXTEventTouchPhaseBegan, p_touch, p_timestamp, p_x, p_y);
 			
-			p_phase = kMCEventTouchPhaseMoved;
+			p_phase = kOXTEventTouchPhaseMoved;
 			break;
 			
-		case kMCEventTouchPhaseEnded:
+		case kOXTEventTouchPhaseEnded:
 			if (m_mouse_touch == p_touch)
 			{
-				handle_mouse_press(p_timestamp, 0, p_x, p_y, 0, kMCMousePressStateUp);
+				handle_mouse_press(p_timestamp, 0, p_x, p_y, 0, kOXTMousePressStateUp);
 				m_mouse_touch = nil;
 			}
 			break;
 	
-		case kMCEventTouchPhaseMoved:
+		case kOXTEventTouchPhaseMoved:
 			if (m_mouse_touch == p_touch)
 				handle_mouse_move(p_timestamp, 0, p_x, p_y);
 			
-			process_touch(kMCEventTouchPhaseMoved, p_touch, p_timestamp, p_x, p_y);
+			process_touch(kOXTEventTouchPhaseMoved, p_touch, p_timestamp, p_x, p_y);
 			break;
 			
-		case kMCEventTouchPhaseCancelled:
+		case kOXTEventTouchPhaseCancelled:
 			if (m_mouse_touch == p_touch)
 			{
-				handle_mouse_press(p_timestamp, 0, p_x, p_y, 0, kMCMousePressStateRelease);
+				handle_mouse_press(p_timestamp, 0, p_x, p_y, 0, kOXTMousePressStateRelease);
 				m_mouse_touch = nil;
 			}
 			break;
@@ -363,17 +363,17 @@ void MCScreenDC::handle_touch(MCEventTouchPhase p_phase, void *p_touch, int32_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScreenDC::fullscreenwindows(void)
+bool OXTScreenDC::fullscreenwindows(void)
 {
 	return true;
 }
 
-MCRectangle MCScreenDC::fullscreenrect(const MCDisplay& p_display)
+OXTRectangle OXTScreenDC::fullscreenrect(const OXTDisplay& p_display)
 {
 	return p_display . workarea;
 }
 
-void MCScreenDC::openwindow(Window p_window, Boolean override)
+void OXTScreenDC::openwindow(Window p_window, Boolean override)
 {
 	if (p_window == nil)
 		return;
@@ -381,7 +381,7 @@ void MCScreenDC::openwindow(Window p_window, Boolean override)
 	open_window(p_window);
 }
 
-void MCScreenDC::closewindow(Window p_window)
+void OXTScreenDC::closewindow(Window p_window)
 {
 	if (p_window == nil)
 		return;
@@ -389,12 +389,12 @@ void MCScreenDC::closewindow(Window p_window)
 	close_window(p_window);
 }
 
-void MCScreenDC::destroywindow(Window &p_window)
+void OXTScreenDC::destroywindow(Window &p_window)
 {
 	p_window = nil;
 }
 
-void MCScreenDC::raisewindow(Window p_window)
+void OXTScreenDC::raisewindow(Window p_window)
 {
 	if (p_window == nil)
 		return;
@@ -402,35 +402,35 @@ void MCScreenDC::raisewindow(Window p_window)
 	open_window(p_window);
 }
 
-void MCScreenDC::setname(Window p_window, MCStringRef p_new_name)
+void OXTScreenDC::setname(Window p_window, OXTStringRef p_new_name)
 {
 }
 
-void MCScreenDC::iconifywindow(Window window)
+void OXTScreenDC::iconifywindow(Window window)
 {
 }
 
-void MCScreenDC::uniconifywindow(Window window)
+void OXTScreenDC::uniconifywindow(Window window)
 {
 }
 
-void MCScreenDC::sync(Window w)
+void OXTScreenDC::sync(Window w)
 {
 }
 
-void MCScreenDC::setinputfocus(Window p_window)
+void OXTScreenDC::setinputfocus(Window p_window)
 {
 	if (p_window != nil)
 		focus_window(p_window);
 }
 
-void MCScreenDC::device_boundrect(MCRectangle &rect, Boolean title, Window_mode m)
+void OXTScreenDC::device_boundrect(OXTRectangle &rect, Boolean title, Window_mode m)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::open_window(Window p_window)
+void OXTScreenDC::open_window(Window p_window)
 {
 	// If the window is already top, we are done
 	if (m_main_windows -> Top() == p_window)
@@ -443,7 +443,7 @@ void MCScreenDC::open_window(Window p_window)
 	refresh_window(p_window);
 }
 
-void MCScreenDC::close_window(Window p_window)
+void OXTScreenDC::close_window(Window p_window)
 {
 	bool t_is_top;
 	t_is_top = m_main_windows -> Top() == p_window;
@@ -454,7 +454,7 @@ void MCScreenDC::close_window(Window p_window)
 		refresh_window(m_main_windows -> Top());
 }
 
-void MCScreenDC::focus_window(Window p_window)
+void OXTScreenDC::focus_window(Window p_window)
 {
 	if (m_current_window != p_window)
 		return;
@@ -465,7 +465,7 @@ void MCScreenDC::focus_window(Window p_window)
 		handle_key_focus(true);
 }
 
-void MCScreenDC::refresh_window(Window p_window)
+void OXTScreenDC::refresh_window(Window p_window)
 {
 	if (p_window != m_main_windows -> Top())
 		return;
@@ -473,14 +473,14 @@ void MCScreenDC::refresh_window(Window p_window)
 	if (p_window != m_current_window &&
 		m_current_window != nil)
 	{
-		MCStack *t_old_stack;
-		t_old_stack = (MCStack *)m_current_window;
+		OXTStack *t_old_stack;
+		t_old_stack = (OXTStack *)m_current_window;
 		
 		if (m_current_focus)
-			MCEventQueuePostKeyFocus(t_old_stack, false);
+			OXTEventQueuePostKeyFocus(t_old_stack, false);
 		
 		if (t_old_stack -> getstate(CS_MFOCUSED))
-			MCEventQueuePostMouseFocus(t_old_stack, m_message_time, false);
+			OXTEventQueuePostMouseFocus(t_old_stack, m_message_time, false);
 		
 		t_old_stack -> setextendedstate(true, ECS_DONTDRAW);
 		
@@ -505,8 +505,8 @@ void MCScreenDC::refresh_window(Window p_window)
 		
 		m_current_window = p_window;
 		
-		MCStack *t_new_stack;
-		t_new_stack = (MCStack *)p_window;
+		OXTStack *t_new_stack;
+		t_new_stack = (OXTStack *)p_window;
 		
 		// MW-2011-09-13: [[ TileCache ]] Activate old stack's tilecache.
 		t_new_stack -> view_activatetilecache();
@@ -514,7 +514,7 @@ void MCScreenDC::refresh_window(Window p_window)
 		t_new_stack -> setextendedstate(false, ECS_DONTDRAW);
 		
 		if (!t_new_stack -> getstate(CS_MFOCUSED))
-			MCEventQueuePostMouseFocus(t_new_stack, m_message_time, true);
+			OXTEventQueuePostMouseFocus(t_new_stack, m_message_time, true);
 		
 		if (!m_current_focus)
 			focus_window(p_window);
@@ -530,28 +530,28 @@ void MCScreenDC::refresh_window(Window p_window)
 	}
 }
 
-void MCScreenDC::redraw_current_window(void)
+void OXTScreenDC::redraw_current_window(void)
 {
-	MCStack *t_stack;
-	t_stack = (MCStack *)m_current_window;
+	OXTStack *t_stack;
+	t_stack = (OXTStack *)m_current_window;
 	if (t_stack != nil)
 		t_stack -> dirtyall();
 }
 
-void MCScreenDC::unfocus_current_window(void)
+void OXTScreenDC::unfocus_current_window(void)
 {
-	MCStack *t_stack;
-	t_stack = (MCStack *)m_current_window;
+	OXTStack *t_stack;
+	t_stack = (OXTStack *)m_current_window;
 	if (t_stack != nil)
 		t_stack -> getcard() -> kunfocus();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCMobileBitmap *MCMobileBitmapCreate(uint32_t width, uint32_t height, bool mono)
+OXTMobileBitmap *OXTMobileBitmapCreate(uint32_t width, uint32_t height, bool mono)
 {
-	MCMobileBitmap *t_bitmap;
-	t_bitmap = new (nothrow) MCMobileBitmap;
+	OXTMobileBitmap *t_bitmap;
+	t_bitmap = new (nothrow) OXTMobileBitmap;
 	t_bitmap -> width = width;
 	t_bitmap -> height = height;
 	if (mono)
@@ -567,7 +567,7 @@ MCMobileBitmap *MCMobileBitmapCreate(uint32_t width, uint32_t height, bool mono)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	// Wait for 0 seconds to give a chance to collect system events (notice we
 	// don't dispatch and break on any event).
@@ -580,38 +580,38 @@ Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::resetcursors(void)
+void OXTScreenDC::resetcursors(void)
 {
 }
 
-void MCScreenDC::setcursor(Window p_window, MCCursorRef p_cursor)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCScreenDC::grabpointer(Window w)
-{
-}
-
-void MCScreenDC::ungrabpointer(void)
+void OXTScreenDC::setcursor(Window p_window, OXTCursorRef p_cursor)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCursorRef MCScreenDC::createcursor(MCImageBitmap *p_image, int2 p_hotspot_x, int2 p_hotspot_y)
+void OXTScreenDC::grabpointer(Window w)
+{
+}
+
+void OXTScreenDC::ungrabpointer(void)
+{
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+OXTCursorRef OXTScreenDC::createcursor(OXTImageBitmap *p_image, int2 p_hotspot_x, int2 p_hotspot_y)
 {
 	return NULL;
 }
 
-void MCScreenDC::freecursor(MCCursorRef c)
+void OXTScreenDC::freecursor(OXTCursorRef c)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uintptr_t MCScreenDC::dtouint(Drawable d)
+uintptr_t OXTScreenDC::dtouint(Drawable d)
 {
 	if (d == DNULL)
 		return 0;
@@ -619,7 +619,7 @@ uintptr_t MCScreenDC::dtouint(Drawable d)
 	return (uintptr_t)d -> handle . pixmap;
 }
 
-Boolean MCScreenDC::uinttowindow(uintptr_t, Window &w)
+Boolean OXTScreenDC::uinttowindow(uintptr_t, Window &w)
 {
 	return False;
 }
@@ -627,100 +627,100 @@ Boolean MCScreenDC::uinttowindow(uintptr_t, Window &w)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::enablebackdrop(void)
+void OXTScreenDC::enablebackdrop(void)
 {
 }
 
-void MCScreenDC::disablebackdrop(void)
+void OXTScreenDC::disablebackdrop(void)
 {
 }
 
-void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
+void OXTScreenDC::configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern)
 {
 }
 
-void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCScreenDC::hidemenu()
-{
-}
-
-void MCScreenDC::hidetaskbar()
-{
-}
-
-void MCScreenDC::showmenu()
-{
-}
-
-void MCScreenDC::showtaskbar()
+void OXTScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCColor *MCScreenDC::getaccentcolors()
+void OXTScreenDC::hidemenu()
+{
+}
+
+void OXTScreenDC::hidetaskbar()
+{
+}
+
+void OXTScreenDC::showmenu()
+{
+}
+
+void OXTScreenDC::showtaskbar()
+{
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+OXTColor *OXTScreenDC::getaccentcolors()
 {
 	return NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::expose()
+void OXTScreenDC::expose()
 {
 }
 
-Boolean MCScreenDC::abortkey()
+Boolean OXTScreenDC::abortkey()
 {
 	return False;
 }
 
-void MCScreenDC::waitfocus()
+void OXTScreenDC::waitfocus()
 {
 }
 
-uint2 MCScreenDC::querymods()
+uint2 OXTScreenDC::querymods()
 {
 	return 0;
 }
 
-void MCScreenDC::device_setmouse(int2 x, int2 y)
+void OXTScreenDC::device_setmouse(int2 x, int2 y)
 {
 }
 
-Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 {
 	return False;
 }
 
-void MCScreenDC::flushevents(uint2 e)
+void OXTScreenDC::flushevents(uint2 e)
 {
 }
 
-Boolean MCScreenDC::istripleclick()
+Boolean OXTScreenDC::istripleclick()
 {
 	return False;
 }
 
-bool MCScreenDC::getkeysdown(MCListRef& r_list)
+bool OXTScreenDC::getkeysdown(OXTListRef& r_list)
 {
-	r_list = MCValueRetain(kMCEmptyList);
+	r_list = OXTValueRetain(kOXTEmptyList);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint1 MCScreenDC::fontnametocharset(MCStringRef p_fontname)
+uint1 OXTScreenDC::fontnametocharset(OXTStringRef p_fontname)
 {
 	return 0;
 }
 
 /*
-char *MCScreenDC::charsettofontname(uint1 charset, const char *oldfontname)
+char *OXTScreenDC::charsettofontname(uint1 charset, const char *oldfontname)
 {
 	const char *t_charset;
 	t_charset = strchr(oldfontname, ',');
@@ -735,116 +735,116 @@ char *MCScreenDC::charsettofontname(uint1 charset, const char *oldfontname)
 }
 */
 
-void MCScreenDC::clearIME(Window w)
+void OXTScreenDC::clearIME(Window w)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::enactraisewindows(void)
+void OXTScreenDC::enactraisewindows(void)
 {
 }
 
-void MCScreenDC::updatemenubar(Boolean force)
+void OXTScreenDC::updatemenubar(Boolean force)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCDummyPrinter: public MCPrinter
+class OXTDummyPrinter: public OXTPrinter
 {
 protected:
 	void DoInitialize(void) { }
 	void DoFinalize(void) { }
 	
-	bool DoReset(MCStringRef name) { return false; }
-	bool DoResetSettings(MCDataRef settings) { return false; }
+	bool DoReset(OXTStringRef name) { return false; }
+	bool DoResetSettings(OXTDataRef settings) { return false; }
 	void DoResync(void) {}
 	
-	bool DoFetchName(MCStringRef& r_name) { return MCStringCopy(kMCEmptyString, r_name); }
+	bool DoFetchName(OXTStringRef& r_name) { return OXTStringCopy(kOXTEmptyString, r_name); }
 	void DoFetchSettings(void*& r_buffer, uint32_t& r_length) { r_length = 0; r_buffer = NULL; }
 	
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner)  { return PRINTER_DIALOG_RESULT_ERROR; }
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) { return PRINTER_DIALOG_RESULT_ERROR; }
-	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device) { return PRINTER_RESULT_ERROR; }
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device) { return PRINTER_RESULT_ERROR; }
+	OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner)  { return PRINTER_DIALOG_RESULT_ERROR; }
+	OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) { return PRINTER_DIALOG_RESULT_ERROR; }
+	OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device) { return PRINTER_RESULT_ERROR; }
+	OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device) { return PRINTER_RESULT_ERROR; }
 };
 
-MCPrinter *MCScreenDC::createprinter(void)
+OXTPrinter *OXTScreenDC::createprinter(void)
 {
-	return new MCDummyPrinter;
+	return new OXTDummyPrinter;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScreenDC::ownsselection(void)
+bool OXTScreenDC::ownsselection(void)
 {
 	return false;
 }
 
-bool MCScreenDC::setselection(MCPasteboard *p_pasteboard)
+bool OXTScreenDC::setselection(OXTPasteboard *p_pasteboard)
 {
 	return false;
 }
 
-MCPasteboard *MCScreenDC::getselection(void)
+OXTPasteboard *OXTScreenDC::getselection(void)
 {
 	return NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::flushclipboard(void)
+void OXTScreenDC::flushclipboard(void)
 {
 }
 
-bool MCScreenDC::ownsclipboard(void)
-{
-	return false;
-}
-
-bool MCScreenDC::setclipboard(MCPasteboard *p_pasteboard)
+bool OXTScreenDC::ownsclipboard(void)
 {
 	return false;
 }
 
-MCPasteboard *MCScreenDC::getclipboard(void)
+bool OXTScreenDC::setclipboard(OXTPasteboard *p_pasteboard)
+{
+	return false;
+}
+
+OXTPasteboard *OXTScreenDC::getclipboard(void)
 {
 	return NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScriptEnvironment *MCScreenDC::createscriptenvironment(MCStringRef p_language)
+OXTScriptEnvironment *OXTScreenDC::createscriptenvironment(OXTStringRef p_language)
 {
 	return NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint16_t MCScreenDC::platform_getwidth()
+uint16_t OXTScreenDC::platform_getwidth()
 {
 	// IM-2014-01-30: [[ HiDPI ]] Convert screen to logical size
 	return device_getwidth() / logicaltoscreenscale();
 }
 
-uint16_t MCScreenDC::platform_getheight()
+uint16_t OXTScreenDC::platform_getheight()
 {
 	// IM-2014-01-30: [[ HiDPI ]] Convert screen to logical size
 	return device_getheight() / logicaltoscreenscale();
 }
 
-void MCScreenDC::platform_querymouse(int16_t &r_x, int16_t &r_y)
+void OXTScreenDC::platform_querymouse(int16_t &r_x, int16_t &r_y)
 {
 	// IM-2014-03-03: [[ Bug 11836 ]] Mouse loc and window position now stored in logical coords
 	r_x = m_mouse_x + m_window_left;
 	r_y = m_mouse_y + m_window_top;
 }
 
-void MCScreenDC::platform_setmouse(int16_t p_x, int16_t p_y)
+void OXTScreenDC::platform_setmouse(int16_t p_x, int16_t p_y)
 {
-	MCPoint t_loc;
-	t_loc = MCPointMake(p_x, p_y);
+	OXTPoint t_loc;
+	t_loc = OXTPointMake(p_x, p_y);
 	
 	// IM-2014-01-30: [[ HiDPI ]] Convert logical to screen coords
 	t_loc = logicaltoscreenpoint(t_loc);
@@ -852,9 +852,9 @@ void MCScreenDC::platform_setmouse(int16_t p_x, int16_t p_y)
 	device_setmouse(t_loc.x, t_loc.y);
 }
 
-void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
+void OXTScreenDC::platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = rect;
 
 	// IM-2014-01-30: [[ HiDPI ]] Convert logical to screen coords
@@ -870,28 +870,28 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPoint MCScreenDC::logicaltoscreenpoint(const MCPoint &p_point)
+OXTPoint OXTScreenDC::logicaltoscreenpoint(const OXTPoint &p_point)
 {
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	t_scale = logicaltoscreenscale();
-	return MCPointTransform(p_point, MCGAffineTransformMakeScale(t_scale, t_scale));
+	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
 }
 
-MCPoint MCScreenDC::screentologicalpoint(const MCPoint &p_point)
+OXTPoint OXTScreenDC::screentologicalpoint(const OXTPoint &p_point)
 {
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	t_scale = 1 / logicaltoscreenscale();
-	return MCPointTransform(p_point, MCGAffineTransformMakeScale(t_scale, t_scale));
+	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
 }
 
-MCRectangle MCScreenDC::logicaltoscreenrect(const MCRectangle &p_rect)
+OXTRectangle OXTScreenDC::logicaltoscreenrect(const OXTRectangle &p_rect)
 {
-	return MCRectangleGetScaledInterior(p_rect, logicaltoscreenscale());
+	return OXTRectangleGetScaledInterior(p_rect, logicaltoscreenscale());
 }
 
-MCRectangle MCScreenDC::screentologicalrect(const MCRectangle &p_rect)
+OXTRectangle OXTScreenDC::screentologicalrect(const OXTRectangle &p_rect)
 {
-	return MCRectangleGetScaledBounds(p_rect, 1 / logicaltoscreenscale());
+	return OXTRectangleGetScaledBounds(p_rect, 1 / logicaltoscreenscale());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

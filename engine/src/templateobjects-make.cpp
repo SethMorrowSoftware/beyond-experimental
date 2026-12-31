@@ -42,9 +42,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Making the template objects, having new ones made, and deleting them
 
-static void create(MCStack*& r_stack)
+static void create(OXTStack*& r_stack)
 {
-	r_stack = static_cast<MCStack *>(MCObjectGetHost() -> CreateObject(OT_STACK));
+	r_stack = static_cast<OXTStack *>(OXTObjectGetHost() -> CreateObject(OT_STACK));
 }
 
 template<typename T>
@@ -76,97 +76,97 @@ static void replace(T*& x_object)
 }
 
 // A stack can be editing the templateGroup (start editing): it goes on with the new one
-static bool edit_new_group(MCStack *p_stack, void *p_old_group)
+static bool edit_new_group(OXTStack *p_stack, void *p_old_group)
 {
 	if (p_stack -> getediting() == p_old_group)
-		p_stack -> setediting(MCTemplatesGetState() . group);
+		p_stack -> setediting(OXTTemplatesGetState() . group);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTemplatesOpen(void)
+void OXTTemplatesOpen(void)
 {
-	create(MCTemplatesGetState() . stack);
-	create(MCTemplatesGetState() . audio_clip);
-	MCTemplatesGetState() . audio_clip -> init();
-	create(MCTemplatesGetState() . video_clip);
-	create(MCTemplatesGetState() . group);
-	create(MCTemplatesGetState() . card);
-	create(MCTemplatesGetState() . button);
-	create(MCTemplatesGetState() . graphic);
-	create(MCTemplatesGetState() . scrollbar);
-	create(MCTemplatesGetState() . player);
-	create(MCTemplatesGetState() . image);
-	create(MCTemplatesGetState() . field);
+	create(OXTTemplatesGetState() . stack);
+	create(OXTTemplatesGetState() . audio_clip);
+	OXTTemplatesGetState() . audio_clip -> init();
+	create(OXTTemplatesGetState() . video_clip);
+	create(OXTTemplatesGetState() . group);
+	create(OXTTemplatesGetState() . card);
+	create(OXTTemplatesGetState() . button);
+	create(OXTTemplatesGetState() . graphic);
+	create(OXTTemplatesGetState() . scrollbar);
+	create(OXTTemplatesGetState() . player);
+	create(OXTTemplatesGetState() . image);
+	create(OXTTemplatesGetState() . field);
 }
 
-void MCTemplatesOpenWithScreen(void)
+void OXTTemplatesOpenWithScreen(void)
 {
-	create(MCTemplatesGetState() . eps);
+	create(OXTTemplatesGetState() . eps);
 }
 
-void MCTemplatesClose(void)
+void OXTTemplatesClose(void)
 {
-	destroy(MCTemplatesGetState() . stack);
-	destroy(MCTemplatesGetState() . audio_clip);
-	destroy(MCTemplatesGetState() . video_clip);
-	destroy(MCTemplatesGetState() . group);
-	destroy(MCTemplatesGetState() . card);
-	destroy(MCTemplatesGetState() . button);
-	destroy(MCTemplatesGetState() . graphic);
-	destroy(MCTemplatesGetState() . eps);
-	destroy(MCTemplatesGetState() . scrollbar);
-	destroy(MCTemplatesGetState() . player);
-	destroy(MCTemplatesGetState() . image);
-	destroy(MCTemplatesGetState() . field);
+	destroy(OXTTemplatesGetState() . stack);
+	destroy(OXTTemplatesGetState() . audio_clip);
+	destroy(OXTTemplatesGetState() . video_clip);
+	destroy(OXTTemplatesGetState() . group);
+	destroy(OXTTemplatesGetState() . card);
+	destroy(OXTTemplatesGetState() . button);
+	destroy(OXTTemplatesGetState() . graphic);
+	destroy(OXTTemplatesGetState() . eps);
+	destroy(OXTTemplatesGetState() . scrollbar);
+	destroy(OXTTemplatesGetState() . player);
+	destroy(OXTTemplatesGetState() . image);
+	destroy(OXTTemplatesGetState() . field);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTemplatesReset(Reset_type p_type)
+void OXTTemplatesReset(Reset_type p_type)
 {
 	switch (p_type)
 	{
 		case RT_TEMPLATE_AUDIO_CLIP:
-			replace(MCTemplatesGetState() . audio_clip);
+			replace(OXTTemplatesGetState() . audio_clip);
 			break;
 		case RT_TEMPLATE_BUTTON:
-			replace(MCTemplatesGetState() . button);
+			replace(OXTTemplatesGetState() . button);
 			break;
 		case RT_TEMPLATE_CARD:
-			replace(MCTemplatesGetState() . card);
+			replace(OXTTemplatesGetState() . card);
 			break;
 		case RT_TEMPLATE_EPS:
-			replace(MCTemplatesGetState() . eps);
+			replace(OXTTemplatesGetState() . eps);
 			break;
 		case RT_TEMPLATE_FIELD:
-			replace(MCTemplatesGetState() . field);
+			replace(OXTTemplatesGetState() . field);
 			break;
 		case RT_TEMPLATE_GRAPHIC:
-			replace(MCTemplatesGetState() . graphic);
+			replace(OXTTemplatesGetState() . graphic);
 			break;
 		case RT_TEMPLATE_GROUP:
 		{
-			MCGroup *t_old_group = MCTemplatesGetState() . group;
-			replace(MCTemplatesGetState() . group);
-			MCdispatcher -> foreachstack(edit_new_group, t_old_group);
+			OXTGroup *t_old_group = OXTTemplatesGetState() . group;
+			replace(OXTTemplatesGetState() . group);
+			OXTdispatcher -> foreachstack(edit_new_group, t_old_group);
 			break;
 		}
 		case RT_TEMPLATE_IMAGE:
-			replace(MCTemplatesGetState() . image);
+			replace(OXTTemplatesGetState() . image);
 			break;
 		case RT_TEMPLATE_PLAYER:
-			replace(MCTemplatesGetState() . player);
+			replace(OXTTemplatesGetState() . player);
 			break;
 		case RT_TEMPLATE_SCROLLBAR:
-			replace(MCTemplatesGetState() . scrollbar);
+			replace(OXTTemplatesGetState() . scrollbar);
 			break;
 		case RT_TEMPLATE_STACK:
-			replace(MCTemplatesGetState() . stack);
+			replace(OXTTemplatesGetState() . stack);
 			break;
 		case RT_TEMPLATE_VIDEO_CLIP:
-			replace(MCTemplatesGetState() . video_clip);
+			replace(OXTTemplatesGetState() . video_clip);
 			break;
 		default:
 			break;

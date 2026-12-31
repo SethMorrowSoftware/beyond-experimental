@@ -50,10 +50,10 @@ static void free_ft_face_func(void* p_face)
 	if (t_data->face != nil)
 		FT_Done_Face(t_data->face);
 
-	MCMemoryDelete(t_data);
+	OXTMemoryDelete(t_data);
 }
 
-bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
+bool OXTPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const OXTCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
 {
 	bool t_success;
 	t_success = true;
@@ -61,7 +61,7 @@ bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCus
 	ft_face_user_data_t *t_user_data;
 	t_user_data = nil;
 	if (t_success)
-		t_success = MCMemoryNew(t_user_data);
+		t_success = OXTMemoryNew(t_user_data);
 	
 	// Get the FreeType face
 	if (t_success)
@@ -127,7 +127,7 @@ bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCus
 	return t_success;
 }
 
-void MCPDFPrinterDeleteFile(const char *p_utf8_path)
+void OXTPDFPrinterDeleteFile(const char *p_utf8_path)
 {
 	remove(p_utf8_path);
 }

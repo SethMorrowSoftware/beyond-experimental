@@ -46,9 +46,9 @@ extern "C"
 void gtk_main_do_event(GdkEvent*);
 }
 
-void MCScreenDC::EnqueueGdkEvents(bool p_block)
+void OXTScreenDC::EnqueueGdkEvents(bool p_block)
 {
-    MCLinuxTermHold t_hold;
+    OXTLinuxTermHold t_hold;
 
     while (true)
     {
@@ -72,7 +72,7 @@ void MCScreenDC::EnqueueGdkEvents(bool p_block)
     }
 }
 
-bool MCScreenDC::GetFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context, bool p_may_block)
+bool OXTScreenDC::GetFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context, bool p_may_block)
 {
     // Gather all events into the pending events queue. Because we are looking
     // for a particular event, we can allow blocking until it arrives if the
@@ -91,9 +91,9 @@ bool MCScreenDC::GetFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent
     return TakeFilteredEvent(p_filterfn, r_event, p_context);
 }
 
-bool MCScreenDC::TakeFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context)
+bool OXTScreenDC::TakeFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context)
 {
-    MCEventnode *t_eventnode = pendingevents;
+    OXTEventnode *t_eventnode = pendingevents;
     while (t_eventnode != NULL)
     {
         if (p_filterfn(t_eventnode->event, p_context))
@@ -128,12 +128,12 @@ static bool is_abort_key(const GdkEvent *p_event)
            (p_event->key.keyval == XK_Break || p_event->key.keyval == 0x2e /*XK_period*/);
 }
 
-void MCScreenDC::EnqueueEvent(GdkEvent* p_event)
+void OXTScreenDC::EnqueueEvent(GdkEvent* p_event)
 {
     if (is_abort_key(p_event))
         m_has_abort_key = true;
 
-    MCEventnode *t_node = new (nothrow) MCEventnode(p_event);
+    OXTEventnode *t_node = new (nothrow) OXTEventnode(p_event);
     t_node->appendto(pendingevents);
 }
 
@@ -142,7 +142,7 @@ void MCScreenDC::EnqueueEvent(GdkEvent* p_event)
 // its kind: a key that is held down is pressed many times. A script that must not
 // be stopped finds it in the interrupt, and the event stays where it is: it is a
 // key like any other for the stack that has the keyboard, once the script has ended.
-Boolean MCScreenDC::takeabortkey(void)
+Boolean OXTScreenDC::takeabortkey(void)
 {
     // (there can be thousands of events, and this is asked very often)
     if (!m_has_abort_key)
@@ -151,16 +151,16 @@ Boolean MCScreenDC::takeabortkey(void)
 
     bool t_found = false;
     bool t_stops = false;
-    MCEventnode *t_node = pendingevents;
+    OXTEventnode *t_node = pendingevents;
     while (t_node != NULL)
     {
-        MCEventnode *t_next = t_node->next();
+        OXTEventnode *t_next = t_node->next();
         bool t_is_last = t_next == pendingevents;
         if (is_abort_key(t_node->event))
         {
             // (once, however often it was pressed)
             if (!t_found)
-                t_stops = MCEngineInterruptScript();
+                t_stops = OXTEngineInterruptScript();
             t_found = true;
             if (t_stops)
             {
@@ -177,26 +177,26 @@ Boolean MCScreenDC::takeabortkey(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCScreenDC::abortkey()
+Boolean OXTScreenDC::abortkey()
 {
-	if (MCEngineAreScriptsAborted())
+	if (OXTEngineAreScriptsAborted())
 		return True;
-	if (!MCAlarmHasGoneOff())
+	if (!OXTAlarmHasGoneOff())
 		return False;
-	MCU_play();
+	OXTU_play();
 	flush(DNULL);
 	EnqueueGdkEvents();
 	return takeabortkey();
 }
 
-Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 {
 	EnqueueGdkEvents();
 	r_abort = False;
 	
-	MCEventnode *tptr = pendingevents;
-	MCEventnode *pressptr = NULL;
-	MCEventnode *releaseptr = NULL;
+	OXTEventnode *tptr = pendingevents;
+	OXTEventnode *pressptr = NULL;
+	OXTEventnode *releaseptr = NULL;
 	if (pendingevents != NULL)
 		do
 		{
@@ -208,21 +208,21 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 				{
 					setmods(bpevent->state, 0, bpevent->button, False);
 					
-					MCPoint t_clickloc;
-					t_clickloc = MCPointMake(bpevent->x, bpevent->y);
+					OXTPoint t_clickloc;
+					t_clickloc = OXTPointMake(bpevent->x, bpevent->y);
 					
 					// IM-2014-01-29: [[ HiDPI ]] Convert screen to logical coords
 					t_clickloc = screentologicalpoint(t_clickloc);
 					
-					// IM-2013-10-09: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
-					MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
+					// IM-2013-10-09: [[ FullscreenMode ]] Update clickloc with OXTscreen getters & setters
+					OXTscreen->setclickloc(OXTInputGetMouseStack(), t_clickloc);
 					
 					pressptr = tptr;
-					tptr = (MCEventnode *)tptr->next();
+					tptr = (OXTEventnode *)tptr->next();
 					break;
 				}
 			}
-			tptr = (MCEventnode *)tptr->next();
+			tptr = (OXTEventnode *)tptr->next();
 		}
 		while (tptr != pendingevents);
 	Boolean value = False;
@@ -240,7 +240,7 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 					break;
 				}
 			}
-			tptr = (MCEventnode *)tptr->next();
+			tptr = (OXTEventnode *)tptr->next();
 		}
 		while (tptr != pendingevents);
 	if (pressptr != NULL && releaseptr != NULL)
@@ -249,13 +249,13 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 		pressptr = releaseptr = NULL;
 	if (pressptr != NULL)
 	{
-		tptr = (MCEventnode *)pressptr->remove
+		tptr = (OXTEventnode *)pressptr->remove
 		       (pendingevents);
 		delete tptr;
 	}
 	if (releaseptr != NULL)
 	{
-		tptr = (MCEventnode *)releaseptr->remove
+		tptr = (OXTEventnode *)releaseptr->remove
 		       (pendingevents);
 		delete tptr;
 	}
@@ -294,14 +294,14 @@ static bool is_flushed(const GdkEvent *p_event, uint2 p_which)
 	}
 }
 
-void MCScreenDC::flushevents(uint2 e)
+void OXTScreenDC::flushevents(uint2 e)
 {
 	EnqueueGdkEvents();
 	
-	MCEventnode *t_node = pendingevents;
+	OXTEventnode *t_node = pendingevents;
 	while (t_node != NULL)
 	{
-		MCEventnode *t_next = t_node->next();
+		OXTEventnode *t_next = t_node->next();
 		bool t_is_last = t_next == pendingevents;
 		if (is_flushed(t_node->event, e))
 		{

@@ -36,32 +36,32 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineCardHost : public MCCardHost
+class EngineCardHost : public OXTCardHost
 {
 public:
-	void GoTo(MCStack *p_stack, MCCard *p_card) override
+	void GoTo(OXTStack *p_stack, OXTCard *p_card) override
 	{
 		p_stack -> setcard(p_card, True, False);
 	}
 
-	void StopEditing(MCStack *p_stack) override
+	void StopEditing(OXTStack *p_stack) override
 	{
 		p_stack -> stopedit();
 	}
 
-	void OpenMenu(MCStack *p_menu, const MCRectangle& p_button, Window_mode p_mode) override
+	void OpenMenu(OXTStack *p_menu, const OXTRectangle& p_button, Window_mode p_mode) override
 	{
 		p_menu -> openrect(p_button, p_mode, NULL, WP_DEFAULT, OP_NONE);
 	}
 
-	bool CreateNativeContainer(MCGroup *p_group) override
+	bool CreateNativeContainer(OXTGroup *p_group) override
 	{
 		void *t_view;
-		if (!MCNativeLayer::CreateNativeContainer(p_group, t_view))
+		if (!OXTNativeLayer::CreateNativeContainer(p_group, t_view))
 			return false;
 		if (!p_group -> SetNativeView(t_view))
 		{
-			MCNativeLayer::ReleaseNativeView(t_view);
+			OXTNativeLayer::ReleaseNativeView(t_view);
 			return false;
 		}
 		return true;
@@ -69,49 +69,49 @@ public:
 
 #ifdef _MAC_DESKTOP
 	// (desktop-menu.cpp)
-	bool FindSystemMenu(MCButton *p_button, bool p_just_for_accel) override
+	bool FindSystemMenu(OXTButton *p_button, bool p_just_for_accel) override
 	{
 		return p_button -> macfindmenu(p_just_for_accel);
 	}
 
-	void OpenSystemMenu(MCButton *p_button) override
+	void OpenSystemMenu(OXTButton *p_button) override
 	{
 		p_button -> macopenmenu();
 	}
 
-	void FreeSystemMenu(MCButton *p_button) override
+	void FreeSystemMenu(OXTButton *p_button) override
 	{
 		p_button -> macfreemenu();
 	}
 #endif
 
-	void PointerMoved(MCCard *p_card, int2 p_x, int2 p_y) override
+	void PointerMoved(OXTCard *p_card, int2 p_x, int2 p_y) override
 	{
-		MCTooltipPointerMoved(p_x, p_y, p_card);
+		OXTTooltipPointerMoved(p_x, p_y, p_card);
 	}
 
 	void ClearToolTip(void) override
 	{
-		MCTooltipClear();
+		OXTTooltipClear();
 	}
 
 	void CloseToolTip(void) override
 	{
-		MCTooltipClose();
+		OXTTooltipClose();
 	}
 
-	void ForgetCard(MCCard *p_card) override
+	void ForgetCard(OXTCard *p_card) override
 	{
-		MCTooltipForgetCard(p_card);
+		OXTTooltipForgetCard(p_card);
 	}
 };
 
 } // namespace
 
-void MCEngineConnectCards(void)
+void OXTEngineConnectCards(void)
 {
 	static EngineCardHost s_cards;
-	MCCardSetHost(&s_cards);
+	OXTCardSetHost(&s_cards);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

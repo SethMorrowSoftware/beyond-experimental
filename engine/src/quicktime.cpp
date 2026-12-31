@@ -37,9 +37,9 @@
 static void cannot_record(void)
 {
 #ifdef _MAC_DESKTOP
-    MCScriptResultSet("could not initialize quicktime");
+    OXTScriptResultSet("could not initialize quicktime");
 #else
-    MCScriptResultSet("not supported");
+    OXTScriptResultSet("not supported");
 #endif
 }
 
@@ -52,23 +52,23 @@ static void cannot_make_recorder(void)
 #endif
 }
 
-void MCQTEffectsList(MCStringRef &r_list)
+void OXTQTEffectsList(OXTStringRef &r_list)
 {
-    r_list = MCValueRetain(kMCEmptyString);
+    r_list = OXTValueRetain(kOXTEmptyString);
 }
 
-Boolean MCQTEffectsDialog(MCStringRef &r_value)
+Boolean OXTQTEffectsDialog(OXTStringRef &r_value)
 {
-    r_value = MCValueRetain(kMCEmptyString);
+    r_value = OXTValueRetain(kOXTEmptyString);
     return True;
 }
 
-void MCQTRecordSound(MCStringRef file)
+void OXTQTRecordSound(OXTStringRef file)
 {
     cannot_record();
 }
 
-void MCQTGetRecordLoudness(integer_t &r_loudness)
+void OXTQTGetRecordLoudness(integer_t &r_loudness)
 {
 #ifndef _MAC_DESKTOP
     cannot_record();
@@ -76,49 +76,49 @@ void MCQTGetRecordLoudness(integer_t &r_loudness)
     r_loudness = 0;
 }
 
-void MCQTGetRecordCompressionList(MCStringRef &r_compression_list)
+void OXTQTGetRecordCompressionList(OXTStringRef &r_compression_list)
 {
     cannot_record();
-    r_compression_list = MCValueRetain(kMCEmptyString);
+    r_compression_list = OXTValueRetain(kOXTEmptyString);
 }
 
-intenum_t MCQTGetRecordFormatId(MCStringRef p_string)
+intenum_t OXTQTGetRecordFormatId(OXTStringRef p_string)
 {
     cannot_make_recorder();
     return 0;
 }
     
-MCStringRef MCQTGetRecordFormatLabel(intenum_t p_id)
+OXTStringRef OXTQTGetRecordFormatLabel(intenum_t p_id)
 {
     cannot_make_recorder();
-    return kMCEmptyString;
+    return kOXTEmptyString;
 }
         
-bool MCQTGetRecordFormatList(MCStringRef &r_format_list)
+bool OXTQTGetRecordFormatList(OXTStringRef &r_format_list)
 {
     cannot_record();
-    r_format_list = MCValueRetain(kMCEmptyString);
+    r_format_list = OXTValueRetain(kOXTEmptyString);
     return true;
 }
 
-void MCQTStopRecording(void)
+void OXTQTStopRecording(void)
 {
 }
 
-void MCQTRecordDialog()
+void OXTQTRecordDialog()
 {
     cannot_make_recorder();
 }
 
-void MCQTRecordPause(void)
+void OXTQTRecordPause(void)
 {
 }
 
-void MCQTRecordResume(void)
+void OXTQTRecordResume(void)
 {
 }
 
-void MCQTGetVersion(MCStringRef& r_version)
+void OXTQTGetVersion(OXTStringRef& r_version)
 {
-    r_version = MCValueRetain(MCSTR("0.0"));  //indicates that no QT installed
+    r_version = OXTValueRetain(OXTSTR("0.0"));  //indicates that no QT installed
 }

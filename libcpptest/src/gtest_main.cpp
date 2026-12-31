@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "gtest/gtest.h"
-#include "MCTapListener.h"
+#include "OXTTapListener.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
 
 			testing::TestEventListeners& listeners
 				= testing::UnitTest::GetInstance()->listeners();
-			listeners.Append(new MCTapListener(&arg[6]));
+			listeners.Append(new OXTTapListener(&arg[6]));
 		}
 	}
 

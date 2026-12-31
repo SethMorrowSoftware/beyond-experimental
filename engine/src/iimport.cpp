@@ -41,11 +41,11 @@ bool read_all(IO_handle p_stream, uint8_t *&r_data, uindex_t &r_data_size)
 	uint8_t *t_buffer = nil;
 	uindex_t t_size = 0;
 
-	t_size = MCS_fsize(p_stream) - MCS_tell(p_stream);
+	t_size = OXTS_fsize(p_stream) - OXTS_tell(p_stream);
 
-	t_success = MCMemoryAllocate(t_size, t_buffer);
+	t_success = OXTMemoryAllocate(t_size, t_buffer);
 	if (t_success)
-		t_success = IO_NORMAL == MCS_readfixed(t_buffer, t_size, p_stream);
+		t_success = IO_NORMAL == OXTS_readfixed(t_buffer, t_size, p_stream);
 
 	if (t_success)
 	{
@@ -53,22 +53,22 @@ bool read_all(IO_handle p_stream, uint8_t *&r_data, uindex_t &r_data_size)
 		r_data_size = t_size;
 	}
 	else
-		MCMemoryDeallocate(t_buffer);
+		OXTMemoryDeallocate(t_buffer);
 
 	return t_success;
 }
 
 #define DRAWING_HEAD_SIZE 12
-bool MCImageGetMetafileGeometry(IO_handle p_stream, uindex_t &r_width, uindex_t &r_height)
+bool OXTImageGetMetafileGeometry(IO_handle p_stream, uindex_t &r_width, uindex_t &r_height)
 {
 	bool t_success = true;
 	bool t_is_meta = false;
 
-	uindex_t t_stream_pos = MCS_tell(p_stream);
+	uindex_t t_stream_pos = OXTS_tell(p_stream);
 	uint8_t t_head[DRAWING_HEAD_SIZE];
 	uindex_t t_size = DRAWING_HEAD_SIZE;
 
-	t_success = IO_NORMAL == MCS_readfixed(t_head, t_size, p_stream) &&
+	t_success = IO_NORMAL == OXTS_readfixed(t_head, t_size, p_stream) &&
 		t_size == DRAWING_HEAD_SIZE;
     
    /* A drawing's header is of the form:
@@ -90,12 +90,12 @@ bool MCImageGetMetafileGeometry(IO_handle p_stream, uindex_t &r_width, uindex_t 
         t_is_meta = true;
     }
     
-	MCS_seek_set(p_stream, t_stream_pos);
+	OXTS_seek_set(p_stream, t_stream_pos);
     
     return t_success && t_is_meta;
 }
 
-bool MCImageBitmapApplyMask(MCImageBitmap *p_bitmap, MCImageBitmap *p_mask)
+bool OXTImageBitmapApplyMask(OXTImageBitmap *p_bitmap, OXTImageBitmap *p_mask)
 {
 	if (p_bitmap->width != p_mask->width || p_bitmap->height != p_mask->height)
 		return false;
@@ -120,16 +120,16 @@ bool MCImageBitmapApplyMask(MCImageBitmap *p_bitmap, MCImageBitmap *p_mask)
 }
 
 // decode image data to a series of frames, ignoring all the other bits & pieces
-bool MCImageDecode(IO_handle p_stream, MCBitmapFrame *&r_frames, uindex_t &r_frame_count)
+bool OXTImageDecode(IO_handle p_stream, OXTBitmapFrame *&r_frames, uindex_t &r_frame_count)
 {
 	bool t_success = true;
 
-	// IM-2014-07-31: [[ ImageLoader ]] Update to use MCImageLoader class
-	MCImageLoader *t_loader;
+	// IM-2014-07-31: [[ ImageLoader ]] Update to use OXTImageLoader class
+	OXTImageLoader *t_loader;
 	t_loader = nil;
 
 	if (t_success)
-		t_success = MCImageLoader::LoaderForStream(p_stream, t_loader);
+		t_success = OXTImageLoader::LoaderForStream(p_stream, t_loader);
 
 	if (t_success)
 		t_success = t_loader->TakeFrames(r_frames, r_frame_count);
@@ -140,41 +140,41 @@ bool MCImageDecode(IO_handle p_stream, MCBitmapFrame *&r_frames, uindex_t &r_fra
 	return t_success;
 }
 
-bool MCImageDecode(const uint8_t *p_data, uindex_t p_size, MCBitmapFrame *&r_frames, uindex_t &r_frame_count)
+bool OXTImageDecode(const uint8_t *p_data, uindex_t p_size, OXTBitmapFrame *&r_frames, uindex_t &r_frame_count)
 {
 	bool t_success = true;
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
 
 	IO_handle t_stream = nil;
 
     if (t_success)
-        t_success = nil != (t_stream = MCS_fakeopen((const char *)p_data, p_size));
+        t_success = nil != (t_stream = OXTS_fakeopen((const char *)p_data, p_size));
 
 	if (t_success)
-		t_success = MCImageDecode(t_stream, r_frames, r_frame_count);
+		t_success = OXTImageDecode(t_stream, r_frames, r_frame_count);
 
 	if (t_stream != nil)
-		MCS_close(t_stream);
+		OXTS_close(t_stream);
 
 	return t_success;
 }
 
-bool MCImageLoaderFormatToCompression(MCImageLoaderFormat p_format, uint32_t &r_compression)
+bool OXTImageLoaderFormatToCompression(OXTImageLoaderFormat p_format, uint32_t &r_compression)
 {
 	switch (p_format) {
-		case kMCImageFormatGIF:
+		case kOXTImageFormatGIF:
 			r_compression = F_GIF;
 			return true;
 			
-		case kMCImageFormatPNG:
+		case kOXTImageFormatPNG:
 			r_compression = F_PNG;
 			return true;
 			
-		case kMCImageFormatJPEG:
+		case kOXTImageFormatJPEG:
 			r_compression = F_JPEG;
 			return true;
 			
-		case kMCImageFormatMetafile:
+		case kOXTImageFormatMetafile:
 			r_compression = F_PICT;
 			return true;
 			
@@ -186,30 +186,30 @@ bool MCImageLoaderFormatToCompression(MCImageLoaderFormat p_format, uint32_t &r_
 }
 
 // if the image is in a directly supported format return the raw data otherwise decode & return the bitmap
-bool MCImageImport(IO_handle p_stream, IO_handle p_mask_stream, MCPoint &r_hotspot, MCStringRef&r_name, MCImageCompressedBitmap *&r_compressed, MCImageBitmap *&r_bitmap)
+bool OXTImageImport(IO_handle p_stream, IO_handle p_mask_stream, OXTPoint &r_hotspot, OXTStringRef&r_name, OXTImageCompressedBitmap *&r_compressed, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
 	t_success = true;
 
-	// IM-2014-07-31: [[ ImageLoader ]] Update to use MCImageLoader class
-	MCImageLoaderFormat t_format;
+	// IM-2014-07-31: [[ ImageLoader ]] Update to use OXTImageLoader class
+	OXTImageLoaderFormat t_format;
 
 	if (t_success)
-		t_success = MCImageLoader::IdentifyFormat(p_stream, t_format);
+		t_success = OXTImageLoader::IdentifyFormat(p_stream, t_format);
 
 	if (t_success)
 	{
 		uint32_t t_compression;
-		if (MCImageLoaderFormatToCompression(t_format, t_compression))
+		if (OXTImageLoaderFormatToCompression(t_format, t_compression))
 		{
-			t_success = MCImageCreateCompressedBitmap(t_compression, r_compressed);
+			t_success = OXTImageCreateCompressedBitmap(t_compression, r_compressed);
 			if (t_success)
 			{
 				uint32_t t_width, t_height;
 				t_width = t_height = 0;
 				
 				if (t_success && t_compression == F_PICT)
-					t_success = MCImageGetMetafileGeometry(p_stream, t_width, t_height);
+					t_success = OXTImageGetMetafileGeometry(p_stream, t_width, t_height);
 				
 				if (t_success)
 					t_success = read_all(p_stream, r_compressed->data, r_compressed->size);
@@ -220,16 +220,16 @@ bool MCImageImport(IO_handle p_stream, IO_handle p_mask_stream, MCPoint &r_hotsp
 		}
 		else
 		{
-			MCImageLoader *t_loader;
+			OXTImageLoader *t_loader;
 			t_loader = nil;
 			
-			t_success = MCImageLoader::LoaderForStreamWithFormat(p_stream, t_format, t_loader);
+			t_success = OXTImageLoader::LoaderForStreamWithFormat(p_stream, t_format, t_loader);
 			
 			uint32_t t_xhot, t_yhot;
 			
-			MCAutoStringRef t_name;
+			OXTAutoStringRef t_name;
 			
-			MCBitmapFrame *t_frames;
+			OXTBitmapFrame *t_frames;
 			t_frames = nil;
 			
 			uint32_t t_count;
@@ -244,26 +244,26 @@ bool MCImageImport(IO_handle p_stream, IO_handle p_mask_stream, MCPoint &r_hotsp
 			if (t_success)
 				t_success = t_loader->TakeFrames(t_frames, t_count);
             
-            if (t_success && p_mask_stream != nil && t_loader->GetFormat() == kMCImageFormatNetPBM)
+            if (t_success && p_mask_stream != nil && t_loader->GetFormat() == kOXTImageFormatNetPBM)
 				{
-					MCImageBitmap *t_mask = nil;
-					t_success = MCImageDecodeNetPBM(p_mask_stream, t_mask) &&
-				MCImageBitmapApplyMask(t_frames[0].image, t_mask);
-					MCImageFreeBitmap(t_mask);
+					OXTImageBitmap *t_mask = nil;
+					t_success = OXTImageDecodeNetPBM(p_mask_stream, t_mask) &&
+				OXTImageBitmapApplyMask(t_frames[0].image, t_mask);
+					OXTImageFreeBitmap(t_mask);
 				}
 
 			if (t_success)
 			{
 				r_hotspot.x = t_xhot;
 				r_hotspot.y = t_yhot;
-                r_name = MCValueRetain(*t_name);
+                r_name = OXTValueRetain(*t_name);
 				r_bitmap = t_frames[0].image;
 				t_frames[0].image = nil;
             }
 			else
-                r_name = MCValueRetain(kMCEmptyString);
+                r_name = OXTValueRetain(kOXTEmptyString);
 			
-			MCImageFreeFrames(t_frames, t_count);
+			OXTImageFreeFrames(t_frames, t_count);
 			
 			if (t_loader != nil)
 				delete t_loader;

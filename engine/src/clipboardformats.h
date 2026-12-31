@@ -14,12 +14,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef MC_CLIPBOARD_FORMATS_H
-#define MC_CLIPBOARD_FORMATS_H
+#ifndef OXT_CLIPBOARD_FORMATS_H
+#define OXT_CLIPBOARD_FORMATS_H
 
 #include "foundation.h"
 
-struct MCImageBitmap;
+struct OXTImageBitmap;
 
 // The forms in which files, web pages and pictures go from one program to
 // another, which every platform has its own of. They are made and read here,
@@ -33,21 +33,21 @@ struct MCImageBitmap;
 // Files. A script has a path on each line; a line that is empty is no file.
 
 // The URIs of files, each ended by a CRLF: Linux' "text/uri-list" (RFC 2483)
-bool MCClipboardFilesToURIList(MCStringRef p_files, MCDataRef& r_data);
-bool MCClipboardFilesFromURIList(MCDataRef p_data, MCStringRef& r_files);
+bool OXTClipboardFilesToURIList(OXTStringRef p_files, OXTDataRef& r_data);
+bool OXTClipboardFilesFromURIList(OXTDataRef p_data, OXTStringRef& r_files);
 
 // The same files as the file managers of Linux want them, to be copied:
 // "x-special/gnome-copied-files"
-bool MCClipboardURIListToCopiedFiles(MCDataRef p_data, MCDataRef& r_data);
+bool OXTClipboardURIListToCopiedFiles(OXTDataRef p_data, OXTDataRef& r_data);
 
 // The URL of one file: the Mac's "public.file-url". What is no URL of a file is
 // taken for its path.
-bool MCClipboardFileToURL(MCStringRef p_file, MCDataRef& r_data);
-bool MCClipboardFileFromURL(MCDataRef p_data, MCStringRef& r_file);
+bool OXTClipboardFileToURL(OXTStringRef p_file, OXTDataRef& r_data);
+bool OXTClipboardFileFromURL(OXTDataRef p_data, OXTStringRef& r_file);
 
 // Windows' CF_HDROP. Its paths have backslashes, and so has what is read from it.
-bool MCClipboardFilesToDropFiles(MCStringRef p_files, MCDataRef& r_data);
-bool MCClipboardFilesFromDropFiles(MCDataRef p_data, MCStringRef& r_files);
+bool OXTClipboardFilesToDropFiles(OXTStringRef p_files, OXTDataRef& r_data);
+bool OXTClipboardFilesFromDropFiles(OXTDataRef p_data, OXTStringRef& r_files);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -55,11 +55,11 @@ bool MCClipboardFilesFromDropFiles(MCDataRef p_data, MCStringRef& r_files);
 
 // Windows' "HTML Format", which says where in it the page is, and where the part
 // of it that was copied
-bool MCClipboardHTMLToWindows(MCDataRef p_html, MCDataRef& r_data);
-bool MCClipboardHTMLFromWindows(MCDataRef p_data, MCDataRef& r_html);
+bool OXTClipboardHTMLToWindows(OXTDataRef p_html, OXTDataRef& r_data);
+bool OXTClipboardHTMLFromWindows(OXTDataRef p_data, OXTDataRef& r_html);
 
 // HTML is UTF-8. Some programs give it as UTF-16, which this converts.
-bool MCClipboardHTMLToUTF8(MCDataRef p_html, MCDataRef& r_html);
+bool OXTClipboardHTMLToUTF8(OXTDataRef p_html, OXTDataRef& r_html);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -67,11 +67,11 @@ bool MCClipboardHTMLToUTF8(MCDataRef p_html, MCDataRef& r_html);
 
 // Windows' CF_DIB and CF_DIBV5 are what a BMP file has behind its file header.
 // False for what is no BMP, or no bitmap.
-bool MCClipboardBitmapFromBMP(MCDataRef p_bmp, MCDataRef& r_data);
-bool MCClipboardBitmapToBMP(MCDataRef p_data, MCDataRef& r_bmp);
+bool OXTClipboardBitmapFromBMP(OXTDataRef p_bmp, OXTDataRef& r_data);
+bool OXTClipboardBitmapToBMP(OXTDataRef p_data, OXTDataRef& r_bmp);
 
 // A CF_DIBV5 of a picture's pixels
-bool MCClipboardBitmapFromImage(const MCImageBitmap *p_image, MCDataRef& r_data);
+bool OXTClipboardBitmapFromImage(const OXTImageBitmap *p_image, OXTDataRef& r_data);
 
 ////////////////////////////////////////////////////////////////////////////////
 

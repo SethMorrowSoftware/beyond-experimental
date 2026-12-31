@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "stack.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "line.h"
 #include "field.h"
 #include "paragraf.h"
@@ -35,33 +35,33 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "styledtext.h"
 
-MCStyledText::MCStyledText(void)
+OXTStyledText::OXTStyledText(void)
 {
 	m_paragraphs = NULL;
 }
 
-MCStyledText::~MCStyledText(void)
+OXTStyledText::~OXTStyledText(void)
 {
 	while(m_paragraphs != NULL)
 		delete m_paragraphs -> remove(m_paragraphs);
 }
 
-void MCStyledText::setparagraphs(MCParagraph *p_paragraphs)
+void OXTStyledText::setparagraphs(OXTParagraph *p_paragraphs)
 {
 	m_paragraphs = p_paragraphs;
 }
 
-MCParagraph *MCStyledText::getparagraphs(void)
+OXTParagraph *OXTStyledText::getparagraphs(void)
 {
 	return m_paragraphs;
 }
 
-MCParagraph *MCStyledText::grabparagraphs(MCField *p_field)
+OXTParagraph *OXTStyledText::grabparagraphs(OXTField *p_field)
 {
 	if (m_paragraphs == NULL)
 		return NULL;
 
-	MCParagraph *t_current;
+	OXTParagraph *t_current;
 	t_current = m_paragraphs;
 	do
 	{
@@ -70,26 +70,26 @@ MCParagraph *MCStyledText::grabparagraphs(MCField *p_field)
 	}
 	while(t_current != m_paragraphs);
 
-	MCParagraph *t_result;
+	OXTParagraph *t_result;
 	t_result = m_paragraphs;
 	m_paragraphs = NULL;
 	return t_result;
 }
 
-bool MCStyledText::visit_self(MCObjectVisitor *p_visitor)
+bool OXTStyledText::visit_self(OXTObjectVisitor *p_visitor)
 {
 	return p_visitor->OnStyledText(this);
 }
 
-bool MCStyledText::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTStyledText::visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
 	bool t_continue;
 	t_continue = true;
 
 	if (t_continue && m_paragraphs != NULL)
 	{
-		MCParagraph *pgptr = m_paragraphs;
-		MCParagraph *tpgptr = pgptr;
+		OXTParagraph *pgptr = m_paragraphs;
+		OXTParagraph *tpgptr = pgptr;
 		do
 		{
 			t_continue = tpgptr -> visit(p_options, p_part, p_visitor);

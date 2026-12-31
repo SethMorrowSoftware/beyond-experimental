@@ -17,7 +17,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __UTIL__
 #define __UTIL__
 
-#ifndef __MC_EXTERNAL__
+#ifndef __OXT_EXTERNAL__
 #include "external.h"
 #endif
 
@@ -26,9 +26,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 bool Throw(const char *p_message);
-void Catch(MCVariableRef result);
-bool CheckError(MCError p_error);
-bool VariableFormat(MCVariableRef var, const char *p_format, ...);
-bool VariableAppendFormat(MCVariableRef var, const char *p_format, ...);
+void Catch(OXTVariableRef result);
+bool CheckError(OXTError p_error);
+bool VariableFormat(OXTVariableRef var, const char *p_format, ...);
+bool VariableAppendFormat(OXTVariableRef var, const char *p_format, ...);
 
 #endif

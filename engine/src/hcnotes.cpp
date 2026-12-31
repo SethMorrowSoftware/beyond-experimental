@@ -225,14 +225,14 @@ bool parse_note(const char *p_text, size_t &p_at, int &x_octave, double &x_quart
 
 } // namespace
 
-const char *MCHcInstrumentName(int p_index)
+const char *OXTHcInstrumentName(int p_index)
 {
 	if (p_index < 0 || p_index >= kHCInstrumentCount)
 		return NULL;
 	return kInstrumentNames[p_index];
 }
 
-int MCHcInstrumentIndex(const char *p_word, size_t p_length)
+int OXTHcInstrumentIndex(const char *p_word, size_t p_length)
 {
 	for (int i = 0; i < kHCInstrumentCount; i++)
 	{
@@ -248,7 +248,7 @@ int MCHcInstrumentIndex(const char *p_word, size_t p_length)
 	return -1;
 }
 
-uint32_t MCHcInstrumentsNamedIn(const char *p_script)
+uint32_t OXTHcInstrumentsNamedIn(const char *p_script)
 {
 	uint32_t t_found = 0;
 	if (p_script == NULL)
@@ -264,14 +264,14 @@ uint32_t MCHcInstrumentsNamedIn(const char *p_script)
 		const char *t_word = p;
 		while (*p != '\0' && is_word_char(*p))
 			p++;
-		int t_index = MCHcInstrumentIndex(t_word, (size_t)(p - t_word));
+		int t_index = OXTHcInstrumentIndex(t_word, (size_t)(p - t_word));
 		if (t_index >= 0)
 			t_found |= 1u << t_index;
 	}
 	return t_found;
 }
 
-bool MCHcSynthInstrument(int p_index, int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate)
+bool OXTHcSynthInstrument(int p_index, int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate)
 {
 	static const double kSeconds[kHCInstrumentCount] = {0.8, 1.5, 1.2};
 	if (p_index < 0 || p_index >= kHCInstrumentCount)
@@ -295,7 +295,7 @@ bool MCHcSynthInstrument(int p_index, int16_t *&r_samples, uint32_t &r_count, ui
 	return true;
 }
 
-bool MCHcRenderNotes(const int16_t *p_source, uint32_t p_count, uint32_t p_rate,
+bool OXTHcRenderNotes(const int16_t *p_source, uint32_t p_count, uint32_t p_rate,
                      const char *p_notes, double p_tempo,
                      int16_t *&r_samples, uint32_t &r_count)
 {

@@ -27,11 +27,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 extern void surface_extract_alpha(void *p_pixels, uint4 p_pixel_stride, void *p_alpha, uint4 p_alpha_stride, uint4 p_width, uint4 p_height);
-extern bool MCImageBitmapToCGImage(MCImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
+extern bool OXTImageBitmapToCGImage(OXTImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCAlphaToCGImage(uindex_t p_width, uindex_t p_height, uint8_t* p_data, uindex_t p_stride, CGImageRef &r_image)
+static bool OXTAlphaToCGImage(uindex_t p_width, uindex_t p_height, uint8_t* p_data, uindex_t p_stride, CGImageRef &r_image)
 {
 	bool t_success = true;
 	
@@ -64,34 +64,34 @@ static bool MCAlphaToCGImage(uindex_t p_width, uindex_t p_height, uint8_t* p_dat
 
 ////////////////////////////////////////////////////////////////////////////////
 
-CGImageRef MCImage::makeicon(uint4 p_width, uint4 p_height)
+CGImageRef OXTImage::makeicon(uint4 p_width, uint4 p_height)
 {
 	CGImageRef t_icon = NULL;
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	
 	if (lockbitmap(t_bitmap, false))
 	{
-		MCImageBitmap *t_scaled = nil;
+		OXTImageBitmap *t_scaled = nil;
 		if (p_width != t_bitmap->width || p_height != t_bitmap->height)
-			/* UNCHECKED */ MCImageScaleBitmap(t_bitmap, p_width, p_height, resizequality, t_scaled);
-		/* UNCHECKED */ MCImageBitmapToCGImage(t_scaled != nil ? t_scaled : t_bitmap, true, false, t_icon);
-		MCImageFreeBitmap(t_scaled);
+			/* UNCHECKED */ OXTImageScaleBitmap(t_bitmap, p_width, p_height, resizequality, t_scaled);
+		/* UNCHECKED */ OXTImageBitmapToCGImage(t_scaled != nil ? t_scaled : t_bitmap, true, false, t_icon);
+		OXTImageFreeBitmap(t_scaled);
 		unlockbitmap(t_bitmap);
 	}
 	
 	return t_icon;
 }
 
-bool MCImageBitmapToPICT(MCImageBitmap *p_bitmap, MCMacSysPictHandle &r_pict)
+bool OXTImageBitmapToPICT(OXTImageBitmap *p_bitmap, OXTMacSysPictHandle &r_pict)
 {
 #ifdef LIBGRAPHICS_BROKEN
 	bool t_success = true;
 	
 	Pixmap drawdata = nil, drawmask = nil;
-	MCBitmap *maskimagealpha = nil;
+	OXTBitmap *maskimagealpha = nil;
 	
-	t_success = MCImageSplitPixmaps(p_bitmap, drawdata, drawmask, maskimagealpha);
+	t_success = OXTImageSplitPixmaps(p_bitmap, drawdata, drawmask, maskimagealpha);
 	
 	if (!t_success)
 		return false;
@@ -221,13 +221,13 @@ bool MCImageBitmapToPICT(MCImageBitmap *p_bitmap, MCMacSysPictHandle &r_pict)
 	
 	SetGWorld(t_old_gworld, t_old_gdevice);
 
-	MCscreen->freepixmap(drawdata);
-	MCscreen->freepixmap(drawmask);
+	OXTscreen->freepixmap(drawdata);
+	OXTscreen->freepixmap(drawmask);
 	if (maskimagealpha != nil)
-		MCscreen->destroyimage(maskimagealpha);
+		OXTscreen->destroyimage(maskimagealpha);
 	
 	if (t_success)
-		r_pict = (MCMacSysPictHandle)t_handle;
+		r_pict = (OXTMacSysPictHandle)t_handle;
 	
 	return t_success;
 #else

@@ -2193,9 +2193,9 @@ on tour_menu_submenu_marks
 end tour_menu_submenu_marks
 
 -- A menu that is longer than the screen. The engine ends it 8 points short
--- of the working screen's top and bottom (MCStack::openrect) and puts an
+-- of the working screen's top and bottom (OXTStack::openrect) and puts an
 -- arrow into a strip, 16 points high, at each end where the menu goes on;
--- with the pointer on a strip it scrolls (MCStack::clipmenu). Each arrow
+-- with the pointer on a strip it scrolls (OXTStack::clipmenu). Each arrow
 -- must be there, on a strip of the menu's own colour, and stand out from
 -- it by more than half the way from black to white, as a mark must. Up to
 -- 0.2.10 the menu was painted over both on Windows, so that nothing showed
@@ -2958,7 +2958,7 @@ on tour_controls
    tourCtlCheck tMax >= 24, "a scrollbar with something to scroll is drawn (" & tMax & ")"
    -- On a dark card a scrollbar's track is dark too: in Windows' dark
    -- mode the theme drew it light grey, with white arrows, whatever the
-   -- appearance (engine/src/w32theme.cpp, MCWin32DrawDarkScrollPart). A
+   -- appearance (engine/src/w32theme.cpp, OXTWin32DrawDarkScrollPart). A
    -- point of the track three quarters along, clear of the thumb (from 30
    -- to 50) and of the arrows
    if tBack < 100 then
@@ -2999,7 +2999,7 @@ on tour_controls
    -- its 21) is drawn its whole height, as Windows and Linux draw it: on
    -- the Mac the push button's rounded bezel stayed 21 points high in the
    -- middle of it, the rest of its rect the card (Skids, openxtalk.org
-   -- p=25824; engine/src/mac-theme-draw.mm, kMCMacFlexiblePushHeight). The rows
+   -- p=25824; engine/src/mac-theme-draw.mm, kOXTMacFlexiblePushHeight). The rows
    -- where it differs from the card, its edges included, span four fifths
    -- of its height or more
    tourGrab "Tall"
@@ -3012,7 +3012,7 @@ on tour_controls
    -- Windows' dark mode it was etched in the theme's white and grey, and
    -- read as an enabled one (the menu bar's Group); on a dark GTK theme it
    -- all but vanished (engine/src/buttondraw.cpp,
-   -- MCButtonDisabledInkOnDarkTheme). The most a label's points differ
+   -- OXTButtonDisabledInkOnDarkTheme). The most a label's points differ
    -- from its button's face: 223 and 223 on Windows' dark, 210 and 16 on
    -- Linux's, 225 and 51 on Windows' light, 164 and 72 on the Mac's dark
    put tourLabelInk("LabelOn", 12) into tOn
@@ -3043,7 +3043,7 @@ on tour_controls
 
    -- The arrow of a combo box points down. macOS 26 drew the Mac's combo
    -- boxes upside down, the shadow of their frame at the top (engine/src/
-   -- mac-theme-draw.mm, MCMacThemeDrawButton); held on the Mac, logged elsewhere
+   -- mac-theme-draw.mm, OXTMacThemeDrawButton); held on the Mac, logged elsewhere
    tourGrab "Combo"
    put tourArrowSpans(sPixWidth - 17, 6, sPixWidth - 5, sPixHeight - 6) into tExtent
    tourRecord "INFO controls: the arrow of the combo box is" && tExtent && "points wide, row by row"
@@ -3056,9 +3056,9 @@ on tour_controls
    -- with the hilite, and the GTK theme draws the menu over that: white on
    -- light grey (engine/src/buttondraw.cpp). Clear of the arrow, and of the
    -- line that the theme draws around the words. A Mac's option menu takes
-   -- no keyboard focus (MCButton::kfocus). With the browse tool, as a person
+   -- no keyboard focus (OXTButton::kfocus). With the browse tool, as a person
    -- has it then: with another one a window that the system gives the focus
-   -- gives it to none of its controls (MCStack::kfocus), and on Windows,
+   -- gives it to none of its controls (OXTStack::kfocus), and on Windows,
    -- which tells of its focus later, the menu had lost it again
    if the platform is not "MacOS" then
       tourGrab "Option"
@@ -3230,7 +3230,7 @@ end tourCheckMenuButton
 -- false). The field keeps the focus and its caret through that click, but it
 -- is not the selectedField any more, and up to 0.2.10 a click in it changed
 -- that only if it had text: it stayed deaf (engine/src/field.cpp,
--- MCField::mdown)
+-- OXTField::mdown)
 command tourCheckEmptyField
    local tDefault, tTool, tText, tLine
    put the defaultStack into tDefault
@@ -3672,7 +3672,7 @@ end tourCbName
 -- at the top what it showed before (rc.6.5: on macOS the top of
 -- a field kept pieces of the lines scrolled past). Each field scrolls as
 -- a mouse wheel scrolls it, 15 percent of its height at a time
--- (MCField::fscroll), ten times down and then back to the top, waiting
+-- (OXTField::fscroll), ten times down and then back to the top, waiting
 -- between steps as a wheel does: by a script, which sets its vScroll, and
 -- the first field also with the system's mouse wheel over it. The screen
 -- of the field, but its scrollbar, is compared point for point with what
@@ -3747,7 +3747,7 @@ function tourFsCheck pStack, pField, pIndex, pWheel, pAcross
    put the number of lines of the text of pField && "lines, border" && the borderWidth of pField into tWhat
    tourWait 400
    put tourFsScreen(pStack, pField) into tBefore
-   -- as much as a notch of a mouse wheel (MCField::fscroll)
+   -- as much as a notch of a mouse wheel (OXTField::fscroll)
    put (the height of pField - 2 * the borderWidth of pField) * 15 div 100 into tStep
    repeat 10 times
       set the vScroll of pField to the vScroll of pField + tStep
@@ -4704,7 +4704,7 @@ end tour_widget_appearance
 -- colours of its source's, with no colour properties of its own: black on
 -- a dark Inspector in the dark appearance (bwmilby, openxtalk.org
 -- p=26194). Now, in the dark appearance on a dark card, its icons are a
--- light grey (MCWidgetGetMyAppearanceIsDark, as the other widgets decide
+-- light grey (OXTWidgetGetMyAppearanceIsDark, as the other widgets decide
 -- it), and in the light appearance black, as before. The screen over the
 -- widget is read: some of it black in the light, some of it the light grey
 -- in the dark (on main, black icons: none of it)
@@ -5832,7 +5832,7 @@ end tour_inspector_scrollbar
 
 -- Chooses the item pItem of the Scrollbar width menu of the inspector's
 -- editor pEditor as a click on it does: the menu's label becomes the item,
--- then the menu gets menuPick (MCButton::mup; setting its menuHistory sends
+-- then the menu gets menuPick (OXTButton::mup; setting its menuHistory sends
 -- menuPick before it changes the label, which the editor reads); empty if
 -- the field pField then has the width pWant, else a line naming pWhat with
 -- what it has. It first waits, as a person would, until the inspector
@@ -6419,11 +6419,11 @@ end tour_inspector_graphic
 -- such a line is as thick as its stroke, and a drag of the bottom handle
 -- over the top one gave it no height at all: the rect clipped the stroke
 -- away and the line could no longer be seen or clicked (micmac,
--- openxtalk.org p=27021; MCControl::end). Then the same with the
+-- openxtalk.org p=27021; OXTControl::end). Then the same with the
 -- centered on (resizing from the middle), for a line 20 pixels thick and
 -- a button, the handle dragged past the middle in one move: the height
 -- went below nothing and wrapped round to about 65,500 pixels
--- (MCControl::continuesize); now the control closes up at its middle,
+-- (OXTControl::continuesize); now the control closes up at its middle,
 -- and the line keeps its stroke there.
 on tour_graphic_line_thin
    local tStack, tDefault, tLine, tRect, tMid, tError, tShot, tCentered, tCentre
@@ -10991,7 +10991,7 @@ end tourControlShown
 -- request): each had a background colour or pattern saved on it, never
 -- painted as it is not opaque, which made the engine keep the etched label
 -- of the Windows look (engine/src/buttondraw.cpp,
--- MCButtonDisabledInkOnDarkTheme). tourLabelInks measures the words of the
+-- OXTButtonDisabledInkOnDarkTheme). tourLabelInks measures the words of the
 -- check boxes and radio buttons that show on the card of the stack pStack
 -- (those that are not opaque, so that what is behind them is the window's,
 -- with words, whole in the window, in each group they are in and in the
@@ -14807,9 +14807,9 @@ end tour_minimize_restore
 -- What a function gives its caller, and the result a command leaves, stay
 -- what they were whatever runs while the screen is updated. On a Mac a
 -- window update lets the system in for a moment (the run loop in
--- MCMacPlatformWindow::DoUpdate, engine/src/mac-window.mm), and a handler
+-- OXTMacPlatformWindow::DoUpdate, engine/src/mac-window.mm), and a handler
 -- that ran there emptied the result. Since 0.2.4 an update can wait for a
--- later statement (MCRedrawIsScreenUpdateDue, engine/src/redraw.cpp), so it
+-- later statement (OXTRedrawIsScreenUpdateDue, engine/src/redraw.cpp), so it
 -- could come after a return and before the caller had the value: the step
 -- minimize-restore once stopped on "invalid_type: general", because the
 -- list of the IDE's metadata types had come back empty while the menu bar
@@ -14825,7 +14825,7 @@ end tour_minimize_restore
 -- most often in the second call's, and the windows' suspendStack and
 -- resumeStack run there. The INFO lines say so: where the first of them did
 -- not come in a return, there was nothing to catch. Without what
--- MCRedrawKeepResult does, OXT-Beyond 0.2.10 lost the value every time it
+-- OXTRedrawKeepResult does, OXT-Beyond 0.2.10 lost the value every time it
 -- did. The Mac alone: elsewhere an update lets nothing in
 constant kKeptWindow = "oxt_result_kept"
 constant kKeptScreen = "oxt_result_kept_screen"
@@ -15057,7 +15057,7 @@ on tour_background_default
          -- the snapshot of a button alone, as it shows on the card, must
          -- be dark as the screen is: the theme drew it in the light
          -- appearance (an opaque white face under a light label) until
-         -- 0.2.8 (mac-theme-draw.mm, MCMacThemeDrawTurned)
+         -- 0.2.8 (mac-theme-draw.mm, OXTMacThemeDrawTurned)
          put "in the dark appearance the snapshot of an ordinary button" && tHeight && \
                "points high has a light face as it shows on the card (" & (item 1 to 3 of tPlain) & "; raw" && \
                (item 1 to 3 of tRaw) && "at alpha" && (item 4 of tRaw) & ") where the screen shows" && tScreen & return after tFails

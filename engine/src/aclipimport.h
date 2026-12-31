@@ -26,8 +26,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdint.h>
 
 // Where the samples are in a file, and what they are: "format" is one of
-// aclipexport.h's MCAudioSampleFormat.
-struct MCAudioFileSound
+// aclipexport.h's OXTAudioSampleFormat.
+struct OXTAudioFileSound
 {
 	size_t start;
 	size_t size;
@@ -45,6 +45,6 @@ struct MCAudioFileSound
 // is said to be longer than its file ends where the file does, as one does
 // that was cut off, or that was written before its length was known. False
 // for a file that ends before its sound begins.
-bool MCAudioDecodeFile(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_sound);
+bool OXTAudioDecodeFile(const uint8_t *p_file, size_t p_size, OXTAudioFileSound &x_sound);
 
 #endif

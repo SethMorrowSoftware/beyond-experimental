@@ -38,27 +38,27 @@ class system_clipboards : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 
 		// (On Linux they work without a display then)
-		m_has_ui = MCStartupHasUI();
-		MCStartupSetHasUI(false);
-		MCClipboard::InitializeSystemClipboards();
+		m_has_ui = OXTStartupHasUI();
+		OXTStartupSetHasUI(false);
+		OXTClipboard::InitializeSystemClipboards();
 	}
 
 	void TearDown() override
 	{
-		if (MCClipboard::GetSystemClipboard() != nil)
-			MCClipboard::CloseSystemClipboards();
-		MCStartupSetHasUI(m_has_ui);
-		MCFinalize();
+		if (OXTClipboard::GetSystemClipboard() != nil)
+			OXTClipboard::CloseSystemClipboards();
+		OXTStartupSetHasUI(m_has_ui);
+		OXTFinalize();
 	}
 
 	static void expect_none(void)
 	{
-		EXPECT_EQ(nullptr, MCClipboard::GetSystemClipboard());
-		EXPECT_EQ(nullptr, MCClipboard::GetSystemSelectionClipboard());
-		EXPECT_EQ(nullptr, MCClipboard::GetSystemDragboard());
+		EXPECT_EQ(nullptr, OXTClipboard::GetSystemClipboard());
+		EXPECT_EQ(nullptr, OXTClipboard::GetSystemSelectionClipboard());
+		EXPECT_EQ(nullptr, OXTClipboard::GetSystemDragboard());
 	}
 
 private:
@@ -73,26 +73,26 @@ TEST_F(system_clipboards, three_from_the_start_to_the_end)
 	for (int i = 0; i < 2; i++)
 	{
 		expect_none();
-		MCClipboard::OpenSystemClipboards();
-		MCClipboard *t_clipboard = MCClipboard::GetSystemClipboard();
-		MCClipboard *t_selection = MCClipboard::GetSystemSelectionClipboard();
-		MCClipboard *t_dragboard = MCClipboard::GetSystemDragboard();
+		OXTClipboard::OpenSystemClipboards();
+		OXTClipboard *t_clipboard = OXTClipboard::GetSystemClipboard();
+		OXTClipboard *t_selection = OXTClipboard::GetSystemSelectionClipboard();
+		OXTClipboard *t_dragboard = OXTClipboard::GetSystemDragboard();
 		ASSERT_NE(nullptr, t_clipboard);
 		ASSERT_NE(nullptr, t_selection);
 		ASSERT_NE(nullptr, t_dragboard);
 		EXPECT_NE(t_clipboard, t_selection);
 		EXPECT_NE(t_clipboard, t_dragboard);
 		EXPECT_NE(t_selection, t_dragboard);
-		MCClipboard::CloseSystemClipboards();
+		OXTClipboard::CloseSystemClipboards();
 	}
 	expect_none();
 
 	// What an engine that did not end well has left
-	MCClipboard::OpenSystemClipboards();
-	MCClipboard *t_clipboard = MCClipboard::GetSystemClipboard();
-	MCClipboard *t_selection = MCClipboard::GetSystemSelectionClipboard();
-	MCClipboard *t_dragboard = MCClipboard::GetSystemDragboard();
-	MCClipboard::InitializeSystemClipboards();
+	OXTClipboard::OpenSystemClipboards();
+	OXTClipboard *t_clipboard = OXTClipboard::GetSystemClipboard();
+	OXTClipboard *t_selection = OXTClipboard::GetSystemSelectionClipboard();
+	OXTClipboard *t_dragboard = OXTClipboard::GetSystemDragboard();
+	OXTClipboard::InitializeSystemClipboards();
 	expect_none();
 	t_clipboard -> Release();
 	t_selection -> Release();
@@ -101,23 +101,23 @@ TEST_F(system_clipboards, three_from_the_start_to_the_end)
 
 TEST_F(system_clipboards, the_one_for_what_is_dragged)
 {
-	MCClipboard::OpenSystemClipboards();
-	MCClipboard *t_dragboard = MCClipboard::GetSystemDragboard();
+	OXTClipboard::OpenSystemClipboards();
+	OXTClipboard *t_dragboard = OXTClipboard::GetSystemDragboard();
 	EXPECT_TRUE(t_dragboard -> IsDragboard());
-	EXPECT_FALSE(MCClipboard::GetSystemClipboard() -> IsDragboard());
-	EXPECT_FALSE(MCClipboard::GetSystemSelectionClipboard() -> IsDragboard());
+	EXPECT_FALSE(OXTClipboard::GetSystemClipboard() -> IsDragboard());
+	EXPECT_FALSE(OXTClipboard::GetSystemSelectionClipboard() -> IsDragboard());
 
 	// It changes when a drag says so, so it is locked for ever, and nothing is on it yet
 	EXPECT_TRUE(t_dragboard -> IsLocked());
-	EXPECT_FALSE(MCClipboard::GetSystemClipboard() -> IsLocked());
-	EXPECT_FALSE(MCClipboard::GetSystemSelectionClipboard() -> IsLocked());
+	EXPECT_FALSE(OXTClipboard::GetSystemClipboard() -> IsLocked());
+	EXPECT_FALSE(OXTClipboard::GetSystemSelectionClipboard() -> IsLocked());
 	EXPECT_TRUE(t_dragboard -> IsEmpty());
 
-	EXPECT_TRUE(t_dragboard -> AddText(MCSTR("dragged")));
+	EXPECT_TRUE(t_dragboard -> AddText(OXTSTR("dragged")));
 	EXPECT_TRUE(t_dragboard -> HasText());
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 	EXPECT_TRUE(t_dragboard -> CopyAsText(&t_text));
-	EXPECT_TRUE(MCStringIsEqualToCString(*t_text, "dragged", kMCStringOptionCompareExact));
+	EXPECT_TRUE(OXTStringIsEqualToCString(*t_text, "dragged", kOXTStringOptionCompareExact));
 	t_dragboard -> Clear();
 	EXPECT_TRUE(t_dragboard -> IsEmpty());
 }

@@ -35,12 +35,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCThere::~MCThere()
+OXTThere::~OXTThere()
 {
 	delete object;
 }
 
-Parse_stat MCThere::parse(MCScriptPoint &sp, Boolean the)
+Parse_stat OXTThere::parse(OXTScriptPoint &sp, Boolean the)
 {
 	Symbol_type type;
 	const LT *te;
@@ -62,13 +62,13 @@ Parse_stat MCThere::parse(MCScriptPoint &sp, Boolean the)
 	if (sp.lookup(SP_THERE, te) != PS_NORMAL)
 	{
 		sp.backup();
-		object = new (nothrow) MCChunk(False);
+		object = new (nothrow) OXTChunk(False);
 		if (object->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_THERE_NOOBJECT);
 			return PS_ERROR;
 		}
-		right = new (nothrow) MCExpression(); // satisfy check in scriptpt.parse
+		right = new (nothrow) OXTExpression(); // satisfy check in scriptpt.parse
 	}
 	else
 	{
@@ -82,13 +82,13 @@ Parse_stat MCThere::parse(MCScriptPoint &sp, Boolean the)
 	return PS_BREAK;
 }
 
-void MCThere::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTThere::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
 	bool t_result;
 
 	if (object == NULL)
 	{
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
 
         if (!ctxt . EvalExprAsStringRef(right, EE_THERE_BADSOURCE, &t_string))
             return;
@@ -97,37 +97,37 @@ void MCThere::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 		{
 		case TM_PROCESS:
 			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAProcess(ctxt, *t_string, t_result);
+				OXTFilesEvalThereIsAProcess(ctxt, *t_string, t_result);
 			else
-				MCFilesEvalThereIsNotAProcess(ctxt, *t_string, t_result);
+				OXTFilesEvalThereIsNotAProcess(ctxt, *t_string, t_result);
 			break;
 		case TM_FILE:
 			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAFile(ctxt, *t_string, t_result);
+				OXTFilesEvalThereIsAFile(ctxt, *t_string, t_result);
 			else
-				MCFilesEvalThereIsNotAFile(ctxt, *t_string, t_result);
+				OXTFilesEvalThereIsNotAFile(ctxt, *t_string, t_result);
 			break;
         // AL-2014-10-02: [[ Bug 13579 ]] Default behavior is to check if there is a folder.
         // In particular, this is the codepath for 'there is a url' for some reason.
 		case TM_DIRECTORY:
         default:
 			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAFolder(ctxt, *t_string, t_result);
+				OXTFilesEvalThereIsAFolder(ctxt, *t_string, t_result);
 			else
-				MCFilesEvalThereIsNotAFolder(ctxt, *t_string, t_result);
+				OXTFilesEvalThereIsNotAFolder(ctxt, *t_string, t_result);
 			break;
 		}
 	}
 	else
 	{
 		if (form == IT_NORMAL)
-			MCInterfaceEvalThereIsAnObject(ctxt, object, t_result);
+			OXTInterfaceEvalThereIsAnObject(ctxt, object, t_result);
 		else
-			MCInterfaceEvalThereIsNotAnObject(ctxt, object, t_result);
+			OXTInterfaceEvalThereIsNotAnObject(ctxt, object, t_result);
 	}
 
     if (!ctxt.HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
+        OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

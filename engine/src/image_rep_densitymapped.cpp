@@ -28,7 +28,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCDensityMappedImageRep::MCDensityMappedImageRep(MCStringRef p_filename)
+OXTDensityMappedImageRep::OXTDensityMappedImageRep(OXTStringRef p_filename)
 {
 	m_sources = nil;
 	m_source_densities = nil;
@@ -36,18 +36,18 @@ MCDensityMappedImageRep::MCDensityMappedImageRep(MCStringRef p_filename)
 	
 	m_locked = false;
 	
-	m_filename = MCValueRetain(p_filename);
+	m_filename = OXTValueRetain(p_filename);
 }
 
-MCDensityMappedImageRep::~MCDensityMappedImageRep()
+OXTDensityMappedImageRep::~OXTDensityMappedImageRep()
 {
 	for (uindex_t i = 0; i < m_source_count; i++)
 		m_sources[i]->Release();
 	
-	MCMemoryDeleteArray(m_sources);
-	MCMemoryDeleteArray(m_source_densities);
+	OXTMemoryDeleteArray(m_sources);
+	OXTMemoryDeleteArray(m_source_densities);
 	
-	MCValueRelease(m_filename);
+	OXTValueRelease(m_filename);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -55,7 +55,7 @@ MCDensityMappedImageRep::~MCDensityMappedImageRep()
 // These methods attempt to find the best match to either the specified density, or to the last requested density.
 // The functionality is then delegated to the matching rep if found.
 
-uindex_t MCDensityMappedImageRep::GetFrameCount()
+uindex_t OXTDensityMappedImageRep::GetFrameCount()
 {
 	uindex_t t_match;
 	if (!GetBestMatch(1.0, t_match))
@@ -64,7 +64,7 @@ uindex_t MCDensityMappedImageRep::GetFrameCount()
 	return m_sources[t_match]->GetFrameCount();
 }
 
-bool MCDensityMappedImageRep::LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGImageFrame& r_frame)
+bool OXTDensityMappedImageRep::LockImageFrame(uindex_t p_index, OXTGFloat p_density, OXTGImageFrame& r_frame)
 {
     uindex_t t_match;
 	if (!GetBestMatch(p_density, t_match))
@@ -77,20 +77,20 @@ bool MCDensityMappedImageRep::LockImageFrame(uindex_t p_index, MCGFloat p_densit
 	if (m_sources[t_match]->LockImageFrame(p_index, p_density, r_frame))
     {
 		// IM-2014-08-07: [[ Bug 13021 ]] Calculate image x/y scale from logical & actual size
-		r_frame.x_scale = (MCGFloat)MCGImageGetWidth(r_frame.image) / t_width;
-		r_frame.y_scale = (MCGFloat)MCGImageGetHeight(r_frame.image) / t_height;
+		r_frame.x_scale = (OXTGFloat)OXTGImageGetWidth(r_frame.image) / t_width;
+		r_frame.y_scale = (OXTGFloat)OXTGImageGetHeight(r_frame.image) / t_height;
         return true;
     }
     
     return false;
 }
 
-void MCDensityMappedImageRep::UnlockImageFrame(uindex_t p_index, MCGImageFrame& p_frame)
+void OXTDensityMappedImageRep::UnlockImageFrame(uindex_t p_index, OXTGImageFrame& p_frame)
 {
-    MCGImageRelease(p_frame.image);
+    OXTGImageRelease(p_frame.image);
 }
 
-bool MCDensityMappedImageRep::LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap)
+bool OXTDensityMappedImageRep::LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap)
 {
 	uindex_t t_match;
 	if (!GetBestMatch(p_density, t_match))
@@ -106,7 +106,7 @@ bool MCDensityMappedImageRep::LockBitmap(uindex_t p_index, MCGFloat p_density, M
 	return m_locked;
 }
 
-void MCDensityMappedImageRep::UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap)
+void OXTDensityMappedImageRep::UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap)
 {
 	if (!m_locked)
 		return;
@@ -116,7 +116,7 @@ void MCDensityMappedImageRep::UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bi
 	m_locked = false;
 }
 
-bool MCDensityMappedImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
+bool OXTDensityMappedImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
 {
 	uindex_t t_match;
 	// IM-2014-08-01: [[ Bug 13021 ]] Make the 1.0 density source (or nearest match) the basis for the image geometry
@@ -132,7 +132,7 @@ bool MCDensityMappedImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
 	return true;
 }
 
-bool MCDensityMappedImageRep::GetMetadata(MCImageMetadata &r_metadata)
+bool OXTDensityMappedImageRep::GetMetadata(OXTImageMetadata &r_metadata)
 {
 	uindex_t t_match;
 	// IM-2014-08-01: [[ Bug 13021 ]] Make the 1.0 density source (or nearest match) the basis for the image geometry
@@ -145,7 +145,7 @@ bool MCDensityMappedImageRep::GetMetadata(MCImageMetadata &r_metadata)
 	return true;
 }
 
-bool MCDensityMappedImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
+bool OXTDensityMappedImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
 {
 	uindex_t t_match;
 	if (!GetBestMatch(1.0, t_match))
@@ -154,7 +154,7 @@ bool MCDensityMappedImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_dur
 	return m_sources[t_match]->GetFrameDuration(p_index, r_duration);
 }
 
-uint32_t MCDensityMappedImageRep::GetDataCompression()
+uint32_t OXTDensityMappedImageRep::GetDataCompression()
 {
 	uindex_t t_match;
 	if (!GetBestMatch(1.0, t_match))
@@ -165,15 +165,15 @@ uint32_t MCDensityMappedImageRep::GetDataCompression()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDensityMappedImageRep::AddImageSourceWithDensity(MCReferencedImageRep *p_source, MCGFloat p_density)
+bool OXTDensityMappedImageRep::AddImageSourceWithDensity(OXTReferencedImageRep *p_source, OXTGFloat p_density)
 {
 	if (p_source == nil)
 		return false;
 	
-	if (!MCMemoryResizeArray(m_source_count + 1, m_sources, m_source_count))
+	if (!OXTMemoryResizeArray(m_source_count + 1, m_sources, m_source_count))
 		return false;
 	
-	if (!MCMemoryResizeArray(m_source_count, m_source_densities, m_source_count))
+	if (!OXTMemoryResizeArray(m_source_count, m_source_densities, m_source_count))
 		return false;
 	
 	p_source->Retain();
@@ -183,14 +183,14 @@ bool MCDensityMappedImageRep::AddImageSourceWithDensity(MCReferencedImageRep *p_
 	return true;
 }
 
-bool MCDensityMappedImageRep::GetBestMatch(MCGFloat p_density, uindex_t &r_match)
+bool OXTDensityMappedImageRep::GetBestMatch(OXTGFloat p_density, uindex_t &r_match)
 {
 	// the best match is defined as the smallest value equal to or greater than the requested value, or the largest value if none are greater
 	
 	if (m_source_count == 0)
 		return false;
 	
-	MCGFloat t_density;
+	OXTGFloat t_density;
 	t_density = m_source_densities[0];
 	
 	uindex_t t_match;
@@ -217,11 +217,11 @@ bool MCDensityMappedImageRep::GetBestMatch(MCGFloat p_density, uindex_t &r_match
 // IM-2013-07-30: [[ ResIndependence ]] Density-mapped Image Support
 // IM-2013-10-30: [[ FullscreenMode ]] Moved from ifile.cpp
 
-typedef struct _MCImageScaleLabels_t
+typedef struct _OXTImageScaleLabels_t
 {
-	MCGFloat scale;
+	OXTGFloat scale;
 	const char **labels;
-} MCImageScaleLabel;
+} OXTImageScaleLabel;
 
 static const char *s_ultra_low_labels[] = {
 	"@ultra-low",
@@ -256,7 +256,7 @@ static const char *s_ultra_high_labels[] = {
 	nil
 };
 
-static MCImageScaleLabel s_image_scale_labels[] = {
+static OXTImageScaleLabel s_image_scale_labels[] = {
 	{0.25, s_ultra_low_labels},
 	{0.5, s_extra_low_labels},
 	{0.75, s_low_labels},
@@ -270,9 +270,9 @@ static MCImageScaleLabel s_image_scale_labels[] = {
 
 //////////
 
-bool MCImageGetScaleForLabel(MCStringRef p_label, MCGFloat &r_scale)
+bool OXTImageGetScaleForLabel(OXTStringRef p_label, OXTGFloat &r_scale)
 {
-	MCImageScaleLabel *t_scale_label;
+	OXTImageScaleLabel *t_scale_label;
 	t_scale_label = s_image_scale_labels;
 	
 	while (t_scale_label->labels != nil)
@@ -280,7 +280,7 @@ bool MCImageGetScaleForLabel(MCStringRef p_label, MCGFloat &r_scale)
 		const char **t_label = t_scale_label->labels;
 		while (*t_label != nil)
 		{
-			if (MCStringIsEqualToCString(p_label, *t_label, kMCStringOptionCompareExact))
+			if (OXTStringIsEqualToCString(p_label, *t_label, kOXTStringOptionCompareExact))
 			{
 				r_scale = t_scale_label->scale;
 				return true;
@@ -293,9 +293,9 @@ bool MCImageGetScaleForLabel(MCStringRef p_label, MCGFloat &r_scale)
 	return false;
 }
 
-bool MCImageGetLabelsForScale(MCGFloat p_scale, const char **&r_labels)
+bool OXTImageGetLabelsForScale(OXTGFloat p_scale, const char **&r_labels)
 {
-	MCImageScaleLabel *t_scale_label;
+	OXTImageScaleLabel *t_scale_label;
 	t_scale_label = s_image_scale_labels;
 	
 	while (t_scale_label->labels != nil)
@@ -313,35 +313,35 @@ bool MCImageGetLabelsForScale(MCGFloat p_scale, const char **&r_labels)
 
 //////////
 
-bool MCImageSplitScaledFilename(MCStringRef p_filename, MCStringRef &r_base, MCStringRef &r_extension, bool &r_has_scale, MCGFloat &r_scale)
+bool OXTImageSplitScaledFilename(OXTStringRef p_filename, OXTStringRef &r_base, OXTStringRef &r_extension, bool &r_has_scale, OXTGFloat &r_scale)
 {
-	if (MCStringIsEmpty(p_filename))
+	if (OXTStringIsEmpty(p_filename))
 		return false;
 	
 	bool t_success;
 	t_success = true;
 	
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	bool t_has_scale = false;
 	
 	uint32_t t_length;
-	t_length = MCStringGetLength(p_filename);
+	t_length = OXTStringGetLength(p_filename);
 	
 	uint32_t t_index, t_name_start, t_label_start, t_label_search_start, t_ext_start;
 	
-    if (MCStringLastIndexOfChar(p_filename, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_index))
+    if (OXTStringLastIndexOfChar(p_filename, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_index))
 		t_name_start = t_index + 1;
 	else
 		t_name_start = 0;
 	
-    if (MCStringFirstIndexOfChar(p_filename, '.', t_name_start, kMCStringOptionCompareExact, t_index))
+    if (OXTStringFirstIndexOfChar(p_filename, '.', t_name_start, kOXTStringOptionCompareExact, t_index))
 		t_ext_start = t_index;
 	else
 		t_ext_start = t_length;
 	
 	// find first '@' char before the extension part
 	t_label_start = t_label_search_start = t_name_start;
-    while (MCStringFirstIndexOfChar(p_filename, '@', t_label_search_start, kMCStringOptionCompareExact, t_index))
+    while (OXTStringFirstIndexOfChar(p_filename, '@', t_label_search_start, kOXTStringOptionCompareExact, t_index))
 	{
 		if (t_index > t_ext_start)
 			break;
@@ -351,17 +351,17 @@ bool MCImageSplitScaledFilename(MCStringRef p_filename, MCStringRef &r_base, MCS
 	}
 	
 	// check label begins with '@'
-    if (MCStringGetCharAtIndex(p_filename, t_label_start) != '@')
+    if (OXTStringGetCharAtIndex(p_filename, t_label_start) != '@')
 	{
 		// no scale label
 		t_label_start = t_ext_start;
 	}
 	else
 	{
-		MCAutoStringRef t_label;
-        /* UNCHECKED */ MCStringCopySubstring(p_filename, MCRangeMakeMinMax(t_label_start, t_ext_start), &t_label);
+		OXTAutoStringRef t_label;
+        /* UNCHECKED */ OXTStringCopySubstring(p_filename, OXTRangeMakeMinMax(t_label_start, t_ext_start), &t_label);
         
-        t_has_scale = MCImageGetScaleForLabel(*t_label, t_scale);
+        t_has_scale = OXTImageGetScaleForLabel(*t_label, t_scale);
 		
 		if (!t_has_scale)
 		{
@@ -370,14 +370,14 @@ bool MCImageSplitScaledFilename(MCStringRef p_filename, MCStringRef &r_base, MCS
 		}
 	}
 	
-	MCAutoStringRef t_base, t_extension;
-    t_success = MCStringCopySubstring(p_filename, MCRangeMake(0, t_label_start), &t_base)
-    && MCStringCopySubstring(p_filename, MCRangeMakeMinMax(t_ext_start, t_length), &t_extension);
+	OXTAutoStringRef t_base, t_extension;
+    t_success = OXTStringCopySubstring(p_filename, OXTRangeMake(0, t_label_start), &t_base)
+    && OXTStringCopySubstring(p_filename, OXTRangeMakeMinMax(t_ext_start, t_length), &t_extension);
 	
 	if (t_success)
 	{
-		r_base = MCValueRetain(*t_base);
-		r_extension = MCValueRetain(*t_extension);
+		r_base = OXTValueRetain(*t_base);
+		r_extension = OXTValueRetain(*t_extension);
 		r_has_scale = t_has_scale;
 		r_scale = t_has_scale ? t_scale : 1.0;
 	}
@@ -387,45 +387,45 @@ bool MCImageSplitScaledFilename(MCStringRef p_filename, MCStringRef &r_base, MCS
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageRepGetReferencedWithScale(MCStringRef p_base, MCStringRef p_extension, MCGFloat p_scale, MCImageRep *&r_rep)
+bool OXTImageRepGetReferencedWithScale(OXTStringRef p_base, OXTStringRef p_extension, OXTGFloat p_scale, OXTImageRep *&r_rep)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCImageRep *t_rep;
+	OXTImageRep *t_rep;
 	t_rep = nil;
 	
 	const char **t_labels;
 	t_labels = nil;
 	
 	if (t_success)
-		t_success = MCImageGetLabelsForScale(p_scale, t_labels);
+		t_success = OXTImageGetLabelsForScale(p_scale, t_labels);
 	
-    MCAutoStringRef t_default_path;
+    OXTAutoStringRef t_default_path;
 	// construct default path as base path with first tag for the given scale
 	if (t_success)
-		t_success = MCStringFormat(&t_default_path, "%@%s%@", p_base, t_labels[0], p_extension);
+		t_success = OXTStringFormat(&t_default_path, "%@%s%@", p_base, t_labels[0], p_extension);
 	
 	if (t_success)
 	{
-		MCCachedImageRep *t_cached_rep;
+		OXTCachedImageRep *t_cached_rep;
 		t_cached_rep = nil;
 		
-		if (MCCachedImageRep::FindWithKey(*t_default_path, t_cached_rep))
+		if (OXTCachedImageRep::FindWithKey(*t_default_path, t_cached_rep))
 			t_rep = t_cached_rep->Retain();
 		// not in cache, so see if default path exists.
-		else if (MCS_exists(*t_default_path, True))
-			t_success = MCImageRepCreateReferencedWithSearchKey(*t_default_path, *t_default_path, t_rep);
+		else if (OXTS_exists(*t_default_path, True))
+			t_success = OXTImageRepCreateReferencedWithSearchKey(*t_default_path, *t_default_path, t_rep);
 		// else loop through remaining labels and check for matching files
 		else
 		{
 			for (uint32_t i = 1; t_success && t_rep == nil && t_labels[i] != nil; i++)
 			{
-				MCAutoStringRef t_scaled_path;
-				t_success = MCStringFormat(&t_scaled_path, "%@%s%@", p_base, t_labels[i], p_extension);
+				OXTAutoStringRef t_scaled_path;
+				t_success = OXTStringFormat(&t_scaled_path, "%@%s%@", p_base, t_labels[i], p_extension);
 				
-				if (t_success && MCS_exists(*t_scaled_path, True))
-					t_success = MCImageRepCreateReferencedWithSearchKey(*t_scaled_path, *t_default_path, t_rep);
+				if (t_success && OXTS_exists(*t_scaled_path, True))
+					t_success = OXTImageRepCreateReferencedWithSearchKey(*t_scaled_path, *t_default_path, t_rep);
 			}
 		}
 	}
@@ -438,15 +438,15 @@ bool MCImageRepGetReferencedWithScale(MCStringRef p_base, MCStringRef p_extensio
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCImageScaledRep
+struct OXTImageScaledRep
 {
-	MCImageRep *rep;
-	MCGFloat scale;
+	OXTImageRep *rep;
+	OXTGFloat scale;
 };
 
 //////////
 
-void MCImageFreeScaledRepList(MCImageScaledRep *p_list, uint32_t p_count)
+void OXTImageFreeScaledRepList(OXTImageScaledRep *p_list, uint32_t p_count)
 {
 	if (p_list == nil)
 		return;
@@ -454,17 +454,17 @@ void MCImageFreeScaledRepList(MCImageScaledRep *p_list, uint32_t p_count)
 	for (uint32_t i = 0; i < p_count; i++)
 		p_list[i].rep->Release();
 	
-	MCMemoryDeleteArray(p_list);
+	OXTMemoryDeleteArray(p_list);
 }
 
 // IM-2013-07-30: [[ ResIndependence ]] support for retrieving the density-mapped file list
 // IM-2013-10-30: [[ FullscreenMode ]] Modified to return a list of density-mapped image reps
-bool MCImageGetScaledFiles(MCStringRef p_base, MCStringRef p_extension, MCImageScaledRep *&r_list, uint32_t &r_count)
+bool OXTImageGetScaledFiles(OXTStringRef p_base, OXTStringRef p_extension, OXTImageScaledRep *&r_list, uint32_t &r_count)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCImageScaledRep *t_list;
+	OXTImageScaledRep *t_list;
 	t_list = nil;
 	
 	uint32_t t_count;
@@ -472,19 +472,19 @@ bool MCImageGetScaledFiles(MCStringRef p_base, MCStringRef p_extension, MCImageS
 	
 	if (t_success)
 	{
-		MCImageScaleLabel *t_scale_labels;
+		OXTImageScaleLabel *t_scale_labels;
 		t_scale_labels = s_image_scale_labels;
 		
 		while (t_success && t_scale_labels->labels != nil)
 		{
-			MCImageRep *t_rep;
+			OXTImageRep *t_rep;
 			t_rep = nil;
 			
-			t_success = MCImageRepGetReferencedWithScale(p_base, p_extension, t_scale_labels->scale, t_rep);
+			t_success = OXTImageRepGetReferencedWithScale(p_base, p_extension, t_scale_labels->scale, t_rep);
 
 			if (t_success && t_rep != nil)
 			{
-				t_success = MCMemoryResizeArray(t_count + 1, t_list, t_count);
+				t_success = OXTMemoryResizeArray(t_count + 1, t_list, t_count);
 				
 				if (t_success)
 				{
@@ -509,30 +509,30 @@ bool MCImageGetScaledFiles(MCStringRef p_base, MCStringRef p_extension, MCImageS
 		r_count = t_count;
 	}
 	else
-		MCImageFreeScaledRepList(t_list, t_count);
+		OXTImageFreeScaledRepList(t_list, t_count);
 	
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageRepCreateDensityMapped(MCStringRef p_filename, const MCImageScaledRep *p_list, uindex_t p_count, MCImageRep *&r_rep)
+bool OXTImageRepCreateDensityMapped(OXTStringRef p_filename, const OXTImageScaledRep *p_list, uindex_t p_count, OXTImageRep *&r_rep)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCDensityMappedImageRep *t_rep;
+	OXTDensityMappedImageRep *t_rep;
 	t_rep = nil;
 	
 	if (t_success)
-		t_success = nil != (t_rep = new (nothrow) MCDensityMappedImageRep(p_filename));
+		t_success = nil != (t_rep = new (nothrow) OXTDensityMappedImageRep(p_filename));
 	
 	for (uindex_t i = 0; t_success && i < p_count; i++)
-		t_success = t_rep->AddImageSourceWithDensity(static_cast<MCReferencedImageRep*>(p_list[i].rep), p_list[i].scale);
+		t_success = t_rep->AddImageSourceWithDensity(static_cast<OXTReferencedImageRep*>(p_list[i].rep), p_list[i].scale);
 	
 	if (t_success)
 	{
-		MCCachedImageRep::AddRep(t_rep);
+		OXTCachedImageRep::AddRep(t_rep);
 		r_rep = t_rep->Retain();
 	}
 	else
@@ -541,7 +541,7 @@ bool MCImageRepCreateDensityMapped(MCStringRef p_filename, const MCImageScaledRe
 	return t_success;
 }
 
-bool MCImageRepGetDensityMapped(MCStringRef p_filename, MCImageRep *&r_rep)
+bool OXTImageRepGetDensityMapped(OXTStringRef p_filename, OXTImageRep *&r_rep)
 {
 	// try to resolve files in the following way:
 	// if it has a density tag then
@@ -552,44 +552,44 @@ bool MCImageRepGetDensityMapped(MCStringRef p_filename, MCImageRep *&r_rep)
 	
 	bool t_success = true;
 	
-	MCImageRep *t_rep = nil;
+	OXTImageRep *t_rep = nil;
 
-    MCAutoStringRef t_base, t_extension;
+    OXTAutoStringRef t_base, t_extension;
 	
-	MCGFloat t_density;
+	OXTGFloat t_density;
 	
 	bool t_has_tag;
 	
-    t_success = MCImageSplitScaledFilename(p_filename, &t_base, &t_extension, t_has_tag, t_density);
+    t_success = OXTImageSplitScaledFilename(p_filename, &t_base, &t_extension, t_has_tag, t_density);
 	
 	if (!t_success)
 		return false;
 	
 	// check filename for density tag
 	if (t_has_tag)
-        t_success = MCImageRepGetReferencedWithScale(*t_base, *t_extension, t_density, t_rep);
+        t_success = OXTImageRepGetReferencedWithScale(*t_base, *t_extension, t_density, t_rep);
 	else
 	{
-		MCCachedImageRep *t_cached_rep;
+		OXTCachedImageRep *t_cached_rep;
 		t_cached_rep = nil;
 		
-		if (MCCachedImageRep::FindWithKey(p_filename, t_cached_rep))
+		if (OXTCachedImageRep::FindWithKey(p_filename, t_cached_rep))
 		{
 			t_rep = t_cached_rep->Retain();
 		}
 		else
 		{
-			MCImageScaledRep *t_list;
+			OXTImageScaledRep *t_list;
 			t_list = nil;
 			
 			uint32_t t_count;
 			t_count = 0;
 			
-            t_success = MCImageGetScaledFiles(*t_base, *t_extension, t_list, t_count);
+            t_success = OXTImageGetScaledFiles(*t_base, *t_extension, t_list, t_count);
 			if (t_success && t_count > 0)
-				t_success = MCImageRepCreateDensityMapped(p_filename, t_list, t_count, t_rep);
+				t_success = OXTImageRepCreateDensityMapped(p_filename, t_list, t_count, t_rep);
 			
-			MCImageFreeScaledRepList(t_list, t_count);
+			OXTImageFreeScaledRepList(t_list, t_count);
 		}
 	}
 	    

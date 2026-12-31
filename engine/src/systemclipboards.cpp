@@ -23,36 +23,36 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // The clipboards that this program uses (clipboard.h)
-struct MCSystemClipboards
+struct OXTSystemClipboards
 {
-    MCClipboard* clipboard = nullptr;
-    MCClipboard* selection = nullptr;
-    MCClipboard* dragboard = nullptr;
+    OXTClipboard* clipboard = nullptr;
+    OXTClipboard* selection = nullptr;
+    OXTClipboard* dragboard = nullptr;
 };
 
-static MCSystemClipboards s_system_clipboards;
+static OXTSystemClipboards s_system_clipboards;
 
-MCClipboard* MCClipboard::GetSystemClipboard()
+OXTClipboard* OXTClipboard::GetSystemClipboard()
 {
     return s_system_clipboards.clipboard;
 }
 
-MCClipboard* MCClipboard::GetSystemSelectionClipboard()
+OXTClipboard* OXTClipboard::GetSystemSelectionClipboard()
 {
     return s_system_clipboards.selection;
 }
 
-MCClipboard* MCClipboard::GetSystemDragboard()
+OXTClipboard* OXTClipboard::GetSystemDragboard()
 {
     return s_system_clipboards.dragboard;
 }
 
-void MCClipboard::InitializeSystemClipboards()
+void OXTClipboard::InitializeSystemClipboards()
 {
-    s_system_clipboards = MCSystemClipboards();
+    s_system_clipboards = OXTSystemClipboards();
 }
 
-void MCClipboard::SetSystemClipboards(MCClipboard *p_clipboard, MCClipboard *p_selection, MCClipboard *p_dragboard)
+void OXTClipboard::SetSystemClipboards(OXTClipboard *p_clipboard, OXTClipboard *p_selection, OXTClipboard *p_dragboard)
 {
     s_system_clipboards.clipboard = p_clipboard;
     s_system_clipboards.selection = p_selection;
@@ -63,17 +63,17 @@ void MCClipboard::SetSystemClipboards(MCClipboard *p_clipboard, MCClipboard *p_s
 
 // Which of them this one is, and what is behind it: the clipboard of the system
 
-bool MCClipboard::IsDragboard() const
+bool OXTClipboard::IsDragboard() const
 {
 	return m_is_dragboard;
 }
 
-MCRawClipboard* MCClipboard::GetRawClipboard()
+OXTRawClipboard* OXTClipboard::GetRawClipboard()
 {
     return m_clipboard;
 }
 
-const MCRawClipboard* MCClipboard::GetRawClipboard() const
+const OXTRawClipboard* OXTClipboard::GetRawClipboard() const
 {
     return m_clipboard;
 }

@@ -293,7 +293,7 @@ class CheckTarget(unittest.TestCase):
         for name in ('test_path.cpp', 'test_numbertext.cpp'):
             with open(os.path.join(REPO, 'engine', 'test', name), encoding='utf-8') as f:
                 text = f.read()
-            self.assertTrue(re.search(r'MCInitialize\(\)', text) and re.search(r'MCFinalize\(\)', text), name)
+            self.assertTrue(re.search(r'OXTInitialize\(\)', text) and re.search(r'OXTFinalize\(\)', text), name)
         tests = read_gyp('libfoundation/libfoundation.gyp')['variables']['module_test_sources']
         self.assertIn('test/test_core.cpp', tests)
 

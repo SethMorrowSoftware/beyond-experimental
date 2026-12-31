@@ -21,43 +21,43 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCFileExecGetContents (MCStringRef p_path, MCDataRef & r_data)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTFileExecGetContents (OXTStringRef p_path, OXTDataRef & r_data)
 {
-	/* UNCHECKED */ MCSFileGetContents (p_path, r_data);
+	/* UNCHECKED */ OXTSFileGetContents (p_path, r_data);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCFileExecSetContents (MCDataRef p_contents, MCStringRef p_path)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTFileExecSetContents (OXTDataRef p_contents, OXTStringRef p_path)
 {
-	/* UNCHECKED */ MCSFileSetContents (p_path, p_contents);
+	/* UNCHECKED */ OXTSFileSetContents (p_path, p_contents);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCFileExecDeleteFile (MCStringRef p_path)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTFileExecDeleteFile (OXTStringRef p_path)
 {
-	/* UNCHECKED */ MCSFileDelete (p_path);
+	/* UNCHECKED */ OXTSFileDelete (p_path);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCFileExecCreateDirectory (MCStringRef p_path)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTFileExecCreateDirectory (OXTStringRef p_path)
 {
-	/* UNCHECKED */ MCSFileCreateDirectory (p_path);
+	/* UNCHECKED */ OXTSFileCreateDirectory (p_path);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCFileExecDeleteDirectory (MCStringRef p_path)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTFileExecDeleteDirectory (OXTStringRef p_path)
 {
-	/* UNCHECKED */ MCSFileDeleteDirectory (p_path);
+	/* UNCHECKED */ OXTSFileDeleteDirectory (p_path);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCFileExecGetDirectoryEntries (MCStringRef p_path,
-                               MCProperListRef & r_entries)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTFileExecGetDirectoryEntries (OXTStringRef p_path,
+                               OXTProperListRef & r_entries)
 {
-	/* UNCHECKED */ MCSFileGetDirectoryEntries (p_path, r_entries);
+	/* UNCHECKED */ OXTSFileGetDirectoryEntries (p_path, r_entries);
 }
 
 ////////////////////////////////////////////////////////////////

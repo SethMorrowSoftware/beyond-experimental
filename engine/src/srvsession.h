@@ -29,37 +29,37 @@ typedef struct
 	char*		filename;
 	real64_t	expires;
 	
-	MCSystemFileHandle * filehandle;
+	OXTSystemFileHandle * filehandle;
 	
 	// session data
 	uint32_t	data_length;
 	char *		data;
-} MCSession, *MCSessionRef;
+} OXTSession, *OXTSessionRef;
 
 // OXT-Beyond: p_known_only (the sessionStrictMode, when the id came from the
 // request's cookie): an id that names no session that has not expired, for
 // this address, gets a new id instead of a session of its own
-bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r_session);
+bool OXTSessionStart(OXTStringRef p_session_id, bool p_known_only, OXTSessionRef &r_session);
 
-bool MCSessionCommit(MCSessionRef p_session);
-void MCSessionDiscard(MCSessionRef p_session);
-bool MCSessionExpire(MCStringRef p_id);
+bool OXTSessionCommit(OXTSessionRef p_session);
+void OXTSessionDiscard(OXTSessionRef p_session);
+bool OXTSessionExpire(OXTStringRef p_id);
 
-bool MCSessionCleanup(void);
+bool OXTSessionCleanup(void);
 
 // What a script set for sessions. Every engine has the three properties, and only the server
 // engine has sessions that they are for: exec-server.cpp keeps them.
-struct MCServerSessionSettings
+struct OXTServerSessionSettings
 {
 	// The sessionCookieSecure: whether the session's cookie has the Secure attribute.
 	bool cookie_secure;
-	// The sessionCookieSameSite, a MCServerCookieSameSite (srvoutput.h).
+	// The sessionCookieSameSite, a OXTServerCookieSameSite (srvoutput.h).
 	intenum_t cookie_same_site;
 	// The sessionStrictMode: whether "start session" takes the id that a request's cookie
-	// names only for a session that there is (MCSessionStart).
+	// names only for a session that there is (OXTSessionStart).
 	bool strict_mode;
 };
 
-const MCServerSessionSettings &MCServerGetSessionSettings(void);
+const OXTServerSessionSettings &OXTServerGetSessionSettings(void);
 
 #endif//SRVSESSION_H

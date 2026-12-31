@@ -106,7 +106,7 @@ function page(platform, touchPoints) {
     leaveFull: function() { document.fullscreenElement = null; this.fire('fullscreenchange'); },
     runTimers: function() { var n = 0; timers.forEach(function(f) { if (f) { n++; f(); } }); timers = []; return n; },
     takeFocus: function(tag) { active = element(tag); },
-    toldKeyFocus: function() { return told.filter(function(n) { return n == 'MCEventQueuePostKeyFocus'; }).length; }
+    toldKeyFocus: function() { return told.filter(function(n) { return n == 'OXTEventQueuePostKeyFocus'; }).length; }
   };
 }
 

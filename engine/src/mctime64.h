@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_TIME64__
-#define __MC_TIME64__
+#ifndef __OXT_TIME64__
+#define __OXT_TIME64__
 
 // OXT-Beyond: dates in 64 bits where the C library's time_t has 32.
 //
@@ -52,13 +52,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "calendardays.h"
 
-namespace MCTime64
+namespace OXTTime64
 {
-	using MCCalendar::CivilFromDays;
-	using MCCalendar::DaysFromCivil;
-	using MCCalendar::DaysInMonth;
-	using MCCalendar::FloorDiv;
-	using MCCalendar::WeekdayFromDays;
+	using OXTCalendar::CivilFromDays;
+	using OXTCalendar::DaysFromCivil;
+	using OXTCalendar::DaysInMonth;
+	using OXTCalendar::FloorDiv;
+	using OXTCalendar::WeekdayFromDays;
 
 	// gmtime: the universal time of t, into r_tm (tm_gmtoff 0, tm_isdst 0,
 	// tm_zone "GMT", as glibc's). False where the year does not fit an int.

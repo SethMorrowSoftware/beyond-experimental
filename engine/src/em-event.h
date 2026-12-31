@@ -16,13 +16,13 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_EVENT_H__
-#define __MC_EMSCRIPTEN_EVENT_H__
+#ifndef __OXT_EMSCRIPTEN_EVENT_H__
+#define __OXT_EMSCRIPTEN_EVENT_H__
 
 /* Register HTML5 event handlers */
-bool MCEmscriptenEventInitialize(void);
+bool OXTEmscriptenEventInitialize(void);
 
 /* Remove HTML5 event handlers */
-void MCEmscriptenEventFinalize(void);
+void OXTEmscriptenEventFinalize(void);
 
-#endif /* !__MC_EMSCRIPTEN_EVENT_H__ */
+#endif /* !__OXT_EMSCRIPTEN_EVENT_H__ */

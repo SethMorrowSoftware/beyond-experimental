@@ -38,32 +38,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 IO_stat IO_read(void *ptr, uint4 byte_size, IO_handle stream)
 {
-	return MCS_readfixed(ptr, byte_size, stream);
+	return OXTS_readfixed(ptr, byte_size, stream);
 }
 
 IO_stat IO_write(const void *ptr, uint4 size, uint4 n, IO_handle stream)
 {
-	return MCS_write(ptr, size, n, stream);
+	return OXTS_write(ptr, size, n, stream);
 }
 
-IO_stat IO_read_to_eof(IO_handle stream, MCDataRef& r_data)
+IO_stat IO_read_to_eof(IO_handle stream, OXTDataRef& r_data)
 {
 	uint4 nread;
     // SN-2014-05-02 [[ Bug 12351 ]] Ensure we read the right size from a device.
     // With some of them - like mouse pointer - no error is triggered, but writing on it moves the file pointer
-    // without increasing the size; that results in nread being 0 - MCS_tell, so a really large unsigned number
-	nread = MCMin((uint4)MCS_fsize(stream), (uint4)MCS_fsize(stream) - (uint4)MCS_tell(stream));
+    // without increasing the size; that results in nread being 0 - OXTS_tell, so a really large unsigned number
+	nread = OXTMin((uint4)OXTS_fsize(stream), (uint4)OXTS_fsize(stream) - (uint4)OXTS_tell(stream));
 	void *t_stream;
-	/* UNCHECKED */ MCMemoryAllocate(nread, t_stream);
-	/* UNCHECKED */ MCS_readall(t_stream, nread, stream, nread);
-	/* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t*)t_stream, nread, r_data);
+	/* UNCHECKED */ OXTMemoryAllocate(nread, t_stream);
+	/* UNCHECKED */ OXTS_readall(t_stream, nread, stream, nread);
+	/* UNCHECKED */ OXTDataCreateWithBytesAndRelease((byte_t*)t_stream, nread, r_data);
 	return IO_NORMAL;
 }
 
 IO_stat IO_fgets(char *ptr, uint4 length, IO_handle stream)
 {
 	uint4 bytes = length;
-	if (MCS_readall(ptr, bytes, stream, bytes) == IO_ERROR)
+	if (OXTS_readall(ptr, bytes, stream, bytes) == IO_ERROR)
 		return IO_ERROR;
 	// OXT-Beyond: at the end of the stream nothing was read, and the line
 	// was ended at ptr[bytes - 1], 4 GiB past the buffer (one byte before
@@ -81,24 +81,24 @@ IO_stat IO_fgets(char *ptr, uint4 length, IO_handle stream)
 	length = strlen(ptr) + 1;
 	if (length != bytes)
 		// IM-2014-07-31: [[ ImageLoader ]] Fix unsigned math resulting in huge positive offsets
-		if (MCS_seek_cur(stream, (int64_t)length - (int64_t)bytes) != IO_NORMAL)
+		if (OXTS_seek_cur(stream, (int64_t)length - (int64_t)bytes) != IO_NORMAL)
 			return IO_ERROR;
 	return IO_NORMAL;
 }
 
 IO_stat IO_read_real8(real8 *dest, IO_handle stream)
 {
-	return MCS_readfixed(dest, sizeof(real8), stream);
+	return OXTS_readfixed(dest, sizeof(real8), stream);
 }
 
 IO_stat IO_read_real4(real4 *dest, IO_handle stream)
 {
-	return MCS_readfixed(dest, sizeof(real4), stream);
+	return OXTS_readfixed(dest, sizeof(real4), stream);
 }
 
 IO_stat IO_read_uint4(uint4 *dest, IO_handle stream)
 {
-	IO_stat stat = MCS_readfixed(dest, sizeof(uint4), stream);
+	IO_stat stat = OXTS_readfixed(dest, sizeof(uint4), stream);
 	if (stat != IO_ERROR)
 		swap_uint4(dest);
 	return stat;
@@ -106,7 +106,7 @@ IO_stat IO_read_uint4(uint4 *dest, IO_handle stream)
 
 IO_stat IO_read_int4(int4 *dest, IO_handle stream)
 {
-	IO_stat stat = MCS_readfixed(dest, sizeof(uint4), stream);
+	IO_stat stat = OXTS_readfixed(dest, sizeof(uint4), stream);
 	if (stat != IO_ERROR)
 		swap_int4(dest);
 	return stat;
@@ -114,7 +114,7 @@ IO_stat IO_read_int4(int4 *dest, IO_handle stream)
 
 IO_stat IO_read_uint2(uint2 *dest, IO_handle stream)
 {
-	IO_stat stat = MCS_readfixed(dest, sizeof(uint2), stream);
+	IO_stat stat = OXTS_readfixed(dest, sizeof(uint2), stream);
 	if (stat != IO_ERROR)
 		swap_uint2(dest);
 	return stat;
@@ -122,7 +122,7 @@ IO_stat IO_read_uint2(uint2 *dest, IO_handle stream)
 
 IO_stat IO_read_int2(int2 *dest, IO_handle stream)
 {
-	IO_stat stat = MCS_readfixed(dest, sizeof(int2), stream);
+	IO_stat stat = OXTS_readfixed(dest, sizeof(int2), stream);
 	if (stat != IO_ERROR)
 		swap_int2(dest);
 	return stat;
@@ -130,56 +130,56 @@ IO_stat IO_read_int2(int2 *dest, IO_handle stream)
 
 IO_stat IO_read_uint1(uint1 *dest, IO_handle stream)
 {
-	return MCS_readfixed(dest, sizeof(uint1), stream);
+	return OXTS_readfixed(dest, sizeof(uint1), stream);
 }
 
 IO_stat IO_read_int1(int1 *dest, IO_handle stream)
 {
-	return MCS_readfixed(dest, sizeof(int1), stream);
+	return OXTS_readfixed(dest, sizeof(int1), stream);
 }
 
 IO_stat IO_write_real8(real8 dest, IO_handle stream)
 {
-	return MCS_write(&dest, sizeof(real8), 1, stream);
+	return OXTS_write(&dest, sizeof(real8), 1, stream);
 }
 
 IO_stat IO_write_real4(real4 dest, IO_handle stream)
 {
-	return MCS_write(&dest, sizeof(real4), 1, stream);
+	return OXTS_write(&dest, sizeof(real4), 1, stream);
 }
 
 IO_stat IO_write_uint4(uint4 dest, IO_handle stream)
 {
 	swap_uint4(&dest);
-	return MCS_write(&dest, sizeof(uint4), 1, stream);
+	return OXTS_write(&dest, sizeof(uint4), 1, stream);
 }
 
 IO_stat IO_write_int4(int4 dest, IO_handle stream)
 {
 	swap_int4(&dest);
-	return MCS_write(&dest, sizeof(int4), 1, stream);
+	return OXTS_write(&dest, sizeof(int4), 1, stream);
 }
 
 IO_stat IO_write_uint2(uint2 dest, IO_handle stream)
 {
 	swap_uint2(&dest);
-	return MCS_write(&dest, sizeof(uint2), 1, stream);
+	return OXTS_write(&dest, sizeof(uint2), 1, stream);
 }
 
 IO_stat IO_write_int2(int2 dest, IO_handle stream)
 {
 	swap_int2(&dest);
-	return MCS_write(&dest, sizeof(int2), 1, stream);
+	return OXTS_write(&dest, sizeof(int2), 1, stream);
 }
 
 IO_stat IO_write_uint1(uint1 dest, IO_handle stream)
 {
-	return MCS_write(&dest, sizeof(uint1), 1, stream);
+	return OXTS_write(&dest, sizeof(uint1), 1, stream);
 }
 
 IO_stat IO_write_int1(int1 dest, IO_handle stream)
 {
-	return MCS_write(&dest, sizeof(int1), 1, stream);
+	return OXTS_write(&dest, sizeof(int1), 1, stream);
 }
 
 static bool s_is_other_charset = false;
@@ -200,9 +200,9 @@ void IO_translate_text(char *x_text, uint32_t p_length)
 		return;
 
 #ifdef __MACROMAN__
-	const uint1 *t_translations = MCisotranslations;
+	const uint1 *t_translations = OXTisotranslations;
 #else
-	const uint1 *t_translations = MCmactranslations;
+	const uint1 *t_translations = OXTmactranslations;
 #endif
 	uint1 *t_text = (uint1 *)x_text;
 	for (uint32_t i = 0; i < p_length; i++)
@@ -250,7 +250,7 @@ IO_stat IO_read_string_legacy_full(char *&r_string, uint32_t &r_length, IO_handl
 		}
 	}
 	
-	MCAutoCustomPointer<char,MCMemoryDeallocate> t_string;
+	OXTAutoCustomPointer<char,OXTMemoryDeallocate> t_string;
 	if (t_bytes != 0)
 	{
 		// OXT-Beyond: Damage, if it is longer than what is left of the file
@@ -259,9 +259,9 @@ IO_stat IO_read_string_legacy_full(char *&r_string, uint32_t &r_length, IO_handl
 			return IO_ERROR;
 
 		t_length = p_includes_null ? t_bytes - 1 : t_bytes;
-		if (!MCMemoryAllocate(t_bytes, &t_string))
+		if (!OXTMemoryAllocate(t_bytes, &t_string))
 			return IO_ERROR;
-		stat = MCStackSecurityRead(*t_string, t_length, p_stream);
+		stat = OXTStackSecurityRead(*t_string, t_length, p_stream);
 		if (stat == IO_NORMAL && p_includes_null)
 			stat = IO_read_uint1(reinterpret_cast<uint1*>(*t_string) + t_length,
                                  p_stream);
@@ -295,11 +295,11 @@ IO_stat IO_discard_cstring_legacy(IO_handle stream, uint1 size)
     /* TODO[2017-02-06] Refactor so that this doesn't allocate any
      * memory, rather than inefficiently allocating a buffer and then
      * immediately freeing it. */
-	MCAutoCustomPointer<char,MCMemoryDeallocate> t_discarded;
+	OXTAutoCustomPointer<char,OXTMemoryDeallocate> t_discarded;
 	return IO_read_cstring_legacy(&t_discarded, stream, size);
 }
 
-IO_stat IO_write_string_legacy_full(const MCString &p_string, IO_handle p_stream, uint8_t p_size, bool p_write_null)
+IO_stat IO_write_string_legacy_full(const OXTString &p_string, IO_handle p_stream, uint8_t p_size, bool p_write_null)
 {
 	IO_stat stat = IO_NORMAL;
 	uint32_t t_strlen = p_string.getlength();
@@ -309,7 +309,7 @@ IO_stat IO_write_string_legacy_full(const MCString &p_string, IO_handle p_stream
 	{
 		case 1:
 		{
-			uint1 len = t_strlen == 0 ? 0 : MCU_min(t_strlen + t_inc, MAXUINT1);
+			uint1 len = t_strlen == 0 ? 0 : OXTU_min(t_strlen + t_inc, MAXUINT1);
 			if ((stat = IO_write_uint1(len, p_stream)) != IO_NORMAL)
 				return stat;
 			length = len;
@@ -317,7 +317,7 @@ IO_stat IO_write_string_legacy_full(const MCString &p_string, IO_handle p_stream
 		}
 		case 2:
 		{
-			uint2 len = t_strlen == 0 ? 0 : MCU_min(t_strlen + t_inc, MAXUINT2);
+			uint2 len = t_strlen == 0 ? 0 : OXTU_min(t_strlen + t_inc, MAXUINT2);
 			if ((stat = IO_write_uint2(len, p_stream)) != IO_NORMAL)
 				return stat;
 			length = len;
@@ -331,7 +331,7 @@ IO_stat IO_write_string_legacy_full(const MCString &p_string, IO_handle p_stream
 	}
 	if (length)
 	{
-		stat = MCStackSecurityWrite(p_string.getstring(), length - t_inc, p_stream);
+		stat = OXTStackSecurityWrite(p_string.getstring(), length - t_inc, p_stream);
 		if (stat == IO_NORMAL && p_write_null)
 			stat = IO_write_uint1(0, p_stream);
 	}
@@ -340,12 +340,12 @@ IO_stat IO_write_string_legacy_full(const MCString &p_string, IO_handle p_stream
 
 IO_stat IO_write_cstring_legacy(const char *string, IO_handle stream, uint1 size)
 {
-	return IO_write_string_legacy_full(MCString(string), stream, size, true);
+	return IO_write_string_legacy_full(OXTString(string), stream, size, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat IO_read_mccolor(MCColor& r_color, IO_handle p_stream)
+IO_stat IO_read_mccolor(OXTColor& r_color, IO_handle p_stream)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -362,7 +362,7 @@ IO_stat IO_read_mccolor(MCColor& r_color, IO_handle p_stream)
 	return t_stat;
 }
 
-IO_stat IO_write_mccolor(const MCColor& p_color, IO_handle p_stream)
+IO_stat IO_write_mccolor(const OXTColor& p_color, IO_handle p_stream)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -384,8 +384,8 @@ IO_stat IO_write_mccolor(const MCColor& p_color, IO_handle p_stream)
 uint64_t IO_bytes_left(IO_handle p_stream)
 {
 	int64_t t_size, t_place;
-	t_size = MCS_fsize(p_stream);
-	t_place = MCS_tell(p_stream);
+	t_size = OXTS_fsize(p_stream);
+	t_place = OXTS_tell(p_stream);
 	if (t_size <= 0 || t_place < 0 || t_place > t_size)
 		return UINT64_MAX;
 	return uint64_t(t_size - t_place);
@@ -456,19 +456,19 @@ IO_stat IO_write_uint2or4(uint4 dest, IO_handle stream)
 
 // MW-2013-11-20: [[ UnicodeFileFormat ]] If as_unicode is false, this reads a
 //   native string; otherwise it reads a byte-swapped UTF-16 string.
-IO_stat IO_read_stringref_legacy(MCStringRef& r_string, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
+IO_stat IO_read_stringref_legacy(OXTStringRef& r_string, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
 {
 	IO_stat stat = IO_NORMAL;
-	MCStringEncoding t_encoding = p_as_unicode ? kMCStringEncodingUTF16BE : kMCStringEncodingNative;
+	OXTStringEncoding t_encoding = p_as_unicode ? kOXTStringEncodingUTF16BE : kOXTStringEncodingNative;
 	
 	uint4 t_length;
 	char *t_bytes;
 	if ((stat = IO_read_string_legacy_full(t_bytes, t_length, p_stream, p_size, true, !p_as_unicode)) != IO_NORMAL)
 		return stat;
 	
-	if (!MCStringCreateWithBytesAndRelease((byte_t *)t_bytes, t_length, t_encoding, false, r_string))
+	if (!OXTStringCreateWithBytesAndRelease((byte_t *)t_bytes, t_length, t_encoding, false, r_string))
 	{
-		MCMemoryDeallocate(t_bytes);
+		OXTMemoryDeallocate(t_bytes);
 		return IO_ERROR;
 	}
 	
@@ -477,7 +477,7 @@ IO_stat IO_read_stringref_legacy(MCStringRef& r_string, IO_handle p_stream, bool
 
 // MW-2013-11-20: [[ UnicodeFileFormat ]] If 'supports_unicode' is false, then this
 //   reads the stringref as native; otherwise it expects a self-describing string.
-IO_stat IO_read_stringref_new(MCStringRef& r_string, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
+IO_stat IO_read_stringref_new(OXTStringRef& r_string, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
 {
 	if (!p_supports_unicode)
 		return IO_read_stringref_legacy(r_string, p_stream, false, p_size);
@@ -492,56 +492,56 @@ IO_stat IO_read_stringref_new(MCStringRef& r_string, IO_handle p_stream, bool p_
 	if (IO_too_long_to_read(t_length, p_stream))
 		return IO_ERROR;
 
-    if (MCStackSecurityReadUTF8StringRef(r_string, t_length, p_stream) != IO_NORMAL)
+    if (OXTStackSecurityReadUTF8StringRef(r_string, t_length, p_stream) != IO_NORMAL)
         return IO_ERROR;
 	
 	return IO_NORMAL;
 }
 
-IO_stat IO_write_stringref_legacy(MCStringRef p_string, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
+IO_stat IO_write_stringref_legacy(OXTStringRef p_string, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
 {
 	IO_stat stat = IO_NORMAL;
-	MCStringEncoding t_encoding = p_as_unicode ? kMCStringEncodingUTF16BE : kMCStringEncodingNative;
+	OXTStringEncoding t_encoding = p_as_unicode ? kOXTStringEncodingUTF16BE : kOXTStringEncodingNative;
 	
-	MCDataRef t_data = nil;
-	if (!MCStringEncode(p_string, t_encoding, false, t_data))
+	OXTDataRef t_data = nil;
+	if (!OXTStringEncode(p_string, t_encoding, false, t_data))
 		return IO_ERROR;
 	
-	uindex_t t_length = MCDataGetLength(t_data);
-	const char *t_bytes = (const char *)MCDataGetBytePtr(t_data);
-	stat = IO_write_string_legacy_full(MCString(t_bytes, t_length), p_stream, p_size, true);
-	MCValueRelease(t_data);
+	uindex_t t_length = OXTDataGetLength(t_data);
+	const char *t_bytes = (const char *)OXTDataGetBytePtr(t_data);
+	stat = IO_write_string_legacy_full(OXTString(t_bytes, t_length), p_stream, p_size, true);
+	OXTValueRelease(t_data);
 	return stat;
 }
 
-bool IO_needs_unicode_legacy(const MCStringRef *p_strings, uindex_t p_count)
+bool IO_needs_unicode_legacy(const OXTStringRef *p_strings, uindex_t p_count)
 {
 	bool t_needs_unicode;
 	t_needs_unicode = false;
 	for (uindex_t i = 0; i < p_count; i++)
 	{
 		// The two bytes of the length count the nul at the end as well.
-		if (MCStringGetLength(p_strings[i]) > (MAXUINT2 - 1) / sizeof(unichar_t))
+		if (OXTStringGetLength(p_strings[i]) > (MAXUINT2 - 1) / sizeof(unichar_t))
 			return false;
-		if (!MCStringCanBeNative(p_strings[i]))
+		if (!OXTStringCanBeNative(p_strings[i]))
 			t_needs_unicode = true;
 	}
 	return t_needs_unicode;
 }
 
-IO_stat IO_write_stringref_new(MCStringRef p_string, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
+IO_stat IO_write_stringref_new(OXTStringRef p_string, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
 {
 	if (!p_supports_unicode)
 		return IO_write_stringref_legacy(p_string, p_stream, false, p_size);
 	
-	MCAutoStringRefAsUTF8String t_utf8_string;
+	OXTAutoStringRefAsUTF8String t_utf8_string;
 	if (!t_utf8_string.Lock(p_string))
 		return IO_ERROR;
 	
 	if (IO_write_uint2or4(t_utf8_string.Size(), p_stream) != IO_NORMAL)
 		return IO_ERROR;
 	
-	if (MCStackSecurityWrite(*t_utf8_string, t_utf8_string.Size(), p_stream) != IO_NORMAL)
+	if (OXTStackSecurityWrite(*t_utf8_string, t_utf8_string.Size(), p_stream) != IO_NORMAL)
 		return IO_ERROR;
 		
 	return IO_NORMAL;
@@ -549,41 +549,41 @@ IO_stat IO_write_stringref_new(MCStringRef p_string, IO_handle p_stream, bool p_
 
 //////////
 
-IO_stat IO_read_nameref_legacy(MCNameRef& r_name, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
+IO_stat IO_read_nameref_legacy(OXTNameRef& r_name, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
 {
 	IO_stat t_stat;
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	t_stat = IO_read_stringref_legacy(&t_string, p_stream, p_as_unicode, p_size);
 	if (t_stat == IO_NORMAL &&
-		!MCNameCreate(*t_string, r_name))
+		!OXTNameCreate(*t_string, r_name))
 		t_stat = IO_ERROR;
 	return t_stat;
 }
 
-IO_stat IO_write_nameref_legacy(MCNameRef p_name, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
+IO_stat IO_write_nameref_legacy(OXTNameRef p_name, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
 {
-	return IO_write_stringref_legacy(MCNameGetString(p_name), p_stream, p_as_unicode, p_size);
+	return IO_write_stringref_legacy(OXTNameGetString(p_name), p_stream, p_as_unicode, p_size);
 }
 
-IO_stat IO_read_nameref_new(MCNameRef& r_name, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
+IO_stat IO_read_nameref_new(OXTNameRef& r_name, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
 {
 	IO_stat t_stat;
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	t_stat = IO_read_stringref_new(&t_string, p_stream, p_supports_unicode, p_size);
 	if (t_stat == IO_NORMAL &&
-		!MCNameCreate(*t_string, r_name))
+		!OXTNameCreate(*t_string, r_name))
 		t_stat = IO_ERROR;
 	return t_stat;
 }
 
-IO_stat IO_write_nameref_new(MCNameRef p_name, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
+IO_stat IO_write_nameref_new(OXTNameRef p_name, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)
 {
-	return IO_write_stringref_new(MCNameGetString(p_name), p_stream, p_supports_unicode, p_size);
+	return IO_write_stringref_new(OXTNameGetString(p_name), p_stream, p_supports_unicode, p_size);
 }
 
 //////////
 
-IO_stat IO_read_stringref_legacy_utf8(MCStringRef& r_string, IO_handle stream, uint1 size)
+IO_stat IO_read_stringref_legacy_utf8(OXTStringRef& r_string, IO_handle stream, uint1 size)
 {
 	// Read in the UTF-8 string and create a StringRef
 	IO_stat stat = IO_NORMAL;
@@ -591,25 +591,25 @@ IO_stat IO_read_stringref_legacy_utf8(MCStringRef& r_string, IO_handle stream, u
 	uint4 t_length = 0;
 	if ((stat = IO_read_string_legacy_full(t_bytes, t_length, stream, size, true, false)) != IO_NORMAL)
 		return stat;
-	if (!MCStringCreateWithBytesAndRelease((byte_t *)t_bytes, t_bytes != nil ? strlen(t_bytes) : 0, kMCStringEncodingUTF8, false, r_string))
+	if (!OXTStringCreateWithBytesAndRelease((byte_t *)t_bytes, t_bytes != nil ? strlen(t_bytes) : 0, kOXTStringEncodingUTF8, false, r_string))
 	{
-		MCMemoryDeallocate (t_bytes);
+		OXTMemoryDeallocate (t_bytes);
 		return IO_ERROR;
 	}
 	
 	return IO_NORMAL;
 }
 
-IO_stat IO_write_stringref_legacy_utf8(MCStringRef p_string, IO_handle stream, uint1 size)
+IO_stat IO_write_stringref_legacy_utf8(OXTStringRef p_string, IO_handle stream, uint1 size)
 {
 	// Convert the string to UTF-8 encoding before writing it out
 	IO_stat stat;
 	char *t_bytes = nil;
 	uindex_t t_length = 0;
-	if (!MCStringConvertToUTF8(p_string, t_bytes, t_length))
+	if (!OXTStringConvertToUTF8(p_string, t_bytes, t_length))
 		return IO_ERROR;
-	stat = IO_write_string_legacy_full(MCString(t_bytes, t_length), stream, size, true);
-	MCMemoryDeleteArray(t_bytes);
+	stat = IO_write_string_legacy_full(OXTString(t_bytes, t_length), stream, size, true);
+	OXTMemoryDeleteArray(t_bytes);
 	return stat;
 }
 
@@ -635,81 +635,81 @@ enum
     IO_VALUEREF_LIST_ANY,
 };
 
-IO_stat IO_write_valueref_new(MCValueRef p_value, IO_handle p_stream)
+IO_stat IO_write_valueref_new(OXTValueRef p_value, IO_handle p_stream)
 {
 	// OXT-Beyond: No room for as many arrays as there are in each other
 	char t_here;
-	if (MCCallStackIsNearlyFull(&t_here))
+	if (OXTCallStackIsNearlyFull(&t_here))
 		return IO_ERROR;
 
 	IO_stat t_stat;
-	switch(MCValueGetTypeCode(p_value))
+	switch(OXTValueGetTypeCode(p_value))
 	{
-		case kMCValueTypeCodeNull:
+		case kOXTValueTypeCodeNull:
 			t_stat = IO_write_uint1(IO_VALUEREF_NULL, p_stream);
 			break;
-		case kMCValueTypeCodeBoolean:
-			t_stat = IO_write_uint1(p_value == kMCFalse ? IO_VALUEREF_BOOLEAN_FALSE : IO_VALUEREF_BOOLEAN_TRUE, p_stream);
+		case kOXTValueTypeCodeBoolean:
+			t_stat = IO_write_uint1(p_value == kOXTFalse ? IO_VALUEREF_BOOLEAN_FALSE : IO_VALUEREF_BOOLEAN_TRUE, p_stream);
 			break;
-		case kMCValueTypeCodeNumber:
-			if (MCNumberIsInteger((MCNumberRef)p_value))
+		case kOXTValueTypeCodeNumber:
+			if (OXTNumberIsInteger((OXTNumberRef)p_value))
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_NUMBER_INTEGER, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_int4(MCNumberFetchAsInteger((MCNumberRef)p_value), p_stream);
+					t_stat = IO_write_int4(OXTNumberFetchAsInteger((OXTNumberRef)p_value), p_stream);
 			}
 			else
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_NUMBER_DOUBLE, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_real8(MCNumberFetchAsReal((MCNumberRef)p_value), p_stream);
+					t_stat = IO_write_real8(OXTNumberFetchAsReal((OXTNumberRef)p_value), p_stream);
 			}
 			break;
-		case kMCValueTypeCodeName:
-			if (MCNameIsEmpty((MCNameRef)p_value))
+		case kOXTValueTypeCodeName:
+			if (OXTNameIsEmpty((OXTNameRef)p_value))
 				t_stat = IO_write_uint1(IO_VALUEREF_NAME_EMPTY, p_stream);
 			else
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_NAME_ANY, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_nameref_new((MCNameRef)p_value, p_stream, true);
+					t_stat = IO_write_nameref_new((OXTNameRef)p_value, p_stream, true);
 			}
 			break;
-		case kMCValueTypeCodeString:
-			if (MCStringIsEmpty((MCStringRef)p_value))
+		case kOXTValueTypeCodeString:
+			if (OXTStringIsEmpty((OXTStringRef)p_value))
 				t_stat = IO_write_uint1(IO_VALUEREF_STRING_EMPTY, p_stream);
 			else
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_STRING_ANY, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_stringref_new((MCStringRef)p_value, p_stream, true);
+					t_stat = IO_write_stringref_new((OXTStringRef)p_value, p_stream, true);
 			}
 			break;
-		case kMCValueTypeCodeData:
-			if (MCDataIsEmpty((MCDataRef)p_value))
+		case kOXTValueTypeCodeData:
+			if (OXTDataIsEmpty((OXTDataRef)p_value))
 				t_stat = IO_write_uint1(IO_VALUEREF_DATA_EMPTY, p_stream);
 			else
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_DATA_ANY, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_uint4(MCDataGetLength((MCDataRef)p_value), p_stream);
+					t_stat = IO_write_uint4(OXTDataGetLength((OXTDataRef)p_value), p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = MCStackSecurityWrite((const char *)MCDataGetBytePtr((MCDataRef)p_value), MCDataGetLength((MCDataRef)p_value), p_stream);
+					t_stat = OXTStackSecurityWrite((const char *)OXTDataGetBytePtr((OXTDataRef)p_value), OXTDataGetLength((OXTDataRef)p_value), p_stream);
 			}
 			break;
-		case kMCValueTypeCodeArray:
+		case kOXTValueTypeCodeArray:
 		{
-			if (MCArrayIsEmpty((MCArrayRef)p_value))
+			if (OXTArrayIsEmpty((OXTArrayRef)p_value))
 				t_stat = IO_write_uint1(IO_VALUEREF_ARRAY_EMPTY, p_stream);
-			else if (MCArrayIsSequence((MCArrayRef)p_value))
+			else if (OXTArrayIsSequence((OXTArrayRef)p_value))
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_ARRAY_SEQUENCE, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_uint4(MCArrayGetCount((MCArrayRef)p_value), p_stream);
-				for(uindex_t i = 1; t_stat == IO_NORMAL && i <= MCArrayGetCount((MCArrayRef)p_value); i++)
+					t_stat = IO_write_uint4(OXTArrayGetCount((OXTArrayRef)p_value), p_stream);
+				for(uindex_t i = 1; t_stat == IO_NORMAL && i <= OXTArrayGetCount((OXTArrayRef)p_value); i++)
 				{
-					MCValueRef t_element;
-					if (!MCArrayFetchValueAtIndex((MCArrayRef)p_value, i, t_element))
+					OXTValueRef t_element;
+					if (!OXTArrayFetchValueAtIndex((OXTArrayRef)p_value, i, t_element))
 						t_stat = IO_ERROR;
 					if (t_stat == IO_NORMAL)
 						t_stat = IO_write_valueref_new(t_element, p_stream);
@@ -719,14 +719,14 @@ IO_stat IO_write_valueref_new(MCValueRef p_value, IO_handle p_stream)
 			{
 				t_stat = IO_write_uint1(IO_VALUEREF_ARRAY_MAP, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_uint4(MCArrayGetCount((MCArrayRef)p_value), p_stream);
+					t_stat = IO_write_uint4(OXTArrayGetCount((OXTArrayRef)p_value), p_stream);
 					
 				uintptr_t t_iterator;
-				MCNameRef t_key;
-				MCValueRef t_value;
+				OXTNameRef t_key;
+				OXTValueRef t_value;
 				t_iterator = 0;
 				while(t_stat == IO_NORMAL &&
-					  MCArrayIterate((MCArrayRef)p_value, t_iterator, t_key, t_value))
+					  OXTArrayIterate((OXTArrayRef)p_value, t_iterator, t_key, t_value))
 				{
 					t_stat = IO_write_nameref_new(t_key, p_stream, true);
 					if (t_stat == IO_NORMAL)
@@ -735,36 +735,36 @@ IO_stat IO_write_valueref_new(MCValueRef p_value, IO_handle p_stream)
 			}
 		}	
 		break;
-        case kMCValueTypeCodeProperList:
+        case kOXTValueTypeCodeProperList:
         {
-            if (MCProperListIsEmpty((MCProperListRef)p_value))
+            if (OXTProperListIsEmpty((OXTProperListRef)p_value))
                 t_stat = IO_write_uint1(IO_VALUEREF_LIST_EMPTY, p_stream);
             else
             {
 				t_stat = IO_write_uint1(IO_VALUEREF_LIST_ANY, p_stream);
 				if (t_stat == IO_NORMAL)
-					t_stat = IO_write_uint4(MCProperListGetLength((MCProperListRef)p_value), p_stream);
-				for(uindex_t i = 0; t_stat == IO_NORMAL && i < MCProperListGetLength((MCProperListRef)p_value); i++)
+					t_stat = IO_write_uint4(OXTProperListGetLength((OXTProperListRef)p_value), p_stream);
+				for(uindex_t i = 0; t_stat == IO_NORMAL && i < OXTProperListGetLength((OXTProperListRef)p_value); i++)
 				{
 					if (t_stat == IO_NORMAL)
-						t_stat = IO_write_valueref_new(MCProperListFetchElementAtIndex((MCProperListRef)p_value, i), p_stream);
+						t_stat = IO_write_valueref_new(OXTProperListFetchElementAtIndex((OXTProperListRef)p_value, i), p_stream);
 				}
             }
         }
         break;
 		default:
-            MCAssert(false);
+            OXTAssert(false);
 			return IO_ERROR;
 	}
 	return t_stat;
 }
 
-IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
+IO_stat IO_read_valueref_new(OXTValueRef& r_value, IO_handle p_stream)
 {
 	// OXT-Beyond: Damage, or made up, when arrays are in each other so deep.
 	//   (Five bytes are enough for each.)
 	char t_here;
-	if (MCCallStackIsNearlyFull(&t_here))
+	if (OXTCallStackIsNearlyFull(&t_here))
 		return IO_ERROR;
 
 	IO_stat t_stat;
@@ -778,20 +778,20 @@ IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 		switch(t_type)
 		{
 			case IO_VALUEREF_NULL:
-				r_value = MCValueRetain(kMCNull);
+				r_value = OXTValueRetain(kOXTNull);
 				break;
 			case IO_VALUEREF_BOOLEAN_FALSE:
-				r_value = MCValueRetain(kMCFalse);
+				r_value = OXTValueRetain(kOXTFalse);
 				break;
 			case IO_VALUEREF_BOOLEAN_TRUE:
-				r_value = MCValueRetain(kMCTrue);
+				r_value = OXTValueRetain(kOXTTrue);
 				break;
 			case IO_VALUEREF_NUMBER_INTEGER:
 			{
 				int4 t_integer;
 				t_stat = IO_read_int4(&t_integer, p_stream);
 				if (t_stat == IO_NORMAL &&
-					!MCNumberCreateWithInteger(t_integer, (MCNumberRef&)r_value))
+					!OXTNumberCreateWithInteger(t_integer, (OXTNumberRef&)r_value))
 					t_stat = IO_ERROR;
 			}
 			break;
@@ -800,24 +800,24 @@ IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 				double t_double;
 				t_stat = IO_read_real8(&t_double, p_stream);
 				if (t_stat == IO_NORMAL &&
-					!MCNumberCreateWithReal(t_double, (MCNumberRef&)r_value))
+					!OXTNumberCreateWithReal(t_double, (OXTNumberRef&)r_value))
 					t_stat = IO_ERROR;
 			}
 			break;
 			case IO_VALUEREF_NAME_EMPTY:
-				r_value = MCValueRetain(kMCEmptyName);
+				r_value = OXTValueRetain(kOXTEmptyName);
 				break;
 			case IO_VALUEREF_NAME_ANY:
-				t_stat = IO_read_nameref_new((MCNameRef&)r_value, p_stream, true);
+				t_stat = IO_read_nameref_new((OXTNameRef&)r_value, p_stream, true);
 				break;
 			case IO_VALUEREF_STRING_EMPTY:
-				r_value = MCValueRetain(kMCEmptyString);
+				r_value = OXTValueRetain(kOXTEmptyString);
 				break;
 			case IO_VALUEREF_STRING_ANY:
-				t_stat = IO_read_stringref_new((MCStringRef&)r_value, p_stream, true);
+				t_stat = IO_read_stringref_new((OXTStringRef&)r_value, p_stream, true);
 				break;
 			case IO_VALUEREF_DATA_EMPTY:
-				r_value = MCValueRetain(kMCEmptyData);
+				r_value = OXTValueRetain(kOXTEmptyData);
 				break;
 			case IO_VALUEREF_DATA_ANY:
 			{
@@ -833,28 +833,28 @@ IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 				uint8_t *t_bytes;
 				t_bytes = nil;
 				if (t_stat == IO_NORMAL &&
-					!MCMemoryNewArray(t_length, t_bytes))
+					!OXTMemoryNewArray(t_length, t_bytes))
 					t_stat = IO_ERROR;
 				
 				if (t_stat == IO_NORMAL)
-					t_stat = MCStackSecurityRead((char *)t_bytes, t_length, p_stream);
+					t_stat = OXTStackSecurityRead((char *)t_bytes, t_length, p_stream);
 				
 				if (t_stat == IO_NORMAL &&
-					!MCDataCreateWithBytesAndRelease(t_bytes, t_length, (MCDataRef&)r_value))
+					!OXTDataCreateWithBytesAndRelease(t_bytes, t_length, (OXTDataRef&)r_value))
 					t_stat = IO_ERROR;
 			
 				if (t_stat == IO_ERROR)
-					MCMemoryDeleteArray(t_bytes);
+					OXTMemoryDeleteArray(t_bytes);
 			}
 			break;
 			case IO_VALUEREF_ARRAY_EMPTY:
-				r_value = MCValueRetain(kMCEmptyArray);
+				r_value = OXTValueRetain(kOXTEmptyArray);
 				break;
 			case IO_VALUEREF_ARRAY_SEQUENCE:
 			{
-				MCArrayRef t_mutable_array;
+				OXTArrayRef t_mutable_array;
 				t_mutable_array = nil;
-				if (!MCArrayCreateMutable(t_mutable_array))
+				if (!OXTArrayCreateMutable(t_mutable_array))
 					t_stat = IO_ERROR;
 					
 				uint4 t_length;
@@ -862,32 +862,32 @@ IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 					t_stat = IO_read_uint4(&t_length, p_stream);
 				for(uindex_t i = 0; t_stat == IO_NORMAL && i < t_length; i++)
 				{
-					MCValueRef t_element;
+					OXTValueRef t_element;
 					t_element = nil;
 					
 					t_stat = IO_read_valueref_new(t_element, p_stream);
 					if (t_stat == IO_NORMAL &&
-						!MCArrayStoreValueAtIndex(t_mutable_array, i + 1, t_element))
+						!OXTArrayStoreValueAtIndex(t_mutable_array, i + 1, t_element))
 						t_stat = IO_ERROR;
 					
 					if (t_element != nil)
-						MCValueRelease(t_element);
+						OXTValueRelease(t_element);
 				}
 				
 				if (t_stat == IO_NORMAL &&
-					!MCArrayCopyAndRelease(t_mutable_array, (MCArrayRef&)r_value))
+					!OXTArrayCopyAndRelease(t_mutable_array, (OXTArrayRef&)r_value))
 					t_stat = IO_ERROR;
 				
 				if (t_stat == IO_ERROR &&
 					t_mutable_array != nil)
-					MCValueRelease(t_mutable_array);
+					OXTValueRelease(t_mutable_array);
 			}
 			break;
 			case IO_VALUEREF_ARRAY_MAP:
 			{
-				MCArrayRef t_mutable_array;
+				OXTArrayRef t_mutable_array;
 				t_mutable_array = nil;
-				if (!MCArrayCreateMutable(t_mutable_array))
+				if (!OXTArrayCreateMutable(t_mutable_array))
 					t_stat = IO_ERROR;
 				
 				uint4 t_length;
@@ -895,45 +895,45 @@ IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 					t_stat = IO_read_uint4(&t_length, p_stream);
 				for(uindex_t i = 0; t_stat == IO_NORMAL && i < t_length; i++)
 				{
-					MCNameRef t_key;
+					OXTNameRef t_key;
 					t_key = nil;
 					t_stat = IO_read_nameref_new(t_key, p_stream, true);
 					
 					// OXT-Beyond: Only when the key was read. The element's read
 					//   status replaced the key's, so a damaged key went on to be
-					//   stored as nil (a crash in MCValueHash).
-					MCValueRef t_element;
+					//   stored as nil (a crash in OXTValueHash).
+					OXTValueRef t_element;
 					t_element = nil;
 					if (t_stat == IO_NORMAL)
 						t_stat = IO_read_valueref_new(t_element, p_stream);
 					if (t_stat == IO_NORMAL &&
-						!MCArrayStoreValue(t_mutable_array, true, t_key, t_element))
+						!OXTArrayStoreValue(t_mutable_array, true, t_key, t_element))
 						t_stat = IO_ERROR;
 					
 					if (t_key != nil)
-						MCValueRelease(t_key);
+						OXTValueRelease(t_key);
 					
 					if (t_element != nil)
-						MCValueRelease(t_element);
+						OXTValueRelease(t_element);
 				}
 				
 				if (t_stat == IO_NORMAL &&
-					!MCArrayCopyAndRelease(t_mutable_array, (MCArrayRef&)r_value))
+					!OXTArrayCopyAndRelease(t_mutable_array, (OXTArrayRef&)r_value))
 					t_stat = IO_ERROR;
 				
 				if (t_stat == IO_ERROR &&
 					t_mutable_array != nil)
-					MCValueRelease(t_mutable_array);
+					OXTValueRelease(t_mutable_array);
 			}
             break;
 			case IO_VALUEREF_LIST_EMPTY:
-				r_value = MCValueRetain(kMCEmptyProperList);
+				r_value = OXTValueRetain(kOXTEmptyProperList);
 				break;
 			case IO_VALUEREF_LIST_ANY:
 			{
-				MCProperListRef t_mutable_list;
+				OXTProperListRef t_mutable_list;
 				t_mutable_list = nil;
-				if (!MCProperListCreateMutable(t_mutable_list))
+				if (!OXTProperListCreateMutable(t_mutable_list))
 					t_stat = IO_ERROR;
                 
 				uint4 t_length;
@@ -941,25 +941,25 @@ IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 					t_stat = IO_read_uint4(&t_length, p_stream);
 				for(uindex_t i = 0; t_stat == IO_NORMAL && i < t_length; i++)
 				{
-					MCValueRef t_element;
+					OXTValueRef t_element;
 					t_element = nil;
 					
 					t_stat = IO_read_valueref_new(t_element, p_stream);
 					if (t_stat == IO_NORMAL &&
-						!MCProperListPushElementOntoBack(t_mutable_list, t_element))
+						!OXTProperListPushElementOntoBack(t_mutable_list, t_element))
 						t_stat = IO_ERROR;
 					
 					if (t_element != nil)
-						MCValueRelease(t_element);
+						OXTValueRelease(t_element);
 				}
 				
 				if (t_stat == IO_NORMAL &&
-					!MCProperListCopyAndRelease(t_mutable_list, (MCProperListRef&)r_value))
+					!OXTProperListCopyAndRelease(t_mutable_list, (OXTProperListRef&)r_value))
 					t_stat = IO_ERROR;
 				
 				if (t_stat == IO_ERROR &&
 					t_mutable_list != nil)
-					MCValueRelease(t_mutable_list);
+					OXTValueRelease(t_mutable_list);
 			}
             break;
             // AL-2014-08-04: [[ Bug 13056 ]] Return IO_ERROR if we don't read a valid type

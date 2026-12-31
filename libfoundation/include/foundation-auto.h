@@ -19,10 +19,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_AUTO__
-#define __MC_FOUNDATION_AUTO__
+#ifndef __OXT_FOUNDATION_AUTO__
+#define __OXT_FOUNDATION_AUTO__
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include "foundation.h"
 #endif
 
@@ -30,61 +30,61 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<typename T> class MCAutoValueRefBase;
+template<typename T> class OXTAutoValueRefBase;
 
 template<typename T>
-T In(const MCAutoValueRefBase<T>& p_auto)
+T In(const OXTAutoValueRefBase<T>& p_auto)
 {
     return p_auto . In();
 }
 
 template<typename T>
-T& Out(MCAutoValueRefBase<T>& p_auto)
+T& Out(OXTAutoValueRefBase<T>& p_auto)
 {
     return p_auto . Out();
 }
 
 template<typename T>
-T& InOut(MCAutoValueRefBase<T>& p_auto)
+T& InOut(OXTAutoValueRefBase<T>& p_auto)
 {
     return p_auto . InOut();
 }
 
-template<typename T> class MCAutoValueRefBase
+template<typename T> class OXTAutoValueRefBase
 {
 public:
 
-    constexpr MCAutoValueRefBase(void) = default;
+    constexpr OXTAutoValueRefBase(void) = default;
     
-    inline MCAutoValueRefBase(const MCAutoValueRefBase& other) :
+    inline OXTAutoValueRefBase(const OXTAutoValueRefBase& other) :
       m_value(nil)
     {
         Reset(other.m_value);
     }
     
-    MCAutoValueRefBase(MCAutoValueRefBase&& other)
+    OXTAutoValueRefBase(OXTAutoValueRefBase&& other)
         : m_value(other.Take()) {}
 
-    inline MCAutoValueRefBase(T p_value)
+    inline OXTAutoValueRefBase(T p_value)
 		: m_value(nil)
 	{
         if (p_value)
-            m_value = MCValueRetain(p_value);
+            m_value = OXTValueRetain(p_value);
 	}
 
-	inline ~MCAutoValueRefBase(void)
+	inline ~OXTAutoValueRefBase(void)
 	{
-		MCValueRelease(m_value);
+		OXTValueRelease(m_value);
 	}
 
 	inline T operator = (T value)
 	{
-		MCAssert(m_value == nil);
-		m_value = (T)MCValueRetain(value);
+		OXTAssert(m_value == nil);
+		m_value = (T)OXTValueRetain(value);
 		return value;
 	}
 
-    MCAutoValueRefBase& operator=(MCAutoValueRefBase&& other)
+    OXTAutoValueRefBase& operator=(OXTAutoValueRefBase&& other)
     {
         Give(other.Take());
         return *this;
@@ -92,7 +92,7 @@ public:
 
 	inline T& operator & (void)
 	{
-		MCAssert(m_value == nil);
+		OXTAssert(m_value == nil);
 		return m_value;
 	}
 
@@ -103,7 +103,7 @@ public:
 
     inline T operator -> (void) const
     {
-        MCAssert(m_value != nullptr);
+        OXTAssert(m_value != nullptr);
         return m_value;
     }
     
@@ -118,8 +118,8 @@ public:
                 return;
         
         if (m_value)
-            MCValueRelease(m_value);
-        m_value = (value) ? (T)MCValueRetain(value) : NULL;
+            OXTValueRelease(m_value);
+        m_value = (value) ? (T)OXTValueRetain(value) : NULL;
     }
     
     // The give method places the given value into the container without
@@ -127,7 +127,7 @@ public:
     inline void Give(T value)
     {
         if (m_value)
-            MCValueRelease(m_value);
+            OXTValueRelease(m_value);
         m_value = value;
     }
     
@@ -145,16 +145,16 @@ public:
     // uniqued value if present.
     inline bool MakeUnique(void)
     {
-        if (!MCValueInterAndRelease(m_value, m_value))
+        if (!OXTValueInterAndRelease(m_value, m_value))
         {
             return false;
         }
         return true;
     }
     
-    friend T In<>(const MCAutoValueRefBase<T>&);
-    friend T& Out<>(MCAutoValueRefBase<T>&);
-    friend T& InOut<>(MCAutoValueRefBase<T>&);
+    friend T In<>(const OXTAutoValueRefBase<T>&);
+    friend T& Out<>(OXTAutoValueRefBase<T>&);
+    friend T& InOut<>(OXTAutoValueRefBase<T>&);
     
 protected:
 	T m_value = nullptr;
@@ -168,7 +168,7 @@ protected:
     // Return the contents of the auto pointer in a form for an out parameter.
     T& Out(void)
     {
-		MCAssert(m_value == nil);
+		OXTAssert(m_value == nil);
 		return m_value;
     }
     
@@ -179,66 +179,66 @@ protected:
     }
 
 private:
-    MCAutoValueRefBase<T>& operator = (MCAutoValueRefBase<T>& x);
+    OXTAutoValueRefBase<T>& operator = (OXTAutoValueRefBase<T>& x);
 };
 
 template<typename T, bool (*MutableCopyAndRelease)(T, T&), bool (*ImmutableCopyAndRelease)(T, T&)>
-class MCAutoMutableValueRefBase :
-  public MCAutoValueRefBase<T>
+class OXTAutoMutableValueRefBase :
+  public OXTAutoValueRefBase<T>
 {
 public:
-    constexpr MCAutoMutableValueRefBase() :
-      MCAutoValueRefBase<T>()
+    constexpr OXTAutoMutableValueRefBase() :
+      OXTAutoValueRefBase<T>()
     {
     }
     
-    inline explicit MCAutoMutableValueRefBase(T p_value) :
-      MCAutoValueRefBase<T>(p_value)
+    inline explicit OXTAutoMutableValueRefBase(T p_value) :
+      OXTAutoValueRefBase<T>(p_value)
     {
     }
     
     inline T operator = (T value)
 	{
-        return MCAutoValueRefBase<T>::operator =(value);
+        return OXTAutoValueRefBase<T>::operator =(value);
 	}
     
     inline bool MakeMutable(void)
     {
-        return MutableCopyAndRelease(MCAutoValueRefBase<T>::m_value, MCAutoValueRefBase<T>::m_value);
+        return MutableCopyAndRelease(OXTAutoValueRefBase<T>::m_value, OXTAutoValueRefBase<T>::m_value);
     }
     
     inline bool MakeImmutable(void)
     {
-        return ImmutableCopyAndRelease(MCAutoValueRefBase<T>::m_value, MCAutoValueRefBase<T>::m_value);
+        return ImmutableCopyAndRelease(OXTAutoValueRefBase<T>::m_value, OXTAutoValueRefBase<T>::m_value);
     }
     
 private:
-    MCAutoMutableValueRefBase<T, MutableCopyAndRelease, ImmutableCopyAndRelease>& operator = (MCAutoMutableValueRefBase<T, MutableCopyAndRelease, ImmutableCopyAndRelease>& x);
+    OXTAutoMutableValueRefBase<T, MutableCopyAndRelease, ImmutableCopyAndRelease>& operator = (OXTAutoMutableValueRefBase<T, MutableCopyAndRelease, ImmutableCopyAndRelease>& x);
 };
 
-typedef MCAutoValueRefBase<MCValueRef> MCAutoValueRef;
-typedef MCAutoValueRefBase<MCNumberRef> MCAutoNumberRef;
-typedef MCAutoMutableValueRefBase<MCStringRef, MCStringMutableCopyAndRelease, MCStringCopyAndRelease> MCAutoStringRef;
-typedef MCAutoMutableValueRefBase<MCArrayRef, MCArrayMutableCopyAndRelease, MCArrayCopyAndRelease> MCAutoArrayRef;
-typedef MCAutoValueRefBase<MCListRef> MCAutoListRef;
-typedef MCAutoValueRefBase<MCBooleanRef> MCAutoBooleanRef;
-typedef MCAutoMutableValueRefBase<MCSetRef, MCSetMutableCopyAndRelease, MCSetCopyAndRelease> MCAutoSetRef;
-typedef MCAutoValueRefBase<MCNameRef> MCNewAutoNameRef;
-typedef MCAutoMutableValueRefBase<MCDataRef, MCDataMutableCopyAndRelease, MCDataCopyAndRelease> MCAutoDataRef;
-typedef MCAutoValueRefBase<MCTypeInfoRef> MCAutoTypeInfoRef;
-typedef MCAutoMutableValueRefBase<MCRecordRef, MCRecordMutableCopyAndRelease, MCRecordCopyAndRelease> MCAutoRecordRef;
-typedef MCAutoValueRefBase<MCErrorRef> MCAutoErrorRef;
-typedef MCAutoMutableValueRefBase<MCProperListRef, MCProperListMutableCopyAndRelease, MCProperListCopyAndRelease> MCAutoProperListRef;
-typedef MCAutoValueRefBase<MCJavaObjectRef> MCAutoJavaObjectRef;
+typedef OXTAutoValueRefBase<OXTValueRef> OXTAutoValueRef;
+typedef OXTAutoValueRefBase<OXTNumberRef> OXTAutoNumberRef;
+typedef OXTAutoMutableValueRefBase<OXTStringRef, OXTStringMutableCopyAndRelease, OXTStringCopyAndRelease> OXTAutoStringRef;
+typedef OXTAutoMutableValueRefBase<OXTArrayRef, OXTArrayMutableCopyAndRelease, OXTArrayCopyAndRelease> OXTAutoArrayRef;
+typedef OXTAutoValueRefBase<OXTListRef> OXTAutoListRef;
+typedef OXTAutoValueRefBase<OXTBooleanRef> OXTAutoBooleanRef;
+typedef OXTAutoMutableValueRefBase<OXTSetRef, OXTSetMutableCopyAndRelease, OXTSetCopyAndRelease> OXTAutoSetRef;
+typedef OXTAutoValueRefBase<OXTNameRef> OXTNewAutoNameRef;
+typedef OXTAutoMutableValueRefBase<OXTDataRef, OXTDataMutableCopyAndRelease, OXTDataCopyAndRelease> OXTAutoDataRef;
+typedef OXTAutoValueRefBase<OXTTypeInfoRef> OXTAutoTypeInfoRef;
+typedef OXTAutoMutableValueRefBase<OXTRecordRef, OXTRecordMutableCopyAndRelease, OXTRecordCopyAndRelease> OXTAutoRecordRef;
+typedef OXTAutoValueRefBase<OXTErrorRef> OXTAutoErrorRef;
+typedef OXTAutoMutableValueRefBase<OXTProperListRef, OXTProperListMutableCopyAndRelease, OXTProperListCopyAndRelease> OXTAutoProperListRef;
+typedef OXTAutoValueRefBase<OXTJavaObjectRef> OXTAutoJavaObjectRef;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<typename T> class MCAutoValueRefArrayBase
+template<typename T> class OXTAutoValueRefArrayBase
 {
 public:
-	constexpr MCAutoValueRefArrayBase() = default;
+	constexpr OXTAutoValueRefArrayBase() = default;
     
-	~MCAutoValueRefArrayBase(void)
+	~OXTAutoValueRefArrayBase(void)
 	{
 		Reset();
 	}
@@ -247,16 +247,16 @@ public:
     
 	bool New(uindex_t p_size)
 	{
-		MCAssert(m_values == nil);
+		OXTAssert(m_values == nil);
 		m_room = 0;
-		return MCMemoryNewArray(p_size, m_values, m_value_count);
+		return OXTMemoryNewArray(p_size, m_values, m_value_count);
 	}
 
 	//////////
 
 	void Give(T* p_array, uindex_t p_size)
 	{
-		MCAssert(m_values == nil);
+		OXTAssert(m_values == nil);
 		m_values = p_array;
 		m_value_count = p_size;
 		m_room = 0;
@@ -272,12 +272,12 @@ public:
 		m_room = 0;
 	}
 
-	/* Take the contents of the array as an immutable MCProperList.
+	/* Take the contents of the array as an immutable OXTProperList.
 	 * The contents of the array will no longer be accessible. */
-	bool TakeAsProperList (MCProperListRef& r_list)
+	bool TakeAsProperList (OXTProperListRef& r_list)
 	{
-		MCProperListRef t_list;
-		if (!MCProperListCreateAndRelease ((MCValueRef *) m_values,
+		OXTProperListRef t_list;
+		if (!OXTProperListCreateAndRelease ((OXTValueRef *) m_values,
 		                                   m_value_count,
 		                                   t_list))
 			return false;
@@ -297,8 +297,8 @@ public:
         if (m_values != nil)
         {
             for (uindex_t i = 0; i < m_value_count; i++)
-                MCValueRelease(m_values[i]);
-            MCMemoryDeleteArray(m_values);
+                OXTValueRelease(m_values[i]);
+            OXTMemoryDeleteArray(m_values);
         }
 
         // OXT-Beyond: it can be filled again
@@ -321,14 +321,14 @@ public:
     
 	T*& PtrRef()
 	{
-		MCAssert(m_values == nil);
+		OXTAssert(m_values == nil);
 		m_room = 0;
 		return m_values;
 	}
 
 	uindex_t& CountRef()
 	{
-		MCAssert(m_value_count == 0);
+		OXTAssert(m_value_count == 0);
 		return m_value_count;
 	}
 
@@ -337,34 +337,34 @@ public:
 	bool Resize(uindex_t p_new_size)
 	{
 		m_room = 0;
-		return MCMemoryResizeArray(p_new_size, m_values, m_value_count);
+		return OXTMemoryResizeArray(p_new_size, m_values, m_value_count);
 	}
 
-	// OXT-Beyond: With MCMemoryExtendArray. "sort lines of" and others add one
+	// OXT-Beyond: With OXTMemoryExtendArray. "sort lines of" and others add one
 	// value after the other, and on Windows most of the time of a long list
 	// went into copying it.
 	bool Extend(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size >= m_value_count);
-		return MCMemoryExtendArray(p_new_size, m_values, m_value_count, m_room);
+		OXTAssert(p_new_size >= m_value_count);
+		return OXTMemoryExtendArray(p_new_size, m_values, m_value_count, m_room);
 	}
 
 	void Shrink(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size <= m_value_count);
+		OXTAssert(p_new_size <= m_value_count);
 		Resize(p_new_size);
 	}
 
 	//////////
 
-	bool Append(MCAutoValueRefArrayBase<T> &p_array)
+	bool Append(OXTAutoValueRefArrayBase<T> &p_array)
 	{
 		uindex_t t_index = Count();
 		if (!Extend(t_index + p_array.Count()))
 			return false;
 
 		for (uindex_t i = 0; i < p_array.m_value_count; i++)
-			m_values[t_index + i] = MCValueRetain(p_array.m_values[i]);
+			m_values[t_index + i] = OXTValueRetain(p_array.m_values[i]);
 
 		return true;
 	}
@@ -373,7 +373,7 @@ public:
     {
         if (!Extend(m_value_count + 1))
             return false;
-        m_values[m_value_count - 1] = MCValueRetain(p_value);
+        m_values[m_value_count - 1] = OXTValueRetain(p_value);
         return true;
     }
 
@@ -393,42 +393,42 @@ public:
     
     T& operator [] (const uindex_t p_index)
     {
-        MCAssert(m_values != nil);
+        OXTAssert(m_values != nil);
         return m_values[p_index];
     }
 
-	MCSpan<T> Span() const
+	OXTSpan<T> Span() const
 	{
-		return MCMakeSpan(m_values, m_value_count);
+		return OXTMakeSpan(m_values, m_value_count);
 	}
     
 private:
 	T* m_values = nullptr;
     uindex_t m_value_count = 0;
-    // How many values there is room for, or 0 (see MCMemoryExtendArray)
+    // How many values there is room for, or 0 (see OXTMemoryExtendArray)
     uindex_t m_room = 0;
 };
 
-typedef MCAutoValueRefArrayBase<MCValueRef> MCAutoValueRefArray;
-typedef MCAutoValueRefArrayBase<MCNumberRef> MCAutoNumberRefArray;
-typedef MCAutoValueRefArrayBase<MCStringRef> MCAutoStringRefArray;
-typedef MCAutoValueRefArrayBase<MCDataRef> MCAutoDataRefArray;
-typedef MCAutoValueRefArrayBase<MCArrayRef> MCAutoArrayRefArray;
-typedef MCAutoValueRefArrayBase<MCListRef> MCAutoListRefArray;
-typedef MCAutoValueRefArrayBase<MCBooleanRef> MCAutoBooleanRefArray;
-typedef MCAutoValueRefArrayBase<MCSetRef> MCAutoSetRefArray;
-typedef MCAutoValueRefArrayBase<MCNameRef> MCAutoNameRefArray;
+typedef OXTAutoValueRefArrayBase<OXTValueRef> OXTAutoValueRefArray;
+typedef OXTAutoValueRefArrayBase<OXTNumberRef> OXTAutoNumberRefArray;
+typedef OXTAutoValueRefArrayBase<OXTStringRef> OXTAutoStringRefArray;
+typedef OXTAutoValueRefArrayBase<OXTDataRef> OXTAutoDataRefArray;
+typedef OXTAutoValueRefArrayBase<OXTArrayRef> OXTAutoArrayRefArray;
+typedef OXTAutoValueRefArrayBase<OXTListRef> OXTAutoListRefArray;
+typedef OXTAutoValueRefArrayBase<OXTBooleanRef> OXTAutoBooleanRefArray;
+typedef OXTAutoValueRefArrayBase<OXTSetRef> OXTAutoSetRefArray;
+typedef OXTAutoValueRefArrayBase<OXTNameRef> OXTAutoNameRefArray;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAutoStringRefAsUTF16String
+class OXTAutoStringRefAsUTF16String
 {
 public:
-    constexpr MCAutoStringRefAsUTF16String() = default;
+    constexpr OXTAutoStringRefAsUTF16String() = default;
 
-	bool Lock(MCStringRef p_string)
+	bool Lock(OXTStringRef p_string)
 	{
-		return MCStringUnicodeCopy(p_string, &m_string);
+		return OXTStringUnicodeCopy(p_string, &m_string);
 	}
 	void Unlock()
 	{
@@ -436,60 +436,60 @@ public:
 	}
 	const unichar_t *Ptr() const
 	{
-		MCAssert(!MCStringIsNative(*m_string));
-		return MCStringGetCharPtr(*m_string);
+		OXTAssert(!OXTStringIsNative(*m_string));
+		return OXTStringGetCharPtr(*m_string);
 	}
 	uindex_t Size() const
 	{
-		MCAssert(!MCStringIsNative(*m_string));
-		return MCStringGetLength(*m_string);
+		OXTAssert(!OXTStringIsNative(*m_string));
+		return OXTStringGetLength(*m_string);
 	}
 	const unichar_t *operator*() const
 	{
 		return Ptr();
 	}
 private:
-	MCAutoStringRef m_string;
+	OXTAutoStringRef m_string;
 };
 
-typedef MCAutoStringRefAsUTF16String MCAutoStringRefAsWString;
+typedef OXTAutoStringRefAsUTF16String OXTAutoStringRefAsWString;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(__WINDOWS__)
-typedef MCAutoStringRefAsUTF16String MCAutoStringRefAsLPCWSTR;
+typedef OXTAutoStringRefAsUTF16String OXTAutoStringRefAsLPCWSTR;
 
 /* Always ensures that its internal string buffer is always owned by
  * the auto class, so that it's safe to pass to Windows API functions
  * that take an LPWSTR rather than an LPCWSTR. */
-class MCAutoStringRefAsLPWSTR
+class OXTAutoStringRefAsLPWSTR
 {
 public:
-	constexpr MCAutoStringRefAsLPWSTR() = default;
+	constexpr OXTAutoStringRefAsLPWSTR() = default;
 
-	~MCAutoStringRefAsLPWSTR()
+	~OXTAutoStringRefAsLPWSTR()
 	{
 		Unlock();
 	}
-	bool Lock(MCStringRef p_string)
+	bool Lock(OXTStringRef p_string)
 	{
-		MCAssert(nil == m_buffer);
-		m_size = MCStringGetLength(p_string);
-		return MCStringConvertToWString(p_string, m_buffer);
+		OXTAssert(nil == m_buffer);
+		m_size = OXTStringGetLength(p_string);
+		return OXTStringConvertToWString(p_string, m_buffer);
 	}
 	void Unlock()
 	{
-		MCMemoryDeleteArray(m_buffer);
+		OXTMemoryDeleteArray(m_buffer);
 		m_buffer = nil;
 	}
 	unichar_t *Ptr()
 	{
-		MCAssert(nil != m_buffer);
+		OXTAssert(nil != m_buffer);
 		return m_buffer;
 	}
 	uindex_t Size() const
 	{
-		MCAssert(nil != m_buffer);
+		OXTAssert(nil != m_buffer);
 		return m_size;
 	}
 	unichar_t *operator*()
@@ -504,24 +504,24 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAutoStringRefAsUTF8String
+class OXTAutoStringRefAsUTF8String
 {
 public:
-	constexpr MCAutoStringRefAsUTF8String() = default;
+	constexpr OXTAutoStringRefAsUTF8String() = default;
     
-    ~MCAutoStringRefAsUTF8String(void)
+    ~OXTAutoStringRefAsUTF8String(void)
     {
         Unlock();
     }
     
-    bool Lock(MCStringRef p_string)
+    bool Lock(OXTStringRef p_string)
     {
-        return MCStringConvertToUTF8(p_string, m_utf8string, m_size);
+        return OXTStringConvertToUTF8(p_string, m_utf8string, m_size);
     }
     
     void Unlock(void)
     {
-        MCMemoryDeleteArray(m_utf8string);
+        OXTMemoryDeleteArray(m_utf8string);
         m_utf8string = nil;
     }
     
@@ -544,19 +544,19 @@ private:
 
 #if defined(__MAC__)
 #include <CoreFoundation/CoreFoundation.h>
-class MCAutoStringRefAsCFString
+class OXTAutoStringRefAsCFString
 {
 public:
-    constexpr MCAutoStringRefAsCFString(void) = default;
+    constexpr OXTAutoStringRefAsCFString(void) = default;
     
-    ~MCAutoStringRefAsCFString(void)
+    ~OXTAutoStringRefAsCFString(void)
     {
         Unlock();
     }
     
-    bool Lock(MCStringRef p_string)
+    bool Lock(OXTStringRef p_string)
     {
-        return MCStringConvertToCFStringRef(p_string, m_cfstring);
+        return OXTStringConvertToCFStringRef(p_string, m_cfstring);
     }
     
     void Unlock(void)
@@ -579,30 +579,30 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAutoStringRefAsPascalString
+class OXTAutoStringRefAsPascalString
 {
 public:
-    constexpr MCAutoStringRefAsPascalString() = default;
+    constexpr OXTAutoStringRefAsPascalString() = default;
     
-    ~MCAutoStringRefAsPascalString(void)
+    ~OXTAutoStringRefAsPascalString(void)
     {
         Unlock();
     }
     
-    bool Lock(MCStringRef p_string)
+    bool Lock(OXTStringRef p_string)
     {
         // A Pascal-style counted string can only contain a maximum of 255 chars
         // so the string length has to be clamped to that.
-        uindex_t t_length = MCStringGetLength(p_string);
+        uindex_t t_length = OXTStringGetLength(p_string);
         if (t_length > 255)
             return false;
         
         // Allocate a buffer, adding an extra char for the count byte
-        MCMemoryNewArray(t_length + 1, m_pascal_string);
+        OXTMemoryNewArray(t_length + 1, m_pascal_string);
         
         // Copy the string to the buffer, leaving a byte at the beginning for
         // the count.
-        MCStringGetNativeChars(p_string, MCRangeMake(0, t_length), m_pascal_string+1);
+        OXTStringGetNativeChars(p_string, OXTRangeMake(0, t_length), m_pascal_string+1);
         
         // Write the count byte
         *m_pascal_string = uint8_t(t_length);
@@ -611,7 +611,7 @@ public:
     
     void Unlock(void)
     {
-        MCMemoryDeleteArray(m_pascal_string);
+        OXTMemoryDeleteArray(m_pascal_string);
         m_pascal_string = nil;
     }
     
@@ -626,20 +626,20 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAutoStringRefAsSysString
+class OXTAutoStringRefAsSysString
 {
 public:
-    constexpr MCAutoStringRefAsSysString() = default;
+    constexpr OXTAutoStringRefAsSysString() = default;
 
-    ~MCAutoStringRefAsSysString()
+    ~OXTAutoStringRefAsSysString()
     {
         Unlock();
     }
 
-    bool Lock(MCStringRef p_string)
+    bool Lock(OXTStringRef p_string)
     {
-        MCAssert(m_bytes == nil);
-        return MCStringConvertToSysString(p_string, m_bytes, m_byte_count);
+        OXTAssert(m_bytes == nil);
+        return OXTStringConvertToSysString(p_string, m_bytes, m_byte_count);
     }
 
     void Unlock()
@@ -659,7 +659,7 @@ public:
     
     const char *Ptr(void) const
     {
-        MCAssert(m_bytes != nil);
+        OXTAssert(m_bytes != nil);
         return m_bytes;
     }
     
@@ -678,19 +678,19 @@ private:
 #if 0
 #ifdef __WINDOWS__
 #include <WTypes.h>
-class MCAutoStringRefAsBSTR
+class OXTAutoStringRefAsBSTR
 {
 public:
-    constexpr MCAutoStringRefAsBSTR() = default;
+    constexpr OXTAutoStringRefAsBSTR() = default;
     
-    ~MCAutoStringRefAsBSTR(void)
+    ~OXTAutoStringRefAsBSTR(void)
     {
         Unlock();
     }
     
-    bool Lock(MCStringRef p_string)
+    bool Lock(OXTStringRef p_string)
     {
-        return MCStringConvertToBSTR(p_string, m_bstr);
+        return OXTStringConvertToBSTR(p_string, m_bstr);
     }
     
     void Unlock(void)
@@ -712,22 +712,22 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAutoStringRefAsNativeChars
+class OXTAutoStringRefAsNativeChars
 {
 public:
-	constexpr MCAutoStringRefAsNativeChars() = default;
+	constexpr OXTAutoStringRefAsNativeChars() = default;
 
-	bool Lock(MCStringRef p_string)
+	bool Lock(OXTStringRef p_string)
 	{
-		return MCStringNativeCopy(p_string, &m_string);
+		return OXTStringNativeCopy(p_string, &m_string);
 	}
-	bool Lock(MCStringRef p_string,
+	bool Lock(OXTStringRef p_string,
 	          const char_t * & r_buffer,
 	          uindex_t & r_length)
 	{
 		if (!Lock(p_string))
 			return false;
-		r_buffer = MCStringGetNativeCharPtrAndLength(*m_string,
+		r_buffer = OXTStringGetNativeCharPtrAndLength(*m_string,
 		                                             r_length);
 		return true;
 	}
@@ -741,64 +741,64 @@ public:
 	}
 	const char_t * operator*() const
 	{
-		MCAssert(MCStringIsNative(*m_string));
-		return MCStringGetNativeCharPtr(*m_string);
+		OXTAssert(OXTStringIsNative(*m_string));
+		return OXTStringGetNativeCharPtr(*m_string);
 	}
 	uindex_t Size() const
 	{
-		MCAssert(MCStringIsNative(*m_string));
+		OXTAssert(OXTStringIsNative(*m_string));
 		uindex_t t_length;
-		(void) MCStringGetNativeCharPtrAndLength(*m_string, t_length);
+		(void) OXTStringGetNativeCharPtrAndLength(*m_string, t_length);
 		return t_length;
 	}
-	MCSpan<const char_t> Span() const
+	OXTSpan<const char_t> Span() const
 	{
-		return MCMakeSpan(operator*(), Size());
+		return OXTMakeSpan(operator*(), Size());
 	}
 private:
-	MCAutoStringRef m_string;
+	OXTAutoStringRef m_string;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAutoStringRefAsCString : public MCAutoStringRefAsNativeChars
+class OXTAutoStringRefAsCString : public OXTAutoStringRefAsNativeChars
 {
 public:
 	const char * operator* () const
 	{
-		return reinterpret_cast<const char *>(MCAutoStringRefAsNativeChars::operator*());
+		return reinterpret_cast<const char *>(OXTAutoStringRefAsNativeChars::operator*());
 	}
-	MCSpan<const char> Span() const
+	OXTSpan<const char> Span() const
 	{
-		return MCMakeSpan(operator*(), Size());
+		return OXTMakeSpan(operator*(), Size());
 	}
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-/* This version of MCAutoPointer should be used when you need to
+/* This version of OXTAutoPointer should be used when you need to
  * manage a value created with the "new" operator.  For example:
  *
- *     MCAutoPointer<int> number;
+ *     OXTAutoPointer<int> number;
  *     number = new (nothrow) int;
  */
-template<typename T> class MCAutoPointer
+template<typename T> class OXTAutoPointer
 {
 public:
     typedef T* pointer;
 
-    constexpr MCAutoPointer() = default;
+    constexpr OXTAutoPointer() = default;
 
-    constexpr MCAutoPointer(decltype(nullptr)) {}
+    constexpr OXTAutoPointer(decltype(nullptr)) {}
 
     /* Construct the managed pointer using a specific value. */
-    constexpr MCAutoPointer(pointer p) : m_ptr(p) {}
+    constexpr OXTAutoPointer(pointer p) : m_ptr(p) {}
 
     /* Construct managed pointer by moving a pointer from another
      * managed pointer of the same type. */
-    MCAutoPointer(MCAutoPointer&& other) : m_ptr(other.Release()) {}
+    OXTAutoPointer(OXTAutoPointer&& other) : m_ptr(other.Release()) {}
 
-    ~MCAutoPointer() { Reset(); }
+    ~OXTAutoPointer() { Reset(); }
 
     /* Destroy the managed pointer, and take ownership of the value
      * provided.  Providing no value results in the managed pointer
@@ -809,7 +809,7 @@ public:
         m_ptr = value;
     }
 
-    /* Relinquish ownership of the managed pointer.  The MCAutoPointer is
+    /* Relinquish ownership of the managed pointer.  The OXTAutoPointer is
      * null after Release() is called. */
     pointer Release() ATTRIBUTE_UNUSED
     {
@@ -818,14 +818,14 @@ public:
         return t_result;
     }
 
-    /* Test whether the MCAutoPointer has been set. */
+    /* Test whether the OXTAutoPointer has been set. */
     operator bool() { return m_ptr != nullptr; }
 
-    /* Return the pointer managed by the MCAutoPointer, or nullptr if
+    /* Return the pointer managed by the OXTAutoPointer, or nullptr if
      * there is no managed pointer. */
     pointer Get() { return m_ptr; }
 
-    MCAutoPointer& operator=(MCAutoPointer&& other)
+    OXTAutoPointer& operator=(OXTAutoPointer&& other)
     {
         Reset(other.Release());
         return *this;
@@ -833,13 +833,13 @@ public:
 
 	T*& operator & (void)
 	{
-		MCAssert(m_ptr == nil);
+		OXTAssert(m_ptr == nil);
 		return m_ptr;
 	}
 
 	T* operator -> (void)
 	{
-		MCAssert(m_ptr != nil);
+		OXTAssert(m_ptr != nil);
 		return m_ptr;
 	}
 
@@ -857,51 +857,51 @@ private:
 	T *m_ptr = nullptr;
 };
 
-/* This version of MCAutoPointer should be used when you need to
- * manage memory from the C heap: what MCMemoryAllocate, MCMemoryNew and
- * MCMemoryNewArray give (malloc), and so the strings libFoundation's
- * converters give (MCStringConvertToCString, MCStringConvertToUTF8,
- * MCStringConvertToSysString, MCStringConvertToNative, ...), and what a C
+/* This version of OXTAutoPointer should be used when you need to
+ * manage memory from the C heap: what OXTMemoryAllocate, OXTMemoryNew and
+ * OXTMemoryNewArray give (malloc), and so the strings libFoundation's
+ * converters give (OXTStringConvertToCString, OXTStringConvertToUTF8,
+ * OXTStringConvertToSysString, OXTStringConvertToNative, ...), and what a C
  * library call such as _tempnam or realloc gives. It frees with
- * MCMemoryDeallocate (free). MCAutoPointer frees with delete, which is
+ * OXTMemoryDeallocate (free). OXTAutoPointer frees with delete, which is
  * undefined for memory from malloc: glibc and the Microsoft runtime let
  * it pass, and AddressSanitizer reports it (alloc-dealloc-mismatch). Its
- * interface is MCAutoPointer's. For example:
+ * interface is OXTAutoPointer's. For example:
  *
- *     MCAutoMallocPointer<char> t_cstring;
- *     if (!MCStringConvertToCString(p_string, &t_cstring))
+ *     OXTAutoMallocPointer<char> t_cstring;
+ *     if (!OXTStringConvertToCString(p_string, &t_cstring))
  *         return false;
  *     puts(*t_cstring);
  */
-template<typename T> class MCAutoMallocPointer
+template<typename T> class OXTAutoMallocPointer
 {
 public:
     typedef T* pointer;
 
-    constexpr MCAutoMallocPointer() = default;
+    constexpr OXTAutoMallocPointer() = default;
 
-    constexpr MCAutoMallocPointer(decltype(nullptr)) {}
+    constexpr OXTAutoMallocPointer(decltype(nullptr)) {}
 
     /* Construct the managed pointer using a specific value. */
-    constexpr MCAutoMallocPointer(pointer p) : m_ptr(p) {}
+    constexpr OXTAutoMallocPointer(pointer p) : m_ptr(p) {}
 
     /* Construct managed pointer by moving a pointer from another
      * managed pointer of the same type. */
-    MCAutoMallocPointer(MCAutoMallocPointer&& other) : m_ptr(other.Release()) {}
+    OXTAutoMallocPointer(OXTAutoMallocPointer&& other) : m_ptr(other.Release()) {}
 
-    ~MCAutoMallocPointer() { Reset(); }
+    ~OXTAutoMallocPointer() { Reset(); }
 
     /* Free the managed pointer, and take ownership of the value
      * provided.  Providing no value results in the managed pointer
      * being cleared after calling Reset(). */
     void Reset(pointer value = nullptr)
     {
-        MCMemoryDeallocate(m_ptr);
+        OXTMemoryDeallocate(m_ptr);
         m_ptr = value;
     }
 
     /* Relinquish ownership of the managed pointer.  The
-     * MCAutoMallocPointer is null after Release() is called. */
+     * OXTAutoMallocPointer is null after Release() is called. */
     pointer Release() ATTRIBUTE_UNUSED
     {
         pointer t_result = m_ptr;
@@ -909,14 +909,14 @@ public:
         return t_result;
     }
 
-    /* Test whether the MCAutoMallocPointer has been set. */
+    /* Test whether the OXTAutoMallocPointer has been set. */
     operator bool() const { return m_ptr != nullptr; }
 
-    /* Return the pointer managed by the MCAutoMallocPointer, or nullptr if
+    /* Return the pointer managed by the OXTAutoMallocPointer, or nullptr if
      * there is no managed pointer. */
     pointer Get() const { return m_ptr; }
 
-    MCAutoMallocPointer& operator=(MCAutoMallocPointer&& other)
+    OXTAutoMallocPointer& operator=(OXTAutoMallocPointer&& other)
     {
         Reset(other.Release());
         return *this;
@@ -924,13 +924,13 @@ public:
 
 	T*& operator & (void)
 	{
-		MCAssert(m_ptr == nil);
+		OXTAssert(m_ptr == nil);
 		return m_ptr;
 	}
 
 	T* operator -> (void)
 	{
-		MCAssert(m_ptr != nil);
+		OXTAssert(m_ptr != nil);
 		return m_ptr;
 	}
 
@@ -948,29 +948,29 @@ private:
 	T *m_ptr = nullptr;
 };
 
-/* This version of MCAutoPointer should be used when you need to
+/* This version of OXTAutoPointer should be used when you need to
  * manage a value created with the "new[]" operator.  For example:
  *
- *     MCAutoPointer<int[]> numbers;
+ *     OXTAutoPointer<int[]> numbers;
  *     numbers = new (nothrow) int[25];
  */
-template<typename T> class MCAutoPointer<T[]>
+template<typename T> class OXTAutoPointer<T[]>
 {
 public:
     typedef T* pointer;
 
-    constexpr MCAutoPointer() = default;
+    constexpr OXTAutoPointer() = default;
 
-    constexpr MCAutoPointer(decltype(nullptr)) {}
+    constexpr OXTAutoPointer(decltype(nullptr)) {}
 
     /* Construct the managed pointer using a specific value. */
-    constexpr MCAutoPointer(pointer p) : m_ptr(p) {}
+    constexpr OXTAutoPointer(pointer p) : m_ptr(p) {}
 
     /* Construct managed pointer by moving a pointer from another
      * managed pointer of the same type. */
-    MCAutoPointer(MCAutoPointer&& other) : m_ptr(other.Release()) {}
+    OXTAutoPointer(OXTAutoPointer&& other) : m_ptr(other.Release()) {}
 
-    ~MCAutoPointer() { Reset(); }
+    ~OXTAutoPointer() { Reset(); }
 
     /* Destroy the managed pointer, and take ownership of the value
      * provided.  Providing no value results in the managed pointer
@@ -981,7 +981,7 @@ public:
         m_ptr = value;
     }
 
-    /* Relinquish ownership of the managed pointer.  The MCAutoPointer is
+    /* Relinquish ownership of the managed pointer.  The OXTAutoPointer is
      * null after Release() is called. */
     pointer Release() ATTRIBUTE_UNUSED
     {
@@ -990,14 +990,14 @@ public:
         return t_result;
     }
 
-    /* Test whether the MCAutoPointer has been set. */
+    /* Test whether the OXTAutoPointer has been set. */
     operator bool() { return m_ptr != nullptr; }
 
-    /* Return the pointer managed by the MCAutoPointer, or nullptr if
+    /* Return the pointer managed by the OXTAutoPointer, or nullptr if
      * there is no managed pointer. */
     pointer Get() { return m_ptr; }
 
-    MCAutoPointer& operator=(MCAutoPointer&& other)
+    OXTAutoPointer& operator=(OXTAutoPointer&& other)
     {
         Reset(other.Release());
         return *this;
@@ -1005,13 +1005,13 @@ public:
 
 	T*& operator & (void)
 	{
-		MCAssert(m_ptr != nil);
+		OXTAssert(m_ptr != nil);
 		return m_ptr;
 	}
 
 	T* operator -> (void)
 	{
-		MCAssert(m_ptr != nil);
+		OXTAssert(m_ptr != nil);
 		return m_ptr;
 	}
 
@@ -1035,22 +1035,22 @@ private:
 };
 
 template <typename T, void (Deleter)(T*)>
-class MCAutoCustomPointer
+class OXTAutoCustomPointer
 {
 public:
  
     typedef T* pointer;
     
-    constexpr MCAutoCustomPointer() = default;
+    constexpr OXTAutoCustomPointer() = default;
     
-    constexpr MCAutoCustomPointer(T*&& take) : m_ptr(take) {}
+    constexpr OXTAutoCustomPointer(T*&& take) : m_ptr(take) {}
     
-	~MCAutoCustomPointer()
+	~OXTAutoCustomPointer()
 	{
 		Deleter(m_ptr);
 	}
 	
-	MCAutoCustomPointer& operator= (T*&& value)
+	OXTAutoCustomPointer& operator= (T*&& value)
 	{
 		Deleter(m_ptr);
 		m_ptr = value;
@@ -1059,7 +1059,7 @@ public:
 	
 	T*& operator& ()
 	{
-		MCAssert(m_ptr == nil);
+		OXTAssert(m_ptr == nil);
 		return m_ptr;
 	}
 	
@@ -1070,7 +1070,7 @@ public:
 
     T* operator -> (void)
     {
-        MCAssert(m_ptr != nullptr);
+        OXTAssert(m_ptr != nullptr);
         return m_ptr;
     }
 
@@ -1099,33 +1099,33 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<typename T> class MCAutoBlock
+template<typename T> class OXTAutoBlock
 {
 public:
-	MCAutoBlock(void)
+	OXTAutoBlock(void)
 	{
 		m_ptr = nil;
 	}
 
-	~MCAutoBlock(void)
+	~OXTAutoBlock(void)
 	{
-		MCMemoryDeallocate(m_ptr);
+		OXTMemoryDeallocate(m_ptr);
 	}
 
 	bool Allocate(size_t p_size)
 	{
-		MCAssert(m_ptr == nil);
-		return MCMemoryAllocate(p_size, m_ptr);
+		OXTAssert(m_ptr == nil);
+		return OXTMemoryAllocate(p_size, m_ptr);
 	}
 
 	bool Reallocate(size_t p_new_size)
 	{
-		return MCMemoryReallocate(p_new_size, m_ptr, m_ptr);
+		return OXTMemoryReallocate(p_new_size, m_ptr, m_ptr);
 	}
 
 	void Deallocate(void)
 	{
-		MCMemoryDeallocate(m_ptr);
+		OXTMemoryDeallocate(m_ptr);
 		m_ptr = nil;
 	}
 
@@ -1140,14 +1140,14 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<typename T> class MCAutoArray
+template<typename T> class OXTAutoArray
 {
 public:
-    constexpr MCAutoArray() = default;
+    constexpr OXTAutoArray() = default;
 
-	~MCAutoArray(void)
+	~OXTAutoArray(void)
 	{
-		MCMemoryDeleteArray(m_ptr);
+		OXTMemoryDeleteArray(m_ptr);
 	}
 
 	//////////
@@ -1166,14 +1166,14 @@ public:
 
 	bool New(uindex_t p_size)
 	{
-		MCAssert(m_ptr == nil);
+		OXTAssert(m_ptr == nil);
 		m_room = 0;
-		return MCMemoryNewArray(p_size, m_ptr, m_size);
+		return OXTMemoryNewArray(p_size, m_ptr, m_size);
 	}
 
 	void Delete(void)
 	{
-		MCMemoryDeleteArray(m_ptr);
+		OXTMemoryDeleteArray(m_ptr);
 		m_ptr = nil;
 		m_size = 0;
 		m_room = 0;
@@ -1184,19 +1184,19 @@ public:
 	bool Resize(uindex_t p_new_size)
 	{
 		m_room = 0;
-		return MCMemoryResizeArray(p_new_size, m_ptr, m_size);
+		return OXTMemoryResizeArray(p_new_size, m_ptr, m_size);
 	}
 
-	// OXT-Beyond: With MCMemoryExtendArray (see MCAutoValueRefArrayBase).
+	// OXT-Beyond: With OXTMemoryExtendArray (see OXTAutoValueRefArrayBase).
 	bool Extend(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size >= m_size);
-		return MCMemoryExtendArray(p_new_size, m_ptr, m_size, m_room);
+		OXTAssert(p_new_size >= m_size);
+		return OXTMemoryExtendArray(p_new_size, m_ptr, m_size, m_room);
 	}
 
 	void Shrink(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size <= m_size);
+		OXTAssert(p_new_size <= m_size);
 		Resize(p_new_size);
 	}
 
@@ -1218,7 +1218,7 @@ public:
 		// OXT-Beyond: its place stays, empty, for the next one.
 		m_size -= 1;
 		r_value = m_ptr[m_size];
-		MCMemoryClear(&m_ptr[m_size], sizeof(T));
+		OXTMemoryClear(&m_ptr[m_size], sizeof(T));
 		return true;
 	}
 
@@ -1226,14 +1226,14 @@ public:
 
 	T*& PtrRef()
 	{
-		MCAssert(m_ptr == nil);
+		OXTAssert(m_ptr == nil);
 		m_room = 0;
 		return m_ptr;
 	}
 
 	uindex_t& SizeRef()
 	{
-		MCAssert(m_size == 0);
+		OXTAssert(m_size == 0);
 		return m_size;
 	}
 
@@ -1264,22 +1264,22 @@ public:
 private:
 	T *m_ptr = nullptr;
 	uindex_t m_size = 0;
-	// How many elements there is room for, or 0 (see MCMemoryExtendArray)
+	// How many elements there is room for, or 0 (see OXTMemoryExtendArray)
 	uindex_t m_room = 0;
 };
 
-/* Use the MCAutoArrayZeroedNonPod class when T has a destructor which will
+/* Use the OXTAutoArrayZeroedNonPod class when T has a destructor which will
  * only delete non-null members. */
-template<typename T> class MCAutoArrayZeroedNonPod
+template<typename T> class OXTAutoArrayZeroedNonPod
 {
 public:
-    constexpr MCAutoArrayZeroedNonPod() = default;
+    constexpr OXTAutoArrayZeroedNonPod() = default;
     
-    ~MCAutoArrayZeroedNonPod(void)
+    ~OXTAutoArrayZeroedNonPod(void)
     {
         for(uindex_t i = 0; i < m_size; i++)
             m_ptr[i].~T();
-        MCMemoryDeleteArray(m_ptr);
+        OXTMemoryDeleteArray(m_ptr);
     }
     
     //////////
@@ -1298,13 +1298,13 @@ public:
     
     bool New(uindex_t p_size)
     {
-        MCAssert(m_ptr == nil);
-        return MCMemoryNewArray(p_size, m_ptr, m_size);
+        OXTAssert(m_ptr == nil);
+        return OXTMemoryNewArray(p_size, m_ptr, m_size);
     }
     
     void Delete(void)
     {
-        MCMemoryDeleteArray(m_ptr);
+        OXTMemoryDeleteArray(m_ptr);
         m_ptr = nil;
         m_size = 0;
     }
@@ -1313,18 +1313,18 @@ public:
     
     bool Resize(uindex_t p_new_size)
     {
-        return MCMemoryResizeArray(p_new_size, m_ptr, m_size);
+        return OXTMemoryResizeArray(p_new_size, m_ptr, m_size);
     }
     
     bool Extend(uindex_t p_new_size)
     {
-        MCAssert(p_new_size >= m_size);
+        OXTAssert(p_new_size >= m_size);
         return Resize(p_new_size);
     }
     
     void Shrink(uindex_t p_new_size)
     {
-        MCAssert(p_new_size <= m_size);
+        OXTAssert(p_new_size <= m_size);
         Resize(p_new_size);
     }
     
@@ -1342,13 +1342,13 @@ public:
     
     T*& PtrRef()
     {
-        MCAssert(m_ptr == nil);
+        OXTAssert(m_ptr == nil);
         return m_ptr;
     }
     
     uindex_t& SizeRef()
     {
-        MCAssert(m_size == 0);
+        OXTAssert(m_size == 0);
         return m_size;
     }
     
@@ -1380,17 +1380,17 @@ private:
     uindex_t m_size = 0;
 };
 
-// Version of MCAutoArray that applies the provided deallocator to each element of the array when freed
-template <typename T, void (*FREE)(T)> class MCAutoCustomPointerArray
+// Version of OXTAutoArray that applies the provided deallocator to each element of the array when freed
+template <typename T, void (*FREE)(T)> class OXTAutoCustomPointerArray
 {
 public:
-    constexpr MCAutoCustomPointerArray() = default;
+    constexpr OXTAutoCustomPointerArray() = default;
 	
-	~MCAutoCustomPointerArray(void)
+	~OXTAutoCustomPointerArray(void)
 	{
-		FreeElements(MCRangeMake(0, m_size));
+		FreeElements(OXTRangeMake(0, m_size));
 		
-		MCMemoryDeleteArray(m_ptr);
+		OXTMemoryDeleteArray(m_ptr);
 	}
 	
 	//////////
@@ -1409,15 +1409,15 @@ public:
 	
 	bool New(uindex_t p_size)
 	{
-		MCAssert(m_ptr == nil);
-		return MCMemoryNewArray(p_size, m_ptr, m_size);
+		OXTAssert(m_ptr == nil);
+		return OXTMemoryNewArray(p_size, m_ptr, m_size);
 	}
 	
 	void Delete(void)
 	{
-		FreeElements(MCRangeMake(0, m_size));
+		FreeElements(OXTRangeMake(0, m_size));
 		
-		MCMemoryDeleteArray(m_ptr);
+		OXTMemoryDeleteArray(m_ptr);
 		m_ptr = nil;
 		m_size = 0;
 	}
@@ -1427,20 +1427,20 @@ public:
 	bool Resize(uindex_t p_new_size)
 	{
 		if (p_new_size < m_size)
-			FreeElements(MCRangeMakeMinMax(p_new_size, m_size));
+			FreeElements(OXTRangeMakeMinMax(p_new_size, m_size));
 		
-		return MCMemoryResizeArray(p_new_size, m_ptr, m_size);
+		return OXTMemoryResizeArray(p_new_size, m_ptr, m_size);
 	}
 	
 	bool Extend(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size >= m_size);
+		OXTAssert(p_new_size >= m_size);
 		return Resize(p_new_size);
 	}
 	
 	void Shrink(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size <= m_size);
+		OXTAssert(p_new_size <= m_size);
 		Resize(p_new_size);
 	}
 	
@@ -1458,13 +1458,13 @@ public:
 	
 	T*& PtrRef()
 	{
-		MCAssert(m_ptr == nil);
+		OXTAssert(m_ptr == nil);
 		return m_ptr;
 	}
 	
 	uindex_t& SizeRef()
 	{
-		MCAssert(m_size == 0);
+		OXTAssert(m_size == 0);
 		return m_size;
 	}
 	
@@ -1495,10 +1495,10 @@ private:
     T *m_ptr = nullptr;
     uindex_t m_size = 0;
 	
-	void FreeElements(const MCRange &p_elements)
+	void FreeElements(const OXTRange &p_elements)
 	{
 		uindex_t t_end;
-		t_end = (uindex_t)MCMin(m_size, p_elements.offset + p_elements.length);
+		t_end = (uindex_t)OXTMin(m_size, p_elements.offset + p_elements.length);
 		
 		for (uindex_t i = p_elements.offset; i < t_end; i++)
 		{
@@ -1513,15 +1513,15 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template <typename T, MCStringEncoding ENCODING> class MCAutoCharArray
+template <typename T, OXTStringEncoding ENCODING> class OXTAutoCharArray
 {
 public:
-    constexpr MCAutoCharArray() = default;
+    constexpr OXTAutoCharArray() = default;
 
-	~MCAutoCharArray(void)
+	~OXTAutoCharArray(void)
 	{
 		if (m_chars != nil)
-			MCMemoryDeleteArray(m_chars);
+			OXTMemoryDeleteArray(m_chars);
 	}
 
 	//////////
@@ -1540,7 +1540,7 @@ public:
 	
 	void Give(T *p_chars, uindex_t p_char_count)
 	{
-		MCAssert(m_chars == nil);
+		OXTAssert(m_chars == nil);
 		m_chars = p_chars;
 		m_char_count = p_char_count;
 	}
@@ -1549,13 +1549,13 @@ public:
 
 	bool New(uindex_t p_size)
 	{
-		MCAssert(m_chars == nil);
-		return MCMemoryNewArray(p_size, m_chars, m_char_count);
+		OXTAssert(m_chars == nil);
+		return OXTMemoryNewArray(p_size, m_chars, m_char_count);
 	}
 
 	void Delete(void)
 	{
-		MCMemoryDeleteArray(m_chars);
+		OXTMemoryDeleteArray(m_chars);
 		m_chars = nil;
 		m_char_count = 0;
 	}
@@ -1564,33 +1564,33 @@ public:
 
 	bool Resize(uindex_t p_new_size)
 	{
-		return MCMemoryResizeArray(p_new_size, m_chars, m_char_count);
+		return OXTMemoryResizeArray(p_new_size, m_chars, m_char_count);
 	}
 
 	bool Extend(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size >= m_char_count);
+		OXTAssert(p_new_size >= m_char_count);
 		return Resize(p_new_size);
 	}
 
 	void Shrink(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size <= m_char_count);
+		OXTAssert(p_new_size <= m_char_count);
 		Resize(p_new_size);
 	}
 
 	//////////
 
-	bool CreateString(MCStringRef& r_string)
+	bool CreateString(OXTStringRef& r_string)
 	{
-		return MCStringCreateWithBytes(m_chars, m_char_count * sizeof(T), ENCODING, false, r_string);
+		return OXTStringCreateWithBytes(m_chars, m_char_count * sizeof(T), ENCODING, false, r_string);
 	}
 
-	bool CreateStringAndRelease(MCStringRef& r_string)
+	bool CreateStringAndRelease(OXTStringRef& r_string)
 	{
-		if (MCStringCreateWithBytes(m_chars, m_char_count * sizeof(T), ENCODING, false, r_string))
+		if (OXTStringCreateWithBytes(m_chars, m_char_count * sizeof(T), ENCODING, false, r_string))
 		{
-            MCMemoryDeleteArray(m_chars);
+            OXTMemoryDeleteArray(m_chars);
 			m_chars = nil;
 			m_char_count = 0;
 			return true;
@@ -1603,19 +1603,19 @@ private:
 	uindex_t m_char_count = 0;
 };
 
-typedef MCAutoCharArray<char_t, kMCStringEncodingNative> MCAutoNativeCharArray;
-typedef MCAutoCharArray<char_t, kMCStringEncodingUTF8> MCAutoUTF8CharArray;
+typedef OXTAutoCharArray<char_t, kOXTStringEncodingNative> OXTAutoNativeCharArray;
+typedef OXTAutoCharArray<char_t, kOXTStringEncodingUTF8> OXTAutoUTF8CharArray;
 
 //////////
 
-class MCAutoByteArray
+class OXTAutoByteArray
 {
 public:
-    constexpr MCAutoByteArray() = default;
+    constexpr OXTAutoByteArray() = default;
 	
-	~MCAutoByteArray(void)
+	~OXTAutoByteArray(void)
 	{
-		MCMemoryDeleteArray(m_bytes);
+		OXTMemoryDeleteArray(m_bytes);
 	}
 	
 	//////////
@@ -1634,7 +1634,7 @@ public:
 	
 	void Give(byte_t *p_bytes, uindex_t p_byte_count)
 	{
-		MCAssert(m_bytes == nil);
+		OXTAssert(m_bytes == nil);
 		m_bytes = p_bytes;
 		m_byte_count = p_byte_count;
 	}
@@ -1643,13 +1643,13 @@ public:
 	
 	bool New(uindex_t p_size)
 	{
-		MCAssert(m_bytes == nil);
-		return MCMemoryNewArray(p_size, m_bytes, m_byte_count);
+		OXTAssert(m_bytes == nil);
+		return OXTMemoryNewArray(p_size, m_bytes, m_byte_count);
 	}
 	
 	void Delete(void)
 	{
-		MCMemoryDeleteArray(m_bytes);
+		OXTMemoryDeleteArray(m_bytes);
 		m_bytes = nil;
 		m_byte_count = 0;
 	}
@@ -1658,31 +1658,31 @@ public:
 	
 	bool Resize(uindex_t p_new_size)
 	{
-		return MCMemoryResizeArray(p_new_size, m_bytes, m_byte_count);
+		return OXTMemoryResizeArray(p_new_size, m_bytes, m_byte_count);
 	}
 	
 	bool Extend(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size >= m_byte_count);
+		OXTAssert(p_new_size >= m_byte_count);
 		return Resize(p_new_size);
 	}
 	
 	void Shrink(uindex_t p_new_size)
 	{
-		MCAssert(p_new_size <= m_byte_count);
+		OXTAssert(p_new_size <= m_byte_count);
 		Resize(p_new_size);
 	}
 	
 	//////////
 	
-	bool CreateData(MCDataRef& r_data)
+	bool CreateData(OXTDataRef& r_data)
 	{
-		return MCDataCreateWithBytes(m_bytes, m_byte_count, r_data);
+		return OXTDataCreateWithBytes(m_bytes, m_byte_count, r_data);
 	}
 	
-	bool CreateDataAndRelease(MCDataRef& r_data)
+	bool CreateDataAndRelease(OXTDataRef& r_data)
 	{
-		if (MCDataCreateWithBytesAndRelease(m_bytes, m_byte_count, r_data))
+		if (OXTDataCreateWithBytesAndRelease(m_bytes, m_byte_count, r_data))
 		{
 			m_bytes = nil;
 			m_byte_count = 0;

@@ -46,8 +46,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 static const uint4 kInvalidEditPoint = MAXUINT4;
 
-MCGradientEditTool::MCGradientEditTool(MCGraphic *p_graphic,
-                                       MCEditMode p_mode) :
+OXTGradientEditTool::OXTGradientEditTool(OXTGraphic *p_graphic,
+                                       OXTEditMode p_mode) :
     mode(p_mode),
     graphic(p_graphic),
     m_gradient_edit_point(kInvalidEditPoint),
@@ -60,53 +60,53 @@ MCGradientEditTool::MCGradientEditTool(MCGraphic *p_graphic,
     ;
 }
 
-MCGradientFill *MCGradientEditTool::getgradient()
+OXTGradientFill *OXTGradientEditTool::getgradient()
 {
 	return graphic->geteditedgradient(mode);
 }
 
 // OXT-Beyond: a coordinate of a gradient, where a handle dragged far from the
 // two others would put one of them
-static int2 MCGradientEditToolGetCoord(int64_t p_value)
+static int2 OXTGradientEditToolGetCoord(int64_t p_value)
 {
 	return int2(p_value < -MAXINT2 ? -MAXINT2 : p_value > MAXINT2 ? MAXINT2 : p_value);
 }
 
-MCEditMode MCGradientEditTool::type()
+OXTEditMode OXTGradientEditTool::type()
 {
 	return mode;
 }
 
-uint4 MCGradientEditTool::handle_under_point(int2 x, int2 y)
+uint4 OXTGradientEditTool::handle_under_point(int2 x, int2 y)
 {
-	MCGradientFill *gradient = getgradient();
+	OXTGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 		return -1;
 
-	MCRectangle rects[3];
+	OXTRectangle rects[3];
 	gradient_rects(gradient, rects);
 
 	for (int i=2; i>=0; i--)
-		if (MCU_point_in_rect(rects[i], x, y))
+		if (OXTU_point_in_rect(rects[i], x, y))
 			return i;
 
 	return -1;
 }
 
 
-bool MCGradientEditTool::mdown(int2 x, int2 y, uint2 which)
+bool OXTGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 {
-	MCGradientFill *gradient = getgradient();
+	OXTGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 	{
 		return false;
 	}
 	
 	// MM-2012-11-06: [[ Property Listener ]]
-	graphic -> signallistenerswithmessage(kMCPropertyChangedMessageTypeGradientEditStarted);
+	graphic -> signallistenerswithmessage(kOXTPropertyChangedMessageTypeGradientEditStarted);
 	
 	m_gradient_edit_point = handle_under_point(x, y);
-	MCRectangle rects[3];
+	OXTRectangle rects[3];
 	gradient_rects(gradient, rects);
 
 	switch(m_gradient_edit_point)
@@ -117,8 +117,8 @@ bool MCGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 		// (the rest is as for the two other handles)
 	case 0:
 	case 2:
-		xoffset = x - (rects[m_gradient_edit_point].x + MCsizewidth / 2);
-		yoffset = y - (rects[m_gradient_edit_point].y + MCsizewidth / 2);
+		xoffset = x - (rects[m_gradient_edit_point].x + OXTsizewidth / 2);
+		yoffset = y - (rects[m_gradient_edit_point].y + OXTsizewidth / 2);
 		return true;
 	default:
 		return false;
@@ -127,20 +127,20 @@ bool MCGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 	return false;
 }
 
-bool MCGradientEditTool::mfocus(int2 x, int2 y)
+bool OXTGradientEditTool::mfocus(int2 x, int2 y)
 {
-	MCGradientFill *gradient = getgradient();
+	OXTGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 		m_gradient_edit_point = kInvalidEditPoint;
 	if (m_gradient_edit_point == kInvalidEditPoint)
 	{
 		if (gradient != NULL)
 		{
-			MCRectangle t_rects[3];
+			OXTRectangle t_rects[3];
 			gradient_rects(gradient, t_rects);
 			for (int i=0; i<3; i++)
 			{
-				if (MCU_point_in_rect(t_rects[i], x, y))
+				if (OXTU_point_in_rect(t_rects[i], x, y))
 					return true;
 			}
 		}
@@ -158,7 +158,7 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
 			int4 dy = y - yoffset - gradient->origin.y;
 			gradient->origin.x += dx;
 			gradient->origin.y += dy;
-			if ((MCInputGetModifiers() & MS_SHIFT) == 0)
+			if ((OXTInputGetModifiers() & MS_SHIFT) == 0)
 			{
 				gradient->primary.x += dx;
 				gradient->primary.y += dy;
@@ -178,7 +178,7 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
 			gradient->primary.y = y - yoffset;
 			x1 = gradient->primary.x - gradient->origin.x;
 			y1 = gradient->primary.y - gradient->origin.y;
-			if ((MCInputGetModifiers() & MS_SHIFT) == 0)
+			if ((OXTInputGetModifiers() & MS_SHIFT) == 0)
 			{
 				int64_t x2, y2, d0sqr;
 				int64_t a, b;
@@ -190,8 +190,8 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
 					a = x1 * x0 + y1 * y0;
 					b = y1 * x0 - x1 * y0;
 
-					gradient->secondary.x = MCGradientEditToolGetCoord(gradient->origin.x + (x2 * a - y2 * b) / d0sqr);
-					gradient->secondary.y = MCGradientEditToolGetCoord(gradient->origin.y + (y2 * a + x2 * b) / d0sqr);
+					gradient->secondary.x = OXTGradientEditToolGetCoord(gradient->origin.x + (x2 * a - y2 * b) / d0sqr);
+					gradient->secondary.y = OXTGradientEditToolGetCoord(gradient->origin.y + (y2 * a + x2 * b) / d0sqr);
 				}
 			}
 			else
@@ -216,15 +216,15 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
     /* Mark the graphic's content as needing redrawn. */
     graphic->layer_redrawall();
 
-	graphic->message_with_args(MCM_mouse_move, x, y);
+	graphic->message_with_args(OXTM_mouse_move, x, y);
 
 	return True;
 }
 
-bool MCGradientEditTool::mup(int2 x, int2 y, uint2 which)
+bool OXTGradientEditTool::mup(int2 x, int2 y, uint2 which)
 {
 	// MM-2012-11-06: [[ Property Listener ]]
-	graphic -> signallistenerswithmessage(kMCPropertyChangedMessageTypeGradientEditEnded);
+	graphic -> signallistenerswithmessage(kOXTPropertyChangedMessageTypeGradientEditEnded);
 	
 	if (m_gradient_edit_point != kInvalidEditPoint)
 	{
@@ -235,19 +235,19 @@ bool MCGradientEditTool::mup(int2 x, int2 y, uint2 which)
 		return false;
 }
 
-void MCGradientEditTool::drawhandles(MCDC *dc)
+void OXTGradientEditTool::drawhandles(OXTDC *dc)
 {
-	if (MCInputIsDragging())
+	if (OXTInputIsDragging())
 		return;
 
-	MCGradientFill *gradient = getgradient();
+	OXTGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 		return;
 
 	dc -> setopacity(255);
 	dc -> setfunction(GXcopy);
 
-	MCRectangle rects[3];
+	OXTRectangle rects[3];
 
 	gradient_rects(gradient, rects);
 
@@ -255,11 +255,11 @@ void MCGradientEditTool::drawhandles(MCDC *dc)
 	dc->setlineatts(1, LineSolid, CapButt, JoinBevel);
 	dc -> setquality(graphic->getflag(F_G_ANTI_ALIASED) ? QUALITY_SMOOTH : QUALITY_DEFAULT);
 	dc->setforeground(dc->getblack());
-	dc->drawline(rects[0].x + MCsizewidth /2, rects[0].y + MCsizewidth /2, rects[1].x + MCsizewidth /2, rects[1].y + MCsizewidth /2);
-	dc->drawline(rects[0].x + MCsizewidth /2, rects[0].y + MCsizewidth /2, rects[2].x + MCsizewidth /2, rects[2].y + MCsizewidth /2);
+	dc->drawline(rects[0].x + OXTsizewidth /2, rects[0].y + OXTsizewidth /2, rects[1].x + OXTsizewidth /2, rects[1].y + OXTsizewidth /2);
+	dc->drawline(rects[0].x + OXTsizewidth /2, rects[0].y + OXTsizewidth /2, rects[2].x + OXTsizewidth /2, rects[2].y + OXTsizewidth /2);
 	dc->setopacity(255);
 
-	dc->setforeground(MCInterfaceSystemColorSettings() . selection_handle_color);
+	dc->setforeground(OXTInterfaceSystemColorSettings() . selection_handle_color);
 	for (int i=0; i<3; i++)
 	{
 		dc->fillarc(rects[i], 0, 360);
@@ -267,35 +267,35 @@ void MCGradientEditTool::drawhandles(MCDC *dc)
 	dc->setquality(QUALITY_DEFAULT);
 }
 
-void MCGradientEditTool::gradient_rects(const MCGradientFill *gradient, MCRectangle *rects)
+void OXTGradientEditTool::gradient_rects(const OXTGradientFill *gradient, OXTRectangle *rects)
 {
-	rects[0].width = rects[0].height = MCsizewidth;
-	rects[0].x = gradient->origin.x - MCsizewidth / 2;
-	rects[0].y = gradient->origin.y - MCsizewidth / 2;
-	rects[1].width = rects[1].height = MCsizewidth;
-	rects[1].x = gradient->primary.x - MCsizewidth / 2;
-	rects[1].y = gradient->primary.y - MCsizewidth / 2;
-	rects[2].width = rects[2].height = MCsizewidth;
-	rects[2].x = gradient->secondary.x - MCsizewidth / 2;
-	rects[2].y = gradient->secondary.y - MCsizewidth / 2;
+	rects[0].width = rects[0].height = OXTsizewidth;
+	rects[0].x = gradient->origin.x - OXTsizewidth / 2;
+	rects[0].y = gradient->origin.y - OXTsizewidth / 2;
+	rects[1].width = rects[1].height = OXTsizewidth;
+	rects[1].x = gradient->primary.x - OXTsizewidth / 2;
+	rects[1].y = gradient->primary.y - OXTsizewidth / 2;
+	rects[2].width = rects[2].height = OXTsizewidth;
+	rects[2].x = gradient->secondary.x - OXTsizewidth / 2;
+	rects[2].y = gradient->secondary.y - OXTsizewidth / 2;
 }
 
-MCRectangle MCGradientEditTool::drawrect()
+OXTRectangle OXTGradientEditTool::drawrect()
 {
-    MCRectangle drect = {0,0,0,0};
-	MCGradientFill *gradient = getgradient();
+    OXTRectangle drect = {0,0,0,0};
+	OXTGradientFill *gradient = getgradient();
 	if (gradient == NULL)
     {
         return drect;
 	}
 
-	MCRectangle rects[3];
+	OXTRectangle rects[3];
 	gradient_rects(gradient, rects);
-	drect = MCU_union_rect(rects[0], rects[1]);
-	return MCU_union_rect(drect, rects[2]);
+	drect = OXTU_union_rect(rects[0], rects[1]);
+	return OXTU_union_rect(drect, rects[2]);
 }
 
-MCPolygonEditTool::MCPolygonEditTool(MCGraphic *p_graphic) :
+OXTPolygonEditTool::OXTPolygonEditTool(OXTGraphic *p_graphic) :
     graphic(p_graphic),
     m_polygon_edit_point(kInvalidEditPoint),
     m_path_start_point(0),
@@ -305,34 +305,34 @@ MCPolygonEditTool::MCPolygonEditTool(MCGraphic *p_graphic) :
     ;
 }
 
-MCEditMode MCPolygonEditTool::type()
+OXTEditMode OXTPolygonEditTool::type()
 {
-	return kMCEditModePolygon;
+	return kOXTEditModePolygon;
 }
 
-uint4 MCPolygonEditTool::handle_under_point(int2 x, int2 y)
+uint4 OXTPolygonEditTool::handle_under_point(int2 x, int2 y)
 {
 	uint4 npts = graphic->getnumpoints();
 
-    MCAutoArray<MCRectangle> t_rects;
+    OXTAutoArray<OXTRectangle> t_rects;
     if (!t_rects . New(npts))
         return -1;
     
 	point_rects(t_rects . Ptr());
 
 	for (uint4 i=0; i<npts; i++)
-		if (MCU_point_in_rect(t_rects[i], x, y))
+		if (OXTU_point_in_rect(t_rects[i], x, y))
 			return i;
 
 	return -1;
 }
 
-bool MCPolygonEditTool::mdown(int2 x, int2 y, uint2 which)
+bool OXTPolygonEditTool::mdown(int2 x, int2 y, uint2 which)
 {
 	uint4 npts = graphic->getnumpoints();
-	MCPoint *pts = graphic->getpoints();
+	OXTPoint *pts = graphic->getpoints();
 
-    MCAutoArray<MCRectangle> t_rects;
+    OXTAutoArray<OXTRectangle> t_rects;
     if (!t_rects . New(npts))
         return false;
 
@@ -348,7 +348,7 @@ bool MCPolygonEditTool::mdown(int2 x, int2 y, uint2 which)
 
 	for (; i < npts; i++)
 	{
-		if (MCU_point_in_rect(t_rects[i], x, y))
+		if (OXTU_point_in_rect(t_rects[i], x, y))
 		{
 			m_polygon_edit_point = i;
 			xoffset = x - pts[i].x;
@@ -368,7 +368,7 @@ bool MCPolygonEditTool::mdown(int2 x, int2 y, uint2 which)
 	return (m_polygon_edit_point != kInvalidEditPoint);
 }
 
-bool MCPolygonEditTool::mfocus(int2 x, int2 y)
+bool OXTPolygonEditTool::mfocus(int2 x, int2 y)
 {
 	if (m_polygon_edit_point == kInvalidEditPoint)
 	{
@@ -378,14 +378,14 @@ bool MCPolygonEditTool::mfocus(int2 x, int2 y)
 
 		if (t_npts > 0)
 		{
-            MCAutoArray<MCRectangle> t_rects;
+            OXTAutoArray<OXTRectangle> t_rects;
             if (!t_rects . New(t_npts))
                 return false;
             
 			point_rects(t_rects . Ptr());
 			for (int i=0; i<t_npts; i++)
 			{
-				if (MCU_point_in_rect(t_rects[i], x, y))
+				if (OXTU_point_in_rect(t_rects[i], x, y))
 				{
 					t_focus = true;
 					break;
@@ -401,7 +401,7 @@ bool MCPolygonEditTool::mfocus(int2 x, int2 y)
 	//   there is none any more in the place of the one that is dragged, that is
 	//   the end of it.
 	uint4 npts = graphic->getnumpoints();
-	MCPoint *pts = graphic->getpoints();
+	OXTPoint *pts = graphic->getpoints();
 	if (m_polygon_edit_point >= npts || pts[m_polygon_edit_point].x == MININT2 ||
 	    (closed && (m_path_start_point >= npts || pts[m_path_start_point].x == MININT2)))
 	{
@@ -416,7 +416,7 @@ bool MCPolygonEditTool::mfocus(int2 x, int2 y)
 	return true;
 }
 
-bool MCPolygonEditTool::mup(int2 x, int2 y, uint2 which)
+bool OXTPolygonEditTool::mup(int2 x, int2 y, uint2 which)
 {
 	if (m_polygon_edit_point != kInvalidEditPoint)
 	{
@@ -427,13 +427,13 @@ bool MCPolygonEditTool::mup(int2 x, int2 y, uint2 which)
 		return false;
 }
 
-void MCPolygonEditTool::drawhandles(MCDC *dc)
+void OXTPolygonEditTool::drawhandles(OXTDC *dc)
 {
 	uint4 npts = graphic->getnumpoints();
 
 	if (npts > 0)
 	{
-        MCAutoArray<MCRectangle> t_rects;
+        OXTAutoArray<OXTRectangle> t_rects;
         if (!t_rects . New(npts))
             return;
         
@@ -446,7 +446,7 @@ void MCPolygonEditTool::drawhandles(MCDC *dc)
 		dc->setlineatts(1, LineSolid, CapButt, JoinBevel);
 		dc -> setquality(graphic->getflag(F_G_ANTI_ALIASED) ? QUALITY_SMOOTH : QUALITY_DEFAULT);
 		
-		dc->setforeground(MCInterfaceSystemColorSettings() . selection_handle_color);
+		dc->setforeground(OXTInterfaceSystemColorSettings() . selection_handle_color);
 
 		for (uint4 i=0; i<npts; i++)
 		{
@@ -457,10 +457,10 @@ void MCPolygonEditTool::drawhandles(MCDC *dc)
 	}
 }
 
-void MCPolygonEditTool::point_rects(MCRectangle *rects)
+void OXTPolygonEditTool::point_rects(OXTRectangle *rects)
 {
 	uint4 npts = graphic->getnumpoints();
-	MCPoint *pts = graphic->getpoints();
+	OXTPoint *pts = graphic->getpoints();
 
 	for (uint4 i=0; i<npts; i++)
 	{
@@ -471,20 +471,20 @@ void MCPolygonEditTool::point_rects(MCRectangle *rects)
 		}
 		else
 		{
-			rects[i].width = rects[i].height = MCsizewidth;
-			rects[i].x = pts[i].x - MCsizewidth / 2;
-			rects[i].y = pts[i].y - MCsizewidth / 2;
+			rects[i].width = rects[i].height = OXTsizewidth;
+			rects[i].x = pts[i].x - OXTsizewidth / 2;
+			rects[i].y = pts[i].y - OXTsizewidth / 2;
 		}
 	}
 }
 
-MCRectangle MCPolygonEditTool::drawrect()
+OXTRectangle OXTPolygonEditTool::drawrect()
 {
 	uint4 npts = graphic->getnumpoints();
 
-	MCRectangle drect = {0,0,0,0};
+	OXTRectangle drect = {0,0,0,0};
 
-    MCAutoArray<MCRectangle> t_rects;
+    OXTAutoArray<OXTRectangle> t_rects;
     if (!t_rects . New(npts))
         return drect;
     
@@ -492,7 +492,7 @@ MCRectangle MCPolygonEditTool::drawrect()
     
 	for (uint4 i = 0; i < npts; i++)
 	{
-		drect = MCU_union_rect(drect, t_rects[i]);
+		drect = OXTU_union_rect(drect, t_rects[i]);
 	}
 	return drect;
 }

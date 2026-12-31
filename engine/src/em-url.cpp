@@ -32,42 +32,42 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Functions implemented in em-url.js
  * ---------------------------------------------------------------- */
 
-extern "C" bool MCEmscriptenUrlLoad(const unichar_t *p_url,
+extern "C" bool OXTEmscriptenUrlLoad(const unichar_t *p_url,
                                     uint32_t p_url_length,
                                     const unichar_t *p_headers,
                                     uint32_t p_headers_length,
                                     uint32_t p_timeout,
-                                    MCSystemUrlCallback p_callback,
+                                    OXTSystemUrlCallback p_callback,
                                     void *p_context);
 
-typedef bool (*MCEmscriptenUrlSendFunction)(const unichar_t *p_url,
+typedef bool (*OXTEmscriptenUrlSendFunction)(const unichar_t *p_url,
                                             uint32_t p_url_length,
                                             const unichar_t *p_headers,
                                             uint32_t p_headers_length,
                                             const byte_t *p_data,
                                             uint32_t p_data_length,
                                             uint32_t p_timeout,
-                                            MCSystemUrlCallback p_callback,
+                                            OXTSystemUrlCallback p_callback,
                                             void *p_context);
 
-extern "C" bool MCEmscriptenUrlPost(const unichar_t *p_url,
+extern "C" bool OXTEmscriptenUrlPost(const unichar_t *p_url,
                                     uint32_t p_url_length,
                                     const unichar_t *p_headers,
                                     uint32_t p_headers_length,
                                     const byte_t *p_data,
                                     uint32_t p_data_length,
                                     uint32_t p_timeout,
-                                    MCSystemUrlCallback p_callback,
+                                    OXTSystemUrlCallback p_callback,
                                     void *p_context);
 
-extern "C" bool MCEmscriptenUrlPut(const unichar_t *p_url,
+extern "C" bool OXTEmscriptenUrlPut(const unichar_t *p_url,
                                    uint32_t p_url_length,
                                    const unichar_t *p_headers,
                                    uint32_t p_headers_length,
                                    const byte_t *p_data,
                                    uint32_t p_data_length,
                                    uint32_t p_timeout,
-                                   MCSystemUrlCallback p_callback,
+                                   OXTSystemUrlCallback p_callback,
                                    void *p_context);
 
 /* ----------------------------------------------------------------
@@ -75,43 +75,43 @@ extern "C" bool MCEmscriptenUrlPut(const unichar_t *p_url,
  * ---------------------------------------------------------------- */
 
 bool
-MCSystemLoadUrl(MCStringRef p_url,
-                MCSystemUrlCallback p_callback,
+OXTSystemLoadUrl(OXTStringRef p_url,
+                OXTSystemUrlCallback p_callback,
                 void *p_context)
 {
-	MCAutoStringRefAsUTF16String t_url_u16;
+	OXTAutoStringRefAsUTF16String t_url_u16;
 	if (!t_url_u16.Lock(p_url))
 	{
 		return false;
 	}
 
-	MCAutoStringRefAsUTF16String t_headers_u16;
-	if (!t_headers_u16.Lock(MCNetworkConnectionSettings() . http_headers))
+	OXTAutoStringRefAsUTF16String t_headers_u16;
+	if (!t_headers_u16.Lock(OXTNetworkConnectionSettings() . http_headers))
 	{
 		return false;
 	}
 
-	return MCEmscriptenUrlLoad(t_url_u16.Ptr(), t_url_u16.Size(),
+	return OXTEmscriptenUrlLoad(t_url_u16.Ptr(), t_url_u16.Size(),
 	                           t_headers_u16.Ptr(), t_headers_u16.Size(),
-	                           MCNetworkConnectionSettings() . socket_timeout,
+	                           OXTNetworkConnectionSettings() . socket_timeout,
 	                           p_callback, p_context);
 }
 
 static bool
-MCEmscriptenUrlSend(MCEmscriptenUrlSendFunction p_send,
-                    MCStringRef p_url,
-                    MCDataRef p_data,
-                    MCSystemUrlCallback p_callback,
+OXTEmscriptenUrlSend(OXTEmscriptenUrlSendFunction p_send,
+                    OXTStringRef p_url,
+                    OXTDataRef p_data,
+                    OXTSystemUrlCallback p_callback,
                     void *p_context)
 {
-	MCAutoStringRefAsUTF16String t_url_u16;
+	OXTAutoStringRefAsUTF16String t_url_u16;
 	if (!t_url_u16.Lock(p_url))
 	{
 		return false;
 	}
 
-	MCAutoStringRefAsUTF16String t_headers_u16;
-	if (!t_headers_u16.Lock(MCNetworkConnectionSettings() . http_headers))
+	OXTAutoStringRefAsUTF16String t_headers_u16;
+	if (!t_headers_u16.Lock(OXTNetworkConnectionSettings() . http_headers))
 	{
 		return false;
 	}
@@ -119,130 +119,130 @@ MCEmscriptenUrlSend(MCEmscriptenUrlSendFunction p_send,
 	/* The data is copied before this returns */
 	return p_send(t_url_u16.Ptr(), t_url_u16.Size(),
 	              t_headers_u16.Ptr(), t_headers_u16.Size(),
-	              MCDataGetBytePtr(p_data), MCDataGetLength(p_data),
-	              MCNetworkConnectionSettings() . socket_timeout,
+	              OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data),
+	              OXTNetworkConnectionSettings() . socket_timeout,
 	              p_callback, p_context);
 }
 
 bool
-MCSystemPostUrl(MCStringRef p_url,
-                MCDataRef p_data,
+OXTSystemPostUrl(OXTStringRef p_url,
+                OXTDataRef p_data,
                 uint32_t p_length,
-                MCSystemUrlCallback p_callback,
+                OXTSystemUrlCallback p_callback,
                 void *p_context)
 {
-	return MCEmscriptenUrlSend(MCEmscriptenUrlPost, p_url, p_data,
+	return OXTEmscriptenUrlSend(OXTEmscriptenUrlPost, p_url, p_data,
 	                           p_callback, p_context);
 }
 
 bool
-MCSystemPutUrl(MCStringRef p_url,
-               MCDataRef p_data,
+OXTSystemPutUrl(OXTStringRef p_url,
+               OXTDataRef p_data,
                uint32_t p_length,
-               MCSystemUrlCallback p_callback,
+               OXTSystemUrlCallback p_callback,
                void *p_context)
 {
-	return MCEmscriptenUrlSend(MCEmscriptenUrlPut, p_url, p_data,
+	return OXTEmscriptenUrlSend(OXTEmscriptenUrlPut, p_url, p_data,
 	                           p_callback, p_context);
 }
 
 /* ---------------------------------------------------------------- */
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackStarted(MCSystemUrlCallback p_callback,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackStarted(OXTSystemUrlCallback p_callback,
                                void *p_context)
 {
-	p_callback(p_context, kMCSystemUrlStatusStarted, nil);
+	p_callback(p_context, kOXTSystemUrlStatusStarted, nil);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackProgress(uint32_t p_loaded_length,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackProgress(uint32_t p_loaded_length,
                                 int32_t p_total_length,
-                                MCSystemUrlCallback p_callback,
+                                OXTSystemUrlCallback p_callback,
                                 void *p_context)
 {
 	/* Dispatch the callback.  We need to send two messages: one with
 	 * the total length of the data being transferred, and one with
 	 * the length transferred so far. */
-	p_callback(p_context, kMCSystemUrlStatusNegotiated, &p_total_length);
-	p_callback(p_context, kMCSystemUrlStatusLoadingProgress, &p_loaded_length);
+	p_callback(p_context, kOXTSystemUrlStatusNegotiated, &p_total_length);
+	p_callback(p_context, kOXTSystemUrlStatusLoadingProgress, &p_loaded_length);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackUploading(uint32_t p_sent_length,
-                                 MCSystemUrlCallback p_callback,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackUploading(uint32_t p_sent_length,
+                                 OXTSystemUrlCallback p_callback,
                                  void *p_context)
 {
-	p_callback(p_context, kMCSystemUrlStatusUploading, &p_sent_length);
+	p_callback(p_context, kOXTSystemUrlStatusUploading, &p_sent_length);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackUploaded(uint32_t p_sent_length,
-                                MCSystemUrlCallback p_callback,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackUploaded(uint32_t p_sent_length,
+                                OXTSystemUrlCallback p_callback,
                                 void *p_context)
 {
-	p_callback(p_context, kMCSystemUrlStatusUploaded, &p_sent_length);
+	p_callback(p_context, kOXTSystemUrlStatusUploaded, &p_sent_length);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackFinished(const byte_t *p_data,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackFinished(const byte_t *p_data,
                                 uint32_t p_data_length,
-                                MCSystemUrlCallback p_callback,
+                                OXTSystemUrlCallback p_callback,
                                 void *p_context)
 {
 	/* Assemble the request data */
-	MCAutoDataRef t_data;
-	if (!MCDataCreateWithBytes(p_data, p_data_length, &t_data))
+	OXTAutoDataRef t_data;
+	if (!OXTDataCreateWithBytes(p_data, p_data_length, &t_data))
 	{
-		t_data = kMCEmptyData;
+		t_data = kOXTEmptyData;
 	}
 
 	/* Dispatch the callback. We need to send two messages: a progress
 	 * message with the data received, and a finished message. */
-	p_callback(p_context, kMCSystemUrlStatusLoading, *t_data);
-	p_callback(p_context, kMCSystemUrlStatusFinished, nil);
+	p_callback(p_context, kOXTSystemUrlStatusLoading, *t_data);
+	p_callback(p_context, kOXTSystemUrlStatusFinished, nil);
 }
 
 /* A response with an error status (400 or more): the page that the
  * server sent, then the error, "<status> <reason>", as on iOS and
  * Android */
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackHttpError(const byte_t *p_data,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackHttpError(const byte_t *p_data,
                                  uint32_t p_data_length,
                                  const unichar_t *p_error,
                                  uint32_t p_error_length,
-                                 MCSystemUrlCallback p_callback,
+                                 OXTSystemUrlCallback p_callback,
                                  void *p_context)
 {
-	MCAutoDataRef t_data;
-	if (!MCDataCreateWithBytes(p_data, p_data_length, &t_data))
+	OXTAutoDataRef t_data;
+	if (!OXTDataCreateWithBytes(p_data, p_data_length, &t_data))
 	{
-		t_data = kMCEmptyData;
+		t_data = kOXTEmptyData;
 	}
 
-	MCAutoStringRef t_error;
-	if (!MCStringCreateWithChars(p_error, p_error_length, &t_error))
+	OXTAutoStringRef t_error;
+	if (!OXTStringCreateWithChars(p_error, p_error_length, &t_error))
 	{
-		t_error = kMCEmptyString;
+		t_error = kOXTEmptyString;
 	}
 
-	p_callback(p_context, kMCSystemUrlStatusLoading, *t_data);
-	p_callback(p_context, kMCSystemUrlStatusError, *t_error);
+	p_callback(p_context, kOXTSystemUrlStatusLoading, *t_data);
+	p_callback(p_context, kOXTSystemUrlStatusError, *t_error);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenUrlCallbackError(const unichar_t *p_error,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenUrlCallbackError(const unichar_t *p_error,
                              uint32_t p_error_length,
-                             MCSystemUrlCallback p_callback,
+                             OXTSystemUrlCallback p_callback,
                              void *p_context)
 {
 	/* Assemble the error information string */
-	MCAutoStringRef t_error;
-	if (!MCStringCreateWithChars(p_error, p_error_length, &t_error))
+	OXTAutoStringRef t_error;
+	if (!OXTStringCreateWithChars(p_error, p_error_length, &t_error))
 	{
-		t_error = kMCEmptyString;
+		t_error = kOXTEmptyString;
 	}
 
 	/* Dispatch the callback */
-	p_callback(p_context, kMCSystemUrlStatusError, *t_error);
+	p_callback(p_context, kOXTSystemUrlStatusError, *t_error);
 }

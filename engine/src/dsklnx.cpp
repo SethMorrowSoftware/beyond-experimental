@@ -109,8 +109,8 @@ static Boolean alarmpending;
 // MW-2013-10-08: [[ Bug 11259 ]] We use our own tables on linux since
 //   we use a fixed locale which isn't available on all systems.
 #if !defined(_LINUX_SERVER) && !defined(_LINUX_DESKTOP)
-uint1 *MClowercasingtable = NULL;
-uint1 *MCuppercasingtable = NULL;
+uint1 *OXTlowercasingtable = NULL;
+uint1 *OXTuppercasingtable = NULL;
 #endif
 
 //
@@ -185,7 +185,7 @@ int inet_aton(const char *cp, struct in_addr *inp)
 }
 #endif
 
-// Set by the SIGCHLD handler for MCS_handlechildexits
+// Set by the SIGCHLD handler for OXTS_handlechildexits
 static volatile sig_atomic_t s_child_exited = 0;
 
 // OXT-Beyond: how the engine ends after a crash: a SIGSEGV, SIGBUS or
@@ -221,18 +221,18 @@ static void print_crash_message(int p_signal)
     // A crash after the engine has ended (X_close has released its path and
     // cleared it): there is no path left to name, and the line says so
     // rather than converting a string that is not there.
-    if (MCStartupGetEnginePath() == nullptr)
+    if (OXTStartupGetEnginePath() == nullptr)
     {
         fprintf(stderr, "(engine closed) exiting on signal %d\n", p_signal);
         return;
     }
     {
-        t_length = MCStringGetLength(MCStartupGetEnginePath());
+        t_length = OXTStringGetLength(OXTStartupGetEnginePath());
         t_is_ascii = t_length < sizeof(t_ascii);
     }
     for (uindex_t i = 0; t_is_ascii && i < t_length; i++)
     {
-        unichar_t t_char = MCStringGetCharAtIndex(MCStartupGetEnginePath(), i);
+        unichar_t t_char = OXTStringGetCharAtIndex(OXTStartupGetEnginePath(), i);
         if (t_char == 0 || t_char >= 0x80)
             t_is_ascii = false;
         else
@@ -246,8 +246,8 @@ static void print_crash_message(int p_signal)
         return;
     }
 
-    MCAutoStringRefAsSysString t_cmd;
-    /* UNCHECKED */ t_cmd.Lock(MCStartupGetEnginePath());
+    OXTAutoStringRefAsSysString t_cmd;
+    /* UNCHECKED */ t_cmd.Lock(OXTStartupGetEnginePath());
     fprintf(stderr, "%s exiting on signal %d\n", *t_cmd, p_signal);
 }
 
@@ -262,9 +262,9 @@ static void print_crash_message(int p_signal)
 // a script worked, more or less.
 //
 // So the handler only makes a note of the signal. The engine answers it itself,
-// where a script may run: in the loops that wait for events (MCUIDC::siguser),
+// where a script may run: in the loops that wait for events (OXTUIDC::siguser),
 // those of the GTK dialogs too, and between two statements of a script
-// (MCActionsRunAfterStatement, actions.h).
+// (OXTActionsRunAfterStatement, actions.h).
 //
 // Getting there can take long. A statement can, the display can have stopped
 // answering, a library can wait for something else. After a time the signal is
@@ -281,7 +281,7 @@ static volatile sig_atomic_t s_ending = 0;
 // It is a handler that answers
 static volatile sig_atomic_t s_answering_in_handler = 0;
 
-// In the loop of a browser (MCLinuxTermHold)
+// In the loop of a browser (OXTLinuxTermHold)
 static bool s_term_held = false;
 
 // The seconds between two ALRM signals (Alarm), 0 for none
@@ -328,7 +328,7 @@ static bool has_no_windows(void)
 #if defined(_LINUX_SERVER)
     return true;
 #else
-    return !MCStartupHasUI();
+    return !OXTStartupHasUI();
 #endif
 }
 
@@ -338,19 +338,19 @@ static bool ask_to_end(void)
 {
     // Before there is a default stack (the engine is starting) there is
     // nothing to ask
-    if (MCDefaultStackGet() == nil)
+    if (OXTDefaultStackGet() == nil)
         return true;
 
-    switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
+    switch (OXTDefaultStackGet()->getcard()->message(OXTM_shut_down_request))
     {
     case ES_NORMAL:
         return false;
     case ES_NOT_HANDLED:
-        // (whether a handler passed it: the same for every MCHandler)
-        if (MCHandler(HT_MESSAGE).getpass())
+        // (whether a handler passed it: the same for every OXTHandler)
+        if (OXTHandler(HT_MESSAGE).getpass())
         {
-            MCDefaultStackGet()->getcard()->message(MCM_shut_down);
-            MCEngineQuit();
+            OXTDefaultStackGet()->getcard()->message(OXTM_shut_down);
+            OXTEngineQuit();
             return false;
         }
     default:
@@ -369,7 +369,7 @@ static void end_on_signal(int p_signal)
     {
         t_status = -1;
         print_crash_message(SIGTERM);
-        MCS_killall();
+        OXTS_killall();
     }
 
     if (s_answering_in_handler)
@@ -403,7 +403,7 @@ static void answer_end_signal(void)
 
     // The script that goes on when the engine does may look at the result next,
     // which the engine's own messages clear
-    MCScriptResultKeeper t_result;
+    OXTScriptResultKeeper t_result;
 
     s_term_answering = 1;
     if (ask_to_end())
@@ -415,7 +415,7 @@ static void answer_end_signal(void)
 
 // Called where a script may run. True when one has answered a TERM: it may have
 // sent a message that is due now
-bool MCS_answerendsignal(void)
+bool OXTS_answerendsignal(void)
 {
     // A TERM that comes while the engine is ending (X_close has started, or it
     // is about to) changes nothing: the engine goes on ending. The stacks are
@@ -423,24 +423,24 @@ bool MCS_answerendsignal(void)
     // standalone with a TERM when it is done. The standalone was sometimes still
     // deleting the browser's files as it quit, and crashed. A desktop logging
     // out sends a TERM to a program that is quitting in the same way.
-    if (s_end_signal == 0 || X_is_closing() || MCEngineIsQuitting())
+    if (s_end_signal == 0 || X_is_closing() || OXTEngineIsQuitting())
         return false;
     answer_end_signal();
     return true;
 }
 
-// Called between two statements of a script (MCActionsDoRunSome, actions.cpp)
-void MCS_answerendsignalafterstatement(void)
+// Called between two statements of a script (OXTActionsDoRunSome, actions.cpp)
+void OXTS_answerendsignalafterstatement(void)
 {
     // Not in the loop of a browser: the event loop does it as soon as that has
     // ended. And not while an error is on its way to what handles it: another
     // script, run now, would lose it
-    if (s_end_signal != 0 && (s_term_held || !MCeerror->isempty()))
+    if (s_end_signal != 0 && (s_term_held || !OXTeerror->isempty()))
     {
-        MCActionsSchedule(kMCActionsAnswerEndSignal);
+        OXTActionsSchedule(kOXTActionsAnswerEndSignal);
         return;
     }
-    MCS_answerendsignal();
+    OXTS_answerendsignal();
 }
 
 // (in a handler)
@@ -456,7 +456,7 @@ static void note_end_signal(int p_signal)
         s_end_deadline = clock_seconds(CLOCK_MONOTONIC) + (p_signal == SIGTERM ? TERM_LIMIT : END_LIMIT);
         s_end_signal = p_signal;
     }
-    MCActionsSchedule(kMCActionsAnswerEndSignal);
+    OXTActionsSchedule(kOXTActionsAnswerEndSignal);
     set_timer(END_REMINDER);
 }
 
@@ -490,7 +490,7 @@ static void check_end_signal(void *p_context)
 
     // (again: the signal may have come in the middle of a change to the
     // engine's list of actions)
-    MCActionsSchedule(kMCActionsAnswerEndSignal);
+    OXTActionsSchedule(kOXTActionsAnswerEndSignal);
 
     static real64_t s_used = 0;
     real64_t t_used = clock_seconds(CLOCK_THREAD_CPUTIME_ID);
@@ -530,13 +530,13 @@ static void hand_to_main_thread(int sig)
 
 #if defined(_LINUX_DESKTOP)
 
-MCLinuxTermHold::MCLinuxTermHold(void)
+OXTLinuxTermHold::OXTLinuxTermHold(void)
 {
     m_was_held = s_term_held;
     s_term_held = true;
 }
 
-MCLinuxTermHold::~MCLinuxTermHold(void)
+OXTLinuxTermHold::~OXTLinuxTermHold(void)
 {
     s_term_held = m_was_held;
 }
@@ -555,10 +555,10 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     switch (sig)
     {
     case SIGUSR1:
-        MCUserSignalCame(1);
+        OXTUserSignalCame(1);
         break;
     case SIGUSR2:
-        MCUserSignalCame(2);
+        OXTUserSignalCame(2);
         break;
     case SIGTERM:
         note_end_signal(sig);
@@ -567,7 +567,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     case SIGBUS:
     case SIGSEGV:
         print_crash_message(sig);
-        MCUnixKillProcessesAfterCrash();
+        OXTUnixKillProcessesAfterCrash();
         exit_after_crash(-1);
         break;
     case SIGHUP:
@@ -575,7 +575,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     case SIGQUIT:
     case SIGIOT:
             fprintf(stderr,"\n\nGot SIGIOT\n");
-        if (!MCStartupHasUI())
+        if (!OXTStartupHasUI())
         {
             // An abort is a crash (exit_after_crash); a HUP, INT or QUIT
             // is a request to end
@@ -584,7 +584,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             note_end_signal(sig);
             break;
         }
-        MCEngineAbortScripts();
+        OXTEngineAbortScripts();
         break;
     case SIGFPE:
         errno = EDOM;
@@ -592,7 +592,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     case SIGCHLD:
         {
             // OXT-Beyond, from HyperXTalk (Stam Kapetanakis, 2026-11-06):
-            // MCS_checkprocesses calls waitpid(), which can change errno,
+            // OXTS_checkprocesses calls waitpid(), which can change errno,
             // and a signal handler must leave errno as it found it. Code
             // the signal interrupted between a system call and its errno
             // check (shell()'s read loop, whose "try again" must not turn
@@ -601,7 +601,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             int t_saved_errno = errno;
 #if defined(_LINUX_DESKTOP)
             // OXT-Beyond: a player whose mplayer has ended is told so in the
-            // event loop (MCS_handlechildexits), not here: telling it posts a
+            // event loop (OXTS_handlechildexits), not here: telling it posts a
             // message and destroys its window, which allocate memory and call
             // X, and a signal handler must do neither (the engine hung now and
             // then at the end of a movie, when the signal came during an
@@ -611,14 +611,14 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             // engine does nothing here, as before: its shell waits for its
             // own child, which a check from here could reap first.)
             s_child_exited = 1;
-            if (MCPlayer::getplayers() == nil && MPlayer::getlastwindow() == DNULL)
-                MCS_checkprocesses();
+            if (OXTPlayer::getplayers() == nil && MPlayer::getlastwindow() == DNULL)
+                OXTS_checkprocesses();
 #endif /* LINUX_DESKTOP */
             errno = t_saved_errno;
         }
         break;
     case SIGALRM:
-        MCAlarmGoesOff();
+        OXTAlarmGoesOff();
         check_end_signal(p_context);
 #ifdef NOITIMERS
 
@@ -633,7 +633,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     return;
 }
 
-// OXT-Beyond: called by the event loop (MCScreenDC::wait). When a child
+// OXT-Beyond: called by the event loop (OXTScreenDC::wait). When a child
 // process has ended since the last call, each player whose mplayer has
 // ended stops (it gets playStopped, a disposable one is deleted), and the
 // processes of open process and shell are checked.
@@ -641,11 +641,11 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
 // A player whose movie GStreamer has played to its end (lnxgstplayer.cpp:
 // GLib's main loop, which the engine runs, hears of it) stops in the same
 // way, so a script sees the same messages whichever of the two played it.
-void MCS_handlechildexits(void)
+void OXTS_handlechildexits(void)
 {
     bool t_child_exited = s_child_exited != 0;
 #if defined(_LINUX_DESKTOP)
-    bool t_movie_ended = MCGstPlayer::TakeAnyEnded();
+    bool t_movie_ended = OXTGstPlayer::TakeAnyEnded();
 #else
     bool t_movie_ended = false;
 #endif
@@ -654,10 +654,10 @@ void MCS_handlechildexits(void)
     s_child_exited = 0;
 
 #if defined(_LINUX_DESKTOP)
-    MCPlayerHandle t_player(MCPlayer::getplayers());
+    OXTPlayerHandle t_player(OXTPlayer::getplayers());
     while (t_player.IsValid())
     {
-        MCPlayerHandle t_next = t_player -> getnextplayer();
+        OXTPlayerHandle t_next = t_player -> getnextplayer();
         pid_t t_pid = t_player -> getpid();
         if ((t_child_exited && t_pid > 0 && waitpid(t_pid, NULL, WNOHANG) == t_pid) ||
             (t_movie_ended && t_player -> takeended()))
@@ -667,14 +667,14 @@ void MCS_handlechildexits(void)
             if (t_player -> isdisposable())
                 t_player -> playstop();
             else
-                MCscreen -> delaymessage(t_player, MCM_play_stopped, NULL, NULL);
+                OXTscreen -> delaymessage(t_player, OXTM_play_stopped, NULL, NULL);
         }
         t_player = t_next;
     }
 #endif /* LINUX_DESKTOP */
 
     if (t_child_exited)
-        MCS_checkprocesses();
+        OXTS_checkprocesses();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -696,20 +696,20 @@ void MCS_handlechildexits(void)
 //     second had opened it;
 //   - the document went into the script's text in quotes, so a path that
 //     held a quote broke the script and opened nothing.
-// Now the program runs on its own (MCLinuxRunProgram), the engine keeps no
+// Now the program runs on its own (OXTLinuxRunProgram), the engine keeps no
 // record of it, and the document is its one argument. `the openProcesses`
 // no longer lists xdg-open after a launch.
-static bool MCLinuxOpenWithDesktop(const char *p_document)
+static bool OXTLinuxOpenWithDesktop(const char *p_document)
 {
     const char *t_xdg[] = { "xdg-open", p_document, NULL };
-    if (MCLinuxRunProgram(t_xdg, false))
+    if (OXTLinuxRunProgram(t_xdg, false))
         return true;
 
     const char *t_gnome_session = getenv("GNOME_DESKTOP_SESSION_ID");
     if (t_gnome_session != NULL && *t_gnome_session != 0)
     {
         const char *t_gnome[] = { "gnome-open", p_document, NULL };
-        if (MCLinuxRunProgram(t_gnome, false))
+        if (OXTLinuxRunProgram(t_gnome, false))
             return true;
     }
 
@@ -717,10 +717,10 @@ static bool MCLinuxOpenWithDesktop(const char *p_document)
     if (t_kde_session != NULL && *t_kde_session != 0)
     {
         const char *t_kde[] = { "kde-open", p_document, NULL };
-        if (MCLinuxRunProgram(t_kde, false))
+        if (OXTLinuxRunProgram(t_kde, false))
             return true;
         const char *t_kfm[] = { "kfmclient", "exec", p_document, NULL };
-        if (MCLinuxRunProgram(t_kfm, false))
+        if (OXTLinuxRunProgram(t_kfm, false))
             return true;
     }
 
@@ -728,7 +728,7 @@ static bool MCLinuxOpenWithDesktop(const char *p_document)
 }
 #endif
 
-// Sleeps for p_seconds at most, for what the engine waits for (MCUnixWait) and
+// Sleeps for p_seconds at most, for what the engine waits for (OXTUnixWait) and
 // what comes from p_descriptor, and for all that GLib, and so GTK, waits for: the
 // display, a timer, something to read. Whether anything came.
 static bool wait_with_glib(double p_seconds, int p_descriptor)
@@ -739,7 +739,7 @@ static bool wait_with_glib(double p_seconds, int p_descriptor)
 
     // The first is not GLib's. Its own GPollFD is a struct pollfd: GLib calls poll()
     // with them. (Another thread can have added one meanwhile.)
-    MCAutoArray<struct pollfd> t_descriptors;
+    OXTAutoArray<struct pollfd> t_descriptors;
     GPollFD *t_glib_descriptors;
     gint t_glib_deadline, t_count = 0, t_room;
     do
@@ -764,29 +764,29 @@ static bool wait_with_glib(double p_seconds, int p_descriptor)
     // A source that is not ready and has a deadline of 0 all the same is to be
     // looked at again soon. That of Chromium's message loop is like that from the
     // first browser on until the engine quits, as the engine runs that loop in
-    // pieces (MCScreenDC::DoRunloopActions). The engine did not sleep at all
+    // pieces (OXTScreenDC::DoRunloopActions). The engine did not sleep at all
     // then, and took most of a processor's time. It looks as often now as it runs
     // the loop.
     if (t_ready)
         p_seconds = 0.0;
     else if (t_glib_deadline == 0)
-        p_seconds = MCMin(p_seconds, 0.01);
+        p_seconds = OXTMin(p_seconds, 0.01);
     else if (t_glib_deadline > 0)
-        p_seconds = MCMin(p_seconds, t_glib_deadline / 1000.0);
+        p_seconds = OXTMin(p_seconds, t_glib_deadline / 1000.0);
 
-    if (MCUnixWait(p_seconds, t_descriptors.Ptr(), size_t(t_count) + 1))
+    if (OXTUnixWait(p_seconds, t_descriptors.Ptr(), size_t(t_count) + 1))
         t_ready = true;
 
     // GLib learns what came, and deals with it when the engine next looks for
-    // events (MCScreenDC::EnqueueGdkEvents)
+    // events (OXTScreenDC::EnqueueGdkEvents)
     g_main_context_check(t_context, G_MAXINT, t_glib_descriptors, t_count);
     return t_ready;
 }
 
-class MCLinuxDesktop: public MCLinuxProcesses
+class OXTLinuxDesktop: public OXTLinuxProcesses
 {
 public:
-    virtual MCServiceInterface *QueryService(MCServiceType type)
+    virtual OXTServiceInterface *QueryService(OXTServiceType type)
     {
         // No Linux-specific services
         return nil;
@@ -794,9 +794,9 @@ public:
 
     virtual bool Initialize(void)
     {
-        IO_stdin = MCsystem -> OpenFd(0, kMCOpenFileModeRead);
-        IO_stdout = MCsystem -> OpenFd(1, kMCOpenFileModeWrite);
-        IO_stderr = MCsystem -> OpenFd(2, kMCOpenFileModeWrite);
+        IO_stdin = OXTsystem -> OpenFd(0, kOXTOpenFileModeRead);
+        IO_stdout = OXTsystem -> OpenFd(1, kOXTOpenFileModeWrite);
+        IO_stderr = OXTsystem -> OpenFd(2, kOXTOpenFileModeWrite);
 
         // Internally, LiveCode assumes sorting orders etc are those of en_US.
         // Additionally, the "native" string encoding for Linux is ISO-8859-1
@@ -841,14 +841,14 @@ public:
 		// ST-2015-04-20: [[ Bug 15257 ]] Stdin shouldn't be set to
 		// non-blocking in server.
         if (!IsInteractiveConsole(0))
-            MCS_lnx_nodelay(0);
+            OXTS_lnx_nodelay(0);
 #endif
 
         // MW-2013-10-01: [[ Bug 11160 ]] At the moment NBSP is not considered a space.
-        MCctypetable[160] &= ~(1 << 4);
+        OXTctypetable[160] &= ~(1 << 4);
 
-        MCExecContext ctxt(nil, nil, nil);
-        MCFilesSetShellCommand(ctxt, MCSTR("/bin/sh"));
+        OXTExecContext ctxt(nil, nil, nil);
+        OXTFilesSetShellCommand(ctxt, OXTSTR("/bin/sh"));
         return true;
     }
 
@@ -856,9 +856,9 @@ public:
     {
     }
 
-    virtual void Debug(MCStringRef p_string)
+    virtual void Debug(OXTStringRef p_string)
     {
-		MCAutoStringRefAsSysString t_string;
+		OXTAutoStringRefAsSysString t_string;
 		if (t_string.Lock(p_string))
 			syslog(LOG_DEBUG, "%s", *t_string);
     }
@@ -868,33 +868,33 @@ public:
         // OXT-Beyond: in 64 bits on 32-bit Linux too (sysunxdate.cpp), so
         // that the seconds and timers go on past 19 January 2038; the same
         // gettimeofday as before on 64-bit Linux
-        return MCS_unixnow();
+        return OXTS_unixnow();
     }
 
-    virtual bool GetVersion(MCStringRef& r_string)
+    virtual bool GetVersion(OXTStringRef& r_string)
     {
         struct utsname u;
         uname(&u);
-        MCAutoStringRef t_sysname, t_release;
-        /* UNCHECKED */ MCStringCreateWithSysString(u.sysname, &t_sysname);
-        /* UNCHECKED */ MCStringCreateWithSysString(u.release, &t_release);
-        return MCStringFormat(r_string, "%@ %@", *t_sysname, *t_release);
+        OXTAutoStringRef t_sysname, t_release;
+        /* UNCHECKED */ OXTStringCreateWithSysString(u.sysname, &t_sysname);
+        /* UNCHECKED */ OXTStringCreateWithSysString(u.release, &t_release);
+        return OXTStringFormat(r_string, "%@ %@", *t_sysname, *t_release);
     }
 
-    virtual bool GetMachine(MCStringRef& r_string)
+    virtual bool GetMachine(OXTStringRef& r_string)
     {
         struct utsname u;
         uname(&u);
-        return MCStringCreateWithNativeChars((const char_t *)u.machine, MCCStringLength(u.machine), r_string);
+        return OXTStringCreateWithNativeChars((const char_t *)u.machine, OXTCStringLength(u.machine), r_string);
     }
 
-    virtual bool GetAddress(MCStringRef& r_address)
+    virtual bool GetAddress(OXTStringRef& r_address)
     {
         struct utsname u;
         uname(&u);
-        MCAutoStringRef t_nodename;
-        /* UNCHECKED */ MCStringCreateWithSysString(u.nodename, &t_nodename);
-        return MCStringFormat(r_address, "%@:%@", *t_nodename, MCStartupGetEnginePath());
+        OXTAutoStringRef t_nodename;
+        /* UNCHECKED */ OXTStringCreateWithSysString(u.nodename, &t_nodename);
+        return OXTStringFormat(r_address, "%@:%@", *t_nodename, OXTStartupGetEnginePath());
     }
 
     virtual uint32_t GetProcessId(void)
@@ -904,7 +904,7 @@ public:
 
     virtual void Alarm(real64_t p_when)
     {
-        if (MCStartupHasUI())
+        if (OXTStartupHasUI())
         {
 #ifdef NOITIMERS
             if (p_when != 0.)
@@ -930,7 +930,7 @@ public:
     {
         Boolean wasalarm = alarmpending;
         if (alarmpending)
-            MCS_alarm(0.0);
+            OXTS_alarm(0.0);
 
         struct timeval timeoutval;
         timeoutval.tv_sec = (long)p_when;
@@ -938,7 +938,7 @@ public:
         select(0, NULL, NULL, NULL, &timeoutval);
 
         if (wasalarm)
-            MCS_alarm(CHECK_INTERVAL);
+            OXTS_alarm(CHECK_INTERVAL);
     }
 
     virtual uint32_t TextConvert(const void *p_string, uint32_t p_string_length, void *r_buffer, uint32_t p_buffer_length, uint32_t p_from_charset, uint32_t p_to_charset)
@@ -956,7 +956,7 @@ public:
                 t_input_ptr = (unsigned char*)p_string;
                 t_output_ptr = (uint2*)r_buffer;
 
-                t_count = MCU_min(p_string_length, p_buffer_length / 2);
+                t_count = OXTU_min(p_string_length, p_buffer_length / 2);
                 for(uint32_t i = 0; i < t_count; ++i)
                     t_output_ptr[i] = t_input_ptr[i];
                 t_used = t_count * 2;
@@ -974,7 +974,7 @@ public:
                 t_input_ptr = (uint2*)p_string;
                 t_output_ptr = (unsigned char*)r_buffer;
 
-                t_count = MCU_min(p_string_length / 2, p_buffer_length);
+                t_count = OXTU_min(p_string_length / 2, p_buffer_length);
                 for(uint4 i = 0; i < t_count; ++i)
                     t_output_ptr[i] = (unsigned char)t_input_ptr[i];
                 t_used = t_count;
@@ -1000,7 +1000,7 @@ public:
         const char *t_encoding;
         t_encoding = NULL;
 
-        if (p_input_encoding >= kMCTextEncodingWindowsNative)
+        if (p_input_encoding >= kOXTTextEncodingWindowsNative)
         {
             // OXT-Beyond: a page that is not here, as RTF can name any
             // (\ansicpg0), is read as 1252: its ASCII letters are the same.
@@ -1031,14 +1031,14 @@ public:
             };
 
             for(uint4 i = 0; i < sizeof(s_codepage_map) / sizeof(s_codepage_map[0]); ++i)
-                if (s_codepage_map[i] . codepage == p_input_encoding - kMCTextEncodingWindowsNative)
+                if (s_codepage_map[i] . codepage == p_input_encoding - kOXTTextEncodingWindowsNative)
                 {
                     t_encoding = s_codepage_map[i] . encoding;
                     break;
                 }
 
         }
-        else if (p_input_encoding >= kMCTextEncodingMacNative)
+        else if (p_input_encoding >= kOXTTextEncodingMacNative)
             t_encoding = "MACINTOSH";
 
         // OXT-Beyond: iconv_open gives -1, not NULL, when it has no converter.
@@ -1115,17 +1115,17 @@ public:
     virtual Boolean Poll(real8 p_delay, int p_fd)
     {
         // The alarm that has a script look for Control-period now and then
-        // (MCScreenDC::abortkey) would only end the sleep. (It went on after that
+        // (OXTScreenDC::abortkey) would only end the sleep. (It went on after that
         // only when something had ended it: once the time of a "wait" had passed,
         // Control-period did not stop the script any more.)
         Boolean t_had_alarm = alarmpending;
         if (t_had_alarm)
-            MCS_alarm(0.0);
+            OXTS_alarm(0.0);
 
         Boolean t_something = wait_with_glib(p_delay, p_fd);
 
         if (t_had_alarm)
-            MCS_alarm(CHECK_INTERVAL);
+            OXTS_alarm(CHECK_INTERVAL);
         return t_something;
     }
 
@@ -1144,20 +1144,20 @@ public:
         errno = p_errno;
     }
 
-    virtual void LaunchDocument(MCStringRef p_document)
+    virtual void LaunchDocument(OXTStringRef p_document)
     {
 #ifdef _LINUX_SERVER
-        MCScriptResultSet("not supported");
+        OXTScriptResultSet("not supported");
 #else
         const char * p_mime_type;
         GList * p_args = NULL;
         GnomeVFSMimeApplication * p_gvfs ;
 
-        if (MCLinuxHasLibGnome())
+        if (OXTLinuxHasLibGnome())
         {
             if (gnome_vfs_initialized())
             {
-                MCAutoStringRefAsSysString t_document_sys;
+                OXTAutoStringRefAsSysString t_document_sys;
                 /* UNCHECKED */ t_document_sys.Lock(p_document);
 
                 p_mime_type = gnome_vfs_get_mime_type_for_name(*t_document_sys);
@@ -1170,7 +1170,7 @@ public:
                 }
             }
             else
-                MCScriptResultSet("not supported");
+                OXTScriptResultSet("not supported");
         }
         else
         {
@@ -1179,69 +1179,69 @@ public:
 #endif
     }
 
-    virtual void LaunchUrl(MCStringRef p_document)
+    virtual void LaunchUrl(OXTStringRef p_document)
     {
 #ifdef _LINUX_SERVER
-        MCScriptResultSetValue(MCSTR("no association"));
+        OXTScriptResultSetValue(OXTSTR("no association"));
         return;
 #else
         GError *err = NULL;
-        if (MCLinuxHasLibGnome())
+        if (OXTLinuxHasLibGnome())
         {
-            MCAutoStringRefAsSysString t_document_sys;
+            OXTAutoStringRefAsSysString t_document_sys;
             /* UNCHECKED */ t_document_sys.Lock(p_document);
             if (!gnome_url_show(*t_document_sys, &err))
-                MCScriptResultSet(err->message);
+                OXTScriptResultSet(err->message);
         }
         else
         {
-            MCAutoStringRefAsSysString t_document_sys;
+            OXTAutoStringRefAsSysString t_document_sys;
             if (!t_document_sys.Lock(p_document))
             {
-                MCScriptResultSet("not supported");
+                OXTScriptResultSet("not supported");
                 return;
             }
             // (a bare path that is there comes without %XX, see
-            // MCFilesExecLaunchUrl)
-            if (MCLinuxOpenWithDesktop(*t_document_sys))
-                MCScriptResultClear();
+            // OXTFilesExecLaunchUrl)
+            if (OXTLinuxOpenWithDesktop(*t_document_sys))
+                OXTScriptResultClear();
             else
-                MCScriptResultSet("not supported");
+                OXTScriptResultSet("not supported");
         }
 #endif
     }
 
-    virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
+    virtual void DoAlternateLanguage(OXTStringRef p_script, OXTStringRef p_language)
     {
-        MCScriptResultSet("alternate language not found");
+        OXTScriptResultSet("alternate language not found");
     }
 
-    virtual bool AlternateLanguages(MCListRef& r_list)
+    virtual bool AlternateLanguages(OXTListRef& r_list)
     {
-        r_list = MCValueRetain(kMCEmptyList);
+        r_list = OXTValueRetain(kOXTEmptyList);
         return true;
     }
 
-    virtual bool GetDNSservers(MCListRef& r_list)
+    virtual bool GetDNSservers(OXTListRef& r_list)
     {
-        MCAutoListRef t_list;
+        OXTAutoListRef t_list;
 
-        MCScriptResultClear();
-        MCDefaultStackGet()->domess(MCSTR(DNS_SCRIPT));
+        OXTScriptResultClear();
+        OXTDefaultStackGet()->domess(OXTSTR(DNS_SCRIPT));
 
-        return MCListCreateMutable('\n', &t_list) &&
-            MCListAppend(*t_list, MCScriptResultGet()) &&
-            MCListCopy(*t_list, r_list);
+        return OXTListCreateMutable('\n', &t_list) &&
+            OXTListAppend(*t_list, OXTScriptResultGet()) &&
+            OXTListCopy(*t_list, r_list);
     }
     
-    virtual void ShowMessageDialog(MCStringRef p_title,
-                                   MCStringRef p_message)
+    virtual void ShowMessageDialog(OXTStringRef p_title,
+                                   OXTStringRef p_message)
     {
-        MCAutoStringRefAsUTF8String t_title_utf8;
+        OXTAutoStringRefAsUTF8String t_title_utf8;
         if (!t_title_utf8 . Lock(p_title))
             return;
         
-        MCAutoStringRefAsUTF8String t_message_utf8;
+        OXTAutoStringRefAsUTF8String t_message_utf8;
         if (!t_message_utf8 . Lock(p_message))
             return;
         
@@ -1273,14 +1273,14 @@ public:
     }
 };
 
-MCSystemInterface *MCDesktopCreateLinuxSystem()
+OXTSystemInterface *OXTDesktopCreateLinuxSystem()
 {
-    return new MCLinuxDesktop;
+    return new OXTLinuxDesktop;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_get_browsers(MCStringRef &r_browsers)
+bool OXTS_get_browsers(OXTStringRef &r_browsers)
 {
     r_browsers = nullptr;
     return true;

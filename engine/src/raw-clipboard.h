@@ -28,51 +28,51 @@
 
 
 // Interface for accessing individual items on a multi-item clipboard
-class MCRawClipboardItem;
+class OXTRawClipboardItem;
 
 // Interface to a particular representation of a clipboard item
-class MCRawClipboardItemRep;
+class OXTRawClipboardItemRep;
 
 
 // Enumeration used to identify types that the engine can interpret itself
-enum MCRawClipboardKnownType
+enum OXTRawClipboardKnownType
 {
     // Plain text types
-    kMCRawClipboardKnownTypeUTF8 = 0,   // UTF-8 encoded text
-    kMCRawClipboardKnownTypeUTF16,      // UTF-16 encoded text
-    kMCRawClipboardKnownTypeISO8859_1,  // ISO-8859-1 encoded text
-    kMCRawClipboardKnownTypeMacRoman,   // MacRoman encoded text
-    kMCRawClipboardKnownTypeCP1252,     // Codepage-1252 encoded text
+    kOXTRawClipboardKnownTypeUTF8 = 0,   // UTF-8 encoded text
+    kOXTRawClipboardKnownTypeUTF16,      // UTF-16 encoded text
+    kOXTRawClipboardKnownTypeISO8859_1,  // ISO-8859-1 encoded text
+    kOXTRawClipboardKnownTypeMacRoman,   // MacRoman encoded text
+    kOXTRawClipboardKnownTypeCP1252,     // Codepage-1252 encoded text
     
     // Formatted text types
-    kMCRawClipboardKnownTypeRTF,        // Rich Text Format data
-    kMCRawClipboardKnownTypeHTML,       // HTML data (see header for encoding)
+    kOXTRawClipboardKnownTypeRTF,        // Rich Text Format data
+    kOXTRawClipboardKnownTypeHTML,       // HTML data (see header for encoding)
     
     // Image types
-    kMCRawClipboardKnownTypePNG,        // PNG image
-    kMCRawClipboardKnownTypeGIF,        // GIF image
-    kMCRawClipboardKnownTypeJPEG,       // JPEG image
-	kMCRawClipboardKnownTypeTIFF,		// TIFF image
-    kMCRawClipboardKnownTypeWinMF,      // Windows Metafile image
-    kMCRawClipboardKnownTypeWinEMF,     // Windows Enhanced Metafile image
-    kMCRawClipboardKnownTypeWinDIB,     // Windows BMP image
-    kMCRawClipboardKnownTypeWinDIBv5,   // Windows BMPv5 image
+    kOXTRawClipboardKnownTypePNG,        // PNG image
+    kOXTRawClipboardKnownTypeGIF,        // GIF image
+    kOXTRawClipboardKnownTypeJPEG,       // JPEG image
+	kOXTRawClipboardKnownTypeTIFF,		// TIFF image
+    kOXTRawClipboardKnownTypeWinMF,      // Windows Metafile image
+    kOXTRawClipboardKnownTypeWinEMF,     // Windows Enhanced Metafile image
+    kOXTRawClipboardKnownTypeWinDIB,     // Windows BMP image
+    kOXTRawClipboardKnownTypeWinDIBv5,   // Windows BMPv5 image
     
     // LiveCode internal types
-    kMCRawClipboardKnownTypeLiveCodeObjects,    // LiveCode object serialisation
-    kMCRawClipboardKnownTypeLiveCodeStyledText, // LiveCode text serialisation
+    kOXTRawClipboardKnownTypeLiveCodeObjects,    // LiveCode object serialisation
+    kOXTRawClipboardKnownTypeLiveCodeStyledText, // LiveCode text serialisation
     
     // Files and URLs
-    kMCRawClipboardKnownTypeFileURL,    // Single file URL
-    kMCRawClipboardKnownTypeFileURLList,// List of NUL-separated file URLs
-    kMCRawClipboardKnownTypeURL,        // Single generic URL
-    kMCRawClipboardKnownTypeURLList,    // List of NUL-separated URLs
+    kOXTRawClipboardKnownTypeFileURL,    // Single file URL
+    kOXTRawClipboardKnownTypeFileURLList,// List of NUL-separated file URLs
+    kOXTRawClipboardKnownTypeURL,        // Single generic URL
+    kOXTRawClipboardKnownTypeURLList,    // List of NUL-separated URLs
     
-    kMCRawClipboardKnownTypeLast = kMCRawClipboardKnownTypeURLList
+    kOXTRawClipboardKnownTypeLast = kOXTRawClipboardKnownTypeURLList
 };
 
 
-// class MCRawClipboard
+// class OXTRawClipboard
 //
 //      Interface to the platform-specific code providing low-level access to
 //      the system clipboard (or other clipboard-like objects).
@@ -96,8 +96,8 @@ enum MCRawClipboardKnownType
 // hasn't been done already and LiveCode still owns the clipboard. Otherwise,
 // the data on the clipboard will silently disappear and users will be unhappy.
 //
-class MCRawClipboard :
-  public MCMixinRefcounted<MCRawClipboard>
+class OXTRawClipboard :
+  public OXTMixinRefcounted<OXTRawClipboard>
 {
 public:
     
@@ -108,8 +108,8 @@ public:
     // Returns the item at the requested slot in the clipboard, or NULL if the
     // index is not valid. The returned item holds a reference to the clipboard
     // data and must be release()'d after use.
-    virtual const MCRawClipboardItem* GetItemAtIndex(uindex_t p_index) const = 0;
-    virtual MCRawClipboardItem* GetItemAtIndex(uindex_t p_index) = 0;
+    virtual const OXTRawClipboardItem* GetItemAtIndex(uindex_t p_index) const = 0;
+    virtual OXTRawClipboardItem* GetItemAtIndex(uindex_t p_index) = 0;
     
     // Deletes the current contents of the clipboard. This must be called before
     // any modifications to the clipboard or undefined behaviour will result.
@@ -129,7 +129,7 @@ public:
     
     // Creates a new clipboard data item with no representations. Ownership of
     // the item is passed to the caller.
-    virtual MCRawClipboardItem* CreateNewItem() = 0;
+    virtual OXTRawClipboardItem* CreateNewItem() = 0;
     
     // Pushes an item onto the clipboard. It will be inserted after all other
     // items on the clipboard (i.e at index getItemCount()). Ownership of the
@@ -140,7 +140,7 @@ public:
     // in undefined behaviour.
     //
     // Returns false if the insertion failed.
-    virtual bool AddItem(MCRawClipboardItem* p_item) = 0;
+    virtual bool AddItem(OXTRawClipboardItem* p_item) = 0;
     
     // Ensures that all updates to the clipboard have been synchronised with the
     // system -- note that this does not guarantee that the *data* has been
@@ -181,40 +181,40 @@ public:
     // Returns the type string that this clipboard uses to identify particular
     // data representations. If the platform doesn't have a 'well-known' type
     // for the requested representation, these will return NULL.
-    virtual MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const = 0;
+    virtual OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const = 0;
     
     // For single-item clipboards, this method takes a newline-separated list
 	// of file paths and encodes it into a DataRef containing the system-
 	// specific data used to pass file path lists.
 	//
 	// For multi-item clipboards, encodes a single path.
-	virtual MCDataRef EncodeFileListForTransfer(MCStringRef p_paths) const = 0;
+	virtual OXTDataRef EncodeFileListForTransfer(OXTStringRef p_paths) const = 0;
 
 	// Reverses CreateEncodedFileList.
-	virtual MCStringRef DecodeTransferredFileList(MCDataRef p_data) const = 0;
+	virtual OXTStringRef DecodeTransferredFileList(OXTDataRef p_data) const = 0;
 
 	// Convert html to system-specific encoding for transfer on the clipboard
-	virtual MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const = 0;
-	virtual MCDataRef DecodeTransferredHTML(MCDataRef p_html) const = 0;
+	virtual OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const = 0;
+	virtual OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const = 0;
 
 	// Converts a Windows DIB (BMP file) to and from the on-clipboard format
-	virtual MCDataRef EncodeBMPForTransfer(MCDataRef p_bmp) const;
-	virtual MCDataRef DecodeTransferredBMP(MCDataRef p_bmp) const;
+	virtual OXTDataRef EncodeBMPForTransfer(OXTDataRef p_bmp) const;
+	virtual OXTDataRef DecodeTransferredBMP(OXTDataRef p_bmp) const;
 
     // Destructor
-    virtual ~MCRawClipboard() = 0;
+    virtual ~OXTRawClipboard() = 0;
     
     
     // Creates a new clipboard associated with the main system clipboard. Note
     // that these are not kept synchronised - clipboards are only updated when
     // the "synchronizeUpdates" method is called.
-    static MCRawClipboard* CreateSystemClipboard();
-    static MCRawClipboard* CreateSystemSelectionClipboard();
-    static MCRawClipboard* CreateSystemDragboard();
+    static OXTRawClipboard* CreateSystemClipboard();
+    static OXTRawClipboard* CreateSystemSelectionClipboard();
+    static OXTRawClipboard* CreateSystemDragboard();
 };
 
 
-// class MCRawClipboardItem
+// class OXTRawClipboardItem
 //
 //      Interface to the platform-specific code for managing data items stored
 //      on the clipboard.
@@ -239,8 +239,8 @@ public:
 // un-registered private clipboard formats), a string containing the value
 // of the atom formatted as a decimal integer is returned instead.
 //
-class MCRawClipboardItem :
-  public MCMixinRefcounted<MCRawClipboardItem>
+class OXTRawClipboardItem :
+  public OXTMixinRefcounted<OXTRawClipboardItem>
 {
 public:
     
@@ -249,11 +249,11 @@ public:
     
     // Fetches the representation at the requested index. No ownership of the
     // representation is transferred.
-    virtual const MCRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const = 0;
+    virtual const OXTRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const = 0;
     
     // Fetches the representation (if any) identified by the representation's
     // type string. No ownership of the representation is transferred.
-    const MCRawClipboardItemRep* FetchRepresentationByType(MCStringRef p_type) const;
+    const OXTRawClipboardItemRep* FetchRepresentationByType(OXTStringRef p_type) const;
     
     // Adds a representation for this clipboard item. On systems that use atoms
     // to store clipboard format strings, an atom will be automatically
@@ -262,7 +262,7 @@ public:
     //
     // If there is already a representation with the given type, it will be
     // replaced by the new data.
-    virtual bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes) = 0;
+    virtual bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes) = 0;
     
     // Adds a representation for this clipboard item without supplying any data.
     // The provided callback will be invoked when the data is required (this
@@ -270,36 +270,36 @@ public:
     //
     // When invoked, the callback should return a DataRef containing the item
     // rendered into the requested format or NULL if rendering failed.
-    typedef MCDataRef (*render_callback_t)(void* p_context, MCRawClipboardItem* p_item, MCStringRef p_type);
-    virtual bool AddRepresentation(MCStringRef p_type, render_callback_t, void* p_context) = 0;
+    typedef OXTDataRef (*render_callback_t)(void* p_context, OXTRawClipboardItem* p_item, OXTStringRef p_type);
+    virtual bool AddRepresentation(OXTStringRef p_type, render_callback_t, void* p_context) = 0;
     
     // Indicates whether the named type is available as a representation for
     // this item.
-    bool HasRepresentation(MCStringRef p_type) const;
+    bool HasRepresentation(OXTStringRef p_type) const;
     
 protected:
     
     // Destructor is protected as lifetime is managed by reference counting.
-    friend class MCMixinRefcounted<MCRawClipboardItem>;
-    virtual ~MCRawClipboardItem() = 0;
+    friend class OXTMixinRefcounted<OXTRawClipboardItem>;
+    virtual ~OXTRawClipboardItem() = 0;
 };
 
 
-// class MCRawClipboardItemRep
+// class OXTRawClipboardItemRep
 //
 //      Interface to the platform-specific code for managing representations of
 //      data items stored on the clipboard.
 //
-// See the description of the MCRawClipboardItem class for information on
+// See the description of the OXTRawClipboardItem class for information on
 // the different representations of clipboard data items.
 //
 // The lifetime of instances of this class is tied to the lifetime of the parent
-// MCRawClipboardItem class -- they are destroyed along with the parent. (It is
+// OXTRawClipboardItem class -- they are destroyed along with the parent. (It is
 // done this way as the underlying platform APIs have similar semantics. Plus,
 // you can't really do much with a representation when the underlying item
 // supplying it is gone...).
 //
-class MCRawClipboardItemRep
+class OXTRawClipboardItemRep
 {
 public:
     
@@ -307,21 +307,21 @@ public:
     // form that these strings take is platform-specific (so some platform-
     // specific knowledge is required to interpret them). This string should be
     // released when no longer required.
-    virtual MCStringRef CopyTypeString() const = 0;
+    virtual OXTStringRef CopyTypeString() const = 0;
     
     // Fetches the data for this representation. This is potentially a very
     // slow operation! (There is the possibility on Windows, for example, that
     // the COM object supplying the data is on a remote computer and so the
     // transfer time is potentially unbounded). The data should be released when
     // no longer required.
-    virtual MCDataRef CopyData() const = 0;
+    virtual OXTDataRef CopyData() const = 0;
     
     
 protected:
     
     // Destructor is protected as lifetime is tied to the parent
-    // MCRawClipboardItem instance.
-    virtual ~MCRawClipboardItemRep() = 0;
+    // OXTRawClipboardItem instance.
+    virtual ~OXTRawClipboardItemRep() = 0;
 };
 
 

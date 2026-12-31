@@ -73,7 +73,7 @@ class Switch(unittest.TestCase):
         self.assertEqual(text.count('AppendLinuxPasswordStore(p_command_line);'), 1)
 
     def test_revbrowser_tells_it_too_where_it_starts_chromium(self):
-        m = re.search(r'class MCRevBrowserCefApp : public CefApp\n.*?\n\};\n', read(*REVBROWSER), re.S)
+        m = re.search(r'class OXTRevBrowserCefApp : public CefApp\n.*?\n\};\n', read(*REVBROWSER), re.S)
         self.assertIsNotNone(m)
         linux = re.search(r'\n#if defined\(__linux__\)\n(.*?)\n#endif\n', m.group(0), re.S)
         self.assertIsNotNone(linux)
@@ -93,7 +93,7 @@ class Switch(unittest.TestCase):
         self.assertEqual(re.findall(r't_settings\.(\w*cache_path)\)\.\w+\((.*)\);', text),
                          [('root_cache_path', 's_cef_folder')])
         self.assertIn('if (!CefCreateTempDirectoryInDirectory(t_temp, kCefFolderPrefix, t_folder))', text)
-        self.assertIn('MCCefPlatformRemoveFolder(s_cef_folder.c_str());', text)
+        self.assertIn('OXTCefPlatformRemoveFolder(s_cef_folder.c_str());', text)
 
 
 @unittest.skipUnless(sys.platform.startswith('linux') and shutil.which('dbus-run-session')

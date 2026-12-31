@@ -32,43 +32,43 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWebScriptObjectToBrowserValue(WebScriptObject *p_obj, MCBrowserValue &r_value);
+bool OXTWebScriptObjectToBrowserValue(WebScriptObject *p_obj, OXTBrowserValue &r_value);
 
-static bool MCNSObjectConvertWebScriptObject(id p_obj, MCBrowserValue &r_value)
+static bool OXTNSObjectConvertWebScriptObject(id p_obj, OXTBrowserValue &r_value)
 {
 	if ([p_obj isKindOfClass: [WebScriptObject class]])
-		return MCWebScriptObjectToBrowserValue((WebScriptObject*)p_obj, r_value);
+		return OXTWebScriptObjectToBrowserValue((WebScriptObject*)p_obj, r_value);
 	
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_value, MCBrowserValue &r_value);
-JSContextRef MCGetCurrentJSContext();
+bool OXTJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_value, OXTBrowserValue &r_value);
+JSContextRef OXTGetCurrentJSContext();
 
-bool MCWebScriptObjectToBrowserValue(WebScriptObject *p_obj, MCBrowserValue &r_value)
+bool OXTWebScriptObjectToBrowserValue(WebScriptObject *p_obj, OXTBrowserValue &r_value)
 {
 	JSContextRef t_context;
-	t_context = MCGetCurrentJSContext();
+	t_context = OXTGetCurrentJSContext();
 	
 	JSObjectRef t_js_obj;
 	t_js_obj = [p_obj JSObject];
 	
-	return MCJSObjectToBrowserValue(t_context, t_js_obj, r_value);
+	return OXTJSObjectToBrowserValue(t_context, t_js_obj, r_value);
 }
 
-bool MCJSBooleanToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrowserValue &r_value)
+bool OXTJSBooleanToBrowserValue(JSContextRef p_context, JSValueRef p_value, OXTBrowserValue &r_value)
 {
-	return MCBrowserValueSetBoolean(r_value, JSValueToBoolean(p_context, p_value));
+	return OXTBrowserValueSetBoolean(r_value, JSValueToBoolean(p_context, p_value));
 }
 
-bool MCJSNumberToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrowserValue &r_value)
+bool OXTJSNumberToBrowserValue(JSContextRef p_context, JSValueRef p_value, OXTBrowserValue &r_value)
 {
-	return MCBrowserValueSetDouble(r_value, JSValueToNumber(p_context, p_value, nil));
+	return OXTBrowserValueSetDouble(r_value, JSValueToNumber(p_context, p_value, nil));
 }
 
-bool MCJSStringToUTF8String(JSStringRef p_string, char *&r_utf8_string)
+bool OXTJSStringToUTF8String(JSStringRef p_string, char *&r_utf8_string)
 {
 	uint32_t t_bytes;
 	t_bytes = JSStringGetMaximumUTF8CStringSize(p_string);
@@ -76,7 +76,7 @@ bool MCJSStringToUTF8String(JSStringRef p_string, char *&r_utf8_string)
 	char *t_string;
 	t_string = nil;
 	
-	if (!MCBrowserMemoryAllocate(t_bytes, (void*&)t_string))
+	if (!OXTBrowserMemoryAllocate(t_bytes, (void*&)t_string))
 		return false;
 	
 	JSStringGetUTF8CString(p_string, t_string, t_bytes);
@@ -85,7 +85,7 @@ bool MCJSStringToUTF8String(JSStringRef p_string, char *&r_utf8_string)
 	return true;
 }
 
-bool MCJSStringToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrowserValue &r_value)
+bool OXTJSStringToBrowserValue(JSContextRef p_context, JSValueRef p_value, OXTBrowserValue &r_value)
 {
 	bool t_success;
 	t_success = true;
@@ -97,21 +97,21 @@ bool MCJSStringToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrow
 	t_utf8_string = nil;
 	
 	if (t_success)
-		t_success = MCJSStringToUTF8String(t_string, t_utf8_string);
+		t_success = OXTJSStringToUTF8String(t_string, t_utf8_string);
 	
 	if (t_success)
-		t_success = MCBrowserValueSetUTF8String(r_value, t_utf8_string);
+		t_success = OXTBrowserValueSetUTF8String(r_value, t_utf8_string);
 	
 	if (t_string != nil)
 		JSStringRelease(t_string);
 	
 	if (t_utf8_string != nil)
-		MCBrowserMemoryDeallocate(t_utf8_string);
+		OXTBrowserMemoryDeallocate(t_utf8_string);
 	
 	return t_success;
 }
 
-bool MCJSValueToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrowserValue &r_value)
+bool OXTJSValueToBrowserValue(JSContextRef p_context, JSValueRef p_value, OXTBrowserValue &r_value)
 {
 	switch (JSValueGetType(p_context, p_value))
 	{
@@ -119,20 +119,20 @@ bool MCJSValueToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrows
 			break;
 			
 		case kJSTypeNull:
-			MCBrowserValueClear(r_value);
+			OXTBrowserValueClear(r_value);
 			return true;
 			
 		case kJSTypeBoolean:
-			return MCJSBooleanToBrowserValue(p_context, p_value, r_value);
+			return OXTJSBooleanToBrowserValue(p_context, p_value, r_value);
 			
 		case kJSTypeNumber:
-			return MCJSNumberToBrowserValue(p_context, p_value, r_value);
+			return OXTJSNumberToBrowserValue(p_context, p_value, r_value);
 			
 		case kJSTypeString:
-			return MCJSStringToBrowserValue(p_context, p_value, r_value);
+			return OXTJSStringToBrowserValue(p_context, p_value, r_value);
 			
 		case kJSTypeObject:
-			return MCJSObjectToBrowserValue(p_context, (JSObjectRef)p_value, r_value);
+			return OXTJSObjectToBrowserValue(p_context, (JSObjectRef)p_value, r_value);
 			
 		case kJSTypeSymbol:
 			// Symbols are not supported, treat as undefined
@@ -147,7 +147,7 @@ bool MCJSValueToBrowserValue(JSContextRef p_context, JSValueRef p_value, MCBrows
 	return false;
 }
 
-bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBrowserValue &r_value)
+bool OXTJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, OXTBrowserValue &r_value)
 {
 	bool t_success;
 	t_success = true;
@@ -167,11 +167,11 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 	if (t_success)
 		t_count = JSPropertyNameArrayGetCount(t_prop_names);
 	
-	MCBrowserDictionaryRef t_dict;
+	OXTBrowserDictionaryRef t_dict;
 	t_dict = nil;
 	
 	if (t_success)
-		t_success = MCBrowserDictionaryCreate(t_dict);
+		t_success = OXTBrowserDictionaryCreate(t_dict);
 	
 	for (uint32_t i = 0; t_success && i < t_count; i++)
 	{
@@ -185,24 +185,24 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 		t_utf8_name = nil;
 		
 		if (t_success)
-			t_success = MCJSStringToUTF8String(t_name, t_utf8_name);
+			t_success = OXTJSStringToUTF8String(t_name, t_utf8_name);
 		
-		MCBrowserValue t_value;
-		MCBrowserMemoryClear(&t_value, sizeof(MCBrowserValue));
-		
-		if (t_success)
-			t_success = MCJSValueToBrowserValue(p_context, t_js_value, t_value);
+		OXTBrowserValue t_value;
+		OXTBrowserMemoryClear(&t_value, sizeof(OXTBrowserValue));
 		
 		if (t_success)
-			t_success = MCBrowserDictionarySetValue(t_dict, t_utf8_name, t_value);
+			t_success = OXTJSValueToBrowserValue(p_context, t_js_value, t_value);
 		
-		MCBrowserValueClear(t_value);
+		if (t_success)
+			t_success = OXTBrowserDictionarySetValue(t_dict, t_utf8_name, t_value);
+		
+		OXTBrowserValueClear(t_value);
 	}
 	
 	if (t_success)
-		MCBrowserValueSetDictionary(r_value, t_dict);
+		OXTBrowserValueSetDictionary(r_value, t_dict);
 	
-	MCBrowserDictionaryRelease(t_dict);
+	OXTBrowserDictionaryRelease(t_dict);
 	
 	if (t_prop_names != nil)
 		JSPropertyNameArrayRelease(t_prop_names);
@@ -216,11 +216,11 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface MCWebView : WebView
+@interface OXTWebView : WebView
 @property bool allowInteraction;
 @end
 
-@implementation MCWebView
+@implementation OXTWebView
 
 - (NSView *) hitTest: (NSPoint) p_point
 {
@@ -234,15 +234,15 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface MCWebViewFrameLoadDelegate : NSObject
+@interface OXTWebViewFrameLoadDelegate : NSObject
 {
-	MCWebViewBrowser *m_instance;
+	OXTWebViewBrowser *m_instance;
 	bool m_pending_request;
 	char *m_request_url;
 	char *m_frame_request_url;
 }
 
-- (id)initWithInstance:(MCWebViewBrowser*)instance;
+- (id)initWithInstance:(OXTWebViewBrowser*)instance;
 - (void)dealloc;
 
 - (void)webView:(WebView *)sender didStartProvisionalLoadForFrame:(WebFrame *)frame;
@@ -255,12 +255,12 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 
 @end
 
-@interface MCWebViewPolicyDelegate : NSObject
+@interface OXTWebViewPolicyDelegate : NSObject
 {
-	MCWebViewBrowser *m_instance;
+	OXTWebViewBrowser *m_instance;
 }
 
-- (id)initWithInstance:(MCWebViewBrowser *)instance;
+- (id)initWithInstance:(OXTWebViewBrowser *)instance;
 - (void)dealloc;
 
 - (void)webView:(WebView *)webView decidePolicyForMIMEType:(NSString *)type request:(NSURLRequest *)request frame:(WebFrame *)frame decisionListener:(id<WebPolicyDecisionListener>)listener;
@@ -268,7 +268,7 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 
 @end
 
-@interface MCWebUIDelegate : NSObject
+@interface OXTWebUIDelegate : NSObject
 {
 }
 
@@ -282,14 +282,14 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 
 @end
 
-@interface MCWebViewProgressDelegate : NSObject
+@interface OXTWebViewProgressDelegate : NSObject
 {
-	MCWebViewBrowser *m_instance;
+	OXTWebViewBrowser *m_instance;
 	WebView *m_view;
 	char *m_request_url;
 }
 
-- (id) initWithInstance: (MCWebViewBrowser *) instance view: (WebView *) view;
+- (id) initWithInstance: (OXTWebViewBrowser *) instance view: (WebView *) view;
 - (void) dealloc;
 
 - (void) progressStarted: (NSNotification *) notification;
@@ -300,14 +300,14 @@ bool MCJSObjectToBrowserValue(JSContextRef p_context, JSObjectRef p_object, MCBr
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline void MCBrowserRunBlockOnMainFiber(void (^p_block)(void))
+inline void OXTBrowserRunBlockOnMainFiber(void (^p_block)(void))
 {
 	p_block();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWebViewBrowser::MCWebViewBrowser(void)
+OXTWebViewBrowser::OXTWebViewBrowser(void)
 {
 	m_view = nil;
 	m_delegate = nil;
@@ -319,9 +319,9 @@ MCWebViewBrowser::MCWebViewBrowser(void)
 	m_js_handler_list =nil;
 }
 
-MCWebViewBrowser::~MCWebViewBrowser(void)
+OXTWebViewBrowser::~OXTWebViewBrowser(void)
 {
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		if (m_view != nil)
 		{
 			[m_view setFrameLoadDelegate: nil];
@@ -340,7 +340,7 @@ MCWebViewBrowser::~MCWebViewBrowser(void)
 			[m_ui_delegate release];
 		
         if (m_js_handlers != nil)
-            MCCStringFree(m_js_handlers);
+            OXTCStringFree(m_js_handlers);
         
 		if (m_js_handler_list != nil)
 			[m_js_handler_list release];
@@ -350,34 +350,34 @@ MCWebViewBrowser::~MCWebViewBrowser(void)
 	});
 }
 
-bool MCWebViewBrowser::GoToURL(const char *p_url)
+bool OXTWebViewBrowser::GoToURL(const char *p_url)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[t_view.mainFrame loadRequest: [NSURLRequest requestWithURL: [NSURL URLWithString: [NSString stringWithCString: p_url encoding:NSUTF8StringEncoding]]]];
 	});
 	
 	return true;
 }
 
-bool MCWebViewBrowser::GetUrl(char *&r_url)
+bool OXTWebViewBrowser::GetUrl(char *&r_url)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
 	__block bool t_success;
-	MCBrowserRunBlockOnMainFiber(^{
-		t_success = MCCStringClone([[t_view mainFrameURL] cStringUsingEncoding: NSUTF8StringEncoding], r_url);
+	OXTBrowserRunBlockOnMainFiber(^{
+		t_success = OXTCStringClone([[t_view mainFrameURL] cStringUsingEncoding: NSUTF8StringEncoding], r_url);
 	});
 	
 	return t_success;
 }
 
-bool MCWebViewBrowser::FrameIsSecure(WebFrame *p_frame)
+bool OXTWebViewBrowser::FrameIsSecure(WebFrame *p_frame)
 {
 	WebDataSource *t_source = [p_frame dataSource];
 	if (t_source == nil || [t_source isLoading])
@@ -402,13 +402,13 @@ bool MCWebViewBrowser::FrameIsSecure(WebFrame *p_frame)
 	return true;
 }
 
-bool MCWebViewBrowser::GetIsSecure(bool &r_value)
+bool OXTWebViewBrowser::GetIsSecure(bool &r_value)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		if ([t_view mainFrameURL] != nil && [t_view mainFrame] != nil)
 			r_value = FrameIsSecure([t_view mainFrame]);
 	});
@@ -416,82 +416,82 @@ bool MCWebViewBrowser::GetIsSecure(bool &r_value)
 	return true;
 }
 
-bool MCWebViewBrowser::GetAllowUserInteraction(bool &r_value)
+bool OXTWebViewBrowser::GetAllowUserInteraction(bool &r_value)
 {
 	r_value = [m_view allowInteraction];
 	return true;
 }
 
-bool MCWebViewBrowser::SetAllowUserInteraction(bool p_value)
+bool OXTWebViewBrowser::SetAllowUserInteraction(bool p_value)
 {
 	[m_view setAllowInteraction: p_value];
 	return true;
 }
 
-//bool MCWebViewBrowser::SetVerticalScrollbarEnabled(bool p_value)
+//bool OXTWebViewBrowser::SetVerticalScrollbarEnabled(bool p_value)
 //{
 //	WebView *t_view;
 //	if (!GetView(t_view))
 //		return false;
 //	
-//	MCBrowserRunBlockOnMainFiber(^{
+//	OXTBrowserRunBlockOnMainFiber(^{
 //		GetScrollView().showsVerticalScrollIndicator = p_value ? YES : NO;
 //	});
 //	
 //	return true;
 //}
 
-//bool MCUIWebViewBrowser::GetVerticalScrollbarEnabled(bool& r_value)
+//bool OXTUIWebViewBrowser::GetVerticalScrollbarEnabled(bool& r_value)
 //{
 //	UIWebView *t_view;
 //	if (!GetView(t_view))
 //		return false;
 //	
-//	MCBrowserRunBlockOnMainFiber(^{
+//	OXTBrowserRunBlockOnMainFiber(^{
 //		r_value = GetScrollView().showsVerticalScrollIndicator;
 //	});
 //	
 //	return true;
 //}
 
-//bool MCUIWebViewBrowser::SetHorizontalScrollbarEnabled(bool p_value)
+//bool OXTUIWebViewBrowser::SetHorizontalScrollbarEnabled(bool p_value)
 //{
 //	UIWebView *t_view;
 //	if (!GetView(t_view))
 //		return false;
 //	
-//	MCBrowserRunBlockOnMainFiber(^{
+//	OXTBrowserRunBlockOnMainFiber(^{
 //		GetScrollView().showsHorizontalScrollIndicator = p_value ? YES : NO;
 //	});
 //	
 //	return true;
 //}
 
-//bool MCUIWebViewBrowser::GetHorizontalScrollbarEnabled(bool& r_value)
+//bool OXTUIWebViewBrowser::GetHorizontalScrollbarEnabled(bool& r_value)
 //{
 //	UIWebView *t_view;
 //	if (!GetView(t_view))
 //		return false;
 //	
-//	MCBrowserRunBlockOnMainFiber(^{
+//	OXTBrowserRunBlockOnMainFiber(^{
 //		r_value = GetScrollView().showsHorizontalScrollIndicator;
 //	});
 //	
 //	return true;
 //}
 
-bool MCWebViewBrowser::GetHTMLText(char *&r_htmltext)
+bool OXTWebViewBrowser::GetHTMLText(char *&r_htmltext)
 {
 	/* TODO - obtain directly from mainFrame dataSource data */
 	return EvaluateJavaScript("document.documentElement.outerHTML", r_htmltext);
 }
 
-bool MCWebViewBrowser::SetHTMLText(const char *p_htmltext)
+bool OXTWebViewBrowser::SetHTMLText(const char *p_htmltext)
 {
 	return LoadHTMLText(p_htmltext, LIBBROWSER_DUMMY_URL);
 }
 
-bool MCWebViewBrowser::GetUserAgent(char*& r_user_agent)
+bool OXTWebViewBrowser::GetUserAgent(char*& r_user_agent)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
@@ -499,7 +499,7 @@ bool MCWebViewBrowser::GetUserAgent(char*& r_user_agent)
 	
 	__block char *t_result;
 	t_result = nil;
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		NSString *t_user_agent;
 		t_user_agent = [t_view customUserAgent];
 		
@@ -514,13 +514,13 @@ bool MCWebViewBrowser::GetUserAgent(char*& r_user_agent)
 	return true;
 }
 
-bool MCWebViewBrowser::SetUserAgent(const char *p_user_agent)
+bool OXTWebViewBrowser::SetUserAgent(const char *p_user_agent)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		NSString *t_ns_user_agent;
 		if (strcmp(p_user_agent, "") == 0)
 			t_ns_user_agent = nil;
@@ -533,22 +533,22 @@ bool MCWebViewBrowser::SetUserAgent(const char *p_user_agent)
 	return true;
 }
 
-bool MCWebViewBrowser::GetJavaScriptHandlers(char *&r_handlers)
+bool OXTWebViewBrowser::GetJavaScriptHandlers(char *&r_handlers)
 {
-	return MCCStringClone(m_js_handlers ? m_js_handlers : "", r_handlers);
+	return OXTCStringClone(m_js_handlers ? m_js_handlers : "", r_handlers);
 }
 
-bool MCWebViewBrowser::SetJavaScriptHandlers(const char *p_handlers)
+bool OXTWebViewBrowser::SetJavaScriptHandlers(const char *p_handlers)
 {
 	char *t_handlers;
 	t_handlers = nil;
 	
-	if (!MCCStringIsEmpty(p_handlers) && !MCCStringClone(p_handlers, t_handlers))
+	if (!OXTCStringIsEmpty(p_handlers) && !OXTCStringClone(p_handlers, t_handlers))
 		return false;
 	
 	if (m_js_handlers != nil)
 	{
-		MCCStringFree(m_js_handlers);
+		OXTCStringFree(m_js_handlers);
 		m_js_handlers = nil;
 	}
 	
@@ -564,7 +564,7 @@ bool MCWebViewBrowser::SetJavaScriptHandlers(const char *p_handlers)
 		m_js_handler_list = [[[NSString stringWithCString: m_js_handlers encoding:NSUTF8StringEncoding] componentsSeparatedByString: @"\n"] retain];
 	}
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		SyncJavaScriptHandlers(m_js_handler_list);
 	});
 	
@@ -572,18 +572,18 @@ bool MCWebViewBrowser::SetJavaScriptHandlers(const char *p_handlers)
 }
 
 static JSContextRef s_js_context;
-JSContextRef MCGetCurrentJSContext()
+JSContextRef OXTGetCurrentJSContext()
 {
 	return s_js_context;
 }
 
-@interface MCWebViewJSInterface : NSObject
+@interface OXTWebViewJSInterface : NSObject
 {
-	MCWebViewBrowser *m_instance;
+	OXTWebViewBrowser *m_instance;
 	NSArray *m_js_handlers;
 }
 
-- (id)initWithBrowser: (MCWebViewBrowser *)browser;
+- (id)initWithBrowser: (OXTWebViewBrowser *)browser;
 - (void)dealloc;
 
 - (void)setJSHandlers: (NSArray*)handlers;
@@ -593,9 +593,9 @@ JSContextRef MCGetCurrentJSContext()
 
 @end
 
-@implementation MCWebViewJSInterface
+@implementation OXTWebViewJSInterface
 
-- (id)initWithBrowser:(MCWebViewBrowser *)browser
+- (id)initWithBrowser:(OXTWebViewBrowser *)browser
 {
 	self = [super init];
 	if (self == nil)
@@ -627,13 +627,13 @@ JSContextRef MCGetCurrentJSContext()
 {
 	if ([m_js_handlers containsObject: name])
 	{
-		MCBrowserListRef t_args;
+		OXTBrowserListRef t_args;
 		t_args = nil;
-		/* UNCHECKED */ MCNSArrayToBrowserList(arguments, t_args, MCNSObjectConvertWebScriptObject);
+		/* UNCHECKED */ OXTNSArrayToBrowserList(arguments, t_args, OXTNSObjectConvertWebScriptObject);
 		
 		m_instance->OnJavaScriptCall([name cStringUsingEncoding: NSUTF8StringEncoding], t_args);
 		
-		MCBrowserListRelease(t_args);
+		OXTBrowserListRelease(t_args);
 	}
 	
 	return nil;
@@ -646,7 +646,7 @@ JSContextRef MCGetCurrentJSContext()
 
 @end
 
-bool MCWebViewBrowser::SyncJavaScriptHandlers(NSArray *p_handlers)
+bool OXTWebViewBrowser::SyncJavaScriptHandlers(NSArray *p_handlers)
 {
 	bool t_success;
 	t_success = true;
@@ -657,14 +657,14 @@ bool MCWebViewBrowser::SyncJavaScriptHandlers(NSArray *p_handlers)
 	WebScriptObject *t_script_object;
 	t_script_object = nil;
 	
-	MCWebViewJSInterface *t_js_interface;
+	OXTWebViewJSInterface *t_js_interface;
 	t_js_interface = nil;
 	
 	s_js_context = t_view.mainFrame.globalContext;
 	
 	if (t_success)
 	{
-		t_js_interface = [[[MCWebViewJSInterface alloc] initWithBrowser:this] autorelease];
+		t_js_interface = [[[OXTWebViewJSInterface alloc] initWithBrowser:this] autorelease];
 		t_success = t_js_interface != nil;
 	}
 	
@@ -677,7 +677,7 @@ bool MCWebViewBrowser::SyncJavaScriptHandlers(NSArray *p_handlers)
 	return t_success;
 }
 
-void MCWebViewBrowser::SyncJavaScriptHandlers()
+void OXTWebViewBrowser::SyncJavaScriptHandlers()
 {
 	if (m_js_handler_list != nil)
 		/* UNCHECKED */ SyncJavaScriptHandlers(m_js_handler_list);
@@ -685,17 +685,17 @@ void MCWebViewBrowser::SyncJavaScriptHandlers()
 
 //////////
 
-bool MCWebViewBrowser::SetBoolProperty(MCBrowserProperty p_property, bool p_value)
+bool OXTWebViewBrowser::SetBoolProperty(OXTBrowserProperty p_property, bool p_value)
 {
 	switch (p_property)
 	{
-		//case kMCBrowserVerticalScrollbarEnabled:
+		//case kOXTBrowserVerticalScrollbarEnabled:
 		//	return SetVerticalScrollbarEnabled(p_value);
 			
-		//case kMCBrowserHorizontalScrollbarEnabled:
+		//case kOXTBrowserHorizontalScrollbarEnabled:
 		//	return SetHorizontalScrollbarEnabled(p_value);
 			
-		case kMCBrowserAllowUserInteraction:
+		case kOXTBrowserAllowUserInteraction:
 			return SetAllowUserInteraction(p_value);
 
 		default:
@@ -705,20 +705,20 @@ bool MCWebViewBrowser::SetBoolProperty(MCBrowserProperty p_property, bool p_valu
 	return true;
 }
 
-bool MCWebViewBrowser::GetBoolProperty(MCBrowserProperty p_property, bool &r_value)
+bool OXTWebViewBrowser::GetBoolProperty(OXTBrowserProperty p_property, bool &r_value)
 {
 	switch (p_property)
 	{
-		//case kMCBrowserVerticalScrollbarEnabled:
+		//case kOXTBrowserVerticalScrollbarEnabled:
 		//	return GetVerticalScrollbarEnabled(r_value);
 			
-		//case kMCBrowserHorizontalScrollbarEnabled:
+		//case kOXTBrowserHorizontalScrollbarEnabled:
 		//	return GetHorizontalScrollbarEnabled(r_value);
 			
-		case kMCBrowserIsSecure:
+		case kOXTBrowserIsSecure:
 			return GetIsSecure(r_value);
 
-		case kMCBrowserAllowUserInteraction:
+		case kOXTBrowserAllowUserInteraction:
 			return GetAllowUserInteraction(r_value);
 
 		default:
@@ -728,17 +728,17 @@ bool MCWebViewBrowser::GetBoolProperty(MCBrowserProperty p_property, bool &r_val
 	return true;
 }
 
-bool MCWebViewBrowser::SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string)
+bool OXTWebViewBrowser::SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string)
 {
 	switch (p_property)
 	{
-		case kMCBrowserHTMLText:
+		case kOXTBrowserHTMLText:
 			return SetHTMLText(p_utf8_string);
 			
-		case kMCBrowserJavaScriptHandlers:
+		case kOXTBrowserJavaScriptHandlers:
 			return SetJavaScriptHandlers(p_utf8_string);
 			
-		case kMCBrowserUserAgent:
+		case kOXTBrowserUserAgent:
 			return SetUserAgent(p_utf8_string);
 			
 		default:
@@ -748,20 +748,20 @@ bool MCWebViewBrowser::SetStringProperty(MCBrowserProperty p_property, const cha
 	return true;
 }
 
-bool MCWebViewBrowser::GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string)
+bool OXTWebViewBrowser::GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string)
 {
 	switch (p_property)
 	{
-		case kMCBrowserURL:
+		case kOXTBrowserURL:
 			return GetUrl(r_utf8_string);
 			
-		case kMCBrowserHTMLText:
+		case kOXTBrowserHTMLText:
 			return GetHTMLText(r_utf8_string);
 			
-		case kMCBrowserJavaScriptHandlers:
+		case kOXTBrowserJavaScriptHandlers:
 			return GetJavaScriptHandlers(r_utf8_string);
 			
-		case kMCBrowserUserAgent:
+		case kOXTBrowserUserAgent:
 			return GetUserAgent(r_utf8_string);
 			
 		default:
@@ -771,7 +771,7 @@ bool MCWebViewBrowser::GetStringProperty(MCBrowserProperty p_property, char *&r_
 	return true;
 }
 
-bool MCWebViewBrowser::SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value)
+bool OXTWebViewBrowser::SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value)
 {
 	switch (p_property)
 	{
@@ -782,7 +782,7 @@ bool MCWebViewBrowser::SetIntegerProperty(MCBrowserProperty p_property, int32_t 
 	return true;
 }
 
-bool MCWebViewBrowser::GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value)
+bool OXTWebViewBrowser::GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value)
 {
 	switch (p_property)
 	{
@@ -793,13 +793,13 @@ bool MCWebViewBrowser::GetIntegerProperty(MCBrowserProperty p_property, int32_t 
 	return true;
 }
 
-bool MCWebViewBrowser::GetRect(MCBrowserRect &r_rect)
+bool OXTWebViewBrowser::GetRect(OXTBrowserRect &r_rect)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		NSRect t_frame = [t_view frame];
 		r_rect.left = t_frame.origin.x;
 		r_rect.top = t_frame.origin.y;
@@ -810,7 +810,7 @@ bool MCWebViewBrowser::GetRect(MCBrowserRect &r_rect)
 	return true;
 }
 
-bool MCWebViewBrowser::SetRect(const MCBrowserRect &p_rect)
+bool OXTWebViewBrowser::SetRect(const OXTBrowserRect &p_rect)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
@@ -819,83 +819,83 @@ bool MCWebViewBrowser::SetRect(const MCBrowserRect &p_rect)
 	NSRect t_rect;
 	t_rect = NSMakeRect(p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top);
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[t_view setFrame:t_rect];
 	});
 
 	return true;
 }
 
-bool MCWebViewBrowser::StopLoading()
+bool OXTWebViewBrowser::StopLoading()
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[t_view.mainFrame stopLoading];
 	});
 	
 	return true;
 }
 
-bool MCWebViewBrowser::GoForward()
+bool OXTWebViewBrowser::GoForward()
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[t_view goForward];
 	});
 	
 	return true;
 }
 
-bool MCWebViewBrowser::GoBack()
+bool OXTWebViewBrowser::GoBack()
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[t_view goBack];
 	});
 	
 	return true;
 }
 
-bool MCWebViewBrowser::Reload()
+bool OXTWebViewBrowser::Reload()
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[t_view.mainFrame reload];
 	});
 	
 	return true;
 }
 
-bool MCWebViewBrowser::EvaluateJavaScript(const char *p_script, char *&r_result)
+bool OXTWebViewBrowser::EvaluateJavaScript(const char *p_script, char *&r_result)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
 		return false;
 	
 	__block NSString *t_result;
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		t_result = [t_view stringByEvaluatingJavaScriptFromString: [NSString stringWithCString: p_script encoding:NSUTF8StringEncoding]];
 	});
 	
 	if (t_result == nil)
 		return false;
 
-	return MCCStringClone([t_result cStringUsingEncoding:NSUTF8StringEncoding], r_result);
+	return OXTCStringClone([t_result cStringUsingEncoding:NSUTF8StringEncoding], r_result);
 }
 
-bool MCWebViewBrowser::LoadHTMLText(const char *p_html, const char *p_url)
+bool OXTWebViewBrowser::LoadHTMLText(const char *p_html, const char *p_url)
 {
 	WebView *t_view;
 	if (!GetView(t_view))
@@ -904,7 +904,7 @@ bool MCWebViewBrowser::LoadHTMLText(const char *p_html, const char *p_url)
 	// MW-2012-10-01: [[ Bug 10422 ]] Make sure we mark a pending request so the
 	//   HTML loading doesn't divert through a loadRequested message.
 
-	MCBrowserRunBlockOnMainFiber(^{
+	OXTBrowserRunBlockOnMainFiber(^{
 		[m_delegate setPendingRequest: true];
 		[t_view.mainFrame loadHTMLString: [NSString stringWithCString: p_html encoding:NSUTF8StringEncoding] baseURL: [NSURL URLWithString: [NSString stringWithCString: p_url encoding:NSUTF8StringEncoding]]];
 	});
@@ -917,7 +917,7 @@ bool MCWebViewBrowser::LoadHTMLText(const char *p_html, const char *p_url)
 //
 // MW-2012-09-20: [[ Bug 10304 ]] Returns the UIScrollView which is embedded in
 //   the UIWebView.
-//UIScrollView *MCUIWebViewBrowser::GetScrollView(void)
+//UIScrollView *OXTUIWebViewBrowser::GetScrollView(void)
 //{
 //	UIWebView *t_view;
 //	if (!GetView(t_view))
@@ -925,14 +925,14 @@ bool MCWebViewBrowser::LoadHTMLText(const char *p_html, const char *p_url)
 //	
 //	__block UIScrollView *t_scroll;
 //
-//	MCBrowserRunBlockOnMainFiber(^{
+//	OXTBrowserRunBlockOnMainFiber(^{
 //		t_scroll = [t_view scrollView];
 //	});
 //	
 //	return t_scroll;
 //}
 
-bool MCWebViewBrowser::GetView(WebView *&r_view)
+bool OXTWebViewBrowser::GetView(WebView *&r_view)
 {
 	if (m_view == nil)
 		return false;
@@ -941,7 +941,7 @@ bool MCWebViewBrowser::GetView(WebView *&r_view)
 	return true;
 }
 
-void *MCWebViewBrowser::GetNativeLayer()
+void *OXTWebViewBrowser::GetNativeLayer()
 {
 	WebView *t_view;
 	if (!GetView(t_view))
@@ -952,37 +952,37 @@ void *MCWebViewBrowser::GetNativeLayer()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWebViewBrowser::Init(void)
+bool OXTWebViewBrowser::Init(void)
 {
 	__block bool t_success;
 	t_success = true;
 	
-	MCBrowserRunBlockOnMainFiber(^{
-		MCWebView *t_view;
-		t_view = [[MCWebView alloc] initWithFrame: NSMakeRect(0, 0, 0, 0)];
+	OXTBrowserRunBlockOnMainFiber(^{
+		OXTWebView *t_view;
+		t_view = [[OXTWebView alloc] initWithFrame: NSMakeRect(0, 0, 0, 0)];
 		t_success = t_view != nil;
 		
 		if (t_success)
 		{
-			m_delegate = [[MCWebViewFrameLoadDelegate alloc] initWithInstance: this];
+			m_delegate = [[OXTWebViewFrameLoadDelegate alloc] initWithInstance: this];
 			t_success = m_delegate != nil;
 		}
 		
 		if (t_success)
 		{
-			m_policy_delegate = [[MCWebViewPolicyDelegate alloc] initWithInstance: this];
+			m_policy_delegate = [[OXTWebViewPolicyDelegate alloc] initWithInstance: this];
 			t_success = m_policy_delegate != nil;
 		}
 		
 		if (t_success)
 		{
-			m_ui_delegate = [[MCWebUIDelegate alloc] init];
+			m_ui_delegate = [[OXTWebUIDelegate alloc] init];
 			t_success = m_ui_delegate != nil;
 		}
 
 		if (t_success)
 		{
-			m_progress_delegate = [[MCWebViewProgressDelegate alloc] initWithInstance: this view: t_view];
+			m_progress_delegate = [[OXTWebViewProgressDelegate alloc] initWithInstance: this view: t_view];
 			t_success = m_progress_delegate != nil;
 		}
 
@@ -1004,9 +1004,9 @@ bool MCWebViewBrowser::Init(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation MCWebViewFrameLoadDelegate
+@implementation OXTWebViewFrameLoadDelegate
 
-- (id)initWithInstance:(MCWebViewBrowser*)instance
+- (id)initWithInstance:(OXTWebViewBrowser*)instance
 {
 	self = [super init];
 	if (self == nil)
@@ -1023,9 +1023,9 @@ bool MCWebViewBrowser::Init(void)
 - (void)dealloc
 {
 	if (m_request_url != nil)
-		MCCStringFree(m_request_url);
+		OXTCStringFree(m_request_url);
 	if (m_frame_request_url != nil)
-		MCCStringFree(m_frame_request_url);
+		OXTCStringFree(m_frame_request_url);
 	
 	[super dealloc];
 }
@@ -1045,10 +1045,10 @@ bool MCWebViewBrowser::Init(void)
 
 	char *&t_url = t_frame_request ? m_frame_request_url : m_request_url;
 	if (t_url != nil)
-		MCCStringFree(t_url);
+		OXTCStringFree(t_url);
 	t_url = nil;
 	
-	/* UNCHECKED */ MCCStringClone([t_request.URL.absoluteString cStringUsingEncoding: NSUTF8StringEncoding], t_url);
+	/* UNCHECKED */ OXTCStringClone([t_request.URL.absoluteString cStringUsingEncoding: NSUTF8StringEncoding], t_url);
 	
 	if (!t_frame_request)
 		m_instance->OnNavigationBegin(false, t_url);
@@ -1082,7 +1082,7 @@ bool MCWebViewBrowser::Init(void)
 	if (!t_frame_request)
 		m_instance->OnNavigationComplete(false, t_url);
 	
-	MCCStringFree(t_url);
+	OXTCStringFree(t_url);
 	t_url = nil;
 }
 
@@ -1101,7 +1101,7 @@ bool MCWebViewBrowser::Init(void)
 	if (!t_frame_request)
 		m_instance->OnNavigationFailed(false, m_request_url, t_error);
 	
-	MCCStringFree(t_url);
+	OXTCStringFree(t_url);
 	t_url = nil;
 }
 
@@ -1120,7 +1120,7 @@ bool MCWebViewBrowser::Init(void)
 	if (!t_frame_request)
 		m_instance->OnNavigationFailed(false, m_request_url, t_error);
 	
-	MCCStringFree(t_url);
+	OXTCStringFree(t_url);
 	t_url = nil;
 }
 
@@ -1131,9 +1131,9 @@ bool MCWebViewBrowser::Init(void)
 
 @end
 
-@implementation MCWebViewPolicyDelegate
+@implementation OXTWebViewPolicyDelegate
 
-- (id)initWithInstance:(MCWebViewBrowser*)instance
+- (id)initWithInstance:(OXTWebViewBrowser*)instance
 {
 	self = [super init];
 	if (self == nil)
@@ -1189,7 +1189,7 @@ bool MCWebViewBrowser::Init(void)
 
 @end
 
-@implementation MCWebUIDelegate
+@implementation OXTWebUIDelegate
 
 - (WebView *)webView:(WebView *)webView
             createWebViewWithRequest:(NSURLRequest *)request
@@ -1269,9 +1269,9 @@ bool MCWebViewBrowser::Init(void)
 
 @end
 
-@implementation MCWebViewProgressDelegate
+@implementation OXTWebViewProgressDelegate
 
-- (id) initWithInstance: (MCWebViewBrowser *) p_instance view: (WebView *) p_view
+- (id) initWithInstance: (OXTWebViewBrowser *) p_instance view: (WebView *) p_view
 {
 	self = [super init];
 	if (self == nil)
@@ -1315,7 +1315,7 @@ bool MCWebViewBrowser::Init(void)
 	if (m_view != nil)
 		[m_view release];
 	if (m_request_url != nil)
-		MCCStringFree(m_request_url);
+		OXTCStringFree(m_request_url);
 
 	[super dealloc];
 }
@@ -1323,11 +1323,11 @@ bool MCWebViewBrowser::Init(void)
 - (void) progressStarted: (NSNotification *) p_notification
 {
 	if (m_request_url != nil)
-		MCCStringFree(m_request_url);
+		OXTCStringFree(m_request_url);
 
 	__block bool t_success = true;
-	MCBrowserRunBlockOnMainFiber(^{
-		t_success = MCCStringClone([[m_view mainFrameURL] cStringUsingEncoding: NSUTF8StringEncoding], m_request_url);
+	OXTBrowserRunBlockOnMainFiber(^{
+		t_success = OXTCStringClone([[m_view mainFrameURL] cStringUsingEncoding: NSUTF8StringEncoding], m_request_url);
 	});
 
 	if (t_success)
@@ -1347,7 +1347,7 @@ bool MCWebViewBrowser::Init(void)
 
 	if (m_request_url != nil)
 	{
-		MCCStringFree(m_request_url);
+		OXTCStringFree(m_request_url);
 		m_request_url = nil;
 	}
 }
@@ -1362,12 +1362,12 @@ bool MCWebViewBrowser::Init(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCWebViewBrowserFactory : public MCBrowserFactory
+class OXTWebViewBrowserFactory : public OXTBrowserFactory
 {
-	virtual bool CreateBrowser(void *p_display, void *p_parent_view, MCBrowser *&r_browser)
+	virtual bool CreateBrowser(void *p_display, void *p_parent_view, OXTBrowser *&r_browser)
 	{
-		MCWebViewBrowser *t_browser;
-		t_browser = new MCWebViewBrowser();
+		OXTWebViewBrowser *t_browser;
+		t_browser = new OXTWebViewBrowser();
 		if (t_browser == nil)
 			return false;
 		
@@ -1382,15 +1382,15 @@ class MCWebViewBrowserFactory : public MCBrowserFactory
 	}
 };
 
-bool MCWebViewBrowserFactoryCreate(MCBrowserFactoryRef &r_factory)
+bool OXTWebViewBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory)
 {
-	MCBrowserFactory *t_factory;
-	t_factory = new MCWebViewBrowserFactory();
+	OXTBrowserFactory *t_factory;
+	t_factory = new OXTWebViewBrowserFactory();
 	
 	if (t_factory == nil)
 		return false;
 	
-	r_factory = (MCBrowserFactoryRef)t_factory;
+	r_factory = (OXTBrowserFactoryRef)t_factory;
 	return true;
 }
 

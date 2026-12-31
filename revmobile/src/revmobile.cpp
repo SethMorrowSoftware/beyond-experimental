@@ -36,19 +36,19 @@ bool Throw(const char *p_message)
 	return false;
 }
 
-void Catch(MCVariableRef result)
+void Catch(OXTVariableRef result)
 {
 	VariableFormat(result, "%s", g_error_message);
 }
 
-bool CheckError(MCError err)
+bool CheckError(OXTError err)
 {
-	if (err == kMCErrorNone)
+	if (err == kOXTErrorNone)
 		return true;
 	return Throw("error");
 }
 
-bool VariableFormat(MCVariableRef var, const char *p_format, ...)
+bool VariableFormat(OXTVariableRef var, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -65,15 +65,15 @@ bool VariableFormat(MCVariableRef var, const char *p_format, ...)
 	vsprintf(t_new_string, p_format, t_args);
 	va_end(t_args);
 
-	MCError t_error;
-	t_error = MCVariableStore(var, kMCOptionAsCString, &t_new_string);
+	OXTError t_error;
+	t_error = OXTVariableStore(var, kOXTOptionAsCString, &t_new_string);
 
 	delete[] t_new_string;
 
-	return t_error == kMCErrorNone;
+	return t_error == kOXTErrorNone;
 }
 
-bool VariableAppendFormat(MCVariableRef var, const char *p_format, ...)
+bool VariableAppendFormat(OXTVariableRef var, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -90,18 +90,18 @@ bool VariableAppendFormat(MCVariableRef var, const char *p_format, ...)
 	vsprintf(t_new_string, p_format, t_args);
 	va_end(t_args);
 
-	MCError t_error;
-	t_error = MCVariableAppend(var, kMCOptionAsCString, &t_new_string);
+	OXTError t_error;
+	t_error = OXTVariableAppend(var, kOXTOptionAsCString, &t_new_string);
 
 	delete[] t_new_string;
 
-	return t_error == kMCErrorNone;
+	return t_error == kOXTErrorNone;
 }
 
-bool IsRefVariable(MCVariableRef var)
+bool IsRefVariable(OXTVariableRef var)
 {
 	bool t_is_ref;
-	if (MCVariableIsTransient(var, &t_is_ref) != kMCErrorNone)
+	if (OXTVariableIsTransient(var, &t_is_ref) != kOXTErrorNone)
 		return false;
 	return !t_is_ref;
 }
@@ -117,14 +117,14 @@ bool AnsiToWide(const char *p_ansi, LPWSTR& r_wide)
 	return true;
 }
 
-bool GetWideArg(MCVariableRef arg, LPWSTR& r_filename)
+bool GetWideArg(OXTVariableRef arg, LPWSTR& r_filename)
 {
 	bool t_success;
 	t_success = true;
 
 	const char *t_filename;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(arg, kMCOptionAsCString, &t_filename));
+		t_success = CheckError(OXTVariableFetch(arg, kOXTOptionAsCString, &t_filename));
 
 	if (t_success)
 		t_success = AnsiToWide(t_filename, r_filename);
@@ -136,7 +136,7 @@ bool GetWideArg(MCVariableRef arg, LPWSTR& r_filename)
 
 IDeviceEmulatorManager *s_dem = nil;
 
-bool revMobileInitializeEmulators(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileInitializeEmulators(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	// Do nothing if already initialized
 	if (s_dem != nil)
@@ -159,7 +159,7 @@ bool revMobileInitializeEmulators(MCVariableRef *argv, uint32_t argc, MCVariable
 
 }
 
-bool revMobileFinalizeEmulators(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileFinalizeEmulators(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	if (s_dem != nil)
 	{
@@ -278,7 +278,7 @@ static bool ListEmulatorsCallback(void *context, BSTR p_node, BSTR p_sdk, IDevic
 	if (t_success)
 	{
 		static const char *s_device_states[] = { "not running", "running", "cradled" };
-		t_success = VariableAppendFormat((MCVariableRef)context, "%S,%S,%S,%S,%s\n", p_node, p_sdk, t_device_name, t_device_id, s_device_states[t_device_state]);
+		t_success = VariableAppendFormat((OXTVariableRef)context, "%S,%S,%S,%S,%s\n", p_node, p_sdk, t_device_name, t_device_id, s_device_states[t_device_state]);
 	}
 
 	r_continue = true;
@@ -334,7 +334,7 @@ static bool FindEmulator(LPWSTR p_id, IDeviceEmulatorManagerVMID*& r_device)
 
 /////////
 
-bool revMobileListEmulators(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileListEmulators(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -348,7 +348,7 @@ bool revMobileListEmulators(MCVariableRef *argv, uint32_t argc, MCVariableRef re
 	return t_success;
 }
 
-bool revMobileStartEmulator(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileStartEmulator(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -358,7 +358,7 @@ bool revMobileStartEmulator(MCVariableRef *argv, uint32_t argc, MCVariableRef re
 
 	const char *t_id_ansi;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(argv[0], kMCOptionAsCString, &t_id_ansi));
+		t_success = CheckError(OXTVariableFetch(argv[0], kOXTOptionAsCString, &t_id_ansi));
 
 	LPWSTR t_id;
 	t_id = nil;
@@ -394,7 +394,7 @@ bool revMobileStartEmulator(MCVariableRef *argv, uint32_t argc, MCVariableRef re
 	return true;
 }
 
-bool revMobileStopEmulator(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileStopEmulator(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -404,7 +404,7 @@ bool revMobileStopEmulator(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 
 	const char *t_id_ansi;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(argv[0], kMCOptionAsCString, &t_id_ansi));
+		t_success = CheckError(OXTVariableFetch(argv[0], kOXTOptionAsCString, &t_id_ansi));
 
 	LPWSTR t_id;
 	t_id = nil;
@@ -437,7 +437,7 @@ bool revMobileStopEmulator(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 static IRAPIDesktop *s_rapi_desktop = nil;
 static IRAPISink *s_rapi_sink = nil;
 static DWORD s_rapi_sink_context = 0;
-static MCObjectRef s_rapi_target = nil;
+static OXTObjectRef s_rapi_target = nil;
 
 class RevMobileRapiSink: public IRAPISink
 {
@@ -489,36 +489,36 @@ ULONG STDMETHODCALLTYPE RevMobileRapiSink::Release(void)
 
 static void RevMobileRapiSinkCallback(void *p_state)
 {
-	MCObjectDispatch(s_rapi_target, kMCDispatchTypeCommand, (const char *)p_state, nil, 0, nil);
+	OXTObjectDispatch(s_rapi_target, kOXTDispatchTypeCommand, (const char *)p_state, nil, 0, nil);
 }
 
-// There is a bug in 4.0.0-gm-1 MCRunOnMainThread that means 'thread later' breaks so we make
+// There is a bug in 4.0.0-gm-1 OXTRunOnMainThread that means 'thread later' breaks so we make
 // a fixed version that spawns a separate thread and blocks.
 //
 static void romt_thread(void *context)
 {
-	MCRunOnMainThread(RevMobileRapiSinkCallback, context, kMCRunOnMainThreadNow);
+	OXTRunOnMainThread(RevMobileRapiSinkCallback, context, kOXTRunOnMainThreadNow);
 }
 
-static MCError MCRunOnMainThread_Fix(MCThreadCallback callback, void *state, MCRunOnMainThreadOptions options)
+static OXTError OXTRunOnMainThread_Fix(OXTThreadCallback callback, void *state, OXTRunOnMainThreadOptions options)
 {
 	_beginthread(romt_thread, 0, state);
-	return kMCErrorNone;
+	return kOXTErrorNone;
 }
 
 HRESULT STDMETHODCALLTYPE RevMobileRapiSink::OnDeviceConnected(IRAPIDevice *p_device)
 {
-	MCRunOnMainThread_Fix(RevMobileRapiSinkCallback, "deviceConnected", kMCRunOnMainThreadLater);
+	OXTRunOnMainThread_Fix(RevMobileRapiSinkCallback, "deviceConnected", kOXTRunOnMainThreadLater);
 	return S_OK;
 }
 
 HRESULT STDMETHODCALLTYPE RevMobileRapiSink::OnDeviceDisconnected(IRAPIDevice *p_device)
 {
-	MCRunOnMainThread_Fix(RevMobileRapiSinkCallback, "deviceDisconnected", kMCRunOnMainThreadLater);
+	OXTRunOnMainThread_Fix(RevMobileRapiSinkCallback, "deviceDisconnected", kOXTRunOnMainThreadLater);
 	return S_OK;
 }
 
-bool revMobileInitializeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileInitializeRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -543,10 +543,10 @@ bool revMobileInitializeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 			t_success = Throw("no memory");
 	}
 
-	MCObjectRef t_target;
+	OXTObjectRef t_target;
 	t_target = nil;
 	if (t_success)
-		t_success = CheckError(MCContextMe(&t_target));
+		t_success = CheckError(OXTContextMe(&t_target));
 
 	DWORD t_context;
 	t_context = 0;
@@ -563,7 +563,7 @@ bool revMobileInitializeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 	else
 	{
 		if (t_target != nil)
-			MCObjectRelease(t_target);
+			OXTObjectRelease(t_target);
 
 		if (s_rapi_sink != nil)
 			s_rapi_sink -> Release();
@@ -574,7 +574,7 @@ bool revMobileInitializeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 	return t_success;
 }
 
-bool revMobileFinalizeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileFinalizeRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	if (s_rapi_sink_context != 0)
 	{
@@ -584,7 +584,7 @@ bool revMobileFinalizeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 
 	if (s_rapi_target != nil)
 	{
-		MCObjectRelease(s_rapi_target);
+		OXTObjectRelease(s_rapi_target);
 		s_rapi_target = nil;
 	}
 
@@ -650,7 +650,7 @@ static bool revMobileListDevicesRapiCallback(void *p_context, IRAPIDevice *p_dev
 	{
 		WCHAR t_id[64];
 		StringFromGUID2(t_info . DeviceId, t_id, 64);
-		t_success = VariableAppendFormat((MCVariableRef)p_context, "%S,%S,%S\n", t_info . bstrPlatform, t_info . bstrName, t_id);
+		t_success = VariableAppendFormat((OXTVariableRef)p_context, "%S,%S,%S\n", t_info . bstrPlatform, t_info . bstrName, t_id);
 	}
 
 	r_continue = true;
@@ -658,7 +658,7 @@ static bool revMobileListDevicesRapiCallback(void *p_context, IRAPIDevice *p_dev
 	return t_success;
 }
 
-bool revMobileListDevicesRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileListDevicesRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -702,7 +702,7 @@ static bool FindDeviceRapiCallback(void *p_context, IRAPIDevice *p_device, bool&
 	return t_success;
 }
 
-bool revMobileConnectRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileConnectRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -722,7 +722,7 @@ bool revMobileConnectRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef resu
 	if (t_success)
 	{
 		const char *t_id_string;
-		MCVariableFetch(argv[0], kMCOptionAsCString, &t_id_string);
+		OXTVariableFetch(argv[0], kOXTOptionAsCString, &t_id_string);
 
 		LPWSTR t_id_string_wide;
 		AnsiToWide(t_id_string, t_id_string_wide);
@@ -761,7 +761,7 @@ bool revMobileConnectRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef resu
 	return t_success;
 }
 
-bool revMobileDisconnectRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileDisconnectRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	if (s_rapi_session != nil)
 	{
@@ -779,7 +779,7 @@ bool revMobileDisconnectRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 	return true;
 }
 
-bool revMobileDescribeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileDescribeRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -804,7 +804,7 @@ bool revMobileDescribeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 
 //////////
 
-bool revMobileInvokeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileInvokeRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -825,17 +825,17 @@ bool revMobileInvokeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef resul
 	if (t_success)
 		t_success = GetWideArg(argv[1], t_function_name);
 
-	MCString t_input;
+	OXTString t_input;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(argv[2], kMCOptionAsString, &t_input));
+		t_success = CheckError(OXTVariableFetch(argv[2], kOXTOptionAsString, &t_input));
 
-	MCString t_output;
+	OXTString t_output;
 	t_output . buffer= nil;
 	if (t_success)
 		t_success = ComCheck(s_rapi_session -> CeRapiInvoke(t_dll_path, t_function_name, t_input . length, (BYTE *)t_input . buffer, (DWORD *)&t_output . length, (BYTE **)&t_output . buffer, nil, 0));
 
 	if (t_success)
-		t_success = CheckError(MCVariableStore(argv[3], kMCOptionAsString, &t_output));
+		t_success = CheckError(OXTVariableStore(argv[3], kOXTOptionAsString, &t_output));
 
 	if (t_output . buffer != nil)
 		LocalFree(t_output . buffer);
@@ -848,7 +848,7 @@ bool revMobileInvokeRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef resul
 
 //////////
 
-bool revMobileLaunchRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileLaunchRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -861,12 +861,12 @@ bool revMobileLaunchRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef resul
 
 	const char *t_command_ansi;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(argv[0], kMCOptionAsCString, &t_command_ansi));
+		t_success = CheckError(OXTVariableFetch(argv[0], kOXTOptionAsCString, &t_command_ansi));
 
 	const char *t_arguments_ansi;
 	t_arguments_ansi = "";
 	if (t_success && argc == 2)
-		t_success = CheckError(MCVariableFetch(argv[1], kMCOptionAsCString, &t_arguments_ansi));
+		t_success = CheckError(OXTVariableFetch(argv[1], kOXTOptionAsCString, &t_arguments_ansi));
 
 	LPWSTR t_command_wide;
 	t_command_wide = nil;
@@ -900,46 +900,46 @@ bool revMobileLaunchRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef resul
 
 //////////
 
-static void UpdateProgress(MCVariableRef p_message, uint32_t p_progress, uint32_t p_total)
+static void UpdateProgress(OXTVariableRef p_message, uint32_t p_progress, uint32_t p_total)
 {
 	bool t_success;
 	t_success = true;
 
 	const char *t_message;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(p_message, kMCOptionAsCString, &t_message));
+		t_success = CheckError(OXTVariableFetch(p_message, kOXTOptionAsCString, &t_message));
 
-	MCObjectRef t_object;
+	OXTObjectRef t_object;
 	t_object = nil;
 	if (t_success)
-		t_success = CheckError(MCContextMe(&t_object));
+		t_success = CheckError(OXTContextMe(&t_object));
 
-	MCVariableRef t_args[2];
+	OXTVariableRef t_args[2];
 	t_args[0] = t_args[1] = nil;
 	if (t_success)
 		t_success =
-			CheckError(MCVariableCreate(&t_args[0])) &&
-			CheckError(MCVariableCreate(&t_args[1]));
+			CheckError(OXTVariableCreate(&t_args[0])) &&
+			CheckError(OXTVariableCreate(&t_args[1]));
 
 	if (t_success)
 		t_success =
-			CheckError(MCVariableStore(t_args[0], kMCOptionAsInteger, &p_progress)) &&
-			CheckError(MCVariableStore(t_args[1], kMCOptionAsInteger, &p_total));
+			CheckError(OXTVariableStore(t_args[0], kOXTOptionAsInteger, &p_progress)) &&
+			CheckError(OXTVariableStore(t_args[1], kOXTOptionAsInteger, &p_total));
 
 	if (t_success)
-		t_success = CheckError(MCObjectDispatch(t_object, kMCDispatchTypeCommand, t_message, t_args, 2, nil));
+		t_success = CheckError(OXTObjectDispatch(t_object, kOXTDispatchTypeCommand, t_message, t_args, 2, nil));
 
 	if (t_args[0] != nil)
-		MCVariableRelease(t_args[0]);
+		OXTVariableRelease(t_args[0]);
 
 	if (t_args[1] != nil)
-		MCVariableRelease(t_args[1]);
+		OXTVariableRelease(t_args[1]);
 
 	if (t_object != nil)
-		MCObjectRelease(t_object);
+		OXTObjectRelease(t_object);
 }
 
-static bool DoOpenFile(MCVariableRef p_filename, DWORD p_access, DWORD p_creation, HANDLE& r_handle)
+static bool DoOpenFile(OXTVariableRef p_filename, DWORD p_access, DWORD p_creation, HANDLE& r_handle)
 {
 	bool t_success;
 	t_success = true;
@@ -966,7 +966,7 @@ static bool DoOpenFile(MCVariableRef p_filename, DWORD p_access, DWORD p_creatio
 	return t_success;
 }
 
-static bool DoFindFile(MCVariableRef p_filename, bool& r_found, CE_FIND_DATA& r_info)
+static bool DoFindFile(OXTVariableRef p_filename, bool& r_found, CE_FIND_DATA& r_info)
 {
 	bool t_success;
 	t_success = true;
@@ -1013,7 +1013,7 @@ static uint32_t FileTimeToSeconds(const FILETIME& p_time)
 	return (uint32_t)(t_file_time_64.QuadPart / 10000000);
 }
 
-bool revMobileFileExistsRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileFileExistsRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1040,7 +1040,7 @@ bool revMobileFileExistsRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 	return t_success;
 }
 
-bool revMobileDescribeFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileDescribeFileRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1071,7 +1071,7 @@ bool revMobileDescribeFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef
 	return t_success;
 }
 
-bool revMobileWriteFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileWriteFileRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1082,9 +1082,9 @@ bool revMobileWriteFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef re
 	if (t_success && s_rapi_session == nil)
 		t_success = Throw("not connected");
 
-	MCString t_data;
+	OXTString t_data;
 	if (t_success)
-		t_success = CheckError(MCVariableFetch(argv[1], kMCOptionAsString, &t_data));
+		t_success = CheckError(OXTVariableFetch(argv[1], kOXTOptionAsString, &t_data));
 
 	HANDLE t_file;
 	t_file = INVALID_HANDLE_VALUE;
@@ -1123,7 +1123,7 @@ bool revMobileWriteFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef re
 	return t_success;
 }
 
-bool revMobileReadFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileReadFileRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1147,7 +1147,7 @@ bool revMobileReadFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 			t_success = Throw("i/o error");
 	}
 
-	MCString t_data;
+	OXTString t_data;
 	t_data . buffer = nil;
 	t_data . length = 0;
 	if (t_success)
@@ -1185,7 +1185,7 @@ bool revMobileReadFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 		s_rapi_session -> CeCloseHandle(t_file);
 
 	if (t_success)
-		t_success = CheckError(MCVariableStore(argv[1], kMCOptionAsString, &t_data));
+		t_success = CheckError(OXTVariableStore(argv[1], kOXTOptionAsString, &t_data));
 
 	if (!t_success)
 		Catch(result);
@@ -1195,7 +1195,7 @@ bool revMobileReadFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 	return t_success;
 }
 
-bool revMobileDeleteFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileDeleteFileRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1234,7 +1234,7 @@ bool revMobileDeleteFileRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 
 //////////
 
-bool revMobileFolderExistsRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileFolderExistsRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1261,7 +1261,7 @@ bool revMobileFolderExistsRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef
 	return t_success;
 }
 
-bool revMobileMakeFolderRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileMakeFolderRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1291,7 +1291,7 @@ bool revMobileMakeFolderRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 	return t_success;
 }
 
-bool revMobileDeleteFolderRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileDeleteFolderRapi(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1326,7 +1326,7 @@ bool revMobileDeleteFolderRapi(MCVariableRef *argv, uint32_t argc, MCVariableRef
 
 // This would be the preferred method of accessing devices... Unfortunately you
 // need to install Gigs of stuff to get the CoreCon interfaces installed :o(
-bool revMobileListDevices(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revMobileListDevices(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	bool t_success;
 	t_success = true;
@@ -1421,34 +1421,34 @@ void revMobileShutdown(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_EXTERNAL_NAME("revmobile")
-MC_EXTERNAL_STARTUP(revMobileStartup)
-MC_EXTERNAL_SHUTDOWN(revMobileShutdown)
-MC_EXTERNAL_HANDLERS_BEGIN
-	MC_EXTERNAL_COMMAND("revMobileInitializeEmulators", revMobileInitializeEmulators)
-	MC_EXTERNAL_COMMAND("revMobileFinalizeEmulators", revMobileFinalizeEmulators)
-	MC_EXTERNAL_FUNCTION("revMobileListEmulators", revMobileListEmulators)
-	MC_EXTERNAL_COMMAND("revMobileCradleEmulator", revMobileStartEmulator)
-	MC_EXTERNAL_COMMAND("revMobileUncradleEmulator", revMobileStopEmulator)
+OXT_EXTERNAL_NAME("revmobile")
+OXT_EXTERNAL_STARTUP(revMobileStartup)
+OXT_EXTERNAL_SHUTDOWN(revMobileShutdown)
+OXT_EXTERNAL_HANDLERS_BEGIN
+	OXT_EXTERNAL_COMMAND("revMobileInitializeEmulators", revMobileInitializeEmulators)
+	OXT_EXTERNAL_COMMAND("revMobileFinalizeEmulators", revMobileFinalizeEmulators)
+	OXT_EXTERNAL_FUNCTION("revMobileListEmulators", revMobileListEmulators)
+	OXT_EXTERNAL_COMMAND("revMobileCradleEmulator", revMobileStartEmulator)
+	OXT_EXTERNAL_COMMAND("revMobileUncradleEmulator", revMobileStopEmulator)
 
-	MC_EXTERNAL_FUNCTION("revMobileListDevices", revMobileListDevicesRapi)
+	OXT_EXTERNAL_FUNCTION("revMobileListDevices", revMobileListDevicesRapi)
 	
-	MC_EXTERNAL_COMMAND("revMobileInitialize", revMobileInitializeRapi)
-	MC_EXTERNAL_COMMAND("revMobileFinalize", revMobileFinalizeRapi)
+	OXT_EXTERNAL_COMMAND("revMobileInitialize", revMobileInitializeRapi)
+	OXT_EXTERNAL_COMMAND("revMobileFinalize", revMobileFinalizeRapi)
 
-	MC_EXTERNAL_COMMAND("revMobileConnect", revMobileConnectRapi)
-	MC_EXTERNAL_COMMAND("revMobileDisconnect", revMobileDisconnectRapi)
-	MC_EXTERNAL_FUNCTION("revMobileDescribe", revMobileDescribeRapi)
+	OXT_EXTERNAL_COMMAND("revMobileConnect", revMobileConnectRapi)
+	OXT_EXTERNAL_COMMAND("revMobileDisconnect", revMobileDisconnectRapi)
+	OXT_EXTERNAL_FUNCTION("revMobileDescribe", revMobileDescribeRapi)
 
-	MC_EXTERNAL_COMMAND("revMobileInvoke", revMobileInvokeRapi)
-	MC_EXTERNAL_COMMAND("revMobileLaunch", revMobileLaunchRapi)
+	OXT_EXTERNAL_COMMAND("revMobileInvoke", revMobileInvokeRapi)
+	OXT_EXTERNAL_COMMAND("revMobileLaunch", revMobileLaunchRapi)
 
-	MC_EXTERNAL_FUNCTION("revMobileFileExists", revMobileFileExistsRapi)
-	MC_EXTERNAL_FUNCTION("revMobileDescribeFile", revMobileDescribeFileRapi)
-	MC_EXTERNAL_COMMAND("revMobileWriteFile", revMobileWriteFileRapi)
-	MC_EXTERNAL_COMMAND("revMobileReadFile", revMobileReadFileRapi)
-	MC_EXTERNAL_COMMAND("revMobileDeleteFile", revMobileDeleteFileRapi)
-	MC_EXTERNAL_FUNCTION("revMobileFolderExists", revMobileFolderExistsRapi)
-	MC_EXTERNAL_COMMAND("revMobileMakeFolder", revMobileMakeFolderRapi)
-	MC_EXTERNAL_COMMAND("revMobileDeleteFolder", revMobileDeleteFolderRapi)
-MC_EXTERNAL_HANDLERS_END
+	OXT_EXTERNAL_FUNCTION("revMobileFileExists", revMobileFileExistsRapi)
+	OXT_EXTERNAL_FUNCTION("revMobileDescribeFile", revMobileDescribeFileRapi)
+	OXT_EXTERNAL_COMMAND("revMobileWriteFile", revMobileWriteFileRapi)
+	OXT_EXTERNAL_COMMAND("revMobileReadFile", revMobileReadFileRapi)
+	OXT_EXTERNAL_COMMAND("revMobileDeleteFile", revMobileDeleteFileRapi)
+	OXT_EXTERNAL_FUNCTION("revMobileFolderExists", revMobileFolderExistsRapi)
+	OXT_EXTERNAL_COMMAND("revMobileMakeFolder", revMobileMakeFolderRapi)
+	OXT_EXTERNAL_COMMAND("revMobileDeleteFolder", revMobileDeleteFolderRapi)
+OXT_EXTERNAL_HANDLERS_END

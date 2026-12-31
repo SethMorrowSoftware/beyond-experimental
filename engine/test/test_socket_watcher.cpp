@@ -53,9 +53,9 @@ void Tell(void)
 	s_told++;
 }
 
-const uint32_t kRead = kMCSocketEventRead;
-const uint32_t kWrite = kMCSocketEventWrite;
-const uint32_t kException = kMCSocketEventException;
+const uint32_t kRead = kOXTSocketEventRead;
+const uint32_t kWrite = kOXTSocketEventWrite;
+const uint32_t kException = kOXTSocketEventException;
 
 class socket_watcher : public ::testing::Test
 {
@@ -64,7 +64,7 @@ protected:
 
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		s_told = 0;
 	}
 
@@ -73,7 +73,7 @@ protected:
 		m_watcher.Stop();
 		for (size_t i = 0; i < m_open.size(); i++)
 			close(m_open[i]);
-		MCFinalize();
+		OXTFinalize();
 	}
 
 	// Two ends of a connection through the network, as the engine's are
@@ -123,7 +123,7 @@ protected:
 		FAIL();
 	}
 
-	void Watch(std::vector<MCWatchedSocket> p_sockets)
+	void Watch(std::vector<OXTWatchedSocket> p_sockets)
 	{
 		ASSERT_TRUE(m_watcher.Watch(p_sockets.data(), p_sockets.size()));
 	}
@@ -148,7 +148,7 @@ protected:
 		EXPECT_EQ(s_told, 1);
 		s_told = 0;
 
-		MCAutoArray<MCWatchedSocket> t_found;
+		OXTAutoArray<OXTWatchedSocket> t_found;
 		m_watcher.TakeFound(t_found);
 		std::string t_text;
 		for (uindex_t i = 0; i < t_found.Size(); i++)
@@ -194,7 +194,7 @@ protected:
 		return t_time.tv_sec * 1000.0 + t_time.tv_usec / 1000.0;
 	}
 
-	MCSocketWatcher m_watcher;
+	OXTSocketWatcher m_watcher;
 	std::vector<int> m_open;
 };
 
@@ -281,7 +281,7 @@ TEST_F(socket_watcher, waits_for_a_full_socket)
 {
 	int t_ends[2];
 	Connect(t_ends);
-	ASSERT_TRUE(MCUnixSetNonBlocking(t_ends[0]) && MCUnixSetNonBlocking(t_ends[1]));
+	ASSERT_TRUE(OXTUnixSetNonBlocking(t_ends[0]) && OXTUnixSetNonBlocking(t_ends[1]));
 	std::vector<char> t_much(1 << 20, 'x');
 	size_t t_written = 0;
 	// (the system can move some of it on meanwhile)
@@ -323,7 +323,7 @@ TEST_F(socket_watcher, finds_a_connection_that_was_made)
 	struct sockaddr_in t_address = Bind(t_listener);
 	ASSERT_EQ(listen(t_listener, 5), 0);
 	int t_client = Socket(SOCK_STREAM);
-	ASSERT_TRUE(MCUnixSetNonBlocking(t_client));
+	ASSERT_TRUE(OXTUnixSetNonBlocking(t_client));
 	int t_result = connect(t_client, (struct sockaddr *)&t_address, sizeof(t_address));
 	ASSERT_TRUE(t_result == 0 || errno == EINPROGRESS);
 	Watch({{1, t_client, kWrite | kException}});
@@ -341,7 +341,7 @@ TEST_F(socket_watcher, finds_a_connection_that_was_refused)
 	// answer. The client has a port of its own by now. Else it could get this
 	// one, and connect to itself.)
 	Close(t_unused);
-	ASSERT_TRUE(MCUnixSetNonBlocking(t_client));
+	ASSERT_TRUE(OXTUnixSetNonBlocking(t_client));
 	int t_result = connect(t_client, (struct sockaddr *)&t_address, sizeof(t_address));
 	ASSERT_TRUE(t_result == -1 && (errno == EINPROGRESS || errno == ECONNREFUSED));
 	Watch({{1, t_client, kWrite | kException}});
@@ -439,7 +439,7 @@ TEST_F(socket_watcher, closed_while_it_is_watched)
 	Connect(t_ends);
 	Watch({{1, t_ends[0], kRead | kException}});
 	usleep(20000);
-	ASSERT_TRUE(MCUnixSetNonBlocking(t_ends[1]));
+	ASSERT_TRUE(OXTUnixSetNonBlocking(t_ends[1]));
 	EXPECT_EQ(Read(t_ends[1]), "error");
 	Close(t_ends[0]);
 	Watch({});
@@ -490,7 +490,7 @@ TEST_F(socket_watcher, large_descriptors)
 	Connect(t_ends);
 	int t_high[3];
 	int t_from[3] = {1023, 1500, 3500};
-	std::vector<MCWatchedSocket> t_sockets;
+	std::vector<OXTWatchedSocket> t_sockets;
 	for (int i = 0; i < 3; i++)
 	{
 		t_high[i] = fcntl(t_ends[0], F_DUPFD, t_from[i]);

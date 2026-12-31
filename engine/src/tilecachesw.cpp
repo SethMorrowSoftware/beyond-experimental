@@ -33,22 +33,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 typedef void (*surface_combiner_t)(void *p_dst, int32_t p_dst_stride, const void *p_src, uint4 p_src_stride, uint4 p_width, uint4 p_height, uint1 p_opacity);
 extern surface_combiner_t s_surface_combiners_nda[];
 
-struct MCTileCacheSoftwareCompositorContext
+struct OXTTileCacheSoftwareCompositorContext
 {
 	// The tilecache
-	MCTileCacheRef tilecache;
+	OXTTileCacheRef tilecache;
 	
 	// The current tilesize
 	int32_t tile_size;
 	
 	// The rectangle the bits cover
-	MCRectangle dirty;
+	OXTRectangle dirty;
 
 	// The raster to render into.
-    MCGRaster raster;
+    OXTGRaster raster;
     
 	// The clip to apply to tiles
-	MCRectangle clip;
+	OXTRectangle clip;
 	// The combiner to use
 	surface_combiner_t combiner;
 	// The opacity to use
@@ -60,10 +60,10 @@ struct MCTileCacheSoftwareCompositorContext
 	uint32_t tile_row_color;
 };
 
-bool MCTileCacheSoftwareCompositor_AllocateTile(void *p_context, int32_t p_size, const void *p_bits, uint32_t p_stride, void*& r_tile)
+bool OXTTileCacheSoftwareCompositor_AllocateTile(void *p_context, int32_t p_size, const void *p_bits, uint32_t p_stride, void*& r_tile)
 {
 	void *t_data;
-	if (!MCMemoryAllocate(p_size * p_size * sizeof(uint32_t), t_data))
+	if (!OXTMemoryAllocate(p_size * p_size * sizeof(uint32_t), t_data))
 		return false;
 
 	// Copy across each scanline of the tile into the buffer.
@@ -75,33 +75,33 @@ bool MCTileCacheSoftwareCompositor_AllocateTile(void *p_context, int32_t p_size,
 	return true;
 }
 
-void MCTileCacheSoftwareCompositor_DeallocateTile(void *p_context, void *p_tile)
+void OXTTileCacheSoftwareCompositor_DeallocateTile(void *p_context, void *p_tile)
 {
-	MCMemoryDeallocate(p_tile);
+	OXTMemoryDeallocate(p_tile);
 }
 
-bool MCTileCacheSoftwareCompositor_BeginFrame(void *p_context, MCStackSurface *p_surface, MCGRegionRef p_dirty)
+bool OXTTileCacheSoftwareCompositor_BeginFrame(void *p_context, OXTStackSurface *p_surface, OXTGRegionRef p_dirty)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
 	
-	MCGIntegerRectangle t_dirty;
-	t_dirty = MCGRegionGetBounds(p_dirty);
+	OXTGIntegerRectangle t_dirty;
+	t_dirty = OXTGRegionGetBounds(p_dirty);
 	
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new stack surface API.
-	MCGRaster t_raster;
-	MCGIntegerRectangle t_locked_area;
+	OXTGRaster t_raster;
+	OXTGIntegerRectangle t_locked_area;
 	if (!p_surface -> LockPixels(t_dirty, t_raster, t_locked_area))
 		return false;
 	    
     self -> raster = t_raster;
 
-	MCMemoryDeallocate(self -> tile_row);
+	OXTMemoryDeallocate(self -> tile_row);
 	self -> tile_row = nil;
 	self -> tile_row_color = 0;
 	
-	self -> tile_size = MCTileCacheGetTileSize(self -> tilecache);
-	self -> dirty = MCRectangleFromMCGIntegerRectangle(t_locked_area);
+	self -> tile_size = OXTTileCacheGetTileSize(self -> tilecache);
+	self -> dirty = OXTRectangleFromOXTGIntegerRectangle(t_locked_area);
 	self -> clip = self -> dirty;
 	self -> combiner = s_surface_combiners_nda[GXcopy];
 	self -> opacity = 255;
@@ -109,33 +109,33 @@ bool MCTileCacheSoftwareCompositor_BeginFrame(void *p_context, MCStackSurface *p
 	return true;
 }
 
-bool MCTileCacheSoftwareCompositor_EndFrame(void *p_context, MCStackSurface *p_surface)
+bool OXTTileCacheSoftwareCompositor_EndFrame(void *p_context, OXTStackSurface *p_surface)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
     
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new stack surface API.
-	p_surface -> UnlockPixels(MCRectangleToMCGIntegerRectangle(self -> dirty), self-> raster);
+	p_surface -> UnlockPixels(OXTRectangleToOXTGIntegerRectangle(self -> dirty), self-> raster);
 	
 	return true;
 }
 
-bool MCTileCacheSoftwareCompositor_BeginLayer(void *p_context, const MCRectangle& p_clip, uint32_t p_opacity, uint32_t p_ink)
+bool OXTTileCacheSoftwareCompositor_BeginLayer(void *p_context, const OXTRectangle& p_clip, uint32_t p_opacity, uint32_t p_ink)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
 	
-	self -> clip = MCU_intersect_rect(self -> dirty, p_clip);
+	self -> clip = OXTU_intersect_rect(self -> dirty, p_clip);
 	self -> opacity = p_opacity;
 	self -> combiner = s_surface_combiners_nda[p_ink];
 
 	return true;
 }
 
-bool MCTileCacheSoftwareCompositor_EndLayer(void *p_context)
+bool OXTTileCacheSoftwareCompositor_EndLayer(void *p_context)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
 
 	self -> clip = self -> dirty;
 	self -> opacity = 255;
@@ -144,20 +144,20 @@ bool MCTileCacheSoftwareCompositor_EndLayer(void *p_context)
 	return true;
 }
 
-bool MCTileCacheSoftwareCompositor_CompositeTile(void *p_context, int32_t p_x, int32_t p_y, void *p_tile)
+bool OXTTileCacheSoftwareCompositor_CompositeTile(void *p_context, int32_t p_x, int32_t p_y, void *p_tile)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
 
-	MCRectangle t_dst_rect;
+	OXTRectangle t_dst_rect;
 	t_dst_rect . x = p_x;
 	t_dst_rect . y = p_y;
 	t_dst_rect . width = self -> tile_size;
 	t_dst_rect . height = self -> tile_size;
-	t_dst_rect = MCU_intersect_rect(t_dst_rect, self -> clip);
+	t_dst_rect = OXTU_intersect_rect(t_dst_rect, self -> clip);
 
-	MCRectangle t_src_rect;
-	t_src_rect = MCU_offset_rect(t_dst_rect, -p_x, -p_y);
+	OXTRectangle t_src_rect;
+	t_src_rect = OXTU_offset_rect(t_dst_rect, -p_x, -p_y);
 
 	void *t_dst_ptr, *t_src_ptr;
 	t_dst_ptr = (uint8_t *)self -> raster . pixels + self -> raster . stride * (t_dst_rect . y - self -> dirty . y) + (t_dst_rect . x - self -> dirty . x) * sizeof(uint32_t);
@@ -168,13 +168,13 @@ bool MCTileCacheSoftwareCompositor_CompositeTile(void *p_context, int32_t p_x, i
 	return true;
 }
 
-bool MCTileCacheSoftwareCompositor_CompositeRect(void *p_context, int32_t p_x, int32_t p_y, uint32_t p_color)
+bool OXTTileCacheSoftwareCompositor_CompositeRect(void *p_context, int32_t p_x, int32_t p_y, uint32_t p_color)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
 	
 	if (self -> tile_row == nil &&
-		!MCMemoryAllocate(self -> tile_size * sizeof(uint32_t), self -> tile_row))
+		!OXTMemoryAllocate(self -> tile_size * sizeof(uint32_t), self -> tile_row))
 		return false;
 		
 	if (self -> tile_row_color != p_color)
@@ -184,12 +184,12 @@ bool MCTileCacheSoftwareCompositor_CompositeRect(void *p_context, int32_t p_x, i
 		self -> tile_row_color = p_color;
 	}
 			
-	MCRectangle t_dst_rect;
+	OXTRectangle t_dst_rect;
 	t_dst_rect . x = p_x;
 	t_dst_rect . y = p_y;
 	t_dst_rect . width = self -> tile_size;
 	t_dst_rect . height = self -> tile_size;
-	t_dst_rect = MCU_intersect_rect(t_dst_rect, self -> clip);
+	t_dst_rect = OXTU_intersect_rect(t_dst_rect, self -> clip);
 
     // MM-2014-07-31: [[ ThreadedRendering ]] We now wrap the bits in a raster.
 	void *t_dst_ptr;
@@ -201,34 +201,34 @@ bool MCTileCacheSoftwareCompositor_CompositeRect(void *p_context, int32_t p_x, i
 	return true;
 }
 
-void MCTileCacheSoftwareCompositor_Cleanup(void *p_context)
+void OXTTileCacheSoftwareCompositor_Cleanup(void *p_context)
 {
-	MCTileCacheSoftwareCompositorContext *self;
-	self = (MCTileCacheSoftwareCompositorContext *)p_context;
-	MCMemoryDeallocate(self -> tile_row);
-	MCMemoryDelete(self);
+	OXTTileCacheSoftwareCompositorContext *self;
+	self = (OXTTileCacheSoftwareCompositorContext *)p_context;
+	OXTMemoryDeallocate(self -> tile_row);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTileCacheSoftwareCompositorConfigure(MCTileCacheRef p_tilecache, MCTileCacheCompositor& r_compositor)
+bool OXTTileCacheSoftwareCompositorConfigure(OXTTileCacheRef p_tilecache, OXTTileCacheCompositor& r_compositor)
 {
-	MCTileCacheSoftwareCompositorContext *t_context;
-	if (!MCMemoryNew(t_context))
+	OXTTileCacheSoftwareCompositorContext *t_context;
+	if (!OXTMemoryNew(t_context))
 		return false;
 	
 	t_context -> tilecache = p_tilecache;
 	
 	r_compositor . context = t_context;
-	r_compositor . cleanup = MCTileCacheSoftwareCompositor_Cleanup;
-	r_compositor . allocate_tile = MCTileCacheSoftwareCompositor_AllocateTile;
-	r_compositor . deallocate_tile = MCTileCacheSoftwareCompositor_DeallocateTile;
-	r_compositor . begin_frame = MCTileCacheSoftwareCompositor_BeginFrame;
-	r_compositor . end_frame = MCTileCacheSoftwareCompositor_EndFrame;
-	r_compositor . begin_layer = MCTileCacheSoftwareCompositor_BeginLayer;
-	r_compositor . end_layer = MCTileCacheSoftwareCompositor_EndLayer;
-	r_compositor . composite_tile = MCTileCacheSoftwareCompositor_CompositeTile;
-	r_compositor . composite_rect = MCTileCacheSoftwareCompositor_CompositeRect;
+	r_compositor . cleanup = OXTTileCacheSoftwareCompositor_Cleanup;
+	r_compositor . allocate_tile = OXTTileCacheSoftwareCompositor_AllocateTile;
+	r_compositor . deallocate_tile = OXTTileCacheSoftwareCompositor_DeallocateTile;
+	r_compositor . begin_frame = OXTTileCacheSoftwareCompositor_BeginFrame;
+	r_compositor . end_frame = OXTTileCacheSoftwareCompositor_EndFrame;
+	r_compositor . begin_layer = OXTTileCacheSoftwareCompositor_BeginLayer;
+	r_compositor . end_layer = OXTTileCacheSoftwareCompositor_EndLayer;
+	r_compositor . composite_tile = OXTTileCacheSoftwareCompositor_CompositeTile;
+	r_compositor . composite_rect = OXTTileCacheSoftwareCompositor_CompositeRect;
 	
 	return true;
 }

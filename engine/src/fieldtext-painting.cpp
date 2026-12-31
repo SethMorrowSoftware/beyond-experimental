@@ -37,7 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "paragraf.h"
 #include "line.h"
 #include "segment.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "util.h"
 #include "font.h"
 #include "mctheme.h"
@@ -52,9 +52,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTField::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
 
 	if (!p_isolated)
@@ -71,7 +71,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			dc -> begin(false);
 		else
 		{
-			if (!dc -> begin_with_effects(m_bitmap_effects, MCU_reduce_rect(rect, -gettransient())))
+			if (!dc -> begin_with_effects(m_bitmap_effects, OXTU_reduce_rect(rect, -gettransient())))
 				return;
 			dirty = dc -> getclip();
 		}
@@ -100,16 +100,16 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
         }
     }
 
-	MCRectangle frect = getfrect();
+	OXTRectangle frect = getfrect();
 	
 	dc->save();
 	dc->cliprect(dirty);
 	
-	MCRectangle trect = frect;
+	OXTRectangle trect = frect;
 	if (flags & F_SHOW_BORDER && borderwidth)
 	{
-		trect = MCU_reduce_rect(trect, -borderwidth);
-		int2 offset = MCThemeGetLook() == LF_MOTIF ? 0 : -1;
+		trect = OXTU_reduce_rect(trect, -borderwidth);
+		int2 offset = OXTThemeGetLook() == LF_MOTIF ? 0 : -1;
 		if (flags & F_HSCROLLBAR && trect.height > scrollbarwidth)
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 			trect.height += scrollbarwidth + offset;
@@ -122,27 +122,27 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			trect.width += scrollbarwidth + offset;
 		if (flags & F_3D)
 		{
-			if (MCThemeGetCurrent()  && borderwidth == DEFAULT_BORDER && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
+			if (OXTThemeGetCurrent()  && borderwidth == DEFAULT_BORDER && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
 			{
-				MCWidgetInfo winfo;
+				OXTWidgetInfo winfo;
 				// OXT-Beyond: a frame that is a line with round corners, as
 				// GTK 3's, does not reach the inside, which drawrect fills from
 				// 3 pixels in: the card showed through between them. So all
 				// that is inside the line is filled here first. (The themes
 				// of Windows and macOS have this type too, and no such gap.)
-				if (flags & F_OPAQUE && IsNativeGTK() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
+				if (flags & F_OPAQUE && IsNativeGTK() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
 				{
 					winfo.type = WTHEME_TYPE_TEXTFIELD_FILL;
 					getwidgetthemeinfo(winfo);
 					setfillforeground(dc);
-					MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
+					OXTThemeGetCurrent()->drawwidget(dc, winfo, trect);
 				}
 				winfo.type = WTHEME_TYPE_TEXTFIELD_FRAME;
-				if (MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
+				if (OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
 				        && flags & F_LIST_BEHAVIOR)
 					winfo.type = WTHEME_TYPE_LISTBOX_FRAME;
 				getwidgetthemeinfo(winfo);
-				MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
+				OXTThemeGetCurrent()->drawwidget(dc, winfo, trect);
 			}
 			else
 				draw3d(dc, trect, ETCH_SUNKEN, borderwidth);
@@ -170,7 +170,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 
 	if (state & CS_KFOCUSED && borderwidth != 0
 	        && !(extraflags & EF_NO_FOCUS_BORDER) &&
-	        !(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK) )
+	        !(OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEGTK) )
 		drawfocus(dc, p_dirty);
 
 	if (!p_isolated)
@@ -179,7 +179,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	}
 }
 
-void MCField::layer_redrawrect(const MCRectangle& m_dirty_rect)
+void OXTField::layer_redrawrect(const OXTRectangle& m_dirty_rect)
 {
     // If the parent of this field is a button, this is the entry field for
     // a combo-box. In that case, the text is vertically centred(-ish)
@@ -191,20 +191,20 @@ void MCField::layer_redrawrect(const MCRectangle& m_dirty_rect)
     // of pixels to be rasterised is higher but only by 3 or 4 rows in most
     // cases.
     if (getparent()->gettype() != CT_BUTTON)
-        MCControl::layer_redrawrect(m_dirty_rect);
+        OXTControl::layer_redrawrect(m_dirty_rect);
     else
-        MCControl::layer_redrawrect(rect);
+        OXTControl::layer_redrawrect(rect);
 }
 
 // OXT-Beyond: what lines show can be a little above or below their place, and
 //   what the lines beside them show can be in it. Only the place itself was
 //   drawn anew, so after an edit a line could be cut off, or the edge of a box
 //   style could be missing, until the field was drawn whole (inherited from
-//   LiveCode). In a long text the place was also put into an MCRectangle,
+//   LiveCode). In a long text the place was also put into an OXTRectangle,
 //   which it does not fit when it begins or ends far out of view.
-void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
+void OXTField::layer_redrawlines(int32_t p_top, int32_t p_height)
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getshownrect();
 
     // (The text of a combo box is not where its lines are, see above.)
@@ -214,8 +214,8 @@ void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
         gettextoverhang(t_above, t_below);
 
         int32_t t_top, t_bottom;
-        t_top = MCMax(p_top - t_above, (int32_t)t_rect . y);
-        t_bottom = MCMin(p_top + p_height + t_below, t_rect . y + t_rect . height);
+        t_top = OXTMax(p_top - t_above, (int32_t)t_rect . y);
+        t_bottom = OXTMin(p_top + p_height + t_below, t_rect . y + t_rect . height);
         if (t_top >= t_bottom)
             return;
 
@@ -228,7 +228,7 @@ void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCField::removecursor()
+void OXTField::removecursor()
 {
 	// MW-2006-07-05: [[ Bug 4840 ]] Previous this wouldn't do anything if 'locktext' were true
 	//   this meant that the cursor wouldn't be removed correctly when the property changed.
@@ -244,7 +244,7 @@ void MCField::removecursor()
 	}
 }
 
-void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
+void OXTField::drawcursor(OXTContext *p_context, const OXTRectangle &dirty)
 {
 	setforeground(p_context, DI_FORE, False);
 	if (flags & F_LIST_BEHAVIOR)
@@ -258,7 +258,7 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
 		//   at that place in its own window (in Preferences' list of panes).
 		if (!focusedparagraph->IsEmpty() && !IsMacLF() && !IsNativeGTK() && !getstate(CS_MENUFIELD))
 		{
-			if (MCThemeGetLook() == LF_WIN95)
+			if (OXTThemeGetLook() == LF_WIN95)
 			{
 				p_context->setforeground(p_context->getwhite());
 				p_context->setbackground(p_context->getblack());
@@ -320,14 +320,14 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
 	}
 }
 
-void MCField::replacecursor(Boolean force, Boolean goal)
+void OXTField::replacecursor(Boolean force, Boolean goal)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (!opened)
 		return;
 
-	MCRectangle drectp, drects;
+	OXTRectangle drectp, drects;
     // AL-2014-03-21: [[ Bug 11963 ]] If the field has list behavior, don't split
     //  the cursor rect.
     if (flags & F_LIST_BEHAVIOR)
@@ -345,35 +345,35 @@ void MCField::replacecursor(Boolean force, Boolean goal)
 		indextoparagraph(paragraphs,compsi,compei);
 		// MW-2012-01-25: [[ ParaStyles ]] Request the cursor-rect of the line
 		//   not including any space above/below.
-		drectp = focusedparagraph->getcursorrect(compsi, fixedheight, false, kMCParagraphCursorTypePrimary);
-        drects = focusedparagraph->getcursorrect(compsi, fixedheight, false, kMCParagraphCursorTypeSecondary);
+		drectp = focusedparagraph->getcursorrect(compsi, fixedheight, false, kOXTParagraphCursorTypePrimary);
+        drects = focusedparagraph->getcursorrect(compsi, fixedheight, false, kOXTParagraphCursorTypeSecondary);
 	}
 	else
 	{
 		// MW-2012-01-25: [[ ParaStyles ]] Request the cursor-rect of the line
 		//   not including any space above/below.
-		drectp = focusedparagraph->getcursorrect(-1, fixedheight, false, kMCParagraphCursorTypePrimary);
-        drects = focusedparagraph->getcursorrect(-1, fixedheight, false, kMCParagraphCursorTypeSecondary);
+		drectp = focusedparagraph->getcursorrect(-1, fixedheight, false, kOXTParagraphCursorTypePrimary);
+        drects = focusedparagraph->getcursorrect(-1, fixedheight, false, kOXTParagraphCursorTypeSecondary);
 	}
 	positioncursor(force, goal, drects, focusedy, false);
     positioncursor(force, goal, drectp, focusedy, true);
 }
 
-void MCField::adjustpixmapoffset(MCContext *dc, uint2 index, int4 dy)
+void OXTField::adjustpixmapoffset(OXTContext *dc, uint2 index, int4 dy)
 {
 	uint2 i;
 	if (!getpindex(index, i))
 		return;
 	
 	uint2 t_current_style;
-	MCPatternRef t_current_pixmap;
+	OXTPatternRef t_current_pixmap;
 	int2 t_current_x;
 	int2 t_current_y;
 	dc -> getfillstyle(t_current_style, t_current_pixmap, t_current_x, t_current_y);
 	
 	// IM-2014-05-13: [[ HiResPatterns ]] Update to use pattern geometry function
 	uint32_t t_width, t_height;
-	if (!MCPatternGetGeometry(t_current_pixmap, t_width, t_height))
+	if (!OXTPatternGetGeometry(t_current_pixmap, t_width, t_height))
 		return;
 
 	int4 t_offset_x, t_offset_y;
@@ -381,26 +381,26 @@ void MCField::adjustpixmapoffset(MCContext *dc, uint2 index, int4 dy)
 	t_offset_y = t_current_y - texty + dy;
     
     // Ensure the offsets are in the 16-bit signed int range.
-    t_offset_y = MCSgn(t_offset_y) * (MCAbs(t_offset_y) % t_height);
-    t_offset_x = MCSgn(t_offset_x) * (MCAbs(t_offset_x) % t_width);
+    t_offset_y = OXTSgn(t_offset_y) * (OXTAbs(t_offset_y) % t_height);
+    t_offset_x = OXTSgn(t_offset_x) * (OXTAbs(t_offset_x) % t_width);
     
 	dc -> setfillstyle(t_current_style, t_current_pixmap, t_offset_x, t_offset_y);
 }
 
-void MCField::setfillforeground(MCDC *dc)
+void OXTField::setfillforeground(OXTDC *dc)
 {
-	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95));
+	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || OXTThemeGetLook() == LF_WIN95));
 
 	// MW-2012-09-04: [[ Bug 9759 ]] Make sure any pattern is offset correctly.
 	adjustpixmapoffset(dc, DI_BACK);
 }
 
-void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
+void OXTField::drawrect(OXTDC *dc, const OXTRectangle &dirty)
 {
-	MCRectangle frect = getfrect();
-	MCRectangle trect = MCU_intersect_rect(getshownrect(), dirty);
-	MCRectangle grect = frect;
-	MCRectangle textrect = frect;
+	OXTRectangle frect = getfrect();
+	OXTRectangle trect = OXTU_intersect_rect(getshownrect(), dirty);
+	OXTRectangle grect = frect;
+	OXTRectangle textrect = frect;
 	if (trect.width != 0 && trect.height != 0)
 	{
 		dc->save();
@@ -415,10 +415,10 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			//   here we take this into account by only filling from an extra pixel in.
 			// (OXT-Beyond: but not those that the theme does not draw. They keep
 			// theirs with GTK 2, whose look is as it was.)
-			MCRectangle t_fill_rect;
+			OXTRectangle t_fill_rect;
 			if (getflag(F_SHOW_BORDER) && borderwidth == DEFAULT_BORDER && IsNativeGTK() &&
-			    (getflag(F_3D) || !MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
-				t_fill_rect = MCU_intersect_rect(MCU_reduce_rect(frect, 1), dirty);
+			    (getflag(F_3D) || !OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
+				t_fill_rect = OXTU_intersect_rect(OXTU_reduce_rect(frect, 1), dirty);
 			else
 				t_fill_rect = trect;
 
@@ -434,7 +434,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			textrect.width = 0;
 
 		// Draw the leader lines (if required).
-		trect = MCU_intersect_rect(trect, textrect);
+		trect = OXTU_intersect_rect(trect, textrect);
 		if (flags & F_FIXED_HEIGHT && (flags & F_SHOW_LINES || state & CS_SIZE))
 		{
 			dc->setforeground(dc->getblack());
@@ -447,7 +447,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			while(y <= trect.y + trect.height)
 			{
 				if (y >= trect.y)
-					dc -> drawline(x, y, x + MCU_max(textrect . width + 4, textwidth), y);
+					dc -> drawline(x, y, x + OXTU_max(textrect . width + 4, textwidth), y);
 				y += fixedheight;
 			}
 			
@@ -460,7 +460,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 		setforeground(dc, DI_FORE, False);
 
 		// Compute the find range.
-		MCParagraph *foundpgptr = NULL;
+		OXTParagraph *foundpgptr = NULL;
 		findex_t fstart = 0;
 		findex_t fend = 0;
 		if (foundlength != 0)
@@ -471,7 +471,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 		}
 
 		// Compute the composition range.
-		MCParagraph *comppgptr = NULL;
+		OXTParagraph *comppgptr = NULL;
 		findex_t compstart,compend;
 		compstart = compend = 0;
 		if (composelength)
@@ -484,7 +484,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 		// MW-2012-01-10: [[ Field Metrics ]] Compute the top-left of the current
 		//   paragraph content in card co-ords.
 		int32_t x, y;
-		MCParagraph *pgptr;
+		OXTParagraph *pgptr;
 		pgptr = curparagraph;
 		x = getcontentx();
 		y = cury + getcontenty();
@@ -514,7 +514,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
         {
             coord_t t_totalpgheight;
             t_totalpgheight = 0.0f;
-            MCParagraph* t_pg = pgptr;
+            OXTParagraph* t_pg = pgptr;
             do
             {
                 t_totalpgheight += pgptr->getheight(fixedheight);
@@ -592,7 +592,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
             // OXT-Beyond: (that is 0 when the lines have no fixed height, and then this went on
             //   for ever: the height that they have by the field's font, in its place)
             if (pgheight == 0)
-                pgheight = fixedheight != 0 ? fixedheight : MCU_max(gettextheight(), 1);
+                pgheight = fixedheight != 0 ? fixedheight : OXTU_max(gettextheight(), 1);
             
             int32_t cy;
             cy = y + pgheight;
@@ -655,10 +655,10 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 		dc->restore();
 	}
 	
-	trect = MCU_intersect_rect(rect, dirty);
+	trect = OXTU_intersect_rect(rect, dirty);
 	if (flags & F_HSCROLLBAR)
 	{
-		MCRectangle hrect = MCU_intersect_rect(hscrollbar->getrect(), trect);
+		OXTRectangle hrect = OXTU_intersect_rect(hscrollbar->getrect(), trect);
 		if (hrect.width != 0 && hrect.height != 0)
 		{
 			dc->save();
@@ -678,7 +678,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 	if (flags & F_VSCROLLBAR)
 #endif /* OXT-TOM */
 	{
-		MCRectangle vrect = MCU_intersect_rect(vscrollbar->getrect(), trect);
+		OXTRectangle vrect = OXTU_intersect_rect(vscrollbar->getrect(), trect);
 		if (vrect.width != 0 && vrect.height != 0)
 		{
 			dc->save();
@@ -692,7 +692,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 	}
 }
 
-void MCField::draw3dhilite(MCDC *dc, const MCRectangle &trect)
+void OXTField::draw3dhilite(OXTDC *dc, const OXTRectangle &trect)
 {
 	if (flags & F_3D_HILITE)
 	{
@@ -705,7 +705,7 @@ void MCField::draw3dhilite(MCDC *dc, const MCRectangle &trect)
 
 // MW-2008-04-02: [[ Bug 6259 ]] Make sure front and back hilites are only
 //   drawn if appropriate.
-void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, int2 sx, uint2 swidth)
+void OXTParagraph::fillselect(OXTDC *dc, OXTLine *lptr, int2 x, int2 y, uint2 height, int2 sx, uint2 swidth)
 {
 	findex_t i, l;
 	lptr->GetRange(i, l);
@@ -713,7 +713,7 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
 	        || (state & PS_BACK && lptr == lines->prev())
 	        || (endindex >= i && startindex < i + l))
 	{
-        MCRectangle srect;
+        OXTRectangle srect;
         
         bool t_show_front;
 		t_show_front = (state & PS_FRONT) != 0 && (parent -> getflag(F_LIST_BEHAVIOR) || this != parent -> getparagraphs() || lptr != lines);
@@ -765,8 +765,8 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
 			int32_t t_space_height;
 			t_space_height = computetopmargin() - t_padding;
 
-			MCRectangle t_rect;
-			MCU_set_rect(t_rect, sx, y - t_space_height, swidth, t_space_height);
+			OXTRectangle t_rect;
+			OXTU_set_rect(t_rect, sx, y - t_space_height, swidth, t_space_height);
 			dc -> fillrect(t_rect);
 		}
         
@@ -778,10 +778,10 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
 		}
         
         // Iterate over the blocks in the line
-        MCBlock *firstblock, *lastblock;
+        OXTBlock *firstblock, *lastblock;
         lptr->getblocks(firstblock, lastblock);
-        MCBlock *bptr = firstblock;
-        MCSegment *sgptr = segments;
+        OXTBlock *bptr = firstblock;
+        OXTSegment *sgptr = segments;
         
         // AL-2014-08-13: [[ Bug 13108 ]] Use left and right of segments for boundaries of fill rect if necessary
         bool t_segment_front, t_segment_back, t_whole_segment;
@@ -803,7 +803,7 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
             {
                 t_segment_front = true;
                 findex_t ei, el;
-                MCBlock *t_seg_last = sgptr -> GetLastBlock();
+                OXTBlock *t_seg_last = sgptr -> GetLastBlock();
                 t_seg_last -> GetRange(ei, el);
                 
                 if (endindex > ei + el || (t_show_back && endindex == bi + bl))
@@ -862,14 +862,14 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
                 
                 // AL-2014-07-29: [[ Bug 12951 ]] If selection traverses a segment boundary, include the boundary in the fill rect.
                 
-                srect.x = MCClamp(temp_x, INT16_MIN, INT16_MAX);
+                srect.x = OXTClamp(temp_x, INT16_MIN, INT16_MAX);
                 
                 if (t_segment_back)
                     temp_width = x + sgptr -> GetRight() - srect . x;
                 else
                     temp_width = x + sgptr -> GetLeftEdge() + bex - srect . x;
                 
-                srect.width = MCClamp(temp_width, INT16_MIN, INT16_MAX);
+                srect.width = OXTClamp(temp_width, INT16_MIN, INT16_MAX);
                 
                 // Draw this block
                 dc->fillrect(srect);
@@ -894,7 +894,7 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
         if (t_show_front || startindex < i)
         {
             // AL-2014-07-30: [[ Bug 12924 ]] Get first visual block in the line for front selection fill
-            MCBlock *t_first_visual = lptr -> GetFirstSegment() -> GetFirstVisualBlock();
+            OXTBlock *t_first_visual = lptr -> GetFirstSegment() -> GetFirstVisualBlock();
             
             srect.x = sx;
             // AL-2014-07-17: [[ Bug 12951 ]] Include segment offset in the block coordinate calculation
@@ -925,8 +925,8 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
 			int32_t t_space_height;
 			t_space_height = computebottommargin() - t_padding;
 
-			MCRectangle t_rect;
-			MCU_set_rect(t_rect, sx, y + height, swidth, t_space_height);
+			OXTRectangle t_rect;
+			OXTU_set_rect(t_rect, sx, y + height, swidth, t_space_height);
 			dc -> fillrect(t_rect);
 		}
 		parent->setforeground(dc, DI_FORE, False, True);
@@ -935,13 +935,13 @@ void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 heigh
 }
 
 //draw box around found text
-void MCParagraph::drawcomposition(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, findex_t compstart, findex_t compend, findex_t compconvstart, findex_t compconvend)
+void OXTParagraph::drawcomposition(OXTDC *dc, OXTLine *lptr, int2 x, int2 y, uint2 height, findex_t compstart, findex_t compend, findex_t compconvstart, findex_t compconvend)
 {
 	findex_t i, l;
 	lptr->GetRange(i, l);
 	if (compstart >= i || compend >= i)
 	{
-		MCRectangle srect;
+		OXTRectangle srect;
 		srect.x = x;
 		srect.y = y;
 		srect.height = height;
@@ -996,13 +996,13 @@ void MCParagraph::drawcomposition(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 
 }
 
 // MW-2007-07-05: [[ Bug 110 ]] - Make sure the find box is continued over multiple lines
-void MCParagraph::drawfound(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, findex_t fstart, findex_t fend)
+void OXTParagraph::drawfound(OXTDC *dc, OXTLine *lptr, int2 x, int2 y, uint2 height, findex_t fstart, findex_t fend)
 {
 	findex_t i, l;
 	lptr->GetRange(i, l);
 	if (fstart < i + l && fend > i)
 	{
-		MCRectangle srect;
+		OXTRectangle srect;
 		srect.x = x;
 		srect.y = y;
 		srect.height = height;
@@ -1029,7 +1029,7 @@ void MCParagraph::drawfound(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height
 			srect.width = t_right - t_left;
 
 			// Where the text goes on in another line, the box is open on that side.
-			if (getbasetextdirection() == kMCTextDirectionRTL)
+			if (getbasetextdirection() == kOXTTextDirectionRTL)
 				std::swap(t_has_start, t_has_end);
 		}
 
@@ -1050,15 +1050,15 @@ void MCParagraph::drawfound(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height
 
 //draw text of paragraph
 // OXT-Beyond: the paragraph's own backgroundColor, when it has one
-bool MCParagraph::getownbackcolor(MCColor &r_color) const
+bool OXTParagraph::getownbackcolor(OXTColor &r_color) const
 {
 	if (attrs == nil || (attrs -> flags & PA_HAS_BACKGROUND_COLOR) == 0)
 		return false;
-	MCColorSetPixel(r_color, attrs -> background_color);
+	OXTColorSetPixel(r_color, attrs -> background_color);
 	return true;
 }
 
-void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
+void OXTParagraph::draw(OXTDC *dc, int2 x, int2 y, uint2 fixeda,
                        uint2 fixedd, findex_t fstart, findex_t fend, findex_t compstart,
                        findex_t compend, findex_t compconvstart, findex_t compconvend,
                        uint2 textwidth, uint2 pgheight, uint2 sx, uint2 swidth, uint2 pstyle)
@@ -1071,7 +1071,7 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 	if (gethidden())
 		return;
 
-	MCRectangle t_clip;
+	OXTRectangle t_clip;
 	t_clip = dc -> getclip();
 	
 	dc->save();
@@ -1089,7 +1089,7 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 	//   the width is at least the textwidth.
 	int32_t t_select_x, t_select_width;
 	t_select_x = x;
-	t_select_width = MCMax(t_paragraph_width, textwidth);
+	t_select_width = OXTMax(t_paragraph_width, textwidth);
 
 	// If the field is in listbehavior mode the selection fill also covers the left and
 	// right margins.
@@ -1101,15 +1101,15 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 
 	// MW-2012-01-25: [[ ParaStyles ]] Compute the inner and outer rects of the
 	//   paragraph.
-	MCRectangle t_outer_rect(kMCEmptyRectangle);
-	MCRectangle t_inner_rect(kMCEmptyRectangle);
+	OXTRectangle t_outer_rect(kOXTEmptyRectangle);
+	OXTRectangle t_inner_rect(kOXTEmptyRectangle);
 	computerects(x, y, textwidth, t_paragraph_width, pgheight, t_outer_rect, t_inner_rect); 
 
 	// MW-2012-02-09: [[ ParaStyles ]] Compute the inner rect excluding padding (for
 	//   border and background rendering).
 	// MW-2012-03-19: [[ Bug 10069 ]] Make sure the appropriate h/v padding is used to
 	//   adjust the rect.
-	MCRectangle t_inner_border_rect;
+	OXTRectangle t_inner_border_rect;
 	t_inner_border_rect . x = t_inner_rect . x - gethpadding();
 	t_inner_border_rect . width = t_inner_rect . width + 2 * gethpadding();
 	t_inner_border_rect . y = t_inner_rect . y - getvpadding();
@@ -1122,14 +1122,14 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 	// MW-2012-01-25: [[ ParaStyles ]] If the paragraph has a background color
 	//   then fill it in.
 	// OXT-Beyond: its words are on that colour until its lines are drawn
-	//   (MCField::setwordsback, getlegacywords)
-	MCColor t_words_back;
-	const MCColor *t_old_words_back = nil;
+	//   (OXTField::setwordsback, getlegacywords)
+	OXTColor t_words_back;
+	const OXTColor *t_old_words_back = nil;
 	bool t_has_words_back = false;
 	if (attrs != nil && (attrs -> flags & PA_HAS_BACKGROUND_COLOR) != 0)
 	{
-		MCColor t_color;
-		MCColorSetPixel(t_color, attrs -> background_color);
+		OXTColor t_color;
+		OXTColorSetPixel(t_color, attrs -> background_color);
 		dc -> setforeground(t_color);
 		dc -> fillrect(t_inner_border_rect);
 		t_words_back = t_color;
@@ -1147,14 +1147,14 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 
 	// OXT-Beyond: the lines that are drawn are those that have their place in
 	//   the field, and show something in the part of it that is drawn anew
-	//   (MCField::drawrect). The first and the last line also show the
+	//   (OXTField::drawrect). The first and the last line also show the
 	//   selection in the space around the paragraph.
-	MCRectangle t_field_rect;
+	OXTRectangle t_field_rect;
 	t_field_rect = parent -> getfrect();
 	int32_t t_above, t_below;
 	parent -> gettextoverhang(t_above, t_below);
 
-	MCLine *lptr;
+	OXTLine *lptr;
 	lptr = lines;
 	do
 	{
@@ -1182,23 +1182,23 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 
 			uint32_t t_list_style;
 			t_list_style = getliststyle();
-			if (t_list_style != kMCParagraphListStyleNone && t_list_style != kMCParagraphListStyleSkip && lptr == lines)
+			if (t_list_style != kOXTParagraphListStyleNone && t_list_style != kOXTParagraphListStyleSkip && lptr == lines)
 			{
 				char t_index_buffer[PG_MAX_INDEX_SIZE];
 				const char *t_string;
 				uint32_t t_string_length;
 				bool t_is_unicode;
-				if (t_list_style < kMCParagraphListStyleNumeric)
+				if (t_list_style < kOXTParagraphListStyleNumeric)
 				{
 					switch(t_list_style)
 					{
-					case kMCParagraphListStyleDisc:
+					case kOXTParagraphListStyleDisc:
 						t_string = (const char *)L"\u2022";
 						break;
-					case kMCParagraphListStyleCircle:
+					case kOXTParagraphListStyleCircle:
 						t_string = (const char *)L"\u25E6";
 						break;
-					case kMCParagraphListStyleSquare:
+					case kOXTParagraphListStyleSquare:
 						t_string = (const char *)L"\u25AA";
 						break;
 					}
@@ -1223,24 +1223,24 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 					//   list labels.
 					if (IsMacLF() && !parent->isautoarm())
 					{
-						MCPatternRef t_pattern;
+						OXTPatternRef t_pattern;
 						int2 t_x, t_y;
-						MCColor fc, hc;
-						// (as MCBlock::draw)
+						OXTColor fc, hc;
+						// (as OXTBlock::draw)
 						if (parent->getforecolor(DI_FORE, False, True, fc, t_pattern, t_x, t_y, dc -> gettype(), parent) &&
 						    parent->getforecolor(DI_HILITE, False, True, hc, t_pattern, t_x, t_y, dc -> gettype(), parent) &&
-						    MCColorGetPixel(hc) == MCColorGetPixel(fc))
+						    OXTColorGetPixel(hc) == OXTColorGetPixel(fc))
 							parent->setforeground(dc, DI_BACK, False, True);
 					}
 					else
 						parent->setforeground(dc, DI_BACK, False, True);
 				}
                 
-                MCAutoStringRef t_stringref;
+                OXTAutoStringRef t_stringref;
                 if (t_is_unicode)
-                    /* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)t_string, t_string_length, &t_stringref);
+                    /* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)t_string, t_string_length, &t_stringref);
                 else
-                    /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)t_string, t_string_length, &t_stringref);
+                    /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t*)t_string, t_string_length, &t_stringref);
                 
                 dc -> drawtext(t_current_x - getlistlabelwidth(), ceilf(t_current_y + ascent - 1), *t_stringref, parent->getfontref(), false);
                 
@@ -1274,12 +1274,12 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 	
 	// MW-2012-01-08: [[ Paragraph Border ]] Render the paragraph's border (if
 	//   any).
-	if (!MCU_equal_rect(t_inner_border_rect, t_outer_rect) || gethgrid() || getvgrid())
+	if (!OXTU_equal_rect(t_inner_border_rect, t_outer_rect) || gethgrid() || getvgrid())
 	{
 		if (attrs != nil && (attrs -> flags & PA_HAS_BORDER_COLOR) != 0)
 		{
-			MCColor t_color;
-			MCColorSetPixel(t_color, attrs -> border_color);
+			OXTColor t_color;
+			OXTColorSetPixel(t_color, attrs -> border_color);
 			dc -> setforeground(t_color);
 		}
 		else
@@ -1302,11 +1302,11 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 		if (!t_compat_hgrid)
 		{
 			if (!gethgrid() || !elidetopborder() || this == parent -> getparagraphs())
-				dc -> fillrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_outer_rect . width, MCMax(gethgrid() ? 1 : 0, t_inner_border_rect . y - t_outer_rect . y)));
+				dc -> fillrect(OXTU_make_rect(t_outer_rect . x, t_outer_rect . y, t_outer_rect . width, OXTMax(gethgrid() ? 1 : 0, t_inner_border_rect . y - t_outer_rect . y)));
 			else
 			{
-				MCRectangle t_prev_inner(kMCEmptyRectangle);
-				MCRectangle t_prev_outer(kMCEmptyRectangle);
+				OXTRectangle t_prev_inner(kOXTEmptyRectangle);
+				OXTRectangle t_prev_outer(kOXTEmptyRectangle);
 				prev() -> computerects(x, y, textwidth, prev() -> getwidth(), pgheight, t_prev_outer, t_prev_inner);
 				
 				// MW-2012-02-10: [[ FixedTable ]] The adjustrects method uses both rects so make
@@ -1325,17 +1325,17 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 				prev() -> adjustrectsfortable(t_prev_inner, t_prev_outer);
 
 				int32_t t_left, t_right;
-				t_left = MCMin(t_outer_rect . x, t_prev_outer . x);
-				t_right = MCMax(t_outer_rect . x + t_outer_rect . width, t_prev_outer . x + t_prev_outer . width);
-				dc -> fillrect(MCU_make_rect(t_left, t_outer_rect . y, t_right - t_left, MCMax(1, t_inner_border_rect . y - t_outer_rect . y)));
+				t_left = OXTMin(t_outer_rect . x, t_prev_outer . x);
+				t_right = OXTMax(t_outer_rect . x + t_outer_rect . width, t_prev_outer . x + t_prev_outer . width);
+				dc -> fillrect(OXTU_make_rect(t_left, t_outer_rect . y, t_right - t_left, OXTMax(1, t_inner_border_rect . y - t_outer_rect . y)));
 			}
 		}
 
 		// Fill the left border.
-		dc -> fillrect(MCU_make_rect(t_outer_rect . x, t_inner_border_rect . y, t_inner_border_rect . x - t_outer_rect . x, t_inner_border_rect . height));
+		dc -> fillrect(OXTU_make_rect(t_outer_rect . x, t_inner_border_rect . y, t_inner_border_rect . x - t_outer_rect . x, t_inner_border_rect . height));
 
 		// Fill the right border.
-		dc -> fillrect(MCU_make_rect(t_inner_border_rect . x + t_inner_border_rect . width, t_inner_border_rect . y, t_outer_rect . x + t_outer_rect . width - (t_inner_border_rect . x + t_inner_border_rect . width), t_inner_border_rect . height));
+		dc -> fillrect(OXTU_make_rect(t_inner_border_rect . x + t_inner_border_rect . width, t_inner_border_rect . y, t_outer_rect . x + t_outer_rect . width - (t_inner_border_rect . x + t_inner_border_rect . width), t_inner_border_rect . height));
 		
 		// Fill the bottom border - slightly complicated by the need to handle the
 		// implicit 'grid' case.
@@ -1346,10 +1346,10 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 			t_bottom_border = t_outer_rect . y + t_outer_rect . height - (t_inner_border_rect . y + t_inner_border_rect . height);
 			if (gethgrid() && t_bottom_border == 0 && !elidebottomborder())
 				t_bottom_border = 1;
-			dc -> fillrect(MCU_make_rect(t_outer_rect . x, t_inner_border_rect . y + t_inner_border_rect . height, t_outer_rect . width, t_bottom_border));
+			dc -> fillrect(OXTU_make_rect(t_outer_rect . x, t_inner_border_rect . y + t_inner_border_rect . height, t_outer_rect . width, t_bottom_border));
 		}
 		else
-			dc -> fillrect(MCU_make_rect(parent -> getrect() . x, t_inner_border_rect . y + t_inner_border_rect . height, parent -> getrect() . width, 1));
+			dc -> fillrect(OXTU_make_rect(parent -> getrect() . x, t_inner_border_rect . y + t_inner_border_rect . height, parent -> getrect() . width, 1));
 		
 		// Render the cell boundaries (if vGrid set).
 		if (getvgrid())
@@ -1397,9 +1397,9 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLine::draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, bool p_links)
+void OXTLine::draw(OXTDC *dc, int2 x, int2 y, findex_t si, findex_t ei, OXTStringRef p_string, uint2 pstyle, bool p_links)
 {
-	MCSegment *sgptr = firstsegment;
+	OXTSegment *sgptr = firstsegment;
     do
     {
         sgptr->Draw(dc, x, y, si, ei, p_string, pstyle, p_links);
@@ -1410,9 +1410,9 @@ void MCLine::draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRe
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style, bool p_links)
+void OXTSegment::Draw(OXTDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y, findex_t si, findex_t ei, OXTStringRef p_text, uint16_t p_style, bool p_links)
 {
-    MCBlock *bptr = m_FirstBlock;
+    OXTBlock *bptr = m_FirstBlock;
     
     uint32_t t_flags;
     t_flags = 0;
@@ -1425,26 +1425,26 @@ void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y,
 
     // Calculate the coordinates for drawing the contents of the segment
     coord_t x, y;
-    if (m_HAlign == kMCSegmentTextHAlignLeft)
+    if (m_HAlign == kOXTSegmentTextHAlignLeft)
     {
         // Left-hand edge of the cell
         x = p_line_origin_x + m_LeftEdge;
     }
-    else if (m_HAlign == kMCSegmentTextHAlignCenter)
+    else if (m_HAlign == kOXTSegmentTextHAlignCenter)
     {
         // Centre of the cell minus half the length of the content
         // SN-2014-08-14: [[ Bug 13106 ]] Update to GetInnerWidth
         x = p_line_origin_x + m_LeftEdge + (GetInnerWidth() / 2) - (GetContentLength() / 2);
     }
-    else if (m_HAlign == kMCSegmentTextHAlignRight)
+    else if (m_HAlign == kOXTSegmentTextHAlignRight)
     {
         // Right-hand edge of the cell
         // SN-2014-08-14: [[ Bug 13106 ]] Update to GetInnerWidth
         x = p_line_origin_x + m_LeftEdge + GetInnerWidth() - GetContentLength();
     }
-    else    // m_HAlign == kMCSegmentTextHAlignJustify
+    else    // m_HAlign == kOXTSegmentTextHAlignJustify
     {
-        MCUnreachableReturn();
+        OXTUnreachableReturn();
     }
     
     // TODO: vertical alignment
@@ -1519,7 +1519,7 @@ void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y,
 		if (t_is_flagged && (!bptr -> getflagged() || bptr == m_LastBlock))
 		{
 			static uint1 s_dashes[2] = {3, 2};
-			MCColor t_color;
+			OXTColor t_color;
 			t_color . red = 255 << 8;
 			t_color . green = 0 << 8;
 			t_color . blue = 0 << 8;
@@ -1541,11 +1541,11 @@ void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCRectangle
-MCBlockMakeRectangle(double x, double y,
+static OXTRectangle
+OXTBlockMakeRectangle(double x, double y,
                      double width, double height)
 {
-	MCRectangle p_result;
+	OXTRectangle p_result;
 	p_result.x = int2(x);
 	p_result.y = int2(y);
 	p_result.width = uint2(width);
@@ -1557,36 +1557,36 @@ MCBlockMakeRectangle(double x, double y,
 // themselves they never do, as a block has text of one level only: they are between an override
 // (U+202D or U+202E) and its end. (A number goes from left to right in Hebrew text too.)
 static bool
-MCBlockTextIsOverridden(MCStringRef p_text, const MCRange& p_range, bool p_rtl)
+OXTBlockTextIsOverridden(OXTStringRef p_text, const OXTRange& p_range, bool p_rtl)
 {
 	// No override is in native text
-	if (MCStringIsNative(p_text))
+	if (OXTStringIsNative(p_text))
 		return false;
 
 	uindex_t t_end = p_range . offset + p_range . length;
 	for(uindex_t i = p_range . offset; i < t_end; i++)
 	{
-		codepoint_t t_char = MCStringGetCharAtIndex(p_text, i);
-		if (MCUnicodeCodepointIsHighSurrogate(t_char) && i + 1 < t_end)
+		codepoint_t t_char = OXTStringGetCharAtIndex(p_text, i);
+		if (OXTUnicodeCodepointIsHighSurrogate(t_char) && i + 1 < t_end)
 		{
-			codepoint_t t_low = MCStringGetCharAtIndex(p_text, i + 1);
-			if (MCUnicodeCodepointIsLowSurrogate(t_low))
+			codepoint_t t_low = OXTStringGetCharAtIndex(p_text, i + 1);
+			if (OXTUnicodeCodepointIsLowSurrogate(t_low))
 			{
-				t_char = MCUnicodeSurrogatesToCodepoint(t_char, t_low);
+				t_char = OXTUnicodeSurrogatesToCodepoint(t_char, t_low);
 				i++;
 			}
 		}
 
-		switch(MCUnicodeGetIntegerProperty(t_char, kMCUnicodePropertyBidiClass))
+		switch(OXTUnicodeGetIntegerProperty(t_char, kOXTUnicodePropertyBidiClass))
 		{
-			case kMCUnicodeDirectionLeftToRight:
-			case kMCUnicodeDirectionEuropeanNumber:
-			case kMCUnicodeDirectionArabicNumber:
+			case kOXTUnicodeDirectionLeftToRight:
+			case kOXTUnicodeDirectionEuropeanNumber:
+			case kOXTUnicodeDirectionArabicNumber:
 				if (p_rtl)
 					return true;
 				break;
-			case kMCUnicodeDirectionRightToLeft:
-			case kMCUnicodeDirectionRightToLeftArabic:
+			case kOXTUnicodeDirectionRightToLeft:
+			case kOXTUnicodeDirectionRightToLeftArabic:
 				if (!p_rtl)
 					return true;
 				break;
@@ -1602,24 +1602,24 @@ MCBlockTextIsOverridden(MCStringRef p_text, const MCRange& p_range, bool p_rtl)
 // What the text has of such controls is left out, as they are a part of what gave the block its
 // direction.
 static bool
-MCBlockCopyOverriddenText(MCStringRef p_text, const MCRange& p_range, bool p_rtl, MCStringRef& r_text)
+OXTBlockCopyOverriddenText(OXTStringRef p_text, const OXTRange& p_range, bool p_rtl, OXTStringRef& r_text)
 {
-	MCAutoStringRef t_text;
-	if (!MCStringCreateMutable(0, &t_text) ||
-		!MCStringAppendChar(*t_text, p_rtl ? kMCBidiRLO : kMCBidiLRO))
+	OXTAutoStringRef t_text;
+	if (!OXTStringCreateMutable(0, &t_text) ||
+		!OXTStringAppendChar(*t_text, p_rtl ? kOXTBidiRLO : kOXTBidiLRO))
 		return false;
 
 	for(uindex_t i = 0; i < p_range . length; i++)
 	{
-		unichar_t t_char = MCStringGetCharAtIndex(p_text, p_range . offset + i);
-		if ((t_char >= kMCBidiLRE && t_char <= kMCBidiRLO) || (t_char >= kMCBidiLRI && t_char <= kMCBidiPDI))
+		unichar_t t_char = OXTStringGetCharAtIndex(p_text, p_range . offset + i);
+		if ((t_char >= kOXTBidiLRE && t_char <= kOXTBidiRLO) || (t_char >= kOXTBidiLRI && t_char <= kOXTBidiPDI))
 			continue;
-		if (!MCStringAppendChar(*t_text, t_char))
+		if (!OXTStringAppendChar(*t_text, t_char))
 			return false;
 	}
 
-	return MCStringAppendChar(*t_text, kMCBidiPDF) &&
-		MCStringCopy(*t_text, r_text);
+	return OXTStringAppendChar(*t_text, kOXTBidiPDF) &&
+		OXTStringCopy(*t_text, r_text);
 }
 
 // OXT-Beyond: a block hands on its characters and the direction that they go in, and whoever
@@ -1627,37 +1627,37 @@ MCBlockCopyOverriddenText(MCStringRef p_text, const MCRange& p_range, bool p_rtl
 // letters between U+202E and U+202C are drawn from left to right again, on the screen (Windows)
 // and on paper and in a PDF (every system). So they take an override with them.
 static void
-MCBlockDrawText(MCDC *dc, coord_t x, int2 y, MCStringRef p_text, const MCRange& p_range, MCFontRef p_font, bool p_image, bool p_rtl)
+OXTBlockDrawText(OXTDC *dc, coord_t x, int2 y, OXTStringRef p_text, const OXTRange& p_range, OXTFontRef p_font, bool p_image, bool p_rtl)
 {
-	MCDrawTextDirection t_direction = p_rtl ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR;
+	OXTDrawTextDirection t_direction = p_rtl ? kOXTDrawTextDirectionRTL : kOXTDrawTextDirectionLTR;
 
 	// (It can't break: the override would be around the first piece only.)
-	MCAutoStringRef t_overridden;
-	if (MCBlockTextIsOverridden(p_text, p_range, p_rtl) &&
-		MCBlockCopyOverriddenText(p_text, p_range, p_rtl, &t_overridden))
-		dc -> drawtext(x, y, *t_overridden, p_font, p_image, kMCDrawTextNoBreak, t_direction);
+	OXTAutoStringRef t_overridden;
+	if (OXTBlockTextIsOverridden(p_text, p_range, p_rtl) &&
+		OXTBlockCopyOverriddenText(p_text, p_range, p_rtl, &t_overridden))
+		dc -> drawtext(x, y, *t_overridden, p_font, p_image, kOXTDrawTextNoBreak, t_direction);
 	else
-		dc -> drawtext_substring(x, y, p_text, p_range, p_font, p_image, kMCDrawTextBreak, t_direction);
+		dc -> drawtext_substring(x, y, p_text, p_range, p_font, p_image, kOXTDrawTextBreak, t_direction);
 }
 
 // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cell_right, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style)
+void OXTBlock::drawstring(OXTDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cell_right, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style)
 {
 	// MW-2012-02-16: [[ FontRefs ]] Fetch the font metrics we need to draw.
 	coord_t t_ascent, t_descent, t_leading, t_xheight;
-	t_ascent = MCFontGetAscent(m_font);
-	t_descent = MCFontGetDescent(m_font);
-    t_leading = MCFontGetLeading(m_font);
-    t_xheight = MCFontGetXHeight(m_font);
+	t_ascent = OXTFontGetAscent(m_font);
+	t_descent = OXTFontGetDescent(m_font);
+    t_leading = OXTFontGetLeading(m_font);
+    t_xheight = OXTFontGetXHeight(m_font);
     
     // Width for strike-through/underline lines. Factor is arbitrary...
     coord_t t_strikewidth;
-    t_strikewidth = ceilf(MCFontGetAscent(m_font)/16);
+    t_strikewidth = ceilf(OXTFontGetAscent(m_font)/16);
 	
 	// MW-2012-01-25: [[ ParaStyles ]] Fetch the vGrid setting from the owning paragraph.
 	if (parent -> getvgrid())
 	{
-        MCRectangle t_cell_clip;
+        OXTRectangle t_cell_clip;
         t_cell_clip = dc->getclip();
         dc -> save();
 
@@ -1667,7 +1667,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 		{
 			uindex_t t_next_tab;
             // FG-2014-04-30: [[ TabAlignments ]] Blocks no longer contain tabs
-			/*if (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', t_index, kMCStringOptionCompareExact, t_next_tab))
+			/*if (OXTStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', t_index, kOXTStringOptionCompareExact, t_next_tab))
             {
                 if (t_next_tab >= m_index + m_size)
 					t_next_tab = -1;
@@ -1687,35 +1687,35 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 			// MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
             // FG-2014-07-16: [[ Bug 12539 ]] Make sure not to draw tab characters
 			coord_t t_width;
-			MCRange t_range;
-			t_range = MCRangeMakeMinMax(t_index, t_next_index);
+			OXTRange t_range;
+			t_range = OXTRangeMakeMinMax(t_index, t_next_index);
             if (length > 0 && parent->GetCodepointAtIndex(t_next_index - 1) == '\t')
                 t_range.length--;
-            t_width = MCFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+            t_width = OXTFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
 
 			// MW-2012-02-09: [[ ParaStyles ]] Compute the cell clip, taking into account padding.
             // SN-2014-08-14: [[ Bug 13106 ]] Fix for the cell clipping and update to GetInnerWidth
             // SN-2015-09-07: [[ Bug 15273 ]] We clip from the origin of the block
             t_cell_clip . x = p_cell_left + origin - 1;
             // AL-2014-07-29: [[ Bug 12952 ]] Clip to segment boundaries
-			t_cell_clip . width = MCU_max(segment -> GetInnerWidth() - origin, 0.0f);
+			t_cell_clip . width = OXTU_max(segment -> GetInnerWidth() - origin, 0.0f);
 
             dc -> cliprect(t_cell_clip);
-            MCBlockDrawText(dc, x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, is_rtl());
+            OXTBlockDrawText(dc, x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, is_rtl());
 
 			// Only draw the various boxes/lines if there is any content.
 			if (t_next_index - t_index > 0)
 			{
 				if ((style & FA_UNDERLINE) != 0)
                 {
-                    MCRectangle t_underlinerect;
-                    t_underlinerect = MCU_make_rect(x, y + t_strikewidth, t_width, t_strikewidth);
+                    OXTRectangle t_underlinerect;
+                    t_underlinerect = OXTU_make_rect(x, y + t_strikewidth, t_width, t_strikewidth);
                     dc -> fillrect(t_underlinerect);
                 }
 				if ((style & FA_STRIKEOUT) != 0)
                 {
-                    MCRectangle t_strikerect;
-                    t_strikerect = MCU_make_rect(x, y - (t_xheight / 2) - (t_strikewidth / 2), t_width, t_strikewidth);
+                    OXTRectangle t_strikerect;
+                    t_strikerect = OXTU_make_rect(x, y - (t_xheight / 2) - (t_strikewidth / 2), t_width, t_strikewidth);
                     dc -> fillrect(t_strikerect);
                 }
 				if ((style & FA_BOX) != 0)
@@ -1723,13 +1723,13 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 					// MW-2012-09-04: [[ Bug 9759 ]] Adjust any pattern origin to scroll with text.
 					parent -> getparent() -> setforeground(dc, DI_BORDER, False, True);
 					parent -> getparent() -> adjustpixmapoffset(dc, DI_BORDER);
-					MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 3, t_ascent + t_descent);
+					OXTRectangle trect = OXTBlockMakeRectangle(x - 1, y - t_ascent, t_width + 3, t_ascent + t_descent);
 					dc->drawrect(trect);
 					parent -> getparent() -> setforeground(dc, DI_FORE, False, True);
 				}
 				else if ((style & FA_3D_BOX) != 0)
 				{
-					MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
+					OXTRectangle trect = OXTBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
 					parent -> getparent() -> draw3d(dc, trect, ETCH_RAISED, 1);
 					parent -> getparent() -> setforeground(dc, DI_FORE, False, True);
 				}
@@ -1772,7 +1772,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 		/*if (flags & F_HAS_TAB)
 		{
 			uindex_t eptr;
-			while (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', sptr, kMCStringOptionCompareExact, eptr))
+			while (OXTStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', sptr, kOXTStringOptionCompareExact, eptr))
 			{
 				// If beyond this block, ignore
 				findex_t l = eptr - sptr;
@@ -1781,12 +1781,12 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 
                 // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
                 coord_t twidth;
-				MCRange t_range;
-				t_range = MCRangeMake(sptr, l);
-                twidth = MCFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+				OXTRange t_range;
+				t_range = OXTRangeMake(sptr, l);
+                twidth = OXTFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
 				twidth += gettabwidth(cx + twidth, eptr);
 
-                dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kMCDrawTextBreak, is_rtl() ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+                dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kOXTDrawTextBreak, is_rtl() ? kOXTDrawTextDirectionRTL : kOXTDrawTextDirectionLTR);
 
 				cx += twidth;
 				x += twidth;
@@ -1807,23 +1807,23 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 		}*/
 
         // FG-2014-07-16: [[ Bug 12539 ]] Make sure not to draw tab characters
-        MCRange t_range;
-        t_range = MCRangeMake(sptr, size);
+        OXTRange t_range;
+        t_range = OXTRangeMake(sptr, size);
         if (size > 0 && parent->GetCodepointAtIndex(sptr + size - 1) == '\t')
             t_range.length--;
-        MCBlockDrawText(dc, x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, is_rtl());
+        OXTBlockDrawText(dc, x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, is_rtl());
 
 		// Apply strike/underline.
 		if ((style & FA_UNDERLINE) != 0)
         {
-            MCRectangle t_underlinerect;
-            t_underlinerect = MCU_make_rect(t_line_x, y + t_strikewidth, t_line_width, t_strikewidth);
+            OXTRectangle t_underlinerect;
+            t_underlinerect = OXTU_make_rect(t_line_x, y + t_strikewidth, t_line_width, t_strikewidth);
             dc -> fillrect(t_underlinerect);
         }
 		if ((style & FA_STRIKEOUT) != 0)
         {
-            MCRectangle t_strikerect;
-            t_strikerect = MCU_make_rect(t_line_x, y - (t_xheight / 2) - (t_strikewidth / 2), t_line_width, t_strikewidth);
+            OXTRectangle t_strikerect;
+            t_strikerect = OXTU_make_rect(t_line_x, y - (t_xheight / 2) - (t_strikewidth / 2), t_line_width, t_strikewidth);
             dc -> fillrect(t_strikerect);
         }
 	}
@@ -1831,7 +1831,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 
 
 // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, uint32_t p_border_flags, bool p_links)
+void OXTBlock::draw(OXTDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, OXTStringRef p_string, uint2 pstyle, uint32_t p_border_flags, bool p_links)
 {
 	if (flags & F_HAS_SHIFT)
 		y += atts->shift;
@@ -1843,14 +1843,14 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		// increasing the size of the atts structure...)
 		atts->x = x;
 		atts->y = y;
-		MCFieldGetHost() -> DrawImage(atts->image, dc, x + (atts->image->getrect().width >> 1), y - (atts->image->getrect().height >> 1));
+		OXTFieldGetHost() -> DrawImage(atts->image, dc, x + (atts->image->getrect().width >> 1), y - (atts->image->getrect().height >> 1));
 		return;
 	}
 
 	// MW-2012-02-16: [[ FontRefs ]] Fetch the font metrics we need to draw.
 	int32_t t_ascent, t_descent;
-	t_ascent = MCFontGetAscent(m_font);
-	t_descent = MCFontGetDescent(m_font);
+	t_ascent = OXTFontGetAscent(m_font);
+	t_descent = OXTFontGetDescent(m_font);
 
 	// MW-2012-02-17: [[ SplitTextAttrs ]] If we have a font style, then use that; otherwise
 	//   use the parent's.
@@ -1860,10 +1860,10 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	else
 		fontstyle = pstyle;
 
-	MCField *f = parent->getparent();
-	Boolean ull = MCInterfaceLinkSettings() . underline;
+	OXTField *f = parent->getparent();
+	Boolean ull = OXTInterfaceLinkSettings() . underline;
 
-	const MCColor *t_foreground_color;
+	const OXTColor *t_foreground_color;
 	t_foreground_color = NULL;
 
 	// MW-2008-02-05: [[ Bug 5821 ]] Compute the appropriate foreground color here and use
@@ -1876,8 +1876,8 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		//   text it was, in its own colour, clicked or not, and underlined
 		//   only after "show groups"; unless the stack has link colours or
 		//   an underlineLinks of its own
-		if (a == &MCInterfaceLinkSettings() && f->getstack()->ishypertalkcompatible())
-			ull = MCInterfaceControlSettings() . underline_hypertalk_groups;
+		if (a == &OXTInterfaceLinkSettings() && f->getstack()->ishypertalkcompatible())
+			ull = OXTInterfaceControlSettings() . underline_hypertalk_groups;
 		else
 		{
 			if (flags & F_HILITED)
@@ -1897,8 +1897,8 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 
 	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
 	// OXT-Beyond: the run's words are on its own colour until it is drawn
-	//   (MCField::setwordsback, getlegacywords)
-	const MCColor *t_old_words_back = nil;
+	//   (OXTField::setwordsback, getlegacywords)
+	const OXTColor *t_old_words_back = nil;
 	if (flags & F_HAS_BACK_COLOR)
 	{
 		dc->setbackground(*atts->backcolor);
@@ -1935,7 +1935,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
         t_width = gettextwidth();
 
         // This will hold the clip for the selection.
-        MCRectangle t_sel_clip, t_old_clip;
+        OXTRectangle t_sel_clip, t_old_clip;
         t_sel_clip = dc->getclip();
         t_old_clip = t_sel_clip;
 		
@@ -1945,7 +1945,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 			int2 t_start_dx;
 			t_start_dx = getsubwidth(dc, cx, m_index, si - m_index);
 			
-            MCRectangle t_unsel_clip;
+            OXTRectangle t_unsel_clip;
             t_unsel_clip = t_old_clip;
 
             if (is_rtl())
@@ -1979,7 +1979,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 			coord_t t_end_dx;
 			t_end_dx = getsubwidth(dc, cx, m_index, ei - m_index);
 			
-            MCRectangle t_unsel_clip;
+            OXTRectangle t_unsel_clip;
             t_unsel_clip = dc -> getclip();
             
             // OXT-Beyond: where the selection began before this block, its clip
@@ -2024,7 +2024,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		
 		// OXT-Beyond: the colour of the selected words when it is their own, and
 		//   whether they take the field's fill (below)
-		const MCColor *t_selected_words = t_foreground_color;
+		const OXTColor *t_selected_words = t_foreground_color;
 		bool t_words_are_fill = false;
 
 		// Change the hilite color (if necessary).
@@ -2033,14 +2033,14 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		{
 			if (IsMacLF() && !f->isautoarm())
 			{
-				MCPatternRef t_pattern;
+				OXTPatternRef t_pattern;
 				int2 t_x, t_y;
-				MCColor fc, hc;
+				OXTColor fc, hc;
 				t_selected_words = nil;
 				// (a pattern sets no colour, so there is nothing to compare)
 				if (f->getforecolor(DI_FORE, False, True, fc, t_pattern, t_x, t_y, dc -> gettype(), f) &&
 				    f->getforecolor(DI_HILITE, False, True, hc, t_pattern, t_x, t_y, dc -> gettype(), f) &&
-				    MCColorGetPixel(hc) == MCColorGetPixel(fc))
+				    OXTColorGetPixel(hc) == OXTColorGetPixel(fc))
 				{
 					f->setforeground(dc, DI_BACK, False, True);
 					t_words_are_fill = true;
@@ -2064,7 +2064,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 
 		// (its words, when they could be read on that background and hardly can
 		// on the selection's, such as white ones on black)
-		MCColor t_words;
+		OXTColor t_words;
 		if (t_on_selection && !t_words_are_fill && getwordsonselection(dc, t_selected_words, t_words))
 			dc -> setforeground(t_words);
 
@@ -2089,7 +2089,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		//   the left and/or right edge of the box style as determined by 'flags'.
 		
 		// Save the current clip setting.
-		MCRectangle t_old_clip;
+		OXTRectangle t_old_clip;
         t_old_clip = dc -> getclip();
 		
 		// Compute the width of the block.
@@ -2107,16 +2107,16 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		
 		// If we aren't drawing the left edge, move it inwards.
 		if ((p_border_flags & DBF_DRAW_LEFT_EDGE) == 0)
-			t_clip_left = MCMax(t_clip_left, (int32_t)x);
+			t_clip_left = OXTMax(t_clip_left, (int32_t)x);
 		
 		// If we aren't drawing the right edge, move it inwards.
 		if ((p_border_flags & DBF_DRAW_RIGHT_EDGE) == 0)
-			t_clip_right = MCMin(t_clip_right, (int32_t)(x + t_width));
+			t_clip_right = OXTMin(t_clip_right, (int32_t)(x + t_width));
 		
-		MCRectangle t_clip;
+		OXTRectangle t_clip;
 		t_clip = t_old_clip;
-		t_clip . x = MCMin(t_clip_left, t_old_clip . x + t_old_clip . width);
-		t_clip . width = MCMax(t_clip_right - t_clip . x, 0);
+		t_clip . x = OXTMin(t_clip_left, t_old_clip . x + t_old_clip . width);
+		t_clip . width = OXTMax(t_clip_right - t_clip . x, 0);
 		
 		// Set the clip temporarily.
 		dc->save();
@@ -2127,7 +2127,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 			// MW-2012-09-04: [[ Bug 9759 ]] Adjust any pattern origin to scroll with text.
 			f->setforeground(dc, DI_BORDER, False, True);
 			f->adjustpixmapoffset(dc, DI_BORDER);
-			MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
+			OXTRectangle trect = OXTBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
 			
 			// MW-2014-03-11: [[ Bug 11882 ]] Ensure we use miter join for drawing the border.
 			dc->setlineatts(1, LineSolid, CapButt, JoinMiter);
@@ -2138,7 +2138,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		}
 		else if (fontstyle & FA_3D_BOX)
 		{
-			MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
+			OXTRectangle trect = OXTBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
 			f->draw3d(dc, trect, ETCH_RAISED, 1);
 			f->setforeground(dc, DI_FORE, False, True);
 		}
@@ -2151,7 +2151,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	if (flags & F_HAS_BACK_COLOR)
 	{
 		f -> setwordsback(t_old_words_back);
-		dc->setbackground(MCscreen->zero_pixel);
+		dc->setbackground(OXTscreen->zero_pixel);
 	}
 
 	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
@@ -2161,15 +2161,15 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	// MW-2010-01-06: If there is link text, then draw a link
 	if (p_links && (fontstyle & FA_LINK) != 0 && getlinktext() != nil)
 	{
-		MCRectangle t_box;
-		MCU_set_rect(t_box, x - 1, y - t_ascent, getwidth(dc, cx) + 3, t_ascent + t_descent);
+		OXTRectangle t_box;
+		OXTU_set_rect(t_box, x - 1, y - t_ascent, getwidth(dc, cx) + 3, t_ascent + t_descent);
 		dc -> drawlink(getlinktext(), t_box);
 	}
 }
 
-void MCBlock::setcolorfornormaltext(MCDC* dc, const MCColor* p_color)
+void OXTBlock::setcolorfornormaltext(OXTDC* dc, const OXTColor* p_color)
 {
-    MCField* f = parent->getparent();
+    OXTField* f = parent->getparent();
     
     if (p_color != nil)
         dc->setforeground(*p_color);
@@ -2179,9 +2179,9 @@ void MCBlock::setcolorfornormaltext(MCDC* dc, const MCColor* p_color)
         f->setforeground(dc, DI_PSEUDO_TEXT_COLOR, False, True);
 }
 
-void MCBlock::setcolorforhilite(MCDC* dc)
+void OXTBlock::setcolorforhilite(OXTDC* dc)
 {
-    MCField* f = parent->getparent();
+    OXTField* f = parent->getparent();
     
     f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);
 }
@@ -2193,36 +2193,36 @@ void MCBlock::setcolorforhilite(MCDC* dc)
 //   one that the field gives all its selected words (setcolorforselectedtext),
 //   which gives way only under the 3 that the WCAG asks of large words: the
 //   white on a system's selection colour is often between the two
-bool MCBlock::getwordsonselection(MCDC *dc, const MCColor *p_words, MCColor &r_words)
+bool OXTBlock::getwordsonselection(OXTDC *dc, const OXTColor *p_words, OXTColor &r_words)
 {
-	MCField *f = parent -> getparent();
+	OXTField *f = parent -> getparent();
 
-	MCColor t_selection;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_selection;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!f -> getforecolor(DI_HILITE, False, True, t_selection, t_pattern, t_x, t_y, dc -> gettype(), f) || t_pattern != nil)
 		return false;
 
-	MCColor t_words;
+	OXTColor t_words;
 	if (p_words != nil)
 		t_words = *p_words;
 	else if (!f -> getforecolor(IsMacLF() ? DI_PSEUDO_TEXT_COLOR_SEL_FORE : DI_PSEUDO_TEXT_COLOR_SEL_BACK,
 	                            False, True, t_words, t_pattern, t_x, t_y, dc -> gettype(), f, true) || t_pattern != nil)
 		return false;
 
-	if (MCObjectColorContrast(t_words, t_selection) >= (p_words != nil ? 4.5 : 3.0))
+	if (OXTObjectColorContrast(t_words, t_selection) >= (p_words != nil ? 4.5 : 3.0))
 		return false;
 
-	MCColor t_black, t_white;
-	t_black = MCscreen -> getblack();
-	t_white = MCscreen -> getwhite();
-	r_words = MCObjectColorContrast(t_black, t_selection) >= MCObjectColorContrast(t_white, t_selection) ? t_black : t_white;
+	OXTColor t_black, t_white;
+	t_black = OXTscreen -> getblack();
+	t_white = OXTscreen -> getwhite();
+	r_words = OXTObjectColorContrast(t_black, t_selection) >= OXTObjectColorContrast(t_white, t_selection) ? t_black : t_white;
 	return true;
 }
 
-void MCBlock::setcolorforselectedtext(MCDC* dc, const MCColor* p_color)
+void OXTBlock::setcolorforselectedtext(OXTDC* dc, const OXTColor* p_color)
 {
-    MCField* f = parent->getparent();
+    OXTField* f = parent->getparent();
     
     if (p_color != nil)
         dc->setforeground(*p_color);

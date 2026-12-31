@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_DESKTOP_STACK__
-#define __MC_DESKTOP_STACK__
+#ifndef __OXT_DESKTOP_STACK__
+#define __OXT_DESKTOP_STACK__
 
 // The window of a stack: what is the same about it on Windows, macOS and Linux
 // (dskstack.cpp). How each of them makes it is in w32-window.cpp, desktop-stack.cpp and
@@ -26,7 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What a stack says about its window, as far as it decides what the window looks like and
 // what a person can do with it. Each platform has one function that makes its own styles of
 // this, and of nothing else, so that a test can ask it for every stack there can be.
-struct MCWindowTraits
+struct OXTWindowTraits
 {
 	// How the stack is open, or will be
 	Window_mode mode;
@@ -49,14 +49,14 @@ struct MCWindowTraits
 
 #if defined(_WINDOWS_DESKTOP)
 // The WS_... and the WS_EX_... of its window (w32-window.cpp)
-void MCWin32GetWindowStyle(const MCWindowTraits& p_traits, uint32_t& r_style, uint32_t& r_ex_style);
+void OXTWin32GetWindowStyle(const OXTWindowTraits& p_traits, uint32_t& r_style, uint32_t& r_ex_style);
 #endif
 
 #if defined(_MAC_DESKTOP)
 // The level of its window, and what is in the title bar (desktop-stack.cpp)
-struct MCMacWindowStyle
+struct OXTMacWindowStyle
 {
-	MCPlatformWindowStyle style;
+	OXTPlatformWindowStyle style;
 	bool has_title;
 	bool has_close_box;
 	bool has_collapse_box;
@@ -64,7 +64,7 @@ struct MCMacWindowStyle
 	bool has_size_box;
 };
 
-MCMacWindowStyle MCMacGetWindowStyle(const MCWindowTraits& p_traits);
+OXTMacWindowStyle OXTMacGetWindowStyle(const OXTWindowTraits& p_traits);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -72,7 +72,7 @@ MCMacWindowStyle MCMacGetWindowStyle(const MCWindowTraits& p_traits);
 // The rect with the frame of a window whose contents will have p_rect: the frame is as wide
 // on each side as that of the window is now, which has p_content for its contents and
 // p_frame with its frame.
-MCRectangle MCWindowGetRectWithFrame(const MCRectangle& p_rect, const MCRectangle& p_content, const MCRectangle& p_frame);
+OXTRectangle OXTWindowGetRectWithFrame(const OXTRectangle& p_rect, const OXTRectangle& p_content, const OXTRectangle& p_frame);
 
 ////////////////////////////////////////////////////////////////////////////////
 

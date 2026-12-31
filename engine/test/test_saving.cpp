@@ -44,12 +44,12 @@ protected:
 
 	static std::string offset(void)
 	{
-		return std::to_string(MCGroupSaveOffset::Get() . x) + "," + std::to_string(MCGroupSaveOffset::Get() . y);
+		return std::to_string(OXTGroupSaveOffset::Get() . x) + "," + std::to_string(OXTGroupSaveOffset::Get() . y);
 	}
 
-	static MCGroup *make_group(void)
+	static OXTGroup *make_group(void)
 	{
-		return (MCGroup *)MCTemplatesGetGroup() -> clone(False, OP_NONE, false);
+		return (OXTGroup *)OXTTemplatesGetGroup() -> clone(False, OP_NONE, false);
 	}
 };
 
@@ -92,17 +92,17 @@ TEST_F(saving, groups_that_are_scrolled)
 {
 	EXPECT_EQ("0,0", offset());
 	{
-		MCGroupSaveOffset t_group(10, 20);
+		OXTGroupSaveOffset t_group(10, 20);
 		EXPECT_EQ("10,20", offset());
 		{
-			MCGroupSaveOffset t_group_in_it(1, 2);
+			OXTGroupSaveOffset t_group_in_it(1, 2);
 			EXPECT_EQ("11,22", offset());
 			{
 				// An object that is copied meanwhile is in none of them
-				MCGroupSaveOffset t_copy;
+				OXTGroupSaveOffset t_copy;
 				EXPECT_EQ("0,0", offset());
 				{
-					MCGroupSaveOffset t_group_of_it(5, 6);
+					OXTGroupSaveOffset t_group_of_it(5, 6);
 					EXPECT_EQ("5,6", offset());
 				}
 				EXPECT_EQ("0,0", offset());
@@ -118,8 +118,8 @@ TEST_F(saving, groups_that_are_scrolled)
 
 TEST_F(saving, a_group_that_was_ungrouped_is_the_next_that_is_made)
 {
-	MCGroup *t_first = make_group();
-	MCGroup *t_second = make_group();
+	OXTGroup *t_first = make_group();
+	OXTGroup *t_second = make_group();
 	EXPECT_FALSE(t_first -> takefromungrouped());
 
 	t_first -> keepasungrouped();
@@ -127,12 +127,12 @@ TEST_F(saving, a_group_that_was_ungrouped_is_the_next_that_is_made)
 	t_second -> keepasungrouped();
 
 	// (the last comes first)
-	EXPECT_EQ(t_second, MCGroup::takeungroupedornew());
+	EXPECT_EQ(t_second, OXTGroup::takeungroupedornew());
 	EXPECT_FALSE(t_second -> takefromungrouped());
-	EXPECT_EQ(t_first, MCGroup::takeungroupedornew());
+	EXPECT_EQ(t_first, OXTGroup::takeungroupedornew());
 
 	// There is none left, so this one is new
-	MCGroup *t_new = MCGroup::takeungroupedornew();
+	OXTGroup *t_new = OXTGroup::takeungroupedornew();
 	EXPECT_NE(t_first, t_new);
 	EXPECT_NE(t_second, t_new);
 
@@ -143,9 +143,9 @@ TEST_F(saving, a_group_that_was_ungrouped_is_the_next_that_is_made)
 
 TEST_F(saving, a_group_that_was_ungrouped_can_be_taken_back)
 {
-	MCGroup *t_first = make_group();
-	MCGroup *t_second = make_group();
-	MCGroup *t_third = make_group();
+	OXTGroup *t_first = make_group();
+	OXTGroup *t_second = make_group();
+	OXTGroup *t_third = make_group();
 	t_first -> keepasungrouped();
 	t_second -> keepasungrouped();
 	t_third -> keepasungrouped();
@@ -155,10 +155,10 @@ TEST_F(saving, a_group_that_was_ungrouped_can_be_taken_back)
 	delete t_second;
 
 	// An engine that ends deletes the rest of them
-	MCGroupHandle t_first_handle(t_first);
-	MCGroupHandle t_third_handle(t_third);
-	MCGroup::deleteungrouped();
+	OXTGroupHandle t_first_handle(t_first);
+	OXTGroupHandle t_third_handle(t_third);
+	OXTGroup::deleteungrouped();
 	EXPECT_FALSE(t_first_handle . IsValid());
 	EXPECT_FALSE(t_third_handle . IsValid());
-	MCGroup::deleteungrouped();
+	OXTGroup::deleteungrouped();
 }

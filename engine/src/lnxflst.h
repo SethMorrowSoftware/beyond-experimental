@@ -27,26 +27,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <pango/pangoft2.h>
 
 // The fonts of Linux, which are Pango's
-class MCLinuxFonts: public MCSystemFonts
+class OXTLinuxFonts: public OXTSystemFonts
 {
 public:
-	~MCLinuxFonts(void) override;
+	~OXTLinuxFonts(void) override;
 
 	// False without Pango
 	bool create(void);
 
-	void make(MCNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, MCFontStruct& r_font) override;
-	void unmake(MCFontStruct& p_font) override;
+	void make(OXTNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, OXTFontStruct& r_font) override;
+	void unmake(OXTFontStruct& p_font) override;
 
 	NoSize nosize(void) const override { return kNoSizeIsASize; }
 
-	bool listnames(MCStringRef p_type, MCListRef& r_names) override;
-	bool listsizes(MCStringRef p_name, MCListRef& r_sizes) override;
-	bool liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles) override;
-	bool listfaces(MCStringRef p_name, MCListRef& r_faces) override;
+	bool listnames(OXTStringRef p_type, OXTListRef& r_names) override;
+	bool listsizes(OXTStringRef p_name, OXTListRef& r_sizes) override;
+	bool liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles) override;
+	bool listfaces(OXTStringRef p_name, OXTListRef& r_faces) override;
 
-	// What MCTextLayout does (lnxtextlayout.cpp). p_font is one of these fonts
-	bool layouttext(const unichar_t *p_chars, uint32_t p_char_count, const MCFontStruct& p_font, MCTextLayoutCallback p_callback, void *p_context);
+	// What OXTTextLayout does (lnxtextlayout.cpp). p_font is one of these fonts
+	bool layouttext(const unichar_t *p_chars, uint32_t p_char_count, const OXTFontStruct& p_font, OXTTextLayoutCallback p_callback, void *p_context);
 
 private:
 	PangoFontFamily *findfamily(const char *p_name, PangoFontFamily **p_families, int p_count);

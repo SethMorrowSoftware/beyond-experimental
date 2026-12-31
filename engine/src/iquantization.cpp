@@ -39,7 +39,7 @@ bool init_s_square_lookup()
 {
 	if (s_square_lookup)
 		return true;
-	if (!MCMemoryNewArray<uint32_t>(256, s_square_lookup))
+	if (!OXTMemoryNewArray<uint32_t>(256, s_square_lookup))
 		return false;
 	for (uint32_t i=0; i<256; i++)
 		s_square_lookup[i] = i * i;
@@ -51,7 +51,7 @@ bool init_s_dist_lookup()
 {
 	if (s_dist_lookup)
 		return true;
-	if (!MCMemoryNewArray<uint32_t>(256*256, s_dist_lookup))
+	if (!OXTMemoryNewArray<uint32_t>(256*256, s_dist_lookup))
 		return false;
 	for (uint32_t i=0; i<256; i++)
 		for (uint32_t j=0; j<256; j++)
@@ -63,10 +63,10 @@ bool init_s_dist_lookup()
 }
 #endif
 
-uint32_t MCImageMapColorToPalette(uint32_t p_pixel, MCColor *p_palette, uint32_t p_palette_size)
+uint32_t OXTImageMapColorToPalette(uint32_t p_pixel, OXTColor *p_palette, uint32_t p_palette_size)
 {
 	uint8_t rb, gb, bb, ab;
-	MCGPixelUnpackNative(p_pixel, rb, gb, bb, ab);
+	OXTGPixelUnpackNative(p_pixel, rb, gb, bb, ab);
 
 	uint32_t t_mindist = MAXUINT4;
 	uint32_t t_mincell = 0;
@@ -79,15 +79,15 @@ uint32_t MCImageMapColorToPalette(uint32_t p_pixel, MCColor *p_palette, uint32_t
 	{
 #ifdef IQSQUARELOOKUP
 		uint32_t t_dist = 0;
-		uint32_t r = MCU_abs(int32_t(rb) - (p_palette[i].red >> 8));
+		uint32_t r = OXTU_abs(int32_t(rb) - (p_palette[i].red >> 8));
 		t_dist += s_square_lookup[r];
 		if (t_dist >= t_mindist)
 			continue;
-		uint32_t g = MCU_abs(int32_t(gb) - (p_palette[i].green >> 8));
+		uint32_t g = OXTU_abs(int32_t(gb) - (p_palette[i].green >> 8));
 		t_dist += s_square_lookup[g];
 		if (t_dist >= t_mindist)
 			continue;
-		uint32_t b = MCU_abs(int32_t(bb) - (p_palette[i].blue >> 8));
+		uint32_t b = OXTU_abs(int32_t(bb) - (p_palette[i].blue >> 8));
 		t_dist += s_square_lookup[b];
 		if (t_dist >= t_mindist)
 			continue;
@@ -127,11 +127,11 @@ uint32_t MCImageMapColorToPalette(uint32_t p_pixel, MCColor *p_palette, uint32_t
 static inline uint32_t apply_error(uint32_t p_pixel, int32_t p_re, int32_t p_ge, int32_t p_be)
 {
 	uint8_t r, g, b, a;
-	MCGPixelUnpackNative(p_pixel, r, g, b, a);
-	r = MCClamp(int32_t(r) + p_re, 0, 255);
-	g = MCClamp(int32_t(g) + p_ge, 0, 255);
-	b = MCClamp(int32_t(b) + p_be, 0, 255);
-	return MCGPixelPackNative(r, g, b, a);
+	OXTGPixelUnpackNative(p_pixel, r, g, b, a);
+	r = OXTClamp(int32_t(r) + p_re, 0, 255);
+	g = OXTClamp(int32_t(g) + p_ge, 0, 255);
+	b = OXTClamp(int32_t(b) + p_be, 0, 255);
+	return OXTGPixelPackNative(r, g, b, a);
 }
 
 static inline uint32_t apply_error(uint32_t p_pixel, int32_t *p_errors)
@@ -146,7 +146,7 @@ static void accumulate_error(int32_t *p_errors, int32_t p_re, int32_t p_ge, int3
 	p_errors[2] += (p_weight * p_be + 8) / 16;
 }
 
-bool MCImageQuantizeImageBitmap(MCImageBitmap *p_bitmap, MCColor *p_colors, uindex_t p_color_count, bool p_dither, bool p_add_transparency_index, MCImageIndexedBitmap *&r_indexed)
+bool OXTImageQuantizeImageBitmap(OXTImageBitmap *p_bitmap, OXTColor *p_colors, uindex_t p_color_count, bool p_dither, bool p_add_transparency_index, OXTImageIndexedBitmap *&r_indexed)
 {
 	bool t_success = true;
 
@@ -156,20 +156,20 @@ bool MCImageQuantizeImageBitmap(MCImageBitmap *p_bitmap, MCColor *p_colors, uind
 	init_s_dist_lookup();
 #endif
 
-	MCImageIndexedBitmap *t_indexed = nil;
+	OXTImageIndexedBitmap *t_indexed = nil;
 
 	int32_t *t_error_buffer = nil;
 
-	t_success = MCMemoryNewArray<int32_t>(p_bitmap->width * 3 * 2, t_error_buffer);
+	t_success = OXTMemoryNewArray<int32_t>(p_bitmap->width * 3 * 2, t_error_buffer);
 	int32_t *t_current_errors = t_error_buffer;
 	int32_t *t_next_errors = t_error_buffer + p_bitmap->width * 3;
 
 	if (t_success)
-		t_success = MCImageCreateIndexedBitmap(p_bitmap->width, p_bitmap->height, t_indexed);
+		t_success = OXTImageCreateIndexedBitmap(p_bitmap->width, p_bitmap->height, t_indexed);
 
 	if (t_success)
 	{
-		MCMemoryCopy(t_indexed->palette, p_colors, p_color_count * sizeof(MCColor));
+		OXTMemoryCopy(t_indexed->palette, p_colors, p_color_count * sizeof(OXTColor));
 		t_indexed->palette_size = p_color_count;
 	}
 
@@ -192,14 +192,14 @@ bool MCImageQuantizeImageBitmap(MCImageBitmap *p_bitmap, MCColor *p_colors, uind
 			while (width--)
 			{
 				uint32_t t_pixel = *t_src_row++;
-				if (MCGPixelGetNativeAlpha(t_pixel) == 0 && p_add_transparency_index)
+				if (OXTGPixelGetNativeAlpha(t_pixel) == 0 && p_add_transparency_index)
 				{
-					t_success = MCImageIndexedBitmapAddTransparency(t_indexed);
+					t_success = OXTImageIndexedBitmapAddTransparency(t_indexed);
 					if (t_success)
 						*t_dst_row++ = t_indexed->transparent_index;
 				}
 				else
-					*t_dst_row++ = MCImageMapColorToPalette(t_pixel, p_colors, p_color_count);
+					*t_dst_row++ = OXTImageMapColorToPalette(t_pixel, p_colors, p_color_count);
 			}
 		}
 		else
@@ -217,18 +217,18 @@ bool MCImageQuantizeImageBitmap(MCImageBitmap *p_bitmap, MCColor *p_colors, uind
 			while (width--)
 			{
 				uint32_t t_pixel = *t_src_row;
-				if (MCGPixelGetNativeAlpha(t_pixel) == 0 && p_add_transparency_index)
+				if (OXTGPixelGetNativeAlpha(t_pixel) == 0 && p_add_transparency_index)
 				{
-					t_success = MCImageIndexedBitmapAddTransparency(t_indexed);
+					t_success = OXTImageIndexedBitmapAddTransparency(t_indexed);
 					if (t_success)
 						*t_dst_row = t_indexed->transparent_index;
 				}
 				else
 				{
 					t_pixel = apply_error(t_pixel, &t_current_errors[t_error_index]);
-					uint32_t t_index = MCImageMapColorToPalette(t_pixel, p_colors, p_color_count);
+					uint32_t t_index = OXTImageMapColorToPalette(t_pixel, p_colors, p_color_count);
 					uint8_t r, g, b, a;
-					MCGPixelUnpackNative(t_pixel, r, g, b, a);
+					OXTGPixelUnpackNative(t_pixel, r, g, b, a);
 					
 					int32_t re = (int32_t)(r) - (int32_t)(p_colors[t_index].red >> 8);
 					int32_t ge = (int32_t)(g) - (int32_t)(p_colors[t_index].green >> 8);
@@ -251,30 +251,30 @@ bool MCImageQuantizeImageBitmap(MCImageBitmap *p_bitmap, MCColor *p_colors, uind
 			}
 			int32_t *t_tmp_ptr;
 			t_tmp_ptr = t_next_errors; t_next_errors = t_current_errors; t_current_errors = t_tmp_ptr;
-			MCMemoryClear(t_next_errors, sizeof(int32_t) * 3 * p_bitmap->width);
+			OXTMemoryClear(t_next_errors, sizeof(int32_t) * 3 * p_bitmap->width);
 		}
 		t_src_ptr += p_bitmap->stride;
 		t_dst_ptr += t_indexed->stride;
 	}
 
-	MCMemoryDeleteArray(t_error_buffer);
+	OXTMemoryDeleteArray(t_error_buffer);
 
 	if (t_success)
 		r_indexed = t_indexed;
 	else
-		MCImageFreeIndexedBitmap(t_indexed);
+		OXTImageFreeIndexedBitmap(t_indexed);
 
 	return t_success;
 }
 
 // IM-2013-11-11: [[ RefactorGraphics ]] Fix broken implementation and modify
 // to work on bitmap data in-place.
-bool MCImageDitherAlphaInPlace(MCImageBitmap *p_bitmap)
+bool OXTImageDitherAlphaInPlace(OXTImageBitmap *p_bitmap)
 {
 	uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
 
 	int32_t *t_error_buffer;
-	if (!MCMemoryNewArray<int32_t>(p_bitmap->width * 2, t_error_buffer))
+	if (!OXTMemoryNewArray<int32_t>(p_bitmap->width * 2, t_error_buffer))
 		return false;
 
 	int32_t *t_current_errors = t_error_buffer;
@@ -302,11 +302,11 @@ bool MCImageDitherAlphaInPlace(MCImageBitmap *p_bitmap)
 
 		while (width--)
 		{
-			int32_t t_alpha = (int32_t)MCGPixelGetNativeAlpha(*t_src_row) + t_current_errors[t_error_index];
+			int32_t t_alpha = (int32_t)OXTGPixelGetNativeAlpha(*t_src_row) + t_current_errors[t_error_index];
 			int32_t t_newalpha = t_alpha < 128 ? 0 : 255;
 
 			int32_t t_error = t_alpha - t_newalpha;
-			*t_src_row = MCGPixelSetNativeAlpha(*t_src_row, t_newalpha);
+			*t_src_row = OXTGPixelSetNativeAlpha(*t_src_row, t_newalpha);
 
 			if (width > 0)
 				t_current_errors[t_error_index + t_direction] += (7 * t_error + 8) / 16;
@@ -324,12 +324,12 @@ bool MCImageDitherAlphaInPlace(MCImageBitmap *p_bitmap)
 		}
 		int32_t *t_tmp_ptr;
 		t_tmp_ptr = t_next_errors; t_next_errors = t_current_errors; t_current_errors = t_tmp_ptr;
-		MCMemoryClear(t_next_errors, sizeof(int32_t) * p_bitmap->width);
+		OXTMemoryClear(t_next_errors, sizeof(int32_t) * p_bitmap->width);
 
 		t_src_ptr += p_bitmap->stride;
 	}
 
-	MCMemoryDeleteArray(t_error_buffer);
+	OXTMemoryDeleteArray(t_error_buffer);
 
 	p_bitmap->has_alpha = false;
 
@@ -384,22 +384,22 @@ static const uint4 stdcmap[256] =
         0xFFFF00, 0x0000FF, 0xFF00FF, 0x00FFFF, 0xFFFFFF
     };
 
-void MCImageGetStandardPaletteColor(uint4 n, MCColor& r_color)
+void OXTImageGetStandardPaletteColor(uint4 n, OXTColor& r_color)
 {
 	uint32_t t_pixel;
 	if (n < 256)
 		t_pixel = stdcmap[n];
 	else
 		t_pixel = 0;
-	MCColorSetPixel(r_color, t_pixel);
+	OXTColorSetPixel(r_color, t_pixel);
 }
 
-bool MCImageGenerateWebsafePalette(uint32_t &r_palette_size, MCColor *&r_colours)
+bool OXTImageGenerateWebsafePalette(uint32_t &r_palette_size, OXTColor *&r_colours)
 {
 	bool t_success = true;
 
 	if (r_colours == NULL)
-		t_success = MCMemoryNewArray<MCColor>(216, r_colours);
+		t_success = OXTMemoryNewArray<OXTColor>(216, r_colours);
 
 	if (t_success)
 	{
@@ -423,31 +423,31 @@ int32_t int_cmp(const void *a, const void *b)
 	return *(uint32_t*)a - *(uint32_t*)b;
 }
 
-bool MCImageParseColourList(MCStringRef p_input, uint32_t &r_ncolours, MCColor *&r_colours)
+bool OXTImageParseColourList(OXTStringRef p_input, uint32_t &r_ncolours, OXTColor *&r_colours)
 {
 	bool t_success = true;
 
-	t_success = !MCStringIsEmpty(p_input);
+	t_success = !OXTStringIsEmpty(p_input);
 
-	MCColor *t_colours = NULL;
+	OXTColor *t_colours = NULL;
 	uint32_t t_ncolours = 0;
 	
 	if (t_success)
 	{
-		MCAutoArrayRef t_lines;
+		OXTAutoArrayRef t_lines;
         uindex_t t_nlines = 0;
-        /* UNCHECKED */ MCStringSplit(p_input, MCSTR("\n"), nil, kMCStringOptionCompareExact, &t_lines);
-        t_nlines = MCArrayGetCount(*t_lines);
-        t_success = MCMemoryNewArray<MCColor>(t_nlines, t_colours);
+        /* UNCHECKED */ OXTStringSplit(p_input, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, &t_lines);
+        t_nlines = OXTArrayGetCount(*t_lines);
+        t_success = OXTMemoryNewArray<OXTColor>(t_nlines, t_colours);
         
         for (uindex_t i = 0; i < t_nlines; i++)
         {
-            MCValueRef t_line = nil;
-            /* UNCHECKED */ MCArrayFetchValueAtIndex(*t_lines, i + 1, t_line);
-            MCStringRef t_color;
-            t_color = (MCStringRef)t_line;
+            OXTValueRef t_line = nil;
+            /* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_lines, i + 1, t_line);
+            OXTStringRef t_color;
+            t_color = (OXTStringRef)t_line;
                             
-            if (!MCscreen->parsecolor(t_color, t_colours[i], NULL))
+            if (!OXTscreen->parsecolor(t_color, t_colours[i], NULL))
 			{
 				t_success = false;
 				break;
@@ -464,13 +464,13 @@ bool MCImageParseColourList(MCStringRef p_input, uint32_t &r_ncolours, MCColor *
 		r_colours = t_colours;
 	}
 	else
-		MCMemoryDeleteArray(t_colours);
+		OXTMemoryDeleteArray(t_colours);
 
 	return t_success;
 }
 
 // composite image against black, opaque = alpha > 0
-void MCImageBitmapFlattenAlpha(MCImageBitmap *p_bitmap, bool p_preserve_mask)
+void OXTImageBitmapFlattenAlpha(OXTImageBitmap *p_bitmap, bool p_preserve_mask)
 {
 	if (!p_bitmap->has_transparency || (!p_bitmap->has_alpha && p_preserve_mask))
 		return;
@@ -495,7 +495,7 @@ void MCImageBitmapFlattenAlpha(MCImageBitmap *p_bitmap, bool p_preserve_mask)
 	p_bitmap->has_alpha = false;
 }
 
-bool MCImageQuantizeColors(MCImageBitmap *p_bitmap, MCImagePaletteSettings *p_palette_settings, bool p_dither, bool p_transparency_index, MCImageIndexedBitmap *&r_indexed)
+bool OXTImageQuantizeColors(OXTImageBitmap *p_bitmap, OXTImagePaletteSettings *p_palette_settings, bool p_dither, bool p_transparency_index, OXTImageIndexedBitmap *&r_indexed)
 {
 	bool t_success = true;
 
@@ -503,16 +503,16 @@ bool MCImageQuantizeColors(MCImageBitmap *p_bitmap, MCImagePaletteSettings *p_pa
 	uint32_t t_bits = 0;
 	uint32_t t_maxcolours = 0;
 
-	MCImageBitmap *t_flattened = nil;
-	MCColor *t_colors = nil;
+	OXTImageBitmap *t_flattened = nil;
+	OXTColor *t_colors = nil;
 	uindex_t t_color_count = 0;
 
-	t_success = MCImageCopyBitmap(p_bitmap, t_flattened);
+	t_success = OXTImageCopyBitmap(p_bitmap, t_flattened);
 
 	if (t_success)
 	{
-		MCImageBitmapFlattenAlpha(t_flattened, p_transparency_index);
-		t_has_transparency = p_transparency_index && MCImageBitmapHasTransparency(t_flattened);
+		OXTImageBitmapFlattenAlpha(t_flattened, p_transparency_index);
+		t_has_transparency = p_transparency_index && OXTImageBitmapHasTransparency(t_flattened);
 
 		if (p_palette_settings->ncolors <= 2)
 			t_bits = 1;
@@ -527,18 +527,18 @@ bool MCImageQuantizeColors(MCImageBitmap *p_bitmap, MCImagePaletteSettings *p_pa
 		if (t_has_transparency)
 			t_maxcolours -= 1;
 
-		t_maxcolours = MCU_min(p_palette_settings->ncolors, t_maxcolours);
+		t_maxcolours = OXTU_min(p_palette_settings->ncolors, t_maxcolours);
 
 		switch (p_palette_settings->type)
 		{
-		case kMCImagePaletteTypeOptimal:
+		case kOXTImagePaletteTypeOptimal:
 			t_color_count = t_maxcolours;
-			t_success = MCImageGenerateOptimalPaletteWithWeightedPixels(t_flattened, t_color_count, t_colors);
+			t_success = OXTImageGenerateOptimalPaletteWithWeightedPixels(t_flattened, t_color_count, t_colors);
 			break;
-		case kMCImagePaletteTypeWebSafe:
-			t_success = MCImageGenerateWebsafePalette(t_color_count, t_colors);
+		case kOXTImagePaletteTypeWebSafe:
+			t_success = OXTImageGenerateWebsafePalette(t_color_count, t_colors);
 			break;
-		case kMCImagePaletteTypeCustom:
+		case kOXTImagePaletteTypeCustom:
 			t_color_count = t_maxcolours;
 			t_colors = p_palette_settings->colors;
 			break;
@@ -548,11 +548,11 @@ bool MCImageQuantizeColors(MCImageBitmap *p_bitmap, MCImagePaletteSettings *p_pa
 	}
 
 	if (t_success)
-		t_success = MCImageQuantizeImageBitmap(t_flattened, t_colors, t_color_count, p_dither, t_has_transparency, r_indexed);
+		t_success = OXTImageQuantizeImageBitmap(t_flattened, t_colors, t_color_count, p_dither, t_has_transparency, r_indexed);
 
-	MCImageFreeBitmap(t_flattened);
-	if (p_palette_settings->type != kMCImagePaletteTypeCustom)
-		MCMemoryDeallocate(t_colors);
+	OXTImageFreeBitmap(t_flattened);
+	if (p_palette_settings->type != kOXTImagePaletteTypeCustom)
+		OXTMemoryDeallocate(t_colors);
 
 	return t_success;
 }

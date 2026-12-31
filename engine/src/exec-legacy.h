@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_LEGACY__
-#define __MC_EXEC_LEGACY__
+#ifndef __OXT_EXEC_LEGACY__
+#define __OXT_EXEC_LEGACY__
 
 // What is kept so that old stacks work.
 
@@ -29,127 +29,127 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyInitialize(void);
-void MCLegacyFinalize(void);
+void OXTLegacyInitialize(void);
+void OXTLegacyFinalize(void);
 
-void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
-void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes);
-void MCLegacyEvalStackSpace(MCExecContext& ctxt, integer_t& r_bytes);
-void MCLegacyEvalIsNumber(MCExecContext& ctxt, MCStringRef p_string, bool& r_bool);
-void MCLegacyEvalLicensed(MCExecContext& ctxt, bool& r_licensed);
-void MCLegacyEvalMenus(MCExecContext& ctxt, MCStringRef& r_string);
-void MCLegacyEvalScreenType(MCExecContext& ctxt, MCNameRef& r_name);
-void MCLegacyEvalScreenVendor(MCExecContext& ctxt, MCNameRef& r_name);
-void MCLegacyEvalSelectedButtonOf(MCExecContext& ctxt, bool p_background, integer_t p_family, MCObjectPtr p_object, MCStringRef& r_string);
-void MCLegacyEvalSelectedButton(MCExecContext& ctxt, bool p_background, integer_t p_family, MCStringRef& r_string);
-void MCLegacyEvalTextHeightSum(MCExecContext& ctxt, MCObjectPtr p_object, integer_t& r_sum);
-void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object);
+void OXTLegacyEvalHasMemory(OXTExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
+void OXTLegacyEvalHeapSpace(OXTExecContext& ctxt, integer_t& r_bytes);
+void OXTLegacyEvalStackSpace(OXTExecContext& ctxt, integer_t& r_bytes);
+void OXTLegacyEvalIsNumber(OXTExecContext& ctxt, OXTStringRef p_string, bool& r_bool);
+void OXTLegacyEvalLicensed(OXTExecContext& ctxt, bool& r_licensed);
+void OXTLegacyEvalMenus(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTLegacyEvalScreenType(OXTExecContext& ctxt, OXTNameRef& r_name);
+void OXTLegacyEvalScreenVendor(OXTExecContext& ctxt, OXTNameRef& r_name);
+void OXTLegacyEvalSelectedButtonOf(OXTExecContext& ctxt, bool p_background, integer_t p_family, OXTObjectPtr p_object, OXTStringRef& r_string);
+void OXTLegacyEvalSelectedButton(OXTExecContext& ctxt, bool p_background, integer_t p_family, OXTStringRef& r_string);
+void OXTLegacyEvalTextHeightSum(OXTExecContext& ctxt, OXTObjectPtr p_object, integer_t& r_sum);
+void OXTLegacyEvalMenuObject(OXTExecContext& ctxt, OXTStringRef& r_object);
 
-void MCLegacyExecDoInBrowser(MCExecContext& ctxt, MCStringRef p_script);
-void MCLegacyExecCompactStack(MCExecContext& ctxt, MCStack *stack);
+void OXTLegacyExecDoInBrowser(OXTExecContext& ctxt, OXTStringRef p_script);
+void OXTLegacyExecCompactStack(OXTExecContext& ctxt, OXTStack *stack);
 
-void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option);
+void OXTLegacyExecDoMenu(OXTExecContext& ctxt, OXTStringRef p_option);
 
-void MCLegacyExecLockColormap(MCExecContext& ctxt);
-void MCLegacyExecUnlockColormap(MCExecContext& ctxt);
+void OXTLegacyExecLockColormap(OXTExecContext& ctxt);
+void OXTLegacyExecUnlockColormap(OXTExecContext& ctxt);
 
-void MCLegacyExecImportEps(MCExecContext& ctxt, MCStringRef p_filename);
-void MCLegacyExecImportHypercardStack(MCExecContext& ctxt, MCStringRef p_filename);
+void OXTLegacyExecImportEps(OXTExecContext& ctxt, OXTStringRef p_filename);
+void OXTLegacyExecImportHypercardStack(OXTExecContext& ctxt, OXTStringRef p_filename);
 
-void MCLegacyGetRevRuntimeBehaviour(MCExecContext& ctxt, uinteger_t &r_value);
-void MCLegacySetRevRuntimeBehaviour(MCExecContext& ctxt, uint4 p_value);
-void MCLegacyGetHcImportStat(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetHcImportStat(MCExecContext& ctxt, MCStringRef p_value);
-void MCLegacyGetScriptTextFont(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetScriptTextFont(MCExecContext& ctxt, MCStringRef p_value);
-void MCLegacyGetScriptTextSize(MCExecContext& ctxt, uinteger_t &r_value);
-void MCLegacySetScriptTextSize(MCExecContext& ctxt, uinteger_t p_value);
+void OXTLegacyGetRevRuntimeBehaviour(OXTExecContext& ctxt, uinteger_t &r_value);
+void OXTLegacySetRevRuntimeBehaviour(OXTExecContext& ctxt, uint4 p_value);
+void OXTLegacyGetHcImportStat(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetHcImportStat(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTLegacyGetScriptTextFont(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetScriptTextFont(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTLegacyGetScriptTextSize(OXTExecContext& ctxt, uinteger_t &r_value);
+void OXTLegacySetScriptTextSize(OXTExecContext& ctxt, uinteger_t p_value);
 
-void MCLegacyGetStackFiles(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetStackFiles(MCExecContext& ctxt, MCStringRef value);
+void OXTLegacyGetStackFiles(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetStackFiles(OXTExecContext& ctxt, OXTStringRef value);
 
-void MCLegacyGetMenuBar(MCExecContext& ctxt, MCStringRef& r_value);
+void OXTLegacyGetMenuBar(OXTExecContext& ctxt, OXTStringRef& r_value);
 // SN-2014-09-01: [[ Bug 13300 ]] Updated 'set the menubar' to have a (useless) setter at the global scope
-void MCLegacySetMenuBar(MCExecContext& ctxt, MCStringRef p_value);
+void OXTLegacySetMenuBar(OXTExecContext& ctxt, OXTStringRef p_value);
 
-void MCLegacyGetEditMenus(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetEditMenus(MCExecContext& ctxt, bool value);
+void OXTLegacyGetEditMenus(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetEditMenus(OXTExecContext& ctxt, bool value);
 
-void MCLegacyGetTextAlign(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetTextAlign(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetTextFont(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetTextFont(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetTextHeight(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetTextHeight(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetTextSize(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetTextSize(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetTextStyle(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetTextStyle(MCExecContext& ctxt, MCValueRef value);
+void OXTLegacyGetTextAlign(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetTextAlign(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetTextFont(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetTextFont(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetTextHeight(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetTextHeight(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetTextSize(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetTextSize(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetTextStyle(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetTextStyle(OXTExecContext& ctxt, OXTValueRef value);
 
-void MCLegacyGetBufferMode(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetBufferMode(MCExecContext& ctxt, MCStringRef p_value);
-void MCLegacyGetMultiEffect(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetMultiEffect(MCExecContext& ctxt, bool p_value);
+void OXTLegacyGetBufferMode(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetBufferMode(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTLegacyGetMultiEffect(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetMultiEffect(OXTExecContext& ctxt, bool p_value);
 
-void MCLegacyGetPrintTextAlign(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetPrintTextAlign(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetPrintTextFont(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetPrintTextFont(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetPrintTextHeight(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetPrintTextHeight(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetPrintTextSize(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetPrintTextSize(MCExecContext& ctxt, MCValueRef value);
-void MCLegacyGetPrintTextStyle(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetPrintTextStyle(MCExecContext& ctxt, MCValueRef value);
+void OXTLegacyGetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetPrintTextFont(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetPrintTextFont(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetPrintTextSize(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetPrintTextSize(OXTExecContext& ctxt, OXTValueRef value);
+void OXTLegacyGetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef value);
 
-void MCLegacyGetEditScripts(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetEditScripts(MCExecContext& ctxt, MCValueRef p_value);
-void MCLegacyGetColorWorld(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetColorWorld(MCExecContext& ctxt, MCValueRef p_value);
-void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetAllowKeyInField(MCExecContext& ctxt, MCValueRef p_value);
-void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef p_value);
-void MCLegacyGetRemapColor(MCExecContext& ctxt, MCValueRef& r_value);
-void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value);
+void OXTLegacyGetEditScripts(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetEditScripts(OXTExecContext& ctxt, OXTValueRef p_value);
+void OXTLegacyGetColorWorld(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetColorWorld(OXTExecContext& ctxt, OXTValueRef p_value);
+void OXTLegacyGetAllowKeyInField(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetAllowKeyInField(OXTExecContext& ctxt, OXTValueRef p_value);
+void OXTLegacyGetAllowFieldRedraw(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetAllowFieldRedraw(OXTExecContext& ctxt, OXTValueRef p_value);
+void OXTLegacyGetRemapColor(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTLegacySetRemapColor(OXTExecContext& ctxt, OXTValueRef p_value);
 
-void MCLegacyGetUserLevel(MCExecContext& ctxt, uinteger_t& r_value);
-void MCLegacySetUserLevel(MCExecContext& ctxt, uinteger_t p_value);
-void MCLegacyGetUserModify(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetUserModify(MCExecContext& ctxt, bool p_value);
+void OXTLegacyGetUserLevel(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTLegacySetUserLevel(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTLegacyGetUserModify(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetUserModify(OXTExecContext& ctxt, bool p_value);
 
-void MCLegacyGetLockColormap(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetLockColormap(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetPrivateColors(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetPrivateColors(MCExecContext& ctxt, bool p_value);
+void OXTLegacyGetLockColormap(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetLockColormap(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetPrivateColors(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetPrivateColors(OXTExecContext& ctxt, bool p_value);
 
-void MCLegacyGetLongWindowTitles(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetLongWindowTitles(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetBlindTyping(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetBlindTyping(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetPowerKeys(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetPowerKeys(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetColormap(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetColormap(MCExecContext& ctxt, MCStringRef p_value);
-void MCLegacyGetNoPixmaps(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetNoPixmaps(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetLowResolutionTimers(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetLowResolutionTimers(MCExecContext& ctxt, bool p_value);
+void OXTLegacyGetLongWindowTitles(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetLongWindowTitles(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetBlindTyping(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetBlindTyping(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetPowerKeys(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetPowerKeys(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetColormap(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetColormap(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTLegacyGetNoPixmaps(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetNoPixmaps(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetLowResolutionTimers(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetLowResolutionTimers(OXTExecContext& ctxt, bool p_value);
 
-void MCLegacyGetVcSharedMemory(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetVcSharedMemory(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetVcPlayer(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetVcPlayer(MCExecContext& ctxt, MCStringRef p_value);
-void MCLegacyGetSoundChannel(MCExecContext& ctxt, uinteger_t& r_value);
-void MCLegacySetSoundChannel(MCExecContext& ctxt, uinteger_t p_value);
-void MCLegacyGetLzwKey(MCExecContext& ctxt, MCStringRef& r_value);
-void MCLegacySetLzwKey(MCExecContext& ctxt, MCStringRef p_value);
+void OXTLegacyGetVcSharedMemory(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetVcSharedMemory(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetVcPlayer(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetVcPlayer(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTLegacyGetSoundChannel(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTLegacySetSoundChannel(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTLegacyGetLzwKey(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTLegacySetLzwKey(OXTExecContext& ctxt, OXTStringRef p_value);
 
-void MCLegacyGetMultiple(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetMultiple(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetMultiSpace(MCExecContext& ctxt, uinteger_t& r_value);
-void MCLegacySetMultiSpace(MCExecContext& ctxt, uinteger_t p_value);
+void OXTLegacyGetMultiple(OXTExecContext& ctxt, bool& r_value);
+void OXTLegacySetMultiple(OXTExecContext& ctxt, bool p_value);
+void OXTLegacyGetMultiSpace(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTLegacySetMultiSpace(OXTExecContext& ctxt, uinteger_t p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_LEGACY__
+#endif // __OXT_EXEC_LEGACY__

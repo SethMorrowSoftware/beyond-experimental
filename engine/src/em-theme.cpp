@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Motif, which the web is the only place to show: the troughs of
  * scrollbars, sliders and progress bars were black, and fields grey.
  * "set the lookAndFeel to Motif" still gives that look. */
-class MCWebTheme : public MCTheme
+class OXTWebTheme : public OXTTheme
 {
 public:
 	virtual Boolean load()
@@ -60,18 +60,18 @@ public:
 	}
 };
 
-MCTheme *
-MCThemeCreateNative()
+OXTTheme *
+OXTThemeCreateNative()
 {
-	return new (nothrow) MCWebTheme;
+	return new (nothrow) OXTWebTheme;
 }
 
 /* There is no native theme, so the engine draws its controls itself;
  * as on the server, drawing a native part fails. */
 bool
-MCThemeDraw(MCGContextRef p_context,
-            MCThemeDrawType p_type,
-            MCThemeDrawInfo *p_info)
+OXTThemeDraw(OXTGContextRef p_context,
+            OXTThemeDrawType p_type,
+            OXTThemeDrawInfo *p_info)
 {
 	return false;
 }
@@ -94,7 +94,7 @@ MCThemeDraw(MCGContextRef p_context,
  * navy, and every shadow black. */
 
 static bool
-em_theme_color(uint32_t p_rgb, MCColor& r_color)
+em_theme_color(uint32_t p_rgb, OXTColor& r_color)
 {
 	r_color.red = ((p_rgb >> 16) & 0xFF) * 257;
 	r_color.green = ((p_rgb >> 8) & 0xFF) * 257;
@@ -103,140 +103,140 @@ em_theme_color(uint32_t p_rgb, MCColor& r_color)
 }
 
 /* Windows 10's GetSysColor() for the colours that windows-theme.cpp reads */
-#define kMCWebThemeWindowText       0x000000 /* COLOR_WINDOWTEXT, _BTNTEXT, _MENUTEXT */
-#define kMCWebThemeGrayText         0x6D6D6D /* COLOR_GRAYTEXT */
-#define kMCWebThemeHighlightText    0xFFFFFF /* COLOR_HIGHLIGHTTEXT */
-#define kMCWebThemeHighlight        0x0078D7 /* COLOR_HIGHLIGHT */
-#define kMCWebThemeMenuHighlight    0x3399FF /* COLOR_MENUHILIGHT */
-#define kMCWebThemeFace             0xF0F0F0 /* COLOR_BTNFACE, COLOR_MENU */
-#define kMCWebThemeWindow           0xFFFFFF /* COLOR_WINDOW */
-#define kMCWebThemeHilightEdge      0xFFFFFF /* COLOR_3DHILIGHT */
-#define kMCWebThemeShadowEdge       0xA0A0A0 /* COLOR_3DSHADOW */
+#define kOXTWebThemeWindowText       0x000000 /* COLOR_WINDOWTEXT, _BTNTEXT, _MENUTEXT */
+#define kOXTWebThemeGrayText         0x6D6D6D /* COLOR_GRAYTEXT */
+#define kOXTWebThemeHighlightText    0xFFFFFF /* COLOR_HIGHLIGHTTEXT */
+#define kOXTWebThemeHighlight        0x0078D7 /* COLOR_HIGHLIGHT */
+#define kOXTWebThemeMenuHighlight    0x3399FF /* COLOR_MENUHILIGHT */
+#define kOXTWebThemeFace             0xF0F0F0 /* COLOR_BTNFACE, COLOR_MENU */
+#define kOXTWebThemeWindow           0xFFFFFF /* COLOR_WINDOW */
+#define kOXTWebThemeHilightEdge      0xFFFFFF /* COLOR_3DHILIGHT */
+#define kOXTWebThemeShadowEdge       0xA0A0A0 /* COLOR_3DSHADOW */
 
 /* OXT-Beyond: in the dark appearance (a page that follows the browser's
- * colour scheme: MCScreenDC::getsystemappearance in em-dc.cpp), the colours
+ * colour scheme: OXTScreenDC::getsystemappearance in em-dc.cpp), the colours
  * that the Windows engine gives a control in Windows' dark mode
  * (windows-theme.cpp): white text, and RGB(32,32,32) behind controls,
  * fields and windows. The others stay as in the light appearance, as
  * there. */
-#define kMCWebThemeDarkText         0xFFFFFF
-#define kMCWebThemeDarkFace         0x202020
+#define kOXTWebThemeDarkText         0xFFFFFF
+#define kOXTWebThemeDarkFace         0x202020
 
 /* OXT-Beyond: and the light edge of a 3-D border, a little lighter than
  * the dark face: white there drew a bright line around every field, scroll
  * bar and arrow box, and a disabled label's white emboss under its grey
  * text read as a second, brighter copy of the label (the web IDE's toolbar
  * and Preferences in a dark browser) */
-#define kMCWebThemeDarkHilightEdge  0x3A3A3A
+#define kOXTWebThemeDarkHilightEdge  0x3A3A3A
 
 /* OXT-Beyond: on a page that asks for it, with
  * <meta name="oxt-field-background" content="card"> (em-dc.js), a field,
  * list field or combo box that sets no colour is drawn in the light
- * appearance in the grey of a card that sets none (kMCWebThemeFace), as
- * both are in the dark appearance (kMCWebThemeDarkFace), instead of white
+ * appearance in the grey of a card that sets none (kOXTWebThemeFace), as
+ * both are in the dark appearance (kOXTWebThemeDarkFace), instead of white
  * (bwmilby, openxtalk.org p=25615; seth's choice 9A of 2026-10-31). A page
  * without it, which every page was, keeps white fields. Menus keep their
  * white. */
-extern "C" int32_t MCEmscriptenGetFieldsLikeCard(void);
+extern "C" int32_t OXTEmscriptenGetFieldsLikeCard(void);
 
 static bool
 em_theme_is_dark(void)
 {
-	MCSystemAppearance t_appearance;
-	MCscreen->getsystemappearance(t_appearance);
-	return t_appearance == kMCSystemAppearanceDark;
+	OXTSystemAppearance t_appearance;
+	OXTscreen->getsystemappearance(t_appearance);
+	return t_appearance == kOXTSystemAppearanceDark;
 }
 
 /* OXT-Beyond: the box of a check box that sets no colour of its own
- * (MCButton::drawcheck, buttondraw.cpp), in the dark appearance: the dark
+ * (OXTButton::drawcheck, buttondraw.cpp), in the dark appearance: the dark
  * face, as Windows' dark mode draws one, and the light edge's grey while
  * the mouse is down in it. It was white there, as in the light appearance,
  * so an unticked box looked like a ticked one on a dark card (found in the
  * web IDE, 2026-10-29). False in the light appearance, where the box stays
  * white (grey while the mouse is down in it), as before. */
 bool
-MCEmscriptenThemeGetCheckBoxColor(bool p_pressed, MCColor& r_color)
+OXTEmscriptenThemeGetCheckBoxColor(bool p_pressed, OXTColor& r_color)
 {
 	if (!em_theme_is_dark())
 		return false;
-	return em_theme_color(p_pressed ? kMCWebThemeDarkHilightEdge : kMCWebThemeDarkFace, r_color);
+	return em_theme_color(p_pressed ? kOXTWebThemeDarkHilightEdge : kOXTWebThemeDarkFace, r_color);
 }
 
-/* OXT-Beyond: the text of a tooltip (MCTooltip::render, tooltip.cpp), in
+/* OXT-Beyond: the text of a tooltip (OXTTooltip::render, tooltip.cpp), in
  * the dark appearance: white, as the Windows engine writes a control's text
  * in Windows' dark mode. A tooltip's background follows the appearance
- * (MCPlatformGetControlThemePropColor below: the dark face), but its text
+ * (OXTPlatformGetControlThemePropColor below: the dark face), but its text
  * was always black, so in a dark browser every tooltip, the IDE's and a
  * stack's, was black on RGB(32,32,32) (bwmilby, openxtalk.org p=26171, the
  * web IDE in Safari's dark mode). False in the light appearance, where the
  * text stays black, as before. */
 bool
-MCEmscriptenThemeGetTooltipTextColor(MCColor& r_color)
+OXTEmscriptenThemeGetTooltipTextColor(OXTColor& r_color)
 {
 	if (!em_theme_is_dark())
 		return false;
-	return em_theme_color(kMCWebThemeDarkText, r_color);
+	return em_theme_color(kOXTWebThemeDarkText, r_color);
 }
 
 bool
-MCPlatformGetControlThemePropColor(MCPlatformControlType p_type,
-                                   MCPlatformControlPart p_part,
-                                   MCPlatformControlState p_state,
-                                   MCPlatformThemeProperty p_prop,
-                                   MCColor& r_color)
+OXTPlatformGetControlThemePropColor(OXTPlatformControlType p_type,
+                                   OXTPlatformControlPart p_part,
+                                   OXTPlatformControlState p_state,
+                                   OXTPlatformThemeProperty p_prop,
+                                   OXTColor& r_color)
 {
 	bool t_dark = em_theme_is_dark();
 
 	switch (p_prop)
 	{
-	case kMCPlatformThemePropertyTextColor:
-		if (p_state & kMCPlatformControlStateDisabled)
-			return em_theme_color(kMCWebThemeGrayText, r_color);
-		if (p_state & kMCPlatformControlStateSelected)
-			return em_theme_color(kMCWebThemeHighlightText, r_color);
-		return em_theme_color(t_dark ? kMCWebThemeDarkText : kMCWebThemeWindowText, r_color);
+	case kOXTPlatformThemePropertyTextColor:
+		if (p_state & kOXTPlatformControlStateDisabled)
+			return em_theme_color(kOXTWebThemeGrayText, r_color);
+		if (p_state & kOXTPlatformControlStateSelected)
+			return em_theme_color(kOXTWebThemeHighlightText, r_color);
+		return em_theme_color(t_dark ? kOXTWebThemeDarkText : kOXTWebThemeWindowText, r_color);
 
-	case kMCPlatformThemePropertyBackgroundColor:
-		if (p_state & kMCPlatformControlStateSelected)
+	case kOXTPlatformThemePropertyBackgroundColor:
+		if (p_state & kOXTPlatformControlStateSelected)
 		{
 			switch (p_type)
 			{
-			case kMCPlatformControlTypeMenu:
-			case kMCPlatformControlTypeMenuItem:
-			case kMCPlatformControlTypeOptionMenu:
-			case kMCPlatformControlTypePulldownMenu:
-			case kMCPlatformControlTypeComboBox:
-				return em_theme_color(kMCWebThemeMenuHighlight, r_color);
+			case kOXTPlatformControlTypeMenu:
+			case kOXTPlatformControlTypeMenuItem:
+			case kOXTPlatformControlTypeOptionMenu:
+			case kOXTPlatformControlTypePulldownMenu:
+			case kOXTPlatformControlTypeComboBox:
+				return em_theme_color(kOXTWebThemeMenuHighlight, r_color);
 			default:
-				return em_theme_color(kMCWebThemeHighlight, r_color);
+				return em_theme_color(kOXTWebThemeHighlight, r_color);
 			}
 		}
 		switch (p_type)
 		{
-		case kMCPlatformControlTypeInputField:
-		case kMCPlatformControlTypeList:
-		case kMCPlatformControlTypeComboBox:
-			if (!t_dark && MCEmscriptenGetFieldsLikeCard() != 0)
-				return em_theme_color(kMCWebThemeFace, r_color);
-			return em_theme_color(t_dark ? kMCWebThemeDarkFace : kMCWebThemeWindow, r_color);
-		case kMCPlatformControlTypeOptionMenu:
-		case kMCPlatformControlTypePulldownMenu:
-		case kMCPlatformControlTypePopupMenu:
-			return em_theme_color(t_dark ? kMCWebThemeDarkFace : kMCWebThemeWindow, r_color);
+		case kOXTPlatformControlTypeInputField:
+		case kOXTPlatformControlTypeList:
+		case kOXTPlatformControlTypeComboBox:
+			if (!t_dark && OXTEmscriptenGetFieldsLikeCard() != 0)
+				return em_theme_color(kOXTWebThemeFace, r_color);
+			return em_theme_color(t_dark ? kOXTWebThemeDarkFace : kOXTWebThemeWindow, r_color);
+		case kOXTPlatformControlTypeOptionMenu:
+		case kOXTPlatformControlTypePulldownMenu:
+		case kOXTPlatformControlTypePopupMenu:
+			return em_theme_color(t_dark ? kOXTWebThemeDarkFace : kOXTWebThemeWindow, r_color);
 		default:
-			return em_theme_color(t_dark ? kMCWebThemeDarkFace : kMCWebThemeFace, r_color);
+			return em_theme_color(t_dark ? kOXTWebThemeDarkFace : kOXTWebThemeFace, r_color);
 		}
 
-	case kMCPlatformThemePropertyShadowColor:
-		return em_theme_color(kMCWebThemeShadowEdge, r_color);
+	case kOXTPlatformThemePropertyShadowColor:
+		return em_theme_color(kOXTWebThemeShadowEdge, r_color);
 
-	case kMCPlatformThemePropertyTopEdgeColor:
-	case kMCPlatformThemePropertyLeftEdgeColor:
-		return em_theme_color(t_dark ? kMCWebThemeDarkHilightEdge : kMCWebThemeHilightEdge, r_color);
+	case kOXTPlatformThemePropertyTopEdgeColor:
+	case kOXTPlatformThemePropertyLeftEdgeColor:
+		return em_theme_color(t_dark ? kOXTWebThemeDarkHilightEdge : kOXTWebThemeHilightEdge, r_color);
 
-	case kMCPlatformThemePropertyBottomEdgeColor:
-	case kMCPlatformThemePropertyRightEdgeColor:
-		return em_theme_color(kMCWebThemeShadowEdge, r_color);
+	case kOXTPlatformThemePropertyBottomEdgeColor:
+	case kOXTPlatformThemePropertyRightEdgeColor:
+		return em_theme_color(kOXTWebThemeShadowEdge, r_color);
 
 	default:
 		/* the border and the focus ring, which the Windows engine leaves
@@ -246,13 +246,13 @@ MCPlatformGetControlThemePropColor(MCPlatformControlType p_type,
 }
 
 bool
-MCPlatformGetControlThemePropFont(MCPlatformControlType p_type,
-                                  MCPlatformControlPart p_part,
-                                  MCPlatformControlState p_state,
-                                  MCPlatformThemeProperty p_prop,
-                                  MCFontRef& r_font)
+OXTPlatformGetControlThemePropFont(OXTPlatformControlType p_type,
+                                  OXTPlatformControlPart p_part,
+                                  OXTPlatformControlState p_state,
+                                  OXTPlatformThemeProperty p_prop,
+                                  OXTFontRef& r_font)
 {
 	/* For now, ask for the compiled-in default font name and size*/
-	return MCFontCreate(MCNAME(DEFAULT_TEXT_FONT), 0,
+	return OXTFontCreate(OXTNAME(DEFAULT_TEXT_FONT), 0,
 	                    DEFAULT_TEXT_SIZE, r_font);
 }

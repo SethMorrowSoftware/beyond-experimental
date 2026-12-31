@@ -34,48 +34,48 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCContactAddProperty(MCArrayRef p_contact, MCNameRef p_property, MCStringRef p_value)
+bool OXTContactAddProperty(OXTArrayRef p_contact, OXTNameRef p_property, OXTStringRef p_value)
 {   
-    return MCArrayStoreValue(p_contact, false, p_property, p_value);
+    return OXTArrayStoreValue(p_contact, false, p_property, p_value);
 }
 
-bool MCContactAddPropertyWithLabel(MCArrayRef p_contact, MCNameRef p_property, MCNameRef p_label, MCValueRef p_value)
+bool OXTContactAddPropertyWithLabel(OXTArrayRef p_contact, OXTNameRef p_property, OXTNameRef p_label, OXTValueRef p_value)
 {
     // AL-2015-05-14: [[ Bug 15371 ]] mobileGetContactData fails when there are multiple labels of the same property
     bool t_success;
     t_success = true;
     
-	MCValueRef t_element;
-	MCValueRef t_array;
+	OXTValueRef t_element;
+	OXTValueRef t_array;
     // SN-2014-11-17: [[ Bug 14016 ]] Creates the properties array, if it does not exist for this contact.
-	if (!MCArrayFetchValue(p_contact, false, p_property, t_array) || !MCValueIsArray(t_array) || !MCArrayIsMutable((MCArrayRef)t_array))
+	if (!OXTArrayFetchValue(p_contact, false, p_property, t_array) || !OXTValueIsArray(t_array) || !OXTArrayIsMutable((OXTArrayRef)t_array))
     {
-        MCAutoArrayRef t_property_array;
+        OXTAutoArrayRef t_property_array;
        
-        t_success = MCArrayCreateMutable(&t_property_array);
+        t_success = OXTArrayCreateMutable(&t_property_array);
         
         if (t_success)
-            t_success = MCArrayStoreValue(p_contact, false, p_property, *t_property_array);
+            t_success = OXTArrayStoreValue(p_contact, false, p_property, *t_property_array);
         
         // Fetch the array (no need to release).
         if (t_success)
-            t_success = MCArrayFetchValue(p_contact, false, p_property, t_array);
+            t_success = OXTArrayFetchValue(p_contact, false, p_property, t_array);
     }
     
     // SN-2014-11-17:[[ Bug 14016 ]] Create the labels array of this property, if it does not exist already.
-    if (t_success && (!MCArrayFetchValue((MCArrayRef)t_array, false, p_label, t_element) || !MCValueIsArray(t_element) || !MCArrayIsMutable((MCArrayRef)t_element)))
+    if (t_success && (!OXTArrayFetchValue((OXTArrayRef)t_array, false, p_label, t_element) || !OXTValueIsArray(t_element) || !OXTArrayIsMutable((OXTArrayRef)t_element)))
     {
-        MCAutoArrayRef t_label_array;
+        OXTAutoArrayRef t_label_array;
         
         if (t_success)
-            t_success = MCArrayCreateMutable(&t_label_array);
+            t_success = OXTArrayCreateMutable(&t_label_array);
         
         if (t_success)
-            t_success = MCArrayStoreValue((MCArrayRef)t_array, false, p_label, *t_label_array);
+            t_success = OXTArrayStoreValue((OXTArrayRef)t_array, false, p_label, *t_label_array);
         
         // Fetch the array (no need to release).
         if (t_success)
-            t_success = MCArrayFetchValue((MCArrayRef)t_array, false, p_label, t_element);
+            t_success = OXTArrayFetchValue((OXTArrayRef)t_array, false, p_label, t_element);
     }
 	
     // Stop here if we don't have the element where to store the value.
@@ -83,13 +83,13 @@ bool MCContactAddPropertyWithLabel(MCArrayRef p_contact, MCNameRef p_property, M
         return false;
     
 	uindex_t t_index = 1;
-	if (!MCValueIsArray(t_element))
+	if (!OXTValueIsArray(t_element))
 		t_index = 1;
 	else
-		t_index = MCArrayGetCount((MCArrayRef)t_element) + 1;
+		t_index = OXTArrayGetCount((OXTArrayRef)t_element) + 1;
 	
     
-    return MCArrayStoreValueAtIndex((MCArrayRef)t_element, t_index, p_value);
+    return OXTArrayStoreValueAtIndex((OXTArrayRef)t_element, t_index, p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

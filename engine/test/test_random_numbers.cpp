@@ -49,7 +49,7 @@ TEST(random_numbers, belong_to_a_seed)
 	};
 	for (const auto& t_known : kKnown)
 	{
-		MCRandomNumbers t_numbers;
+		OXTRandomNumbers t_numbers;
 		t_numbers.SetSeed(t_known.seed);
 		for (uint64_t t_number : t_known.numbers)
 			EXPECT_EQ(bits_of(t_numbers.Next()), t_number) << "seed " << t_known.seed;
@@ -62,7 +62,7 @@ TEST(random_numbers, are_those_of_drand48)
 {
 	for (int4 t_seed : { 0, 1, 42, -7, 2026 })
 	{
-		MCRandomNumbers t_numbers;
+		OXTRandomNumbers t_numbers;
 		t_numbers.SetSeed(t_seed);
 		srand48(t_seed);
 		for (int i = 0; i < 1000; i++)
@@ -73,7 +73,7 @@ TEST(random_numbers, are_those_of_drand48)
 
 TEST(random_numbers, begin_again_with_the_seed)
 {
-	MCRandomNumbers t_numbers;
+	OXTRandomNumbers t_numbers;
 	t_numbers.SetSeed(5);
 	real8 t_first = t_numbers.Next();
 	real8 t_second = t_numbers.Next();
@@ -87,7 +87,7 @@ TEST(random_numbers, begin_again_with_the_seed)
 
 TEST(random_numbers, of_two_do_not_mix)
 {
-	MCRandomNumbers t_one, t_other;
+	OXTRandomNumbers t_one, t_other;
 	t_one.SetSeed(1);
 	t_other.SetSeed(2);
 	t_other.Next();
@@ -99,7 +99,7 @@ TEST(random_numbers, of_two_do_not_mix)
 
 TEST(random_numbers, stay_below_the_limit)
 {
-	MCRandomNumbers t_numbers;
+	OXTRandomNumbers t_numbers;
 	t_numbers.SetSeed(3);
 	int t_count[6] = { 0 };
 	for (int i = 0; i < 6000; i++)
