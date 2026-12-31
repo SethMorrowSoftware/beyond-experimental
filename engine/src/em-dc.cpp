@@ -64,27 +64,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Helper Functions
  * ================================================================ */
 
-MCRectangle MCEmscriptenGetWindowRect(uint32_t p_window_id)
-{
-	uint32_t t_left, t_top, t_right, t_bottom;
-	MCEmscriptenGetWindowRect(p_window_id, &t_left, &t_top, &t_right, &t_bottom);
-	
-	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
-}
-
-void MCEmscriptenSetWindowRect(uint32_t p_window_id, const MCRectangle &p_rect)
-{
-	MCEmscriptenSetWindowRect(p_window_id, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
-}
-
-MCRectangle MCEmscriptenGetWindowFrameRect(uint32_t p_window_id)
-{
-	int32_t t_left, t_top, t_right, t_bottom;
-	MCEmscriptenGetWindowFrameRect(p_window_id, &t_left, &t_top, &t_right, &t_bottom);
-
-	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
-}
-
 MCRectangle MCEmscriptenGetDisplayRect()
 {
 	uint32_t t_left, t_top, t_right, t_bottom;

@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dispatch.h"
 #include "stack.h"
+#include "stack-host.h"
 #include "stacklst.h"
 #include "stacksecurity.h"
 #include "cardlst.h"
@@ -50,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 #include "parentscript.h"
 #include "group.h"
-#include "eventqueue.h"
 #include "securemode.h"
 #include "osspec.h"
 #include "region.h"
@@ -87,6 +87,21 @@ static int4 s_last_stack_time = 0;
 static int4 s_last_stack_index = 0;
 
 uint2 MCStack::ibeam;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as stacks know it (stack-host.h)
+static MCStackHost *s_stack_host = nil;
+
+void MCStackSetHost(MCStackHost *p_host)
+{
+	s_stack_host = p_host;
+}
+
+MCStackHost *MCStackGetHost(void)
+{
+	return s_stack_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -509,10 +524,7 @@ MCStack::~MCStack()
 
 	unloadexternals();
 
-	// COCOA-TODO: Remove dependence on ifdef
-#if !defined(_MAC_DESKTOP)
-	MCEventQueueFlush(this);
-#endif
+	MCStackGetHost() -> ForgetEvents(this);
 	
 	// MW-2011-09-13: [[ Redraw ]] If there is snapshot, get rid of it.
 	MCGImageRelease(m_snapshot);
@@ -1191,8 +1203,6 @@ void MCStack::applyrect(const MCRectangle &nrect)
 	menuy = menuheight = 0;
 	if (opened && haswindow())
 	{
-		mode_constrain(rect);
-		
 		// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 		//   if this is an engine menu.
 		if (m_is_menu && (mode == WM_PULLDOWN || mode == WM_OPTION))
@@ -1487,10 +1497,7 @@ void MCStack::removereferences()
 
     MCMessagePathStopUsing(this);
     
-    // COCOA-TODO: Remove dependence on ifdef
-#if !defined(_MAC_DESKTOP)
-    MCEventQueueFlush(this);
-#endif
+    MCStackGetHost() -> ForgetEvents(this);
     
     MCObject::removereferences();
 }

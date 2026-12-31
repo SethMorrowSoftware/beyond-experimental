@@ -1,0 +1,19 @@
+library com.livecode.lcs_tests.core.engine_lcb.script_object
+
+use com.livecode.engine
+
+public handler TestObjectProperty(in pObject as String, in pProperty as String) returns optional any
+	variable tObject as ScriptObject
+	resolve script object pObject
+	put the result into tObject
+	return property pProperty of tObject
+end handler
+
+public handler TestSetObjectProperty(in pObject as String, in pProperty as String, in pValue as optional any) returns nothing
+	variable tObject as ScriptObject
+	resolve script object pObject
+	put the result into tObject
+	set property pProperty of tObject to pValue
+end handler
+
+end library

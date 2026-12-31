@@ -379,6 +379,7 @@
 			'src/scrolbar.h',
 			'src/sellst.h',
 			'src/stack.h',
+			'src/stack-host.h',
 			'src/stack-surface.h',
 			'src/stackfileformat.h',
 			'src/stacklst.h',
@@ -414,6 +415,8 @@
 			'src/cpalette.cpp',
 			'src/dispatch.cpp',
 			'src/dispatchmenus.cpp',
+			'src/dispatchpaste.cpp',
+			'src/dispatchsearch.cpp',
 			'src/dispatchstacks.cpp',
 			'src/dispatchfonts.cpp',
 			'src/currentdispatcher.cpp',
@@ -502,6 +505,7 @@
 			'src/selectedobjects.h',
 			'src/selectedobjects-move.cpp',
 			'src/stack.cpp',
+			'src/stack-host.cpp',
 			'src/stack2.cpp',
 			'src/stackflags.cpp',
 			'src/stack3.cpp',
@@ -881,6 +885,8 @@
 			# Group "Platform"
 			'src/platform.h',
 			'src/platform.cpp',
+			'src/platform-host.cpp',
+			'src/platform-host.h',
 			'src/platform-internal.h',
 			'src/platform-player.cpp',
 			'src/platform-surface.cpp',
@@ -967,6 +973,7 @@
 			'src/mac-clipsound.mm',
 			'src/mac-color.mm',
 			'src/mac-core.mm',
+			'src/mac-main.mm',
 			'src/mac-cursor.mm',
 			'src/mac-dialog.mm',
 			'src/mac-font.mm',
@@ -1114,6 +1121,7 @@
 			'src/em-util.js',
 			'src/em-view.h',
 			'src/em-view.cpp',
+			'src/em-window.cpp',
 		],
 		
 		# Sources that need to be compiled separately for each mode
@@ -1154,6 +1162,7 @@
 			'src/ide.cpp',
 			'src/internal_development.cpp',
 			'src/mode_development.cpp',
+			'src/mode_development_stack.cpp',
 			'src/mode_development_w32.cpp',
 			'src/respring.h',
 			'src/respring.cpp',
@@ -1171,6 +1180,7 @@
 		[
 			'src/bsdiff_apply.cpp',
 			'src/mode_installer.cpp',
+			'src/mode_installer_stack.cpp',
 			'src/mode_installer_lnx.cpp',
 			'src/mode_installer_osx.mm',
 			'src/mode_installer_w32.cpp',
@@ -1180,6 +1190,7 @@
 		'engine_standalone_mode_source_files':
 		[
 			'src/mode_standalone.cpp',
+			'src/mode_standalone_stack.cpp',
 			'src/mode_standalone_w32.cpp',
 		],
 		
@@ -1194,6 +1205,7 @@
 			'src/srvscript.h',
 			'src/srvsession.h',
 			'src/mode_server.cpp',
+			'src/mode_server_stack.cpp',
 			'src/srvcgi.cpp',
 			'src/srvdebug.cpp',
 			'src/srvmain.cpp',
@@ -1311,6 +1323,7 @@
 			
 			'src/module-canvas.cpp',
 			'src/module-engine.cpp',
+			'src/module-engine-property.cpp',
 			'src/module-engine-scriptobject.cpp',
 			'src/module-resources.cpp',
 			
@@ -1377,6 +1390,7 @@
 			'test/test_object_handles.cpp',
 			'test/test_object_host.cpp',
 			'test/test_card_host.cpp',
+			'test/test_stack_host.cpp',
 			'test/test_control_host.cpp',
 			'test/test_field_host.cpp',
 			'test/test_object_script.cpp',
@@ -1671,6 +1685,7 @@
 						'src/desktop-screens.cpp',
 						'src/desktop-stack.cpp',
 						'src/platform.cpp',
+						'src/platform-host.cpp',
 						'src/platform-surface.cpp',
 						'src/platform-window.cpp',
 					],
@@ -1695,6 +1710,7 @@
 						'src/desktop-screens.cpp',
 						'src/desktop-stack.cpp',
 						'src/platform.cpp',
+						'src/platform-host.cpp',
 						'src/platform-surface.cpp',
 						'src/platform-window.cpp',
 					],
@@ -1737,6 +1753,7 @@
 						'src/desktop-screens.cpp',
 						'src/desktop-stack.cpp',
 						'src/platform.cpp',
+						'src/platform-host.cpp',
 						'src/platform-surface.cpp',
 						'src/platform-window.cpp',
 					],

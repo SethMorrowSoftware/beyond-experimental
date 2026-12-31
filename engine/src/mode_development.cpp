@@ -108,21 +108,6 @@ MCStringRef MCcrashreportfilename = nil;
 //  Property tables specific to DEVELOPMENT mode
 //
 
-MCPropertyInfo MCStack::kModeProperties[] =
-{
-    DEFINE_RW_OBJ_PROPERTY(P_IDE_OVERRIDE, Bool, MCStack, IdeOverride)
-    DEFINE_RO_OBJ_PROPERTY(P_REFERRING_STACK, String, MCStack, ReferringStack)
-    DEFINE_RO_OBJ_LIST_PROPERTY(P_UNPLACED_GROUP_IDS, LinesOfLooseUInt, MCStack, UnplacedGroupIds)
-};
-
-MCObjectPropertyTable MCStack::kModePropertyTable =
-{
-    &MCObject::kModePropertyTable,
-	sizeof(kModeProperties) / sizeof(kModeProperties[0]),
-	&kModeProperties[0],
-    nil,
-};
-
 MCPropertyInfo MCProperty::kModeProperties[] =
 {    
 	DEFINE_RW_PROPERTY(P_REV_CRASH_REPORT_SETTINGS, Array, Mode, RevCrashReportSettings)
@@ -465,71 +450,6 @@ IO_stat MCDispatch::startup(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  Implementation of MCStack::mode* hooks for DEVELOPMENT mode.
-//
-
-void MCStack::mode_load(void)
-{
-	// We introduce the notion of an 'IDE' stack - such a stack is set by giving it
-	// a custom property 'ideOverride' with value true.
-	if (props != NULL)
-	{
-        MCMessagesLocked t_locked;
-        MCExecValue t_value;
-        MCExecContext ctxt(nil, nil, nil);
-        getcustomprop(ctxt, kMCEmptyName, MCNAME("ideOverride"), nil, t_value);
-
-		bool t_treat_as_ide;
-        MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_treat_as_ide);
-        if (!ctxt . HasError() && t_treat_as_ide)
-			m_is_ide_stack = true;
-	}
-}
-
-void MCStack::mode_getrealrect(MCRectangle& r_rect)
-{
-	MCscreen->getwindowgeometry(window, r_rect);
-}
-
-void MCStack::mode_takewindow(MCStack *other)
-{
-}
-
-void MCStack::mode_takefocus(void)
-{
-	MCscreen->setinputfocus(window);
-}
-
-bool MCStack::mode_needstoopen(void)
-{
-	return true;
-}
-
-void MCStack::mode_setgeom(void)
-{
-}
-
-void MCStack::mode_setcursor(void)
-{
-	MCscreen->setcursor(window, cursor);
-}
-
-bool MCStack::mode_openasdialog(void)
-{
-	return true;
-}
-
-void MCStack::mode_closeasdialog(void)
-{
-}
-
-void MCStack::mode_constrain(MCRectangle& rect)
-{
-}
-
-
-////////////////////////////////////////////////////////////////////////////////
-//
 //  Implementation of MCObject::getmodeprop for DEVELOPMENT mode.
 //
 
@@ -632,46 +552,6 @@ void MCModeFinalize(void)
 //
 //  Refactored object property getters and setters for DEVELOPMENT mode.
 //
-
-void MCStack::GetReferringStack(MCExecContext& ctxt, MCStringRef& r_id)
-{
-    r_id = MCValueRetain(kMCEmptyString);
-}
-
-void MCStack::GetUnplacedGroupIds(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids)
-{
-    if (controls == nil)
-    {
-        r_count = 0;
-        return;
-    }
-
-    MCControl *t_control;
-    t_control = controls;
-    
-    MCAutoArray<uinteger_t> t_ids;
-    
-    do
-    {
-        if (t_control -> gettype() == CT_GROUP && t_control -> getparent() != curcard)
-            t_ids . Push(t_control -> getid());
-        
-        t_control = t_control -> next();
-    }
-    while(t_control != controls);
-    
-    t_ids . Take(r_ids, r_count);
-}
-
-void MCStack::GetIdeOverride(MCExecContext& ctxt, bool& r_value)
-{
-    r_value = m_is_ide_stack;
-}
-
-void MCStack::SetIdeOverride(MCExecContext& ctxt, bool p_value)
-{
-    m_is_ide_stack = p_value;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 //

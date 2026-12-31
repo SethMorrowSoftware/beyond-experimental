@@ -1174,9 +1174,6 @@ public:
     void detach(void *ctxt, MCStackAttachmentCallback callback);
     void notifyattachments(MCStackAttachmentEvent event);
     
-	void mode_constrain(MCRectangle& rect);
-	bool mode_needstoopen(void);
-    
     ////////// PROPERTY SUPPORT METHODS
 
 	void SetDecoration(Properties which, bool setting);
@@ -1411,12 +1408,7 @@ private:
 	void mode_load(void);
 
 	void mode_getrealrect(MCRectangle& r_rect);
-	void mode_takewindow(MCStack *other);
 	void mode_takefocus(void);
-	void mode_setgeom(void);
 	void mode_setcursor(void);
-	
-	bool mode_openasdialog(void);
-	void mode_closeasdialog(void);
 };
 #endif
