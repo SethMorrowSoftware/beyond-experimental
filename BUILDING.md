@@ -1688,6 +1688,27 @@ shorter by what is gone, from the log of a whole build. The log of a build on
 GitHub will do as well. The list only gets shorter: `CI checks` fails when a pull
 request lets more through than `main` does.
 
+[`tools/ci/static_analysis.py`](tools/ci/static_analysis.py) looks for faults
+that no compiler warns of. It runs Clang's static analyzer over each of our
+source files. That follows a function along each way that leads through it, and
+says where such a way uses memory that is freed, reads what was never set or goes
+to an object that is not there. It runs nothing, so it also sees what no test
+reaches. "Build (Linux)" does it in its job "Static analysis", in about eight
+minutes, with what its build made. To ask it at home, about one part of the
+engine, after a build:
+
+```bash
+python3 tools/ci/static_analysis.py run --build build-linux-x86_64/livecode --log analysis.txt engine/src/field
+python3 tools/ci/compiler_warnings.py check --system analyzer --log analysis.txt
+```
+
+What it finds is in `analysis.txt`, each with the way that leads there. The same
+list holds what was read and is no fault, under `analyzer`: most of it is a value
+that is set and never read, or something that only happens when there is no memory
+left. So a new finding is one that this change made. Read the way that leads to
+it. If it is a fault, repair it. If it cannot happen, say so in the code with
+`OXTAssert`, which the analyzer believes, or give the value a start.
+
 ### Standalone check
 
 [`tools/ci/standalone_check.py`](tools/ci/standalone_check.py) builds a

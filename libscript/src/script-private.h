@@ -117,8 +117,8 @@ extern void __OXTScriptAssertFailed__(const char *label, const char *expr, const
 
 #define __OXTScriptValidateObject__(obj) do { } while (false)
 #define __OXTScriptValidateObjectAndKind__(obj, kind) do { } while (false)
-#define __OXTScriptAssert__(expr, label) do { } while (false)
-#define __OXTScriptUnreachable__(label) do { } while (false)
+#define __OXTScriptAssert__(expr, label) OXTAssert(expr)
+#define __OXTScriptUnreachable__(label) OXTAssert(false)
 
 #endif
 

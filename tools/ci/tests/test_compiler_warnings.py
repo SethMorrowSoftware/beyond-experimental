@@ -93,6 +93,17 @@ class Read(unittest.TestCase):
             '../../thirdparty/libpng/src/png.c:5: warning: "NAME" redefined'], FILES)
         self.assertEqual(dict(found), {('engine/src/chunk.cpp', 'without a name'): {150: '"NAME" redefined'}})
 
+    def test_what_the_static_analyzer_finds(self):
+        found = compiler_warnings.read("""\
+== engine/src/chunk.cpp
+../../engine/src/chunk.cpp:5:3: warning: Value stored to 'a[b.c]' is never read [deadcode.DeadStores]
+        a[b.c] = 1;
+../../engine/src/chunk.cpp:7:9: warning: Called C++ object pointer is null [core.CallAndMessage]
+../../engine/src/chunk.cpp:6:5: note: 'x' is null
+""".splitlines(), FILES)
+        self.assertEqual(found, {('engine/src/chunk.cpp', 'deadcode.DeadStores'): {5: "Value stored to 'a[b.c]' is never read"},
+                                 ('engine/src/chunk.cpp', 'core.CallAndMessage'): {7: 'Called C++ object pointer is null'}})
+
     def test_what_msvc_prints(self):
         found = compiler_warnings.read(MSVC, FILES)
         self.assertEqual(counts(found), {('engine/src/w32icon.cpp', 'C4311'): 1})
@@ -293,6 +304,7 @@ class InUse(unittest.TestCase):
                         # (msbuild writes its own log, in the folder of the build)
                         writes = [step for step in steps[:number] if re.search(
                             r'\bmake\.cmd\b|build-windows\.ps1' if log == 'msbuild.log'
+                            else r'static_analysis\.py run [^|]*--log \S*' + re.escape(log) if m.group(1) == 'analyzer'
                             else r'\b(make|xcodebuild|build-\w+\.sh)\b[^|]*\| tee (-a )?\S*' + re.escape(log), step)]
                         self.assertTrue(writes, '%s: nothing builds into %s' % (name, log))
         self.assertEqual(sorted(checked), sorted(compiler_warnings.SYSTEMS))

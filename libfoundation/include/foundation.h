@@ -1054,7 +1054,12 @@ extern void __OXTUnreachable(void) ATTRIBUTE_NORETURN;
 
 #else
 
+#ifdef __clang_analyzer__
+// (it takes what is asserted for a fact: tools/ci/static_analysis.py)
+#define OXTAssert(expr)  (void)( (!!(expr)) || (__builtin_trap(), 0) )
+#else
 #define OXTAssert(expr)  (void)(0 ? (expr) : 0)
+#endif
 
 // (What is logged is looked at by the compiler, but never worked out)
 static inline void __OXTLogNothing(const char *format, ...) { (void)format; }
