@@ -118,6 +118,27 @@ on TestCastAndJSON
          "{" & quote & "a" & quote & ":0.1," & quote & "b" & quote & ":0.333333333333333}"
 end TestCastAndJSON
 
+-- A column that the row does not have. revDatabaseColumnIsNull took a number
+-- below 0 as any other, and the engine ended at what lay in memory there
+on TestColumnsThatAreNotThere
+   local tCursor, tColumn, tValue
+   put revQueryDatabase(sDatabaseID, "SELECT NULL AS n, 'x' AS x") into tCursor
+   TestAssert "the cursor opens", tCursor is an integer
+   TestAssert "the first column is NULL", revDatabaseColumnIsNull(tCursor, 1)
+   TestAssert "the second is not", not revDatabaseColumnIsNull(tCursor, 2)
+   TestAssert "column 0 is the first one", revDatabaseColumnIsNull(tCursor, 0)
+   repeat for each item tColumn in "-1,-2,-1000,3,99"
+      TestAssert "column" && tColumn && "is not NULL", not revDatabaseColumnIsNull(tCursor, tColumn)
+   end repeat
+   repeat for each item tColumn in "-1,-2,-1000,0,3,99"
+      put "as it was" into tValue
+      put revDatabaseColumnNumbered(tCursor, tColumn) into tValue
+      TestDiagnostic "column" && tColumn & ":" && tValue
+      TestAssert "column" && tColumn && "has no value", tValue is empty or tValue begins with "revdberr"
+   end repeat
+   revCloseCursor tCursor
+end TestColumnsThatAreNotThere
+
 on TestCursorValues
    -- A cursor (revQueryDatabase) reads values through another path of
    -- the driver (sqlitedataset), which must agree with revDataFromQuery.

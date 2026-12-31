@@ -371,7 +371,7 @@ Bool CDBCursor::move(int p_record_index)
 unsigned int CDBCursor::getFieldLength(unsigned int fieldnum)
 {
 	fieldnum--;
-	if ((int)fieldnum >= fieldCount)
+	if (fieldnum >= (unsigned int)fieldCount)
 		return 0;
 
 	return (unsigned int)fields[fieldnum] -> maxlength;
@@ -383,7 +383,7 @@ char *CDBCursor::getFieldName(unsigned int fieldnum)
 {
 	fieldnum--;
 	//check that field is in range
-	if ((int)fieldnum >= fieldCount) 
+	if (fieldnum >= (unsigned int)fieldCount) 
 		return NULL;
 
 	return fields[fieldnum] -> fieldName;
@@ -392,7 +392,7 @@ char *CDBCursor::getFieldName(unsigned int fieldnum)
 DBFieldType CDBCursor::getFieldType(unsigned int fieldnum)
 {
 	fieldnum--;
-	if ((int)fieldnum >= fieldCount) 
+	if (fieldnum >= (unsigned int)fieldCount) 
 		return FT_NULL;
 
 	return fields[fieldnum] -> fieldType;
@@ -406,7 +406,7 @@ Output: pointer to fields data, NULL on error*/
 char *CDBCursor::getFieldDataBinary(unsigned int fieldnum,unsigned int &fdlength)
 {
 	fieldnum--;
-	if ((int)fieldnum >= fieldCount)
+	if (fieldnum >= (unsigned int)fieldCount)
 		return NULL;
 
 	// MW-2010-10-01: [[ Bug 8980 ]] If the field is NULL, always return 0 length ""
@@ -448,7 +448,7 @@ Bool CDBCursor::getFieldIsNull(unsigned int fieldnum)
 	if (fieldnum > 0)
 		fieldnum--;
 
-	if ((int)fieldnum >= fieldCount) 
+	if (fieldnum >= (unsigned int)fieldCount) 
 		return False;
 
 	return fields[fieldnum] -> isNull;
