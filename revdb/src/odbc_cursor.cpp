@@ -544,7 +544,7 @@ static void GetDataInPieces(SQLHSTMT p_statement, SQLUSMALLINT p_column, SQLSMAL
 
 		t_length += t_piece;
 	}
-	p_field -> dataSize = t_length;
+	p_field -> dataSize = (long)t_length;
 }
 
 /*getRowData - Retrieve the data from the current row.
@@ -644,7 +644,7 @@ Bool DBCursor_ODBC::getRowData()
                 memcpy(t_data, t_buffer, t_out_offset * sizeof(uint16_t));
                 free(t_buffer);
                 
-                ofield -> dataSize = t_out_offset * sizeof(uint16_t);
+                ofield -> dataSize = (long)(t_out_offset * sizeof(uint16_t));
             }
 		}
 	}
@@ -669,7 +669,7 @@ char *DBCursor_ODBC::getErrorMessage()
 char *DBCursor_ODBC::getFieldDataBinary(unsigned int fieldnum,unsigned int &fdlength)
 {
 	fieldnum--;
-	if (fieldnum >= fieldCount)
+	if (fieldnum >= (unsigned int)fieldCount)
 		return NULL;
 
 	DBField_ODBC *t_field;

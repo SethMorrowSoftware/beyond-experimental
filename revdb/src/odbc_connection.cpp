@@ -333,7 +333,7 @@ bool DBConnection_ODBC::ExecuteQuery(char *p_query, DBString *p_arguments, int p
 		return false;
 	
 	unsigned int t_query_length;
-	t_query_length = strlen(p_query);
+	t_query_length = (unsigned int)strlen(p_query);
 
 	bool t_success;
 	t_success = true;

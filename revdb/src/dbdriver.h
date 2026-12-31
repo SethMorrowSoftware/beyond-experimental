@@ -283,7 +283,7 @@ inline DBString::DBString(const char *p_string, int p_length, Bool p_binary)
 inline void DBString::Set(const char *p_string)
 {
 	sptr = p_string;
-	length = strlen(p_string);
+	length = (int)strlen(p_string);
 }
 
 inline void DBString::Set(const char *p_string, int p_length, Bool p_binary)

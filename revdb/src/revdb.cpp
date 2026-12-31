@@ -365,7 +365,7 @@ void REVDB_QUIT()
 		for (theIterator2 = databaselist.begin(); theIterator2 != databaselist.end(); theIterator2++){
 			DATABASEREC *tdatabaserec = (DATABASEREC *)(*theIterator2);
 			if (util_stringcompare(tdatabaserec->dbname,tconnection->getconnectionstring(),
-				strlen(tconnection->getconnectionstring())) == 0){
+				(int)strlen(tconnection->getconnectionstring())) == 0){
 				databaserec = tdatabaserec;
 				break;
 			}
@@ -387,7 +387,7 @@ int findcolumn(DBCursor *thecursor, char *colname)
 {
 	int i;
 	for (i = 1; i <= thecursor->getFieldCount();i++)
-		if (util_stringcompare(colname,thecursor->getFieldName(i),strlen(colname)+1) == 0)
+		if (util_stringcompare(colname,thecursor->getFieldName(i),(int)strlen(colname)+1) == 0)
 			return i;
 	return 0;
 }
@@ -661,7 +661,7 @@ void GetColumnByNumber(DBCursor *thecursor, char *&result, int columnid, char *v
 	}
 	
 	if (colsize == 0xFFFFFFFF)
-		colsize = strlen(coldata);
+		colsize = (unsigned int)strlen(coldata);
 
 	if (coldata)
 	{
@@ -772,7 +772,7 @@ void REVDB_Connect(char *args[], int nargs, char **retstring, Bool *pass, Bool *
 		for (theIterator = databaselist.begin(); theIterator != databaselist.end(); theIterator++)
 		{
 			DATABASEREC *tdatabaserec = (DATABASEREC *)(*theIterator);
-			if (util_stringcompare(tdatabaserec->dbname,dbtype,strlen(dbtype)) == 0)
+			if (util_stringcompare(tdatabaserec->dbname,dbtype,(int)strlen(dbtype)) == 0)
 			{
 				databaserec = tdatabaserec;
 				break;
@@ -783,7 +783,7 @@ void REVDB_Connect(char *args[], int nargs, char **retstring, Bool *pass, Bool *
 		size_t t_dbtype_index;
 		for (t_dbtype_index = 0; t_dbtype_index < REVDB_DATABASETYPECOUNT; t_dbtype_index++)
 		{
-			if (util_stringcompare(REVDBdatabasetypestrings[t_dbtype_index], dbtype, strlen(dbtype)) == 0)
+			if (util_stringcompare(REVDBdatabasetypestrings[t_dbtype_index], dbtype, (int)strlen(dbtype)) == 0)
 				break;
 		}
 		if (t_dbtype_index < REVDB_DATABASETYPECOUNT)
@@ -877,7 +877,7 @@ void REVDB_Disconnect(char *args[], int nargs, char **retstring, Bool *pass, Boo
 			for (theIterator2 = databaselist.begin(); theIterator2 != databaselist.end(); theIterator2++)
 			{
 				DATABASEREC *tdatabaserec = (DATABASEREC *)(*theIterator2);
-				if ((util_stringcompare(tdatabaserec->dbname,tconnection->getconnectionstring(), strlen(tconnection->getconnectionstring())) == 0) || (util_stringcompare(tdatabaserec->dbname,"odbc", strlen("odbc")) == 0))
+				if ((util_stringcompare(tdatabaserec->dbname,tconnection->getconnectionstring(), (int)strlen(tconnection->getconnectionstring())) == 0) || (util_stringcompare(tdatabaserec->dbname,"odbc", (int)strlen("odbc")) == 0))
 				{
 					databaserec = tdatabaserec;
 					break;
@@ -1195,10 +1195,10 @@ void REVDB_QueryList(char *p_arguments[], int p_argument_count, char **p_return_
 		t_row_delimiter = t_default_row_delimiter;
 
 	unsigned int t_column_delimiter_length;
-	t_column_delimiter_length = strlen(t_column_delimiter);
+	t_column_delimiter_length = (unsigned int)strlen(t_column_delimiter);
 
 	unsigned int t_row_delimiter_length;
-	t_row_delimiter_length = strlen(t_row_delimiter);
+	t_row_delimiter_length = (unsigned int)strlen(t_row_delimiter);
 
 	// Find the connection object
 	int t_connection_id;

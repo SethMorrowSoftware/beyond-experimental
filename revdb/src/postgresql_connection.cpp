@@ -260,14 +260,14 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer &p_output)
 		}
 	}
 
-	p_output . ensure(t_escaped_string_length + 2);
+	p_output . ensure((int)t_escaped_string_length + 2);
 	memcpy(p_output . getFrontier(), "'", 1);
 	p_output . advance(1);
 
 	if (t_escaped_string != NULL)
 	{
 		memcpy(p_output . getFrontier(), t_escaped_string, t_escaped_string_length);
-		p_output . advance(t_escaped_string_length);
+		p_output . advance((int)t_escaped_string_length);
 	}
 
 	memcpy(p_output . getFrontier(), "'", 1);
@@ -287,7 +287,7 @@ PGresult *DBConnection_POSTGRESQL::ExecuteQuery(char *p_query, DBString *p_argum
 		return NULL;
 
 	unsigned int t_query_length;
-	t_query_length = strlen(p_query);
+	t_query_length = (unsigned int)strlen(p_query);
 
 	char *t_parsed_query;
 	t_parsed_query = p_query;
@@ -461,7 +461,7 @@ void DBConnection_POSTGRESQL::getTables(char *buffer, int *bufsize)
                 {
                     unsigned int colsize;
                     char *coldata = newcursor->getFieldDataBinary(1,colsize);
-                    colsize = strlen(coldata);
+                    colsize = (unsigned int)strlen(coldata);
                     m_internal_buffer->append(coldata, colsize);
                     m_internal_buffer->append('\n');
                     buffersize += colsize + 1;

@@ -179,7 +179,7 @@ Bool DBConnection_SQLITE::sqlExecute(char *query, DBString *args, int numargs, u
 	else
 	{
 		char *newquery = query;
-		int qlength = strlen(query);
+		int qlength = (int)strlen(query);
 
 		MDEBUG("args=%d, numargs=%d\n", args != 0);
 
@@ -240,7 +240,7 @@ DBCursor *DBConnection_SQLITE::sqlQuery(char *query, DBString *args, int numargs
 		return NULL;
 
 	//if null terminated (qlength = 0) then calculate length of query
-	qlength = strlen(query);
+	qlength = (unsigned int)strlen(query);
 	//execute query and check for error
 
 	if(numargs) {
@@ -328,12 +328,12 @@ char *replaceString(const char *p_string, const char *p_find, const char *p_repl
 	char *t_output_buffer;
 	if (t_matches == 0)
 	{
-		t_buffer_length = strlen(p_string + 1);
+		t_buffer_length = (int)strlen(p_string + 1);
 		t_output_buffer = strdup(p_string);
 	}
 	else
 	{
-		t_buffer_length = strlen(p_string) - (t_matches * strlen(p_find)) + (t_matches * strlen(p_replace)) + 1;
+		t_buffer_length = (int)strlen(p_string) - (t_matches * (int)strlen(p_find)) + (t_matches * (int)strlen(p_replace)) + 1;
 		t_output_buffer = (char *)malloc(t_buffer_length);
 		t_output_buffer[t_buffer_length - 1] = '\0';
 	}
@@ -432,7 +432,7 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer& p_output)
 			
 			*t_buffer++ = 'X';
 			*t_buffer++ = '\'';
-			for(size_t i = 0; i < t_parameter_value . length; i++)
+			for(int i = 0; i < t_parameter_value . length; i++)
 			{
 				char t_high_nibble, t_low_nibble;
 				t_high_nibble = num2nibble(((unsigned)t_parameter_value . sptr[i] & 0xff) >> 4);
@@ -469,17 +469,17 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer& p_output)
 
 	if (t_needs_quotes)
 	{
-		p_output . ensure(t_escaped_string_length + 2);
+		p_output . ensure((int)t_escaped_string_length + 2);
 		memcpy(p_output . getFrontier(), "'", 1);
 		p_output . advance(1);
 	}
 	else
-		p_output . ensure(t_escaped_string_length);
+		p_output . ensure((int)t_escaped_string_length);
 
 	if (t_escaped_string != NULL)
 	{
 		memcpy(p_output . getFrontier(), t_escaped_string, t_escaped_string_length);
-		p_output . advance(t_escaped_string_length);
+		p_output . advance((int)t_escaped_string_length);
 	}
 
 	if (t_needs_quotes)
@@ -567,7 +567,7 @@ void DBConnection_SQLITE::getTables(char *buffer, int *bufsize)
 				i = rows + 1; // break
 			else
 			{
-				int l = strlen(result[i]);
+				int l = (int)strlen(result[i]);
 				if (buffer && ((l + usedlen + rowseplen + 1) > maxlen))
 					i = rows + 1; // break
 				else

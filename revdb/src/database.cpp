@@ -35,7 +35,7 @@ char *longtostring(long inValue)
 
 void DBList::add(DBObject *newdbnode) {dblist.push_back(newdbnode);}
 
-int DBList::getsize() {return dblist.size();}
+int DBList::getsize() {return (int)dblist.size();}
 
 void DBList::clear() 
 {

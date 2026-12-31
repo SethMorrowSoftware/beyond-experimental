@@ -780,7 +780,7 @@ public:
 			// Convert message args to strings and pass to handler parameters
 			if (t_success)
 			{
-				t_arg_count = t_args->GetSize() - 1;
+				t_arg_count = (uint32_t)t_args->GetSize() - 1;
 				t_success = OXTMemoryNewArray(t_arg_count, t_arg_strings);
 			}
 

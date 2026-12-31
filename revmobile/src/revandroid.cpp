@@ -327,7 +327,7 @@ static int connect_to_adb_and_start_tracking(void)
 		const char *t_request = "host:track-devices";
 		char t_buffer[64];
 		sprintf(t_buffer, "%04x%s", (unsigned int)strlen(t_request), t_request);
-		if (sys_write(t_socket, t_buffer, strlen(t_buffer)) < 0)
+		if (sys_write(t_socket, t_buffer, (int)strlen(t_buffer)) < 0)
 			t_success = false;
 	}
 	

@@ -1441,7 +1441,7 @@ void revZipExtractItemToFile(char *p_arguments[], int p_argument_count, char **r
 				revzip_progress_message(t_path, t_item . c_str(), 0, t_total_read, t_stat . size, t_total_read, t_stat . size);
 
 				int t_written;
-				t_written = fwrite(t_buffer, t_read, 1, t_out_stream);
+				t_written = (int)fwrite(t_buffer, t_read, 1, t_out_stream);
 				if (t_written != 1)
 				{
 					t_result = strdup("ziperr,error while writing file");

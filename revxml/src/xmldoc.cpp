@@ -68,7 +68,7 @@ int util_strncmp(const char *one, const char *two, int n)
 
 const char *util_strchr(const char *sptr, char target, int l)
 {
-  if (!l) l = strlen(sptr);
+  if (!l) l = (int)strlen(sptr);
   const char *eptr = sptr + l;
   while (sptr < eptr) {
     if (*sptr == target) 

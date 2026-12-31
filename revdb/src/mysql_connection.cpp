@@ -392,7 +392,7 @@ bool DBConnection_MYSQL::ExecuteQuery(char *p_query, DBString *p_arguments, int 
 		return false;
 	
 	unsigned int t_query_length;
-	t_query_length = strlen(p_query);
+	t_query_length = (unsigned int)strlen(p_query);
 	
 	char *t_parsed_query;
 	t_parsed_query = p_query;
@@ -500,7 +500,7 @@ void DBConnection_MYSQL::getTables(char *buffer, int *bufsize)
                 while (True){
                     unsigned int colsize;
                     char *coldata = newcursor->getFieldDataBinary(1,colsize);
-                    colsize = strlen(coldata);
+                    colsize = (unsigned int)strlen(coldata);
                     m_internal_buffer->append(coldata, colsize);
                     m_internal_buffer->append('\n');
                     buffersize += colsize + 1;

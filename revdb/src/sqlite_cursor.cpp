@@ -360,7 +360,7 @@ Bool DBCursor_SQLITE::getRowData()
 				{
 					// This code has moved from libsqlite/sqlitedataset.cpp:callback().
 					int bufsize;
-					bufsize = tmp.size();
+					bufsize = (int)tmp.size();
 					
 					char *mybuff;
 					mybuff = (char *)malloc(bufsize);
@@ -381,14 +381,14 @@ Bool DBCursor_SQLITE::getRowData()
 				}
 				else
 				{
-					int bufsize = tmp.size();
+					int bufsize = (int)tmp.size();
 					// OXT-Beyond: malloc, as the decoded blob above, since
 					//   both are freed with free (DBField's destructor).
 					fields[i]->data = (char *)malloc(tmp.size() + 1);
 
 					memset(fields[i]->data,0,bufsize+1);
 					memcpy(fields[i]->data, tmp.data(), tmp.size());
-					fields[i]->dataSize = tmp.size();
+					fields[i]->dataSize = (long)tmp.size();
 				}
 				
 				// OK-2009-05-26: [[Bug 8065]] - Because we copied the data in the line above,
