@@ -364,7 +364,7 @@ With `--against` it gives the same programs to a second engine and also names ea
     python3 tools/ci/random_programs.py linux-x86_64-bin/standalone-community --against OLD/standalone-community --programs 5000
     python3 tools/ci/random_programs.py linux-x86_64-bin/standalone-community --against OLD/standalone-community --programs 2000 --kind behaviors
 
-What is found is made as short as it can be, and written to the folder `random-programs-findings`, with what each engine gave. Each run prints its seed. The same seed makes the same programs, and `--only SEED:NUMBER` runs one of them again.
+What is found is made as short as it can be, and written to the folder `random-programs-findings`, with what each engine gave. That can take a while for a program that does not end, so each finding is also printed at once with its seed and number, and it is made shorter for ten minutes at most (`--shorten-minutes`). Each run prints its seed. The same seed makes the same programs, and `--only SEED:NUMBER` runs one of them again.
 
 A new function or command of the language goes into `tools/ci/random_language.py`, in the list for the kind of value that it gives.
 

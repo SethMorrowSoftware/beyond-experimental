@@ -180,12 +180,15 @@ def try_programs(kind, programs, args):
     return wrong_with(new, old), new, old
 
 
-def shortest(parts, still, pool, least=0):
-    """What is left of a list when everything is taken out without which it is still so"""
+def shortest(parts, still, pool, least=0, until=None):
+    """What is left of a list when everything is taken out without which it is still so, or
+    as much of it as there is time for"""
     size = len(parts)
     while size > 0:
         at = 0
         while at < len(parts):
+            if until and time.time() > until:
+                return parts
             # A few at a time: once one can be taken out, the others are tried without it
             places = range(at, len(parts), size)[:4]
             shorter = [parts[:place] + parts[place + size:] for place in places]
@@ -214,22 +217,29 @@ class Finding:
 
     def shorten(self, kind, pool, args):
         """Takes out all that is not needed for it. False if it was so only once."""
+        # (Each try of a program without end takes as long as --timeout)
+        until = time.time() + args.shorten_minutes * 60
+        # Without the line that holds it back, a loop can go on for ever, and that would be taken
+        # for what was found
+        ends = getattr(kind, 'every_loop_ends', lambda lines: True)
         if self.still(kind, [], self.program, args):
             self.before = []
         elif self.still(kind, self.before, self.program, args):
-            self.before = shortest(self.before, lambda some: self.still(kind, some, self.program, args), pool)
+            self.before = shortest(self.before, lambda some: self.still(kind, some, self.program, args), pool,
+                                   until=until)
         else:
             return False
         for index in range(len(self.before)):
             name, how, lines = self.before[index]
 
             def still_after(some):
-                return self.still(kind, self.before[:index] + [(name, how, some)] + self.before[index + 1:],
-                                  self.program, args)
-            self.before[index] = (name, how, shortest(lines, still_after, pool))
+                return ends(some) and self.still(
+                    kind, self.before[:index] + [(name, how, some)] + self.before[index + 1:], self.program, args)
+            self.before[index] = (name, how, shortest(lines, still_after, pool, until=until))
         name, how, lines = self.program
         self.program = (name, how, shortest(
-            lines, lambda some: self.still(kind, self.before, (name, how, some), args), pool, least=1))
+            lines, lambda some: ends(some) and self.still(kind, self.before, (name, how, some), args), pool, least=1,
+            until=until))
         return True
 
     def text(self, seed, kind_name, new, old):
@@ -257,6 +267,7 @@ def parse_args(argv):
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='engines at the same time')
     ap.add_argument('--batch', type=int, default=100, help='programs that one start of the engine runs')
     ap.add_argument('--timeout', type=float, default=60.0, help='seconds before a start of the engine is stopped')
+    ap.add_argument('--shorten-minutes', type=float, default=10.0, help='how long what is found is made shorter')
     ap.add_argument('--seed', help='the run seed (default: a new one, printed)')
     ap.add_argument('--only', metavar='SEED:NUMBER', help='run this program alone, and print what it gives')
     ap.add_argument('--forms', action='store_true', help='tell also whether a text is held as native characters '
@@ -319,6 +330,9 @@ def main(argv=None):
                     more += 1
                 else:
                     findings[same] = Finding(wrong, made[index], made[:index])
+                    # (At once: a step of a workflow can be out of time before it is made shorter)
+                    print('Found in %s:%s: %s' % (seed, made[index][0], wrong))
+                    sys.stdout.flush()
         left = list(findings.values())
         again = pool.map(lambda finding: finding.shorten(kind, others, args), left)
         written = set()
