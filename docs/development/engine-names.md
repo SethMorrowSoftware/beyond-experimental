@@ -135,6 +135,52 @@ under the new word, and the old one is its synonym.
   fails if a word for a command or a function begins like that, which would
   take the name of a handler.
 
+## Commands and functions of the libraries
+
+The commands and functions that stacks use, and that the engine does not
+have itself, begin with `oxt` as well: `oxtCopyFile`, `oxtOpenDatabase`,
+`oxtXMLCreateTree`. They began with `rev`, and go on answering to those
+names. `tools/old-handler-names.txt` lists them by the old names. (The other
+handlers of the IDE, `revIDE…` and more, still have theirs.)
+
+- **A library of the IDE** (`ide/Toolset/libraries`) has its handlers
+  written with the new names, and a line between them:
+
+  ```
+  alias "rev*" for "oxt*"
+  ```
+
+  With it, every public handler of that script whose name begins with
+  `oxt` has a second name that begins with `rev`, for a call, `send`,
+  `dispatch`, `getProp` and `setProp` (`OXTHandlerArray::addothernames` in
+  `engine/src/hndlrlst.cpp`). It is not a rule for all scripts: a stack
+  may have an `oxtCopyFile` of its own that calls `revCopyFile`, and with
+  such a rule it would call itself. An engine without the line leaves it
+  out, as every line there that declares nothing. The Dictionary describes
+  it (`alias`), because other libraries can use it.
+- **An external** (`revdb`, `revxml`, `revzip`, `revspeech`,
+  `revvideograbber`, `revbrowser`) has both names in its table.
+- **A library in a standalone** gets the old names back, and the line
+  `alias "oxt*" for "rev*"` (`revSBStandaloneLibraryFile` in
+  `ide-support/revsblibrary.livecodescript`): the standalone's engine can be
+  an earlier one that knows neither the line nor the new names, such as
+  LiveCode Community 9.6.3's for Android. So in the script of such a
+  library no word but the name of a handler may begin with `oxt` and a
+  capital letter (`tools/ci/tests/test_engine_names.py`).
+- **A name in quotation marks stays the old one** in the IDE's scripts,
+  `send "revUpdateGeometry" to tStack in 250 milliseconds`. It is what a
+  stack's own script may handle, and what others look for in the
+  `pendingMessages`.
+- **Scripts that an earlier engine runs** stay with the old names: the
+  extensions and plugins (people install them in other versions), the Data
+  Grid's, which go into standalones as they are, and the parser of the
+  documentation, which `tools/ci/build_docs.sh` runs in a released engine.
+- **The Dictionary** has one entry for both, under the new name. The old
+  one is its synonym, and finds it in the Dictionary, in the Script Editor
+  and in links.
+
+The script below renames in the IDE's scripts and the documentation too.
+
 ## Merging source that has the old names
 
 OXT-Beyond's main branch has the old names, and so has a branch that was
@@ -159,6 +205,7 @@ A branch of your own from before the change gets the new names first:
 
 ```sh
 git show origin/main:tools/rename_engine_names.py > ../rename.py
+git show origin/main:tools/old-handler-names.txt > ../old-handler-names.txt
 python3 ../rename.py .
 git commit -am "Give the engine's names their new form"
 python3 ../rename.py --merge origin/main .

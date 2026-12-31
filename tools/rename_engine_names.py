@@ -54,6 +54,15 @@ What keeps its old name, because something outside of this source knows it:
   they bind to is found by its old name (toolchain/lc-compile/src/emit.cpp);
 - a line with MARK in it.
 
+The handlers of the libraries that programs use began with "rev", and begin
+with "oxt" now: revCopyFile is oxtCopyFile. old-handler-names.txt, beside this
+script, has the old names. In the scripts of the IDE and its libraries they
+are renamed where a handler is written and where it is called, and in the
+Dictionary and the guides.
+Text in quotation marks is left as it is. It can be a message that a program's
+own script takes by its old name ("send "revDatabaseError" to tObject"), and a
+handler answers to both names anyway.
+
 The old names of the functions that the engine offers to extensions go on
 working: engine/old-names.txt.
 """
@@ -87,6 +96,22 @@ LISTS = ('tools/ci/compiler-warnings-baseline.json', 'tools/ci/engine-links-base
 # Files that are about the names themselves, or have old ones for a reason
 LEFT = ('docs/development/engine-names.md', 'engine/old-names.txt', 'tools/ci/removed-exports.txt',
         'tools/ci/tests/test_engine_names.py', 'tools/rename_engine_names.py', 'util/old_names.py')
+
+# The scripts in which handlers get their new names: those that run in the
+# engine they come with. The tests go on calling the handlers by the old
+# names, and the extensions and plugins have to, because people install them in
+# earlier versions too
+SCRIPTS = ('ide/Toolset/', 'ide-support/')
+# But not the Data Grid's, which go into standalones as they are, where the
+# engine can be an earlier one (revSBStandaloneLibraryFile in revsblibrary), and
+# the parser of the documentation, which an earlier engine runs too
+# (tools/ci/build_docs.sh)
+OLD_SCRIPTS = ('ide/Toolset/palettes/revdatagridlibrary/', 'ide-support/revdocsparser.livecodescript')
+# The Dictionary and the guides have the new names. An entry of the Dictionary
+# has the old one as a synonym
+DOCS = ('docs/dictionary/', 'docs/glossary/', 'docs/guides/', 'ide/Documentation/guides/')
+SYNONYMS = re.compile(r'^Synonyms:[^\n]*$', re.M)
+HANDLERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'old-handler-names.txt')
 
 KEEP = frozenset((
     # what an external exports (engine/src/externalv1.cpp), and what
@@ -137,6 +162,45 @@ PASTED = re.compile(r'(?<![A-Za-z0-9_])(k?|__|__k|_k)MC(?=\s*##)')
 PARTS = re.compile(r'/\*.*?\*/|//[^\n]*|\'(?:[^\'\\\n]|\\.)\'|"(?:[^"\\\n]|\\.)*"|[^"/\'\n]+|.', re.S)
 COMMENT = re.compile(r'(/\*.*?\*/|^[ \t]*(?:--|#|//)[^\n]*|[ \t](?:--|//) [^"\n]*$)', re.S | re.M)
 
+# The parts of a script: a comment, a text, a name and the rest. (A text ends
+# with its line)
+SCRIPT = re.compile(r'/\*.*?\*/|(?:--|#|//)[^\n]*|"[^"\n]*"?|[A-Za-z_]\w*|[^A-Za-z_"#/-]+|.', re.S)
+
+
+def handlers():
+    """The handlers' old names in small letters, and the new names."""
+    with open(HANDLERS, encoding='utf-8') as f:
+        return {name.lower(): 'oxt' + name[3:] for name in f.read().split('\n') if name and name[0] != '#'}
+
+
+def rename_script(text, new_names):
+    """A script: the names of handlers in it, but for those in texts and for
+    a property that has the name of one ("the revProfile of this stack")."""
+    before = ''
+
+    def part(m):
+        nonlocal before
+        s = m.group()
+        if s[0] == '"':
+            before = s
+            return s
+        if s[:2] in ('/*', '--', '//') or s[0] == '#':
+            return NAME.sub(lambda n: new_names.get(n.group().lower(), n.group()), s)
+        if s[0].isalpha() or s[0] == '_':
+            s = new_names.get(s.lower(), s) if before.lower() != 'the' else s
+            before = s
+        return s
+    return SCRIPT.sub(part, text)
+
+
+def rename_doc(text, new_names):
+    """A page of the documentation: the names of handlers in it, but for the
+    synonyms."""
+    synonyms = SYNONYMS.search(text)
+    parts = [text] if synonyms is None else [text[:synonyms.start()], synonyms.group(), text[synonyms.end():]]
+    parts[::2] = [NAME.sub(lambda n: new_names.get(n.group().lower(), n.group()), part) for part in parts[::2]]
+    return ''.join(parts)
+
 
 def new_name(name):
     """The name that the engine has for it now: the same if it keeps it."""
@@ -168,6 +232,9 @@ def rename_c(text):
     return ALIAS.sub('', PARTS.sub(part, text))
 
 
+NEW_HANDLERS = handlers()
+
+
 def by_line(change, text):
     """change(text), but for the lines that say they keep an old name."""
     if MARK not in text:
@@ -187,6 +254,10 @@ def change_for(path):
     if path in LEFT:
         return None
     extension = os.path.splitext(path)[1]
+    if extension == '.livecodescript' and path.startswith(SCRIPTS) and not path.startswith(OLD_SCRIPTS):
+        return lambda text: rename_script(text, NEW_HANDLERS)
+    if extension in ('.lcdoc', '.md') and path.startswith(DOCS):
+        return lambda text: rename_doc(text, NEW_HANDLERS)
     if path.startswith('thirdparty/') and extension in ('.gyp', '.gypi'):
         return rename
     if path.startswith(tuple(folder + '/' for folder in ENGINE + CHECKS)):
@@ -214,6 +285,8 @@ def renamed_path(path):
     """The path that the file has now."""
     folder, name = os.path.split(path)
     stem = name.split('.')[0]
+    if path.startswith(DOCS) and name.endswith('.lcdoc') and stem.lower() in NEW_HANDLERS:
+        return '%s/%s.lcdoc' % (folder, NEW_HANDLERS[stem.lower()])
     new = FILES.get(stem) or new_name(stem)
     if change_for(path) is None or not path.startswith(tuple(f + '/' for f in ENGINE)) or new == stem:
         return path
