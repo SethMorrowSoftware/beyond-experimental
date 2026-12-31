@@ -105,7 +105,9 @@ things are: a card holds groups, a group holds buttons, and each of them asks th
 that it is in. They may get smaller, but none is in the way of the layers.
 
 That is Linux, and the other systems are nearly the same: the script language has the
-largest group there too, with 34 files on Windows and in the web engine, and 35 on the Mac.
+largest group there too, with 34 files on Windows and in the web engine, and 35 on the Mac
+and on Android. Android has one group of its own size: the seven files of its native controls,
+such as `mblandroidbrowser.cpp` and `mblcontrol.cpp`.
 
 ### What the picture does not show
 
@@ -125,10 +127,10 @@ it has limits you should know:
   script language includes nothing of the rest, a file that all systems share includes
   no header of one of them, and no header includes itself by way of others. (Some old
   cases are on its list, which only gets shorter.)
-* **Each system has its own files.** The layers are those of Linux. The Windows, Mac
-  and web builds are checked too, as far as they have the same files. On the ground are
-  407 of 459 files on Windows, 424 of 467 on the Mac and 385 of 427 in the web engine.
-  Android's build is not checked.
+* **Each system has its own files.** The layers are those of Linux. The Windows, Mac,
+  Android and web builds are checked too: what stands on the ground there stays on it, and
+  their groups do not grow. On the ground are 409 of 457 files on Windows, 425 of 468 on
+  the Mac and on Android, and 386 of 428 in the web engine.
 
 ## Where to look
 
@@ -168,6 +170,9 @@ A few habits of the names help more than any list:
   what is for mobile systems. `dskunx*` and `sysunx*` are shared by those that are a Unix.
   `desktop-*` is macOS alone, in spite of its name. Nearly every file without such a
   beginning is compiled for all systems.
+* On Android, `mblandroidthreads.cpp` has the two threads and every call of Java,
+  `mblandroidevents.cpp` the calls that Java makes, `mblandroidstart.cpp` the start and the
+  end of the app, and `mblandroiddc.cpp` the screen.
 * `mode_*.cpp` is what one product does another way: the IDE, a standalone, the
   installer, the server.
 * `engine/engine-sources.gypi` lists every file, in groups that say what it belongs to.
