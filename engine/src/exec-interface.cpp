@@ -1206,12 +1206,13 @@ void OXTInterfaceEvalThereIsNotAnObject(OXTExecContext& ctxt, OXTChunk *p_object
 
 void OXTInterfaceExecBeep(OXTExecContext& ctxt, integer_t p_count)
 {
-	while (p_count--)
+	// (The count came without a sign)
+	for (uinteger_t t_left = (uinteger_t)p_count; t_left > 0; t_left--)
 	{
 		OXTscreen->beep();
 		
 		// MW-2010-01-08: [[ Bug 1690 ]] We need a break on all beeps but the last
-		if (p_count >= 1)
+		if (t_left > 1)
 		{
 			// MW-2008-03-17: [[ Bug 6098 ]] Make sure we check for an abort from wait
 			if (OXTscreen->wait(BEEP_INTERVAL, False, False))
@@ -1403,8 +1404,8 @@ void OXTInterfaceExecDrag(OXTExecContext& ctxt, uint2 p_which, OXTPoint p_start,
 	{
 		int2 t_oldx = x;
 		int2 t_oldy = y;
-		x = p_start . x + (int2)(ix * (dx * (curtime - starttime) / duration));
-		y = p_start . y + (int2)(iy * (dy * (curtime - starttime) / duration));
+		x = p_start . x + OXTRealToInteger<int2>(ix * (dx * (curtime - starttime) / duration));
+		y = p_start . y + OXTRealToInteger<int2>(iy * (dy * (curtime - starttime) / duration));
 		if (OXTscreen->wait((real8)OXTInterfaceRateSettings() . sync_rate / 1000.0, False, True))
 		{
 			abort = True;
@@ -4521,7 +4522,7 @@ void OXTInterfaceExecGoRecentCard(OXTExecContext& ctxt)
 
 void OXTInterfaceExecGoCardRelative(OXTExecContext& ctxt, bool p_forward, real8 p_amount)
 {
-	int2 i = (int2) (p_forward ? p_amount : -p_amount);
+	int2 i = OXTRealToInteger<int2>(p_forward ? p_amount : -p_amount);
 	OXTRecentCardsGo(i);
 }
 

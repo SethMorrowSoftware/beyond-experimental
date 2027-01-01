@@ -886,14 +886,16 @@ OXTGIntegerRectangle OXTGIntegerRectangleIntersection(const OXTGIntegerRectangle
 OXTGIntegerRectangle OXTGRectangleGetBounds(const OXTGRectangle &p_rect)
 {
 	int32_t t_left, t_right, t_top, t_bottom;
-	t_left = floor(p_rect.origin.x);
-	t_top = floor(p_rect.origin.y);
-	t_right = ceil(p_rect.origin.x + p_rect.size.width);
-	t_bottom = ceil(p_rect.origin.y + p_rect.size.height);
+	t_left = OXTRealToInteger<int32_t>(floor(p_rect.origin.x));
+	t_top = OXTRealToInteger<int32_t>(floor(p_rect.origin.y));
+	t_right = OXTRealToInteger<int32_t>(ceil(p_rect.origin.x + p_rect.size.width));
+	t_bottom = OXTRealToInteger<int32_t>(ceil(p_rect.origin.y + p_rect.size.height));
 	
+	// (Without a sign, as from one end of the numbers to the other is further than an
+	// int32_t goes)
 	int32_t t_width, t_height;
-	t_width = t_right - t_left;
-	t_height = t_bottom - t_top;
+	t_width = (int32_t)((uint32_t)t_right - (uint32_t)t_left);
+	t_height = (int32_t)((uint32_t)t_bottom - (uint32_t)t_top);
 	
 	// [[ Bug 11349 ]] Out of bounds content displayed since getting integer
 	//   bounds of an empty rect is not empty.

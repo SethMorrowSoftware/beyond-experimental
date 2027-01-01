@@ -1560,7 +1560,8 @@ public:
             }
         }
         else
-            t_success = fwrite(p_buffer, 1, p_length, m_stream) == p_length;
+            // (An empty value may have no memory)
+            t_success = p_length == 0 || fwrite(p_buffer, 1, p_length, m_stream) == p_length;
         
         return t_success;
 	}

@@ -2558,13 +2558,13 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 				switch (p_unit_type)
 				{
 				case FU_INT1:
-					r_stat = IO_write_int1((int1)n, p_stream);
+					r_stat = IO_write_int1(OXTRealToInteger<int1>(n), p_stream);
 					break;
 				case FU_INT2:
-					r_stat = IO_write_int2((int2)n, p_stream);
+					r_stat = IO_write_int2(OXTRealToInteger<int2>(n), p_stream);
 					break;
 				case FU_INT4:
-					r_stat = IO_write_int4((int4)n, p_stream);
+					r_stat = IO_write_int4(OXTRealToInteger<int4>(n), p_stream);
 					break;
 				case FU_INT8:
 					if (n < 0)
@@ -2572,7 +2572,7 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 					else
 						r_stat = IO_write_int4(0, p_stream);
 					if (r_stat == IO_NORMAL)
-						r_stat = IO_write_int4((int4)n, p_stream);
+						r_stat = IO_write_int4(OXTRealToInteger<int4>(n), p_stream);
 					break;
 				case FU_REAL4:
 					r_stat = IO_write_real4((real4)n, p_stream);
@@ -2581,18 +2581,18 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 					r_stat = IO_write_real8(n, p_stream);
 					break;
 				case FU_UINT1:
-					r_stat = IO_write_uint1((uint1)n, p_stream);
+					r_stat = IO_write_uint1(OXTRealToInteger<uint1>(n), p_stream);
 					break;
 				case FU_UINT2:
-					r_stat = IO_write_uint2((uint2)n, p_stream);
+					r_stat = IO_write_uint2(OXTRealToInteger<uint2>(n), p_stream);
 					break;
 				case FU_UINT4:
-					r_stat = IO_write_uint4((uint4)n, p_stream);
+					r_stat = IO_write_uint4(OXTRealToInteger<uint4>(n), p_stream);
 					break;
 				case FU_UINT8:
 					r_stat = IO_write_uint4(0, p_stream);
 					if (r_stat == IO_NORMAL)
-						r_stat = IO_write_uint4((uint4)n, p_stream);
+						r_stat = IO_write_uint4(OXTRealToInteger<uint4>(n), p_stream);
 					break;
 				default:
                     r_stat = IO_ERROR;
