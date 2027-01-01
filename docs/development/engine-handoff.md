@@ -85,8 +85,7 @@ average, from opened to merged.
   it over every file of ours. Everything that it found was read, and about 30 faults are
   repaired. The rest is a list that only gets shorter: mostly ways that need a computer
   without memory (stage 3 ends those), or that something else in the engine rules out.
-* **OpenSSL's old calls** (`RSA_*` in `oxtssl.cpp` and `deploy_sign.cpp`) move to stage 4:
-  they need the calls of OpenSSL 3 in their place, and tests with old keys first.
+* **OpenSSL's old calls** (`RSA_*` in `oxtssl.cpp` and `deploy_sign.cpp`) are in stage 4.
 
 ### 2. The stack window, and code that is there twice (about 10)
 
@@ -114,6 +113,12 @@ average, from opened to merged.
 * The Mac's old calls, most of them in `dskmac.cpp` and `dskmacprocess.cpp`, go where a new
   one gives the same answer. Lists on FAT and network disks, a few special folders and
   resource forks have none.
+* **OpenSSL's old calls are gone.** `encrypt`, `decrypt` and the signing of an app for
+  Windows use the calls of OpenSSL 3. The results of some 50,000 cases are those of the
+  release before, bar ciphers that had stopped working at other sizes of key than 128 bits
+  and work again. The engine is compiled without the old calls (`OPENSSL_API_COMPAT` and
+  `OPENSSL_NO_DEPRECATED` in the kernel `.gyp` files), so a new one is an error on every
+  system. Only the code of MariaDB and PostgreSQL still has them.
 * GTK 3 becomes Linux's default. Experimental 3 and 4 offered both. The GTK 2 download
   stays.
 * Two dates come from outside: Android 17 for every app by August 2027 (the constant
