@@ -145,7 +145,7 @@ public class Engine extends View implements EngineApi
     private SoundModule m_sound_module;
     private NotificationModule m_notification_module;
 	private NFCModule m_nfc_module;
-    private AbsoluteLayout m_view_layout;
+    private FrameLayout m_view_layout;
 
     private PowerManager.WakeLock m_wake_lock;
     
@@ -182,7 +182,7 @@ public class Engine extends View implements EngineApi
 
 		// Create the main handler, this simply calls the 'doProcess' method
 		// of the engine since we only use it for wake-up notifications.
-		m_handler = new Handler() {
+		m_handler = new Handler(Looper.myLooper()) {
 			public void handleMessage(Message p_message) {
 				m_wake_scheduled = false;
 				doProcess(true);
@@ -464,10 +464,7 @@ public class Engine extends View implements EngineApi
 
 	public float getPixelDensity()
 	{
-		DisplayMetrics t_metrics;
-		t_metrics = new DisplayMetrics();
-		getWindowManager() . getDefaultDisplay() . getMetrics(t_metrics);
-		return t_metrics . density;
+		return getResources() . getDisplayMetrics() . density;
 	}
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1176,7 +1173,7 @@ public class Engine extends View implements EngineApi
 			FrameLayout t_main_view;
 			t_main_view = ((LiveCodeActivity)getContext()).s_main_layout;
 			
-			m_view_layout = new AbsoluteLayout(getContext());
+			m_view_layout = new FrameLayout(getContext());
 			t_main_view.addView(m_view_layout, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 			t_main_view.bringChildToFront(m_view_layout);
 		}
@@ -1186,7 +1183,7 @@ public class Engine extends View implements EngineApi
 	
 	Object createNativeLayerContainer()
 	{
-		return new AbsoluteLayout(getContext());
+		return new FrameLayout(getContext());
 	}
 	
 	// insert the view into the container, layered below p_view_above if not null.
@@ -1201,7 +1198,7 @@ public class Engine extends View implements EngineApi
 		else
 			t_index = t_container.getChildCount();
 		
-		t_container.addView((View)p_view, t_index, new AbsoluteLayout.LayoutParams(0, 0, 0, 0));
+		t_container.addView((View)p_view, t_index, nativeViewPlace(0, 0, 0, 0));
 	}
 	
 	void removeNativeViewFromContainer(Object p_view)
@@ -1218,11 +1215,19 @@ public class Engine extends View implements EngineApi
 	
 	void setNativeViewRect(Object p_view, int left, int top, int width, int height)
 	{
-		AbsoluteLayout.LayoutParams t_layout = new AbsoluteLayout.LayoutParams(width, height, left, top);
-		
 		View t_view = (View)p_view;
 		
-		t_view.setLayoutParams(t_layout);
+		t_view.setLayoutParams(nativeViewPlace(left, top, width, height));
+	}
+	
+	// The place of a view in its container: from the left also where the
+	// phone's language is read from the right
+	private static FrameLayout.LayoutParams nativeViewPlace(int left, int top, int width, int height)
+	{
+		FrameLayout.LayoutParams t_place = new FrameLayout.LayoutParams(width, height, Gravity.LEFT | Gravity.TOP);
+		t_place.leftMargin = left;
+		t_place.topMargin = top;
+		return t_place;
 	}
 	
     // native control functionality
@@ -1570,7 +1575,7 @@ public class Engine extends View implements EngineApi
 		{
 			Method t_setSystemUiVisibility;
 			t_setSystemUiVisibility = this.getClass().getMethod("setSystemUiVisibility", new Class[] { Integer.TYPE });
-			t_setSystemUiVisibility.invoke(this, new Object[] { new Integer(p_visible ? STATUS_BAR_VISIBLE : STATUS_BAR_HIDDEN) });
+			t_setSystemUiVisibility.invoke(this, new Object[] { Integer.valueOf(p_visible ? STATUS_BAR_VISIBLE : STATUS_BAR_HIDDEN) });
 		}
 		catch (Exception e)
 		{

@@ -343,7 +343,6 @@ class BrowserControl extends NativeControl
         t_view.getSettings().setAllowUniversalAccessFromFileURLs(true);
 		t_view.getSettings().setGeolocationEnabled(true);
 		t_view.getSettings().setDomStorageEnabled(true);
-        t_view.getSettings().setPluginState(WebSettings.PluginState.ON);
         t_view.getSettings().setBuiltInZoomControls(true);
         t_view.addJavascriptInterface(new JSInterface(), "revjs");
         
@@ -455,7 +454,7 @@ class BrowserControl extends NativeControl
 		
 		try
 		{
-			mWebView_setOverScrollMode.invoke(m_control_view, new Object[] { new Integer(p_enabled ? 0 : 2) });
+			mWebView_setOverScrollMode.invoke(m_control_view, new Object[] { Integer.valueOf(p_enabled ? 0 : 2) });
 		}
 		catch(Exception e)
 		{
