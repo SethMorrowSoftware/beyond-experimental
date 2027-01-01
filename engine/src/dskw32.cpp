@@ -105,13 +105,6 @@ bool OXTWindowsHasErrno(void)
 
 //////////////////////////////////////////////////////////////////////////////////
 
-// --tperry 11th October 2025: RtlGetVersion function typedef for getting true Windows version
-// This is more reliable than GetVersionEx which is affected by manifest settings
-// Use OSVERSIONINFOEXW which is compatible with RtlGetVersion
-typedef LONG (NTAPI* RtlGetVersionPtr)(OSVERSIONINFOEXW*);
-
-//////////////////////////////////////////////////////////////////////////////////
-
 #define PATH_DELIMITER '\\'
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -143,15 +136,6 @@ void OXTWindowsForgetCommandLine(void)
 	OXTValueRelease(s_command_line);
 }
 #endif
-
-// Set when the system starts
-static uint32_t s_os_version;
-
-uint32_t OXTOSVersionGetCurrent(void)
-{
-	return s_os_version;
-}
-
 
 static Boolean wsainited = False;
 static HWND s_socket_window = NULL;
@@ -473,40 +457,7 @@ struct OXTWindowsDesktop: public OXTWindowsProcesses, public OXTWindowsSystemSer
 			OXTFilesSetShellCommand(ctxt, kOXTEmptyString);
 		}
 
-		// MW-2005-05-26: Store a global variable containing major OS version...
-		HMODULE hNtdll = GetModuleHandleA("ntdll.dll");
-		if (hNtdll)
-		{
-			RtlGetVersionPtr RtlGetVersion = (RtlGetVersionPtr)GetProcAddress(hNtdll, "RtlGetVersion");
-			if (RtlGetVersion)
-			{
-				OSVERSIONINFOEXW osv;
-				memset(&osv, 0, sizeof(OSVERSIONINFOEXW));
-				osv.dwOSVersionInfoSize = sizeof(OSVERSIONINFOEXW);
-				if (RtlGetVersion(&osv) == 0)
-				{
-					// Windows 11 is identified by build number >= 22000 (still reports as 10.0.x)
-					if (osv.dwMajorVersion == 10 && osv.dwBuildNumber >= 22000)
-					{
-						// Report as Windows 11 for user clarity
-						s_os_version = OXTOSVersionMake(11, 0, 0);
-					}
-					else
-					{
-						s_os_version = OXTOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
-					}
-				}
-			}
-		}
-		else
-		{
-			// Fallback to GetVersionExA if RtlGetVersion is not available (unlikely)
-			OSVERSIONINFOA osv;
-			memset(&osv, 0, sizeof(OSVERSIONINFOA));
-			osv.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
-			GetVersionExA(&osv);
-			s_os_version = OXTOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
-		}
+		OXTWindowsFindOSVersion();
 
 		OleInitialize(NULL); //for drag & drop
 
@@ -557,7 +508,7 @@ struct OXTWindowsDesktop: public OXTWindowsProcesses, public OXTWindowsSystemSer
     
 	virtual bool GetVersion(OXTStringRef& r_string)
     {
-        return OXTStringFormat(r_string, "NT %d.%d", OXTOSVersionGetMajor(s_os_version), OXTOSVersionGetMinor(s_os_version));
+        return OXTStringFormat(r_string, "NT %d.%d", OXTOSVersionGetMajor(OXTOSVersionGetCurrent()), OXTOSVersionGetMinor(OXTOSVersionGetCurrent()));
     }
     
 	virtual bool GetMachine(OXTStringRef& r_string)

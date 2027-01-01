@@ -1529,6 +1529,24 @@ OXTLocaleRef OXTS_getsystemlocale()
     }
     return t_locale;
 }
+#elif defined(_ANDROID_MOBILE)
+OXTLocaleRef OXTS_getsystemlocale()
+{
+    // TODO: doing this properly requires a JNI call
+    OXTLocaleRef t_locale;
+    /* UNCHECKED */ OXTLocaleCreateWithName(OXTSTR("en_US"), t_locale);
+    return t_locale;
+}
+#elif defined(__EMSCRIPTEN__)
+OXTLocaleRef OXTS_getsystemlocale()
+{
+	/* Emscripten locale is basically C.UTF-8.  There's no standard
+	 * way to get the user's desired locale from ECMAScript,
+	 * either. */
+	OXTLocaleRef t_locale;
+	/* UNCHECKED */ OXTLocaleCreateWithName(OXTSTR("C"), t_locale);
+	return t_locale;
+}
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

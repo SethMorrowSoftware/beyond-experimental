@@ -605,11 +605,6 @@ void OXTEngineExecSet(OXTExecContext& ctxt, OXTProperty *p_target, OXTValueRef p
 	}
 }
 
-void OXTEngineExecGet(OXTExecContext& ctxt, /* take */ OXTExecValue& p_value)
-{
-    ctxt . GiveValueToIt(p_value);
-}
-
 void OXTEngineExecPutOutput(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 	if (!OXTS_put(ctxt, kOXTSPutOutput, p_value))
@@ -752,21 +747,6 @@ void OXTEngineExecPutIntoVariable(OXTExecContext& ctxt, OXTExecValue p_value, in
         
         OXTEngineExecPutIntoVariable(ctxt, *t_value_string, p_where, p_var);
     }
-}
-
-void OXTEngineExecReturn(OXTExecContext& ctxt, OXTValueRef p_value)
-{
-	ctxt.SetTheResultToValue(p_value);
-}
-
-void OXTEngineExecReturnValue(OXTExecContext& ctxt, OXTValueRef p_value)
-{
-    ctxt.SetTheReturnValue(p_value);
-}
-
-void OXTEngineExecReturnError(OXTExecContext& ctxt, OXTValueRef p_value)
-{
-    ctxt.SetTheReturnError(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

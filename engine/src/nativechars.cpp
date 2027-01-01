@@ -25,9 +25,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-// The characters of native text where the system's C library is not asked for them (Linux and
-// the web engine): the small letter and the capital of each, and what kind of character it is.
-// sysdefs.h has the functions that look here.
+// The characters of native text: the small letter and the capital of each and, where the system's
+// C library is not asked for it (Linux and the web engine), what kind of character it is.
+// sysdefs.h has the functions that look here. The Mac asks its system (mac-nativechars.cpp), and
+// Windows has functions of its own for all of it.
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -96,6 +97,20 @@ uint2 OXTctypetable[] =
 	0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 
 	0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0340, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 
 };
+
+#elif defined(_ANDROID_MOBILE)
+
+static uint1 *make_table(int (*p_change)(int))
+{
+	uint1 *t_table = new uint1[256];
+	for (int i = 0; i < 256; i++)
+		t_table[i] = uint1(p_change(i));
+	return t_table;
+}
+
+uint1 *OXTlowercasingtable = make_table(tolower);
+uint1 *OXTuppercasingtable = make_table(toupper);
+
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

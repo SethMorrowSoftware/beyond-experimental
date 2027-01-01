@@ -221,6 +221,44 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
+class OXTGet : public OXTStatement
+{
+	OXTExpression *value;
+public:
+	OXTGet()
+	{
+		value = NULL;
+	}
+	virtual ~OXTGet();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
+};
+
+class OXTReturn : public OXTStatement
+{
+    enum Kind
+    {
+        kReturn,
+        kReturnValue,
+        kReturnError,
+        kReturnWithUrlResult,
+    };
+	OXTExpression *source;
+	OXTExpression *extra_source;
+    Kind kind;
+public:
+	OXTReturn()
+	{
+        source = NULL;
+        extra_source = NULL;
+        kind = kReturn;
+	}
+	virtual ~OXTReturn();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
+	virtual uint4 linecount();
+};
+
 class OXTHandref
 {
     OXTNewAutoNameRef name;

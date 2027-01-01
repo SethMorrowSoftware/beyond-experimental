@@ -78,7 +78,6 @@ void OXTEngineEvalMenuObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_objec
 void OXTEngineEvalTargetAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTEngineEvalErrorObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 
-void OXTEngineExecGet(OXTExecContext& ctxt, /* take */ OXTExecValue& value);
 void OXTEngineExecPutIntoVariable(OXTExecContext& ctxt, OXTValueRef value, int where, OXTVariableChunkPtr t_target);
 void OXTEngineExecPutIntoVariable(OXTExecContext& ctxt, OXTExecValue value, int where, OXTVariableChunkPtr t_target);
 void OXTEngineExecPutOutput(OXTExecContext& ctxt, OXTStringRef value);
@@ -120,9 +119,6 @@ void OXTEngineExecUnlockErrors(OXTExecContext& ctxt);
 void OXTEngineExecUnlockMessages(OXTExecContext& ctxt);
 
 void OXTEngineExecSet(OXTExecContext& ctxt, OXTProperty *target, OXTValueRef value);
-void OXTEngineExecReturn(OXTExecContext& ctxt, OXTValueRef value);
-void OXTEngineExecReturnValue(OXTExecContext& ctxt, OXTValueRef value);
-void OXTEngineExecReturnError(OXTExecContext& ctxt, OXTValueRef value);
 
 void OXTEngineExecLoadExtension(OXTExecContext& ctxt, OXTStringRef filename, OXTStringRef resource_path);
 void OXTEngineExecUnloadExtension(OXTExecContext& ctxt, OXTStringRef filename);
@@ -157,7 +153,6 @@ void OXTEngineSetUseUnicode(OXTExecContext& ctxt, bool p_value);
 void OXTEngineGetUseUnicode(OXTExecContext& ctxt, bool& r_value);
 void OXTEngineSetNumberFormat(OXTExecContext& ctxt, const OXTEngineNumberFormat& format);
 void OXTEngineGetNumberFormat(OXTExecContext& ctxt, OXTEngineNumberFormat& r_format);
-
 
 void OXTEngineGetScriptExecutionErrors(OXTExecContext& ctxt, OXTStringRef &r_value);
 void OXTEngineGetScriptParsingErrors(OXTExecContext& ctxt, OXTStringRef &r_value);

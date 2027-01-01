@@ -94,6 +94,12 @@
 -- (2026-12-01). With mssqlxt's library alone, its FreeTDS taken away,
 -- xtalkTestMssql failed saying so, and xtalkTestDuckdb failed when the sum
 -- it expects was changed.
+-- xtalkTestPdf, xtalkTestJs and xtalkTestSpell, added when pdfxt, jsxt and
+-- spellxt joined, passed on 0.2.10-experimental.4's Linux server engine:
+-- the functions from this file's BEGIN line on, with their bindings
+-- compiled from the pinned commit and its x86_64-linux libraries
+-- (2026-12-31). With pdfxt's library alone, its PDFium taken away,
+-- xtalkTestPdf failed saying so.
 
 -- BEGIN the xTalk Suite's functional tests
 
@@ -960,6 +966,177 @@ function xtalkTestOcr
    end if
    return tAnswer
 end xtalkTestOcr
+
+-- pdfxt: PDFium ships beside pdfxt as a library of its own, so it is asked
+-- for first. A page is then made (a red band and two lines of text),
+-- saved where the app may write and opened from the file: its size, its
+-- text and a word found in it come back, the band is red and the paper
+-- white where the page is drawn as an image's imageData, and a file that
+-- is no PDF is refused with a reason
+function xtalkTestPdf
+   local tFolder, tDoc, tFont, tBuilt, tSaved, tError, tFile, tBack, tPages, tText, tFound, tDrawn, tBand
+   local tPaper, tRefused, tRefusal, tOpen, tAnswer
+   if pdfLoad(empty) is not true then
+      return "PDFium was not loaded from beside pdfxt:" && pdfLastError()
+   end if
+   put xtalkTestFolder() into tFolder
+   put pdfNew() into tDoc
+   put pdfFontStandard(tDoc, "Helvetica") into tFont
+   -- 200 x 100 points: the top 20 red, the text under them
+   put pdfPageAdd(tDoc, 0, 200, 100) is 1 and pdfAddRect(tDoc, 1, 0, 0, 200, 20, "220,20,30", empty, 0) and \
+         pdfAddText(tDoc, 1, tFont, 12, 20, 50, "Invoice 1042" & return & "paid in full", empty, 0) into tBuilt
+   put pdfLastError() into tError
+   put pdfSave(tDoc, tFolder & "/xtalk-pdf.pdf", 0) into tSaved
+   if tSaved is not true then put pdfLastError() into tError
+   pdfClose tDoc
+   put url ("binfile:" & tFolder & "/xtalk-pdf.pdf") into tFile
+   put pdfOpen(tFolder & "/xtalk-pdf.pdf", empty) into tBack
+   put pdfPageCount(tBack) && pdfPageSize(tBack, 1) into tPages
+   put pdfPageText(tBack, 1) into tText
+   put pdfPageSearch(tBack, 1, "invoice", 0) into tFound
+   -- a point a pixel, four bytes each: one unused, red, green, blue
+   put pdfRenderPage(tBack, 1, 200, 100, 0) into tDrawn
+   put byteToNum(byte (10 * 200 + 100) * 4 + 2 of tDrawn), byteToNum(byte (10 * 200 + 100) * 4 + 3 of tDrawn), \
+         byteToNum(byte (10 * 200 + 100) * 4 + 4 of tDrawn) into tBand
+   put byteToNum(byte (90 * 200 + 100) * 4 + 2 of tDrawn), byteToNum(byte (90 * 200 + 100) * 4 + 3 of tDrawn), \
+         byteToNum(byte (90 * 200 + 100) * 4 + 4 of tDrawn) into tPaper
+   pdfClose tBack
+   delete file tFolder & "/xtalk-pdf.pdf"
+   put pdfOpenData("not a document", empty) into tRefused
+   put pdfLastError() into tRefusal
+   put pdfOpenCount() into tOpen
+   if tBuilt is not true then
+      put "the page was not made:" && tError into tAnswer
+   else if tSaved is not true then
+      put "the PDF could not be written in" && tFolder & ":" && tError into tAnswer
+   else if byte 1 to 5 of tFile is not "%PDF-" then
+      put "the file written in" && tFolder && "is" && the number of bytes of tFile && "bytes and not a PDF" into tAnswer
+   else if tPages is not "1 200,100" then
+      put "the file read back has the pages and size" && tPages & ", not 1 200,100" into tAnswer
+   else if not (tText contains "Invoice 1042") or not (tText contains "paid in full") then
+      put "the page's text came back as" && quote & tText & quote into tAnswer
+   else if tFound is not "1,7" then
+      put "the word invoice was found at" && quote & tFound & quote & ", not 1,7" into tAnswer
+   else if the number of bytes of tDrawn is not 200 * 100 * 4 then
+      put "the page was drawn as" && the number of bytes of tDrawn && "bytes, not 80000" into tAnswer
+   else if tBand is not "220,20,30" or tPaper is not "255,255,255" then
+      put "the band was drawn" && tBand && "and the paper" && tPaper into tAnswer
+   else if tRefused is not 0 or tRefusal is empty then
+      put "text that is no PDF opened as" && tRefused && "with" && quote & tRefusal & quote into tAnswer
+   else if tOpen is not 0 then
+      put tOpen && "documents were left open" into tAnswer
+   else
+      put "passed: " & pdfLibraryVersion() & "; a PDF of" && the number of bytes of tFile && \
+            "bytes written in the app's folder, read, searched and drawn; what is no PDF refused" into tAnswer
+   end if
+   return tAnswer
+end xtalkTestPdf
+
+-- jsxt: a function written in JavaScript called with its arguments as
+-- JSON, an object read back as JSON, text outside ASCII both ways, a
+-- promise settled, an error caught as an answer and not a throw, and a
+-- script that never ends stopped at its time limit, after which the
+-- context still works
+function xtalkTestJs
+   local tContext, tSlug, tObject, tWide, tEcho, tPromise, tThrew, tError, tStarted, tEndless, tTook, tAfter
+   local tOpen, tAnswer
+   put jsContextCreate() into tContext
+   if tContext <= 0 then
+      return "no context was made:" && jsLastError()
+   end if
+   get jsEval(tContext, "function slug(s, n) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + n * 2 }")
+   put jsCall(tContext, "slug", "[" & quote & "Hello Big World" & quote & ", 21]") into tSlug
+   put jsEval(tContext, "({name: 'Ada', born: [1815, 12, 10]})") into tObject
+   -- e with an acute accent, then an emoji (outside the 16-bit plane)
+   put "caf" & numToCodepoint(233) && numToCodepoint(128512) into tWide
+   get jsSet(tContext, "wide", tWide)
+   put jsEval(tContext, "wide + [...wide].length") into tEcho
+   put jsEval(tContext, "Promise.resolve(20).then(n => n + 1)") into tPromise
+   get jsEval(tContext, "null.length")
+   put jsFailed(tContext) into tThrew
+   put jsLastError() into tError
+   get jsSetTimeLimit(tContext, 300)
+   put the milliseconds into tStarted
+   get jsEval(tContext, "while (true) {}")
+   put jsFailed(tContext) into tEndless
+   put the milliseconds - tStarted into tTook
+   put jsEval(tContext, "6 * 7") into tAfter
+   jsContextClose tContext
+   put jsContextOpenCount() into tOpen
+   if tSlug is not "hello-big-world-42" then
+      put "a function called with JSON answered" && quote & tSlug & quote into tAnswer
+   else if tObject is not "{" & quote & "name" & quote & ":" & quote & "Ada" & quote & "," & quote & "born" & \
+         quote & ":[1815,12,10]}" then
+      put "an object came back as" && tObject into tAnswer
+   else if tEcho is not tWide & 6 then
+      put "text outside ASCII came back as" && quote & tEcho & quote into tAnswer
+   else if tPromise is not 21 then
+      put "a promise settled to" && quote & tPromise & quote & ", not 21" into tAnswer
+   else if tThrew is not true or tError is empty then
+      put "an error in a script was not reported" into tAnswer
+   else if tEndless is not true or tTook > kXtalkWait then
+      put "a script that never ends was not stopped in its 300 milliseconds (" & tTook & ")" into tAnswer
+   else if tAfter is not 42 then
+      put "after a script was stopped, 6 * 7 is" && quote & tAfter & quote into tAnswer
+   else if tOpen is not 0 then
+      put tOpen && "contexts were left open" into tAnswer
+   else
+      put "passed: " & jsLibraryVersion() & "; a function called with JSON, an object, an emoji and a promise" && \
+            "came back, and an endless script was stopped after" && tTook && "milliseconds" into tAnswer
+   end if
+   return tAnswer
+end xtalkTestJs
+
+-- spellxt: no dictionary is in the app (a stack downloads what it needs,
+-- and nothing here leaves the device), so the test writes a small one of
+-- its own where the app may write. A rule of it makes a word it does not
+-- list right, the misspelled words of a text are named by their chars as
+-- a field counts them (an emoji before them is one), a suggestion is the
+-- word meant, and a dictionary that is not there is refused with a reason
+function xtalkTestSpell
+   local tFolder, tSpeller, tError, tRight, tText, tMarked, tWords, tLine, tMeant, tRefused, tRefusal, tOpen
+   local tAnswer
+   put xtalkTestFolder() into tFolder
+   put "SET UTF-8" & return & "TRY esianrtolcdugmphbyfvkwz" & return & "SFX S Y 1" & return & "SFX S 0 s ." & \
+         return into url ("binfile:" & tFolder & "/xtalk-spell.aff")
+   put "5" & return & "the" & return & "quick" & return & "receive" & return & "letter/S" & return & "caf" & \
+         numToByte(195) & numToByte(169) & return into url ("binfile:" & tFolder & "/xtalk-spell.dic")
+   put spellOpen(tFolder & "/xtalk-spell.aff", tFolder & "/xtalk-spell.dic") into tSpeller
+   put spellLastError() into tError
+   -- the suffix's word, and one with an accent
+   put spellCheck(tSpeller, "letters") && spellCheck(tSpeller, "caf" & numToCodepoint(233)) && \
+         spellCheck(tSpeller, "leters") into tRight
+   put numToCodepoint(128512) && "the quick recieve" & return & "leters" into tText
+   put spellCheckText(tSpeller, tText) into tMarked
+   repeat for each line tLine in tMarked
+      put char (item 1 of tLine) to (item 2 of tLine) of tText & space after tWords
+   end repeat
+   put line 1 of spellSuggest(tSpeller, "recieve") into tMeant
+   spellClose tSpeller
+   delete file tFolder & "/xtalk-spell.aff"
+   delete file tFolder & "/xtalk-spell.dic"
+   put spellOpen(tFolder & "/xtalk-spell.aff", tFolder & "/xtalk-spell.dic") into tRefused
+   put spellLastError() into tRefusal
+   put spellOpenCount() into tOpen
+   if tSpeller <= 0 then
+      put "the dictionary written in" && tFolder && "did not open:" && tError into tAnswer
+   else if tRight is not "true true false" then
+      put "letters, an accented word and leters are" && tRight & ", not true true false" into tAnswer
+   else if tWords is not "recieve leters " then
+      put "the words marked are" && quote & tWords & quote && "at" && the number of lines of tMarked && "places:" && \
+            tMarked into tAnswer
+   else if tMeant is not "receive" then
+      put "for recieve the first suggestion is" && quote & tMeant & quote into tAnswer
+   else if tRefused is not 0 or tRefusal is empty then
+      put "a dictionary that is not there opened as" && tRefused && "with" && quote & tRefusal & quote into tAnswer
+   else if tOpen is not 0 then
+      put tOpen && "dictionaries were left open" into tAnswer
+   else
+      put "passed: " & spellLibraryVersion() & "; a dictionary written in the app's folder checked words, a text" && \
+            "with an emoji and a suggestion; one that is not there refused" into tAnswer
+   end if
+   return tAnswer
+end xtalkTestSpell
 
 -- enetxt: a server and a client in the app, on 127.0.0.1 over UDP: the
 -- client connects, sends a small message and one of 60000 bytes (which

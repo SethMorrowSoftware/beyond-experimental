@@ -23,7 +23,8 @@
 #     that the tag does not exist yet (tags are never moved) and that the
 #     four build workflows (Linux has two, with GTK 2 and with GTK 3) passed
 #     on that commit on main (a push of it, the night's run, or one by hand
-#     on main; this starts those it has none of);
+#     on main; this starts those it has none of), and that OXT-Beyond offers
+#     every extension the xTalk Suite has (tools/oxt/xtalk_suite.py);
 #   - starts release.yml on the new tag without "dry-run", which publishes
 #     the release as a pushed tag would. (A tag pushed with this run's token
 #     starts no workflow by itself, so it is started here; there is never a
@@ -105,6 +106,11 @@ jobs:
           # engine's source, and pinned (BUILDING.md section 10, step 1)
           python3 tools/ci/runtimes_provenance.py --fail-on-stale ||
             fail "The runtimes asset in tools/oxt/external-assets.json is older than the engine's source (the list is above and in the summary). Run the \"Runtimes asset\" workflow on main's latest green builds with publish, pin its entry in a pull request, merge it and run this again (BUILDING.md section 10, step 1)."
+          # Every release offers every extension of the xTalk Suite: in the
+          # full downloads, and in Tools > Components. This asks the suite's
+          # own tables what it has
+          python3 tools/oxt/xtalk_suite.py status --members-only ||
+            fail "OXT-Beyond does not offer every extension of the xTalk Suite, or the suite could not be asked (the list is above). Run \"python3 tools/oxt/xtalk_suite.py update\", write what it lists in a pull request, merge it and run this again (BUILDING.md, \"Every extension of the suite\")."
           # The newest run of each build on main for this commit, started by
           # its push or by hand (the night's are). Since December 2026 a
           # merge starts none (build-linux.yml, "MAIN"): main is built

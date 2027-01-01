@@ -42,7 +42,7 @@ protected:
 	void TearDown() override
 	{
 		// (the other tests have the engine's own)
-		OXTEngineConnectLanguage();
+		TestEngine::connect();
 		ScriptLanguage::TearDown();
 	}
 };
@@ -105,27 +105,27 @@ public:
 
 	OXTStatement *NewStatement(int2 p_which) override
 	{
-		return p_which == S_BEEP ? new Beep(*this) : OXTEngineGetSyntax()->NewStatement(p_which);
+		return p_which == S_BEEP ? new Beep(*this) : TestEngine::syntax()->NewStatement(p_which);
 	}
 
 	OXTExpression *NewFunction(int2 p_which) override
 	{
-		return OXTEngineGetSyntax()->NewFunction(p_which);
+		return TestEngine::syntax()->NewFunction(p_which);
 	}
 
 	OXTExpression *NewOperator(int2 p_which) override
 	{
-		return OXTEngineGetSyntax()->NewOperator(p_which);
+		return TestEngine::syntax()->NewOperator(p_which);
 	}
 
 	OXTExpression *NewChunk() override
 	{
-		return OXTEngineGetSyntax()->NewChunk();
+		return TestEngine::syntax()->NewChunk();
 	}
 
 	OXTExpression *NewProperty() override
 	{
-		return OXTEngineGetSyntax()->NewProperty();
+		return TestEngine::syntax()->NewProperty();
 	}
 };
 

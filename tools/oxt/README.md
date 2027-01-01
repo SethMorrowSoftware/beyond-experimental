@@ -20,6 +20,7 @@ later.
 | `icns.py` | writes the macOS app icon (`.icns`) from the branding PNGs without `iconutil`, and checks one (see [The macOS app's identity](#the-macos-apps-identity)) |
 | `fetch_assets.py` | downloads, caches and verifies the external assets listed in `external-assets.json` (see [External assets](#external-assets)) |
 | `xtalk_extensions.py` | pins, fetches and builds the xTalk Suite extensions listed in `xtalk-extensions.json` (see [xTalk Suite extensions](#xtalk-suite-extensions-xtalk_extensionspy)) |
+| `xtalk_suite.py` | compares `xtalk-extensions.json` with the xTalk Suite's own tables, so that OXT-Beyond offers every extension the suite has, and takes the missing ones and the newer files (see [BUILDING.md](../../BUILDING.md#xtalk-suite-extensions)) |
 | `make_runtimes_asset.py` | builds an `oxt-runtimes-<label>.zip` asset from this repository's CI builds (`--builds`), or from an installed OXT Lite as for 1.15 (see [The runtimes asset](#the-runtimes-asset)) |
 | `ide-stack-patch.sh`, `ide-stack-patch.livecodescript` | apply the script, property, image and clone patches in `ide-stack-patches/` to the binary IDE stacks, verified (see [Binary IDE stacks](#binary-ide-stacks)) |
 | `stack-scripts.sh`, `stack_scripts.py` | keep every object script of the binary IDE stacks as a text file in `stack-scripts/`, or check that they match (see [The stacks' scripts as text](#the-stacks-scripts-as-text-stack-scripts)) |
@@ -359,11 +360,10 @@ The Linux and macOS tables (`Platform` in `package.py`) transcribe the same
 The IDE part, the generated files, the licence files, the external assets,
 the xTalk Suite extensions and the web runtime are the same as on Windows
 (every platform gets the xTalk libraries of every platform id that
-`platforms` in `xtalk-extensions.json` lists: the six desktop ids and, for
-every native member but gamepadxt and midixt, the four Android ones, so
-that it can build standalones for the others and Android apps). Where
-`package.txt` and the IDE or the engine
-disagree, the layout follows the IDE:
+`platforms` in `xtalk-extensions.json` lists that the member builds for,
+the desktop ones and the four Android ones, so that it can build
+standalones for the others and Android apps). Where `package.txt` and the
+IDE or the engine disagree, the layout follows the IDE:
 
 * **macOS: everything under `OXT-Beyond.app/Contents/Tools`.** The engine
   (`engine/src/environment/stackbehavior.livecodescript`) takes

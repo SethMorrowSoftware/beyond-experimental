@@ -595,7 +595,8 @@ STABLE = re.compile(r'v\d+(\.\d+)+$')
 ENGINE_DOCS = [
     ('docs/development/engine-guide.md', 'Guide to the untangled engine', 'what stands where and why, for people who are new to it'),
     ('docs/development/script-pipeline.md', 'How a script runs', 'from the text of a script to its result, and what the language asks of the engine'),
-    ('docs/development/engine-modernization-plan.md', 'The modernization plan', 'what was done, in which order, and what is next'),
+    ('docs/development/engine-modernization-plan.md', 'The modernization plan', 'what was done, in which order and why'),
+    ('docs/development/engine-handoff.md', 'Taking over the modernization', 'the goal, what is open now, and what comes next'),
     ('docs/development/testing.md', 'Testing', 'how the tests of the engine are written and run'),
 ]
 

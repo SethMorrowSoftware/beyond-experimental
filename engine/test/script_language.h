@@ -18,6 +18,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // screen and no event loop, and the engine has not started: SetUp makes all that a
 // script needs to be compiled and to run, as long as it only works something out
 // (docs/development/script-pipeline.md).
+//
+// The tests that engine_language_test_source_files lists (engine-sources.gypi) run twice: with
+// the rest of an engine there, whose commands and objects are the real ones, and in a program
+// that has nothing but the language (language_alone.h).
 
 #ifndef __OXT_TEST_SCRIPT_LANGUAGE__
 #define __OXT_TEST_SCRIPT_LANGUAGE__
@@ -30,21 +34,27 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
+
+#ifdef TEST_LANGUAGE_ALONE
+#include "language_alone.h"
+#else
+#include "globals.h"
+#include "language-host.h"
+#include "newobj.h"
+#include "object.h"
 #include "osspec.h"
+#include "system.h"
+#include "uidc.h"
+#include "undolst.h"
+#endif
 
 #include "callstack.h"
 #include "date.h"
 #include "exec-context.h"
-#include "globals.h"
 #include "hndlrlst.h"
-#include "language-host.h"
 #include "oxterror.h"
 #include "oxtstring.h"
-#include "object.h"
 #include "scriptresult.h"
-#include "system.h"
-#include "uidc.h"
-#include "undolst.h"
 #include "variable.h"
 
 #include <ctype.h>
@@ -67,6 +77,8 @@ inline std::string text_of(OXTError& p_error)
 	return text_of(*t_text);
 }
 
+#ifndef TEST_LANGUAGE_ALONE
+
 // An object that has a script, and is in no stack
 class TestScript : public OXTObject
 {
@@ -87,6 +99,54 @@ public:
 	}
 };
 
+// What of the engine there has to be, besides the language
+class TestEngine
+{
+public:
+	// What a script can say, and who runs what it calls
+	static OXTSyntaxFactory *syntax(void)
+	{
+		return OXTEngineGetSyntax();
+	}
+
+	static void connect(void)
+	{
+		OXTEngineConnectLanguage();
+	}
+
+	void open(void)
+	{
+		if (OXTsystem == nil)
+			OXTS_preinit();
+		connect();
+		m_old_screen = OXTscreen;
+		OXTScreenReplace(nullptr);
+	}
+
+	// (an object takes itself out of these when it is deleted)
+	void open_objects(void)
+	{
+		OXTUndoInitialize();
+		OXTDeletedObjectsSetup();
+	}
+
+	void close_objects(void)
+	{
+		OXTDeletedObjectsTeardown();
+		OXTUndoFinalize();
+	}
+
+	void close(void)
+	{
+		OXTScreenReplace(m_old_screen);
+	}
+
+private:
+	OXTUIDC *m_old_screen = nullptr;
+};
+
+#endif
+
 class ScriptLanguage : public ::testing::Test
 {
 protected:
@@ -94,25 +154,7 @@ protected:
 	{
 		ASSERT_TRUE(OXTInitialize());
 		X_initialize_names();
-		if (OXTsystem == nil)
-			OXTS_preinit();
-		// (what a script can say, and who runs what it calls)
-		OXTEngineConnectLanguage();
-#if defined(_MACOSX)
-		// (an engine on a Mac makes these when it starts, the server too)
-		static uint1 s_upper[256], s_lower[256];
-		for (int i = 0; i < 256; i++)
-		{
-			s_upper[i] = uint1(toupper(i));
-			s_lower[i] = uint1(tolower(i));
-		}
-		if (OXTuppercasingtable == nullptr)
-			OXTuppercasingtable = s_upper;
-		if (OXTlowercasingtable == nullptr)
-			OXTlowercasingtable = s_lower;
-#endif
-		m_old_screen = OXTscreen;
-		OXTScreenReplace(nullptr);
+		m_engine.open();
 
 		ASSERT_TRUE(OXTErrorsInitialize());
 		ASSERT_TRUE(OXTScriptResultInitialize());
@@ -121,22 +163,20 @@ protected:
 		ASSERT_TRUE(OXTDateTimeInitialize());
 		OXTCallStackInitialize();
 
-		// (an object takes itself out of these when it is deleted)
-		OXTUndoInitialize();
-		OXTDeletedObjectsSetup();
+		m_engine.open_objects();
 		m_object = make_object();
 	}
 
 	void TearDown() override
 	{
 		m_objects.clear();
-		OXTDeletedObjectsTeardown();
-		OXTUndoFinalize();
+		m_engine.close_objects();
 		OXTDateTimeFinalize();
 		OXTGlobalVariablesFinalize();
 		OXTScriptResultFinalize();
 		OXTErrorsFinalize();
-		OXTScreenReplace(m_old_screen);
+		m_engine.close();
+		OXTU_finalize_names();
 		OXTFinalize();
 	}
 
@@ -180,7 +220,7 @@ protected:
 
 private:
 	std::vector<std::unique_ptr<TestScript>> m_objects;
-	OXTUIDC *m_old_screen;
+	TestEngine m_engine;
 };
 
 #endif

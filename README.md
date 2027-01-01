@@ -566,11 +566,14 @@ macOS 10.13 High Sierra, but on macOS 10.15 Catalina the IDE hung at
 launch (openxtalk.org p=26154, p=26182), and no Mac older than macOS 13
 was there to find out why: an Intel Mac below macOS 11 now gets macOS's
 own message that the app needs a newer macOS. The bundled xTalk Suite
-extensions with native code (all but OnionXT and NostrXT) have native
+extensions with native code (all but OnionXT, NostrXT, mailxt, docxt,
+mqttxt and artnetxt) have native
 libraries built for macOS 10.15 Catalina on Intel and macOS 11 on
 Apple Silicon, so they load wherever the IDE runs (from
 0.2.7-rc.1; up to 0.2.6 they needed macOS 15 Sequoia). No Mac older
-than macOS 15 has loaded them yet.
+than macOS 15 has loaded them yet. One of them ships a second library
+that asks for more: the PDFium inside pdfxt needs macOS 13, so on
+macOS 11 and 12 pdfxt loads, and its `pdfLoad(empty)` is false.
 
 **Install.**
 
@@ -690,10 +693,12 @@ What it needs:
   carry their own OpenSSL. Up to 0.2.6, SodiumXT needed glibc 2.33 and
   DataChannelXT glibc 2.38 and OpenSSL 3. The 32-bit libraries that x86
   standalones get still need glibc 2.33 (SodiumXT and xlsxt), 2.34
-  (Box2Dxt, box3dxt, audioxt and render3dxt), 2.34 and OpenSSL 3
-  (curlxt), 2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt), or
+  (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt),
+  2.34 and OpenSSL 3 (curlxt), 2.35 (jsxt), 2.38 (gamepadxt, barcodext,
+  midixt, duckdbxt, ocrxt, camxt and spellxt), or
   2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt); mssqlxt's
-  OpenSSL is that of its FreeTDS library. midixt's libraries also need
+  OpenSSL is that of its FreeTDS library. aixt has no 32-bit library: a
+  language model does not fit in a 32-bit program. midixt's libraries also need
   ALSA's library, through which Linux has its MIDI (`libasound.so.2`: the
   package `libasound2`, `libasound2t64` on Ubuntu 24.04 and Debian 13 and
   later, or `alsa-lib`); the browser widget needs it too. Every desktop
@@ -5903,6 +5908,18 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 | `org.openxtalk.library.duckdbxt` | duckdbxt: SQL over CSV, Parquet and JSON files, and databases of its own, through DuckDB (compiled in, with Parquet and JSON; no extension can be downloaded or loaded) | [xtalk-suite, `duckdbxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/duckdbxt) |
 | `org.openxtalk.library.mssqlxt` | mssqlxt: Microsoft SQL Server and Azure SQL through FreeTDS's DB-Library, which ships beside it as a library of its own (`freetds`, LGPL) | [xtalk-suite, `mssqlxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/mssqlxt) |
 | `org.openxtalk.library.ocrxt` | ocrxt: text read from pictures through Tesseract 5 and Leptonica (pages, words with their places, searchable PDFs); a stack downloads the language data, none is bundled | [xtalk-suite, `ocrxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/ocrxt) |
+| `org.openxtalk.library.pdfxt` | pdfxt: PDF files through PDFium, Chrome's PDF engine: pages drawn into an image, their text read and searched, bookmarks and links followed; new PDFs made, forms filled in, files merged, split and attached. PDFium ships beside it as a library of its own (`pdfium`) | [xtalk-suite, `pdfxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/pdfxt) |
+| `docxt` | docxt: Word documents filled in from a template made in Word (invoices, letters, a whole mail merge), with its fonts, tables and pictures kept, and no copy of Word needed (xTalk Script) | [xtalk-suite, `docxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/docxt) |
+| `org.openxtalk.library.spellxt` | spellxt: spelling checked through Hunspell, the checker of LibreOffice and Firefox: the misspelled words of a whole field marked, and others suggested; a stack downloads the dictionaries it needs, none is bundled | [xtalk-suite, `spellxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/spellxt) |
+| `org.openxtalk.library.aixt` | aixt: language models that answer and chat, search by meaning, and speech turned into text, all on the user's own computer through llama.cpp and whisper.cpp; a stack names the model file, none is bundled. 64-bit desktops only | [xtalk-suite, `aixt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/aixt) |
+| `org.openxtalk.library.jsxt` | jsxt: JavaScript, and libraries written in it, run inside a stack through QuickJS-ng, with no browser and no network, and with limits on time and memory | [xtalk-suite, `jsxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/jsxt) |
+| `org.openxtalk.library.camxt` | camxt: webcams through openpnp-capture: a camera's live picture in an image, snapshots, and its settings; a simulated camera to test a stack with. Desktop only | [xtalk-suite, `camxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/camxt) |
+| `org.openxtalk.library.serialxt` | serialxt: serial ports, USB serial adapters and Arduino boards: listed, opened, read by the line and written without waiting; simulated ports to test a stack with. Desktop only | [xtalk-suite, `serialxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/serialxt) |
+| `org.openxtalk.library.gpioxt` | gpioxt: a Raspberry Pi's pins, I2C and SPI, through lg on Linux; on every desktop a simulator of all three, to write a stack before it meets the board. Desktop only | [xtalk-suite, `gpioxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/gpioxt) |
+| `mqttxt` | mqttxt: MQTT, for Home Assistant, ESP32 and Arduino boards and any broker, over the engine's own sockets with TLS and WebSockets, or over the browser's WebSocket in a web page (xTalk Script) | [xtalk-suite, `mqttxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/mqttxt) |
+| `org.openxtalk.library.lanxt` | lanxt: services announced and found on the local network by name, as Bonjour does (mDNS and DNS-SD): other stacks, printers, speakers, web servers. Desktop only | [xtalk-suite, `lanxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/lanxt) |
+| `org.openxtalk.library.osc` | oscxt: Open Sound Control messages built and read through tinyosc, for TouchOSC, QLab, Resolume, Pure Data and most show-control software; a stack sends them over the engine's own UDP sockets. Desktop only | [xtalk-suite, `oscxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/oscxt) |
+| `org.openxtalk.library.artnet` | artnetxt: DMX lighting over Art-Net: levels for dimmers, LED fixtures and moving lights sent and read, and the nodes on the network found, over the engine's own UDP sockets, with no native code | [xtalk-suite, `artnetxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/artnetxt) |
 
 - The IDE loads them when it starts, like its other built-in
   extensions; the *Extension Manager* lists them and can unload them or
@@ -5913,7 +5930,8 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 - The script libraries keep the stack names the members document
   (`coinxt`, `nostrxt`, `nostr-relay`, `onionxt`, `onion-httpd`,
   `box2dxt-kit`, `box3dxt-kit`, `torrentHelpers`, `enetHelpers`,
-  `dataChannelHelpers`, `curlHelpers`, `tsNetCompat`, `liburlHttp`),
+  `dataChannelHelpers`, `curlHelpers`, `tsNetCompat`, `liburlHttp`,
+  `mailxt`, `docxt`, `mqttxt`),
   and only one stack of a given name can be in memory. While the
   built-in library is loaded, opening your own copy of the same file by
   its path, or loading it with
@@ -5934,14 +5952,18 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   inclusions a stack needs, adds an LCB library whose handlers your
   scripts use, together with its native library for the target platform.
   The extensions have native libraries for Windows x86-64 and x86, Linux
-  x86-64, x86 and arm64, and macOS. The thirteen LCB libraries with native
-  code other than gamepadxt and midixt (SodiumXT, TorrentXT, enetxt,
-  DataChannelXT, Box2Dxt, CoinXT, curlxt, box3dxt, render3dxt, audioxt,
-  xlsxt, webpxt and barcodext) also have them for Android's four architectures
+  x86-64, x86 and arm64, and macOS, except that aixt has none for
+  32-bit systems (Windows x86 and Linux x86). Nineteen of the LCB
+  libraries (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT,
+  curlxt, box3dxt, render3dxt, audioxt, xlsxt, webpxt, barcodext,
+  duckdbxt, mssqlxt, ocrxt, pdfxt, jsxt and spellxt) also have them for
+  Android's four architectures
   (arm64-v8a, armeabi-v7a, x86_64 and x86), which the Android builder
-  packs into an app; the four that open sockets (TorrentXT, enetxt,
-  DataChannelXT and curlxt) add the INTERNET permission to an app that
-  includes them. TorrentXT's Android libraries need Android 7.0 or
+  packs into an app; the five that open sockets (TorrentXT, enetxt,
+  DataChannelXT, curlxt and mssqlxt) add the INTERNET permission to an app
+  that includes them. The PDFium inside pdfxt needs Android 6.0 or later:
+  on an older one pdfxt loads and refuses every call with a reason.
+  TorrentXT's Android libraries need Android 7.0 or
   later, where the others run from Android 5.0: built for an older
   Android, libtorrent asks for a netlink socket that Android 11 and
   later refuse an app, and a session started paused there, listening
@@ -5955,7 +5977,9 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   itself. gamepadxt has no Android libraries: SDL reaches controllers
   there through a Java activity of its own, which an OXT-Beyond app does
   not have. Nor has midixt: RtMidi's Android backend needs Android 10
-  and Java code of its own. The standalone builder never adds the script
+  and Java code of its own. aixt, camxt, gpioxt, lanxt, oscxt and
+  serialxt are for desktops, and have none either. artnetxt has no native
+  code, so it needs none. The standalone builder never adds the script
   libraries by itself: tick them in *Standalone Settings*, with the LCB libraries they
   need (for example `coinxt` with `org.openxtalk.library.coin`).
 - In the web engine (HTML5 standalones, the Stack Player and the web
@@ -5964,8 +5988,9 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   browser's Gamepad API), webpxt, barcodext and midixt (the browser's
   Web MIDI) are linked in. TorrentXT and enetxt need sockets a page
   cannot open, and a call to them throws an error a script can catch;
-  curlxt is not linked in; OnionXT's script runs but cannot reach a tor
-  daemon (see [BUILDING.md](BUILDING.md#14-building-the-web-engine)).
+  none of the other native libraries is linked in; OnionXT's script runs
+  but cannot reach a tor daemon, while mqttxt uses the browser's own
+  WebSocket (see [BUILDING.md](BUILDING.md#14-building-the-web-engine)).
 - Both dictionaries have them: every public handler of their libraries
   has an entry in LiveCode's Dictionary, which reads it from the
   extension's source when the IDE loads the extension, and in the text
@@ -6192,8 +6217,10 @@ describes.
 
 New to the engine's source? The [guide to the untangled engine](docs/development/engine-guide.md)
 says how it is put together, where to look for what, and how to change a part of it.
-What was done to make the engine easier to test and change, and what comes next, is in the
+What was done to make the engine easier to test and change is in the
 [engine stabilization and modernization plan](docs/development/engine-modernization-plan.md).
+Whoever goes on with that work begins with [the handoff page](docs/development/engine-handoff.md):
+the goal, what is open and what comes next.
 
 ## Known limitations and plans
 

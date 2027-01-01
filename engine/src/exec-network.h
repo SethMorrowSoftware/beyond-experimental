@@ -69,8 +69,6 @@ void OXTNetworkExecWriteToSocket(OXTExecContext& ctxt, OXTNameRef p_socket, OXTS
 
 void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTValueRef value, int prep, OXTUrlChunkPtr url);
 
-void OXTNetworkExecReturnValueAndUrlResult(OXTExecContext& ctxt, OXTValueRef value, OXTValueRef url_result);
-
 void OXTNetworkGetUrlResponse(OXTExecContext& ctxt, OXTStringRef& r_value);
 
 void OXTNetworkGetFtpProxy(OXTExecContext& ctxt, OXTStringRef& r_value);

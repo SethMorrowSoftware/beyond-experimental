@@ -54,7 +54,6 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		X_initialize_names();
 		ASSERT_TRUE(OXTScriptResultInitialize());
 		OXTGlobalVariablesInitialize();
 		ASSERT_TRUE(OXTGlobalVariablesOpen());

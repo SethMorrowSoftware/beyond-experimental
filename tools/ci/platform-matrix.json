@@ -1,5 +1,5 @@
 {
-  "comment": "The oldest systems each part of an OXT-Beyond package must run on, as README.md documents them. platform_matrix.py reads it for the package checks of the build workflows (the ELF and Mach-O floor checks and the extension library check, with --matrix), and tests/test_platform_matrix.py checks that README.md still states every floor here. Change a floor here and in README.md together. An exception is a part that is known to need more than its platform's floor; it names the files, the floor they need instead, and why, so it shows in every log and fails once those files are gone.",
+  "comment": "The oldest systems each part of an OXT-Beyond package must run on, as README.md documents them. platform_matrix.py reads it for the package checks of the build workflows (the ELF and Mach-O floor checks and the extension library check, with --matrix), and tests/test_platform_matrix.py checks that README.md still states every floor here. Change a floor here and in README.md together. A file that two parts name is held to the later one. An exception is a part that is known to need more than its platform's floor; it names the files, the floor they need instead, and why, so it shows in every log and fails once those files are gone.",
   "platforms": {
     "win-x86_64": {
       "description": "Windows IDE, 64-bit",
@@ -28,6 +28,17 @@
             "arm64": "11.0"
           },
           "files": "Contents/Tools/Extensions/*/code/universal-mac/*"
+        },
+        "pdfium": {
+          "description": "PDFium, the library pdfxt ships beside its own: a pinned prebuilt file, whose builders set its floor. pdfxt loads it at the first PDF call, so on an older macOS only that call fails",
+          "readme": [
+            "the PDFium inside pdfxt needs macOS 13"
+          ],
+          "macos": {
+            "x86_64": "13.0",
+            "arm64": "13.0"
+          },
+          "files": "Contents/Tools/Extensions/org.openxtalk.library.pdfxt/code/universal-mac/pdfium.dylib"
         }
       }
     },
@@ -98,8 +109,8 @@
         "elf": {
           "GLIBC": "2.34"
         },
-        "readme": "2.34 (Box2Dxt, box3dxt, audioxt and render3dxt)",
-        "readme": "2.34 (Box2Dxt, box3dxt, audioxt and render3dxt)",
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
         "reason": "Box2Dxt's 32-bit library is built on a newer system than the IDE (README.md, Linux)"
       },
       {
@@ -107,7 +118,7 @@
         "elf": {
           "GLIBC": "2.34"
         },
-        "readme": "2.34 (Box2Dxt, box3dxt, audioxt and render3dxt)",
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
         "reason": "box3dxt's 32-bit library is built on a newer system than the IDE (README.md, Linux)"
       },
       {
@@ -115,7 +126,7 @@
         "elf": {
           "GLIBC": "2.34"
         },
-        "readme": "2.34 (Box2Dxt, box3dxt, audioxt and render3dxt)",
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
         "reason": "audioxt's 32-bit library is built on a newer system than the IDE (README.md, Linux)"
       },
       {
@@ -123,7 +134,7 @@
         "elf": {
           "GLIBC": "2.34"
         },
-        "readme": "2.34 (Box2Dxt, box3dxt, audioxt and render3dxt)",
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
         "reason": "render3dxt's 32-bit library is built on a newer system than the IDE (README.md, Linux)"
       },
       {
@@ -140,7 +151,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
         "reason": "barcodext's 32-bit library is built on a newer system than the IDE: zxing-cpp is C++, and glibc 2.38's headers send its strtol calls to __isoc23_strtol (README.md, Linux)"
       },
       {
@@ -164,7 +175,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
         "reason": "gamepadxt's 32-bit library is built on a newer system than the IDE: SDL's C23 calls need glibc 2.38 (README.md, Linux)"
       },
       {
@@ -172,7 +183,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
         "reason": "midixt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: glibc 2.38's headers send a strtoul call in it to __isoc23_strtoul (README.md, Linux)"
       },
       {
@@ -180,7 +191,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
         "reason": "duckdbxt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: glibc 2.38's headers send DuckDB's strtoul calls to __isoc23_strtoul (README.md, Linux)"
       },
       {
@@ -204,8 +215,56 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
         "reason": "ocrxt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: Tesseract's C++ needs glibc 2.38 (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/pdfxt.so",
+        "elf": {
+          "GLIBC": "2.34"
+        },
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
+        "reason": "pdfxt's 32-bit library is built on a newer system than the IDE; the PDFium beside it (pdfium.so) needs glibc 2.16 only (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/gpioxt.so",
+        "elf": {
+          "GLIBC": "2.34"
+        },
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
+        "reason": "gpioxt's 32-bit library is built on a newer system than the IDE (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/serialxt.so",
+        "elf": {
+          "GLIBC": "2.34"
+        },
+        "readme": "2.34 (Box2Dxt, box3dxt, audioxt, render3dxt, pdfxt, gpioxt and serialxt)",
+        "reason": "serialxt's 32-bit library is built on a newer system than the IDE (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/jsxt.so",
+        "elf": {
+          "GLIBC": "2.35"
+        },
+        "readme": "2.35 (jsxt)",
+        "reason": "jsxt's 32-bit library is built on a newer system than the IDE: a mathematics call of QuickJS-ng is glibc 2.35's (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/camxt.so",
+        "elf": {
+          "GLIBC": "2.38"
+        },
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
+        "reason": "camxt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: glibc 2.38's headers send the strtoul calls in it to __isoc23_strtoul (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/spellxt.so",
+        "elf": {
+          "GLIBC": "2.38"
+        },
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt, ocrxt, camxt and spellxt)",
+        "reason": "spellxt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: glibc 2.38's headers send the strtoul calls in it to __isoc23_strtoul (README.md, Linux)"
       }
     ]
   }

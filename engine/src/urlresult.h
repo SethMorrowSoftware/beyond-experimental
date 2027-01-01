@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What the last request for a URL gave: the value of "url x", the "it" of a post and
 // the urlResponse. The engine's own requests say it, and so does a script that makes
 // them in its place, as libURL does ("return ... with urlResult ..."). It is one value
-// for all, kept in exec-network.cpp, on the thread that scripts run on.
+// for all, on the thread that scripts run on. (The statement is why this is the language's.)
 
 // (X_open and X_close call these)
 void OXTUrlResultInitialize(void);

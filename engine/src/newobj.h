@@ -36,8 +36,9 @@ extern OXTExpression *OXTN_new_chunk(void);
 extern OXTExpression *OXTN_new_property(void);
 
 // The compiler knows the words of the language, but not what each command, function and
-// property is: those are all over the engine. It gets them from here. The engine's own list
-// is in newobj.cpp, and a test can have another.
+// property is: those are all over the engine. It gets them from here, but for the loops,
+// operators and functions that are the language's own (syntaxfactory.cpp). The engine's own
+// list is in newobj.cpp, and a test can have another.
 class OXTSyntaxFactory
 {
 public:
@@ -52,7 +53,7 @@ protected:
 	~OXTSyntaxFactory(void) = default;
 };
 
-// As long as there is none, no command does anything and there are no functions
+// As long as there is none, there are no others than the language's own
 void OXTSyntaxSetFactory(OXTSyntaxFactory *p_factory);
 
 #endif

@@ -305,9 +305,11 @@ int main(void)
 
 # The engine's parts that use GTK, and the programs (and their C++ tests) that
 # are made of them
-KERNELS = ('kernel', 'kernel-development', 'kernel-standalone', 'kernel-installer')
+KERNELS = ('kernel', 'kernel-language', 'kernel-development', 'kernel-standalone', 'kernel-installer')
 PROGRAMS = ('development', 'standalone', 'installer', 'test-kernel-development', 'test-kernel-standalone',
             'test-kernel-installer')
+# (a program without windows, which links nothing of GTK)
+LANGUAGE_TESTS = ('test-kernel-language',)
 
 
 @unittest.skipUnless(UNIX, 'gyp runs Unix shell commands for the Linux build')
@@ -367,7 +369,8 @@ class TheProjects(unittest.TestCase):
         differ = set(name for name, text in self.made[2].items() if text != self.made[3][name])
         # (the Makefile has config.py's own arguments, to run it again)
         self.assertEqual(differ, set(os.path.join('engine', name + '.target.mk')
-                                     for name in KERNELS + PROGRAMS + ('create_linux_stubs',)) | {'Makefile'})
+                                     for name in KERNELS + PROGRAMS + LANGUAGE_TESTS + ('create_linux_stubs',))
+                         | {'Makefile'})
         self.assertEqual(self.made[2]['Makefile'], self.made[3]['Makefile'].replace(' "-Dlinux_gtk=3"', ''))
 
     def test_each_has_a_folder_of_its_own(self):
