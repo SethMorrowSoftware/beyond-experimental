@@ -122,6 +122,16 @@ The 17 functions of more than 400 lines are taken apart after tests cover them:
 `deploy_dmg.cpp`, `scriptpt.cpp` and `osxprinter-drawing.cpp` have the longest. This gains
 the least, so it is the stage to drop if something more useful comes up.
 
+### Beside the stages: old faults with the keys, menus and scrollbars
+
+The arrow keys, by chars and by words, now follow the text as it is seen, through Hebrew and
+Arabic, cells and lines (`fmovefocus_visual` and `MoveAsSeen` in `paragraf.cpp`). Where two
+places in the text are seen at one point, a key keeps the one that it went to (`keepfocus`).
+Two things were looked at and stay: a stack can't be deleted while one of its groups is edited
+and says so with an error, and a scrollbar's thumb that is let go outside of it says `mouseUp`.
+One is left: to the keys, a word of one letter and the one behind it are one word
+(`EndOfNextWord`).
+
 ## What stays as it is, on purpose
 
 * **Old behavior that stacks rely on.** Six old faults change what scripts get when they
