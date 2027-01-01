@@ -431,6 +431,12 @@ lcs: core/field/markdownText: TestUnicode  # the markdownText of a field, new in
 lcs: core/field/measured-widths: TestWidthOfTextThatHasNone  # 9.6.3 gives a text that has no width another one's, once its table of widths is full; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/metadata-is-not-changed: TestLinkTextIsNotChangedByAVariable  # 9.6.3 changes the metadata and the linkText of a field's text with the variable that they were put into; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/metadata-is-not-changed: TestMetadataIsNotChangedByAVariable  # 9.6.3 changes the metadata and the linkText of a field's text with the variable that they were put into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/parts-of-fields-in-a-variable: TestAPartOfTheStatement  # 9.6.3 mixes the parts that a variable named before with those that it names now; fixed in OXT-Beyond's engine (January 2027)
+- lcs: core/field/parts-of-fields-in-a-variable: TestAStatementInsideItself  # 9.6.3 uses the parts of a field after they are gone; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/field/parts-of-fields-in-a-variable: TestAnItemThatIsNotThere  # 9.6.3 puts the missing commas to the end of the field, as its last letters; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/field/parts-of-fields-in-a-variable: TestEachTimeAnotherPart  # 9.6.3 mixes the parts that a variable named before with those that it names now; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/field/parts-of-fields-in-a-variable: TestThePropertyOfEachPart  # 9.6.3 mixes the parts that a variable named before with those that it names now; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/field/parts-of-fields-in-a-variable: TestTheStylesOfTheLineAreKept  # 9.6.3 puts the missing commas to the end of the field, as its last letters; fixed in OXT-Beyond's engine (January 2027)
 - lcs: core/field/properties-of-chunks: TestEffectiveBackgroundsThatDiffer  # 9.6.3 frees a color that it never set, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/return-before-image: TestReturnBeforeFirstCharImage
 lcs: core/field/return-before-image: TestReturnBeforeImageInParagraph
@@ -521,6 +527,9 @@ lcs: core/files/damaged-stacks: TestTextPastItsParagraphIsCut  # 9.6.3 reads the
 lcs: core/files/file-io: TestWriteOfCharactersOfSeveralUnits  # 9.6.3 writes bytes of its memory behind a text with emoji, or with accents that stand alone; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/file-links: TestAliasToADeletedFileInLists  # 9.6.3 gives a link that points nowhere the details of the entry before it in the folder, and none at all when it is the first; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/file-names: TestNamesRoundTrip  # 9.6.3 reads the UTF-8 of the folder it is in as native characters, so the defaultFolder and a relative path are wrong where a name has an accent; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/numbers-by-type: TestReadCodeunits  # 9.6.3 reads no codeunits from a file that is open for text; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/files/numbers-by-type: TestReadLargeNumbers  # 9.6.3 gives a uInt4 above 2147483647 as a number below zero; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/files/numbers-by-type: TestWriteAList  # 9.6.3 does not write a list of numbers; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/files/process-list: TestCloseEndedProcessesNameAsBefore  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesOffAgain  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesProperty  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
