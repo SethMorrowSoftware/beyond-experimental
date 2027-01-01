@@ -376,7 +376,6 @@ class LibBrowserWebView extends WebView
         getSettings().setAllowUniversalAccessFromFileURLs(true);
 		getSettings().setGeolocationEnabled(true);
 		getSettings().setDomStorageEnabled(true);
-		getSettings().setPluginState(WebSettings.PluginState.ON);
 		getSettings().setBuiltInZoomControls(true);
 		addJavascriptInterface(new JSInterface(), "liveCode");
 	}
