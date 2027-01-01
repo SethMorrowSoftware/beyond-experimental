@@ -361,6 +361,24 @@ class Looks(unittest.TestCase):
             self.assertEqual([line for line in got if line.startswith('resizeStack')],
                              (['resizeStack(3,3,1,1) of Main'] if comes == 1 else news) + news, (platform, action))
 
+    def test_a_mac_says_where_a_window_is_dragged_in_time_or_late(self):
+        known = ic.read_expected('mac', wc.FOLDER)
+        for name, stack, steps, frame in (
+                ('a user moves it', 'Main', ['215,160', '230,170', '245,180', '260,190'], '300x200 at %s, frame 0,28,0,0, mode 1'),
+                ('a user moves a palette', 'Palette', ['430,127', '440,135', '450,142', '460,150'],
+                 '120x100 at %s, frame 0,19,0,0, mode 4')):
+            wanted = known[name]
+            first = next(i for i, line in enumerate(wanted) if line == 'moveStack(%s) of %s' % (steps[0], stack))
+            moved, seen = 'moveStack(%%s) of %s' % stack, 'a script sees %s: %s' % (stack, frame)
+            end = next(i for i in range(first, len(wanted)) if wanted[i].startswith('the window of '))
+            part = wanted[first:end + 1]
+            for came in (steps, steps[:3], [steps[0]] + steps[2:]):
+                got = [moved % place for place in came] + [seen % came[-1], part[-1]]
+                self.assertTrue(wc.is_as(part, got), (name, came))
+            # a place that it is not dragged to, and one before another
+            for wrong in ([moved % '1,1'], [moved % steps[1], moved % steps[0]]):
+                self.assertFalse(wc.is_as(part, wrong + [seen % steps[-1], part[-1]]), (name, wrong))
+
     def test_what_is_heard_when_the_app_quits(self):
         class Quits(StandIn):
             def tell(self, lines, meanwhile=lambda: None):
