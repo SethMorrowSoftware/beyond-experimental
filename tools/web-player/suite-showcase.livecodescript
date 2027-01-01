@@ -45,7 +45,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 constant kWidth = 1180
 constant kHeight = 760
 -- (as the stack's script has them)
-constant kDemos = "box2d,box3d,render3d,audio,midi,gamepad,datachannel,sodium,coin,barcode,webp,xlsx"
+constant kDemos = "box2d,box3d,render3d,audio,midi,gamepad,datachannel,sodium,coin,barcode,webp,xlsx,spell"
 
 on startup
    local tFile, tError
@@ -238,7 +238,7 @@ private command buildList
       put the long id of group ("Row" && tDemo) of tList into tRow
       setPlain tRow
       set the rect of tRow to 0, 0, 280, 50
-      setRules tRow, threeRules("height 72", "height 46", "height 50")
+      setRules tRow, threeRules("height 72", "height 46", "height 48")
       set the script of tRow to rowScript()
       put demoInfo(tDemo) into tInfo
       set the itemDelimiter to "|"
@@ -249,7 +249,7 @@ private command buildList
       setShape the long id of graphic "Chip" of tRow, "roundrect", empty, 12
       set the backgroundColor of graphic "Chip" of tRow to item 3 of tInfo
       setRules the long id of graphic "Chip" of tRow, threeRules("within, left 12, top 12, width 48, height 48", \
-            "within, left 8, top 7, width 32, height 32", "within, left 10, top 8, width 34, height 34")
+            "within, left 8, top 7, width 32, height 32", "within, left 10, top 7, width 34, height 34")
       create field "Chip Text" in tRow
       setLabel the long id of field "Chip Text" of tRow, item 4 of tInfo, 15, empty, "bold"
       set the textColor of field "Chip Text" of tRow to "#FFFFFF"
@@ -257,7 +257,7 @@ private command buildList
       set the dontWrap of field "Chip Text" of tRow to true
       set the margins of field "Chip Text" of tRow to 0
       setRules the long id of field "Chip Text" of tRow, threeRules("within, left 12, top 25, width 48, height 24", \
-            "within, left 8, top 14, width 32, height 20", "within, left 10, top 16, width 34, height 20") 
+            "within, left 8, top 14, width 32, height 20", "within, left 10, top 15, width 34, height 20") 
       create field "Name" in tRow
       setLabel the long id of field "Name" of tRow, item 1 of tInfo, 16, "text", "bold"
       set the dontWrap of field "Name" of tRow to true
