@@ -97,8 +97,10 @@ static void resize_seq_32_32(	const uint1* const src_data, const int src_n, cons
 
 		const real8 k = (v2-v1)/(dst_n-1);
 
+		// OXT-Beyond: (SET rounds. Half of a whole channel was added here too,
+		//   and what went past 255 ran into the next channel)
 		for(i=0 ; i<dst_n ; i++)
-			SET(v1 + k*i + 0.5), curd += dst_step;
+			SET(v1 + k*i), curd += dst_step;
 
 		return;
 	}
