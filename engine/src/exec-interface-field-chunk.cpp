@@ -3679,13 +3679,21 @@ void OXTExecResolveCharsOfObject(OXTExecContext& ctxt, OXTObject *p_object, uint
             ctxt . Throw();
         else
         {
-            // We only want to append the forced delimiters added, not to reset the whole field's string
+            // We only want to put in the forced delimiters added, not to reset the whole field's string
             // which leads to a loss of all the blocks.
+            // OXT-Beyond: they are before the chunk, which need not be at the end of the text ("item 4 of
+            //   line 2"), as in OXTInterfaceExecPutIntoField
+            findex_t t_added_start;
+            t_added_start = p_mark . start - p_mark . changed;
+
             OXTAutoStringRef t_forced_delimiters;
-            /* UNCHECKED */ OXTStringCopySubstring(*t_mark_as_string, OXTRangeMake(OXTStringGetLength(*t_mark_as_string) - p_mark . changed, p_mark . changed), &t_forced_delimiters);
-            
-            // INT32_MAX is PARAGRAPH_MAX_LEN (asking settextindex to append to the field)
-            static_cast<OXTField *>(p_object) -> settextindex(p_part, INT32_MAX, INT32_MAX, *t_forced_delimiters, false);
+            if (!OXTStringCopySubstring(*t_mark_as_string, OXTRangeMake(t_added_start, p_mark . changed), &t_forced_delimiters))
+            {
+                ctxt . Throw();
+                return;
+            }
+
+            static_cast<OXTField *>(p_object) -> settextindex(p_part, t_added_start, t_added_start, *t_forced_delimiters, false);
         }
     }
     
