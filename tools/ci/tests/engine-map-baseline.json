@@ -8,7 +8,6 @@
   "src/async.cpp: mblandroidjava.h",
   "src/exec-files.cpp: macicon.h",
   "src/exec-printing.cpp: em-printer.h",
-  "src/externalv1.cpp: CoreFoundation/CoreFoundation.h",
   "src/externalv1.mm: Foundation/Foundation.h",
   "src/prefix.h: w32prefix.h",
   "src/socket.h: winsock2.h",

@@ -154,7 +154,7 @@ it has limits you should know:
 | files and folders | `exec-files.cpp`, and `dsklnxfiles.cpp` or that of another system |
 | image formats | `iimport.cpp`, `ipng.cpp`, `ijpg.cpp`, `igif.cpp`, `ibmp.cpp` |
 | extensions in xTalk Builder | `exec-extension.cpp`, `module-engine.cpp`, `module-canvas.cpp`, `widget.cpp` |
-| externals | `external.cpp`, `externalv0.cpp`, `externalv1.cpp` |
+| externals | `external.cpp`, `externalv0.cpp`, `externalv1.cpp` (and what each system gives them: `mac-externalv1.cpp`, `externalv1-nomac.cpp`, `externalv1-android.cpp`) |
 | what **File > Save as Standalone Application** writes | `deploy.cpp`, `deploy_linux.cpp`, `deploy_windows.cpp`, `deploy_macosx.cpp` |
 
 ### How the files are named
@@ -469,7 +469,9 @@ its own from it. That is `OXTScreenDC` (`lnxdc.h`) on Linux, and it has the same
 `desktop-dc.h` (macOS), `mbldc.h` (Android) and `em-dc.h` (the web). `OXTscreen` (`uidc.h`) is the
 one that runs. `OXTUIDC` itself is a screen that shows nothing, and that is what the server and
 the tests use. `OXTSystemInterface` (`system.h`) is files, folders, the clock and the environment.
-`system-start.cpp` chooses the one for the system, and it is in `OXTsystem` (`system.h`).
+Each system's own file makes it when the engine starts (`OXTSystemCreate`, in `dskw32.cpp`,
+`dskmac.cpp`, `dsklnx.cpp`, `mblandroid.cpp` or `em-system.cpp`), and it is in `OXTsystem`
+(`system.h`).
 
 macOS has one more level. `platform.h` has what the engine needs of windows, menus and dialogs,
 and the `mac-*.mm` files do it with Cocoa. Windows and Linux use only a small part of it.

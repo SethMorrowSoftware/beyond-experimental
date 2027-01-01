@@ -27,7 +27,7 @@ class OXTParameter;
 
 // What a part of the engine has that the rest does not know of: handlers with a name that
 // scripts can call (those of the mobile systems, and of the libraries that come with the
-// engine), and native controls. Such a part says so when the engine starts (system-start.cpp).
+// engine), and native controls. Such a part says so when the engine starts (mblhooks.cpp).
 
 // (X_clear_globals calls this: there are none)
 void OXTHooksInitialize(void);
