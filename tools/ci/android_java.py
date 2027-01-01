@@ -830,6 +830,13 @@ EXPECTED = {
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
     },
+    # oxt-runtimes-0.2.10-experimental.4's Runtime/Android/Classes: this
+    # tree's Java layer before the newer calls, so only those differ
+    '6a176d843e1014a023ccb2f44dde7d11b574be4589c713b0a2711c6b97678144': {
+        **NEWER_CALLS,
+        **NEWER_CALLS_SINCE_FILES_FROM_PAGES,
+        'code com/runrev/android/Engine.<init>:(Landroid/content/Context;)V': 'it has a FrameLayout, as m_view_layout',
+    },
 }
 
 # compare: released Classes built here from which a build may differ only by

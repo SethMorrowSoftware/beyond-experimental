@@ -51,6 +51,15 @@ RUNTIMES_029_CLASSES = '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f
 # oxt-runtimes-0.2.10-experimental.1's, with the file chooser and downloads of
 # a browser control's page and the wait that another thread ends
 RUNTIMES_0210_E1_CLASSES = 'c421ea2e7a5db5c730b5132d78a799841820c20c9fab669736689da6369ed908'
+# oxt-runtimes-0.2.10-experimental.4's, with every change up to the newer
+# calls (NEWER_CALLS)
+RUNTIMES_0210_E4_CLASSES = '6a176d843e1014a023ccb2f44dde7d11b574be4589c713b0a2711c6b97678144'
+
+
+def classes_before_0210_e4():
+    """What compare expects of each released jar that is older than
+    0.2.10-experimental.4's, which has the changes that they lack."""
+    return [(sha, entries) for sha, entries in aj.EXPECTED.items() if sha != RUNTIMES_0210_E4_CLASSES]
 
 
 def read(*path):
@@ -503,7 +512,7 @@ class Compare(unittest.TestCase):
         # a browser control's file chooser and downloads (BrowserFiles):
         # the two methods whose code differs are named, with their reasons,
         # for every released jar, and the source does what the reasons say
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             if sha == RUNTIMES_0210_E1_CLASSES:
                 continue
             for key, reason in aj.FILES_FROM_PAGES.items():
@@ -514,7 +523,8 @@ class Compare(unittest.TestCase):
         # its shape (test_a_stack_keeps_its_shape), the local network
         # (test_the_user_is_asked_for_the_local_network) and the calls that
         # Android has others for now (test_outdated_calls), and
-        # 0.2.10-experimental.1's in the last four alone
+        # 0.2.10-experimental.1's in the last four alone.
+        # 0.2.10-experimental.4's has all but the last
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
             aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.NEWER_CALLS, **aj.WINDOW_SIZES_KEEP_OUT,
             **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
@@ -525,6 +535,10 @@ class Compare(unittest.TestCase):
             **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
             **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS,
             **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP, **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY))
+        made = 'code com/runrev/android/Engine.<init>:(Landroid/content/Context;)V'
+        self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E4_CLASSES], dict(
+            aj.NEWER_CALLS, **aj.NEWER_CALLS_SINCE_FILES_FROM_PAGES,
+            **{made: 'it has a FrameLayout, as m_view_layout'}))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -584,7 +598,7 @@ class Compare(unittest.TestCase):
         self.assertFalse(set(aj.ADDITIONS_ONLY) & set(aj.EXPECTED))
         # every released jar has the keyboard change named, as each had
         # keyboardIsVisible (0.2.9's has the keyboard change already)
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
                 continue
             self.assertIn('code com/runrev/android/Engine.keyboardIsVisible:()Z', entries, sha)
@@ -2092,7 +2106,7 @@ class OneSystem(unittest.TestCase):
             self.assertIn(part, known)
         self.assertEqual(engine.count('permissionIsKnown('), 2)
         # named, with its reason, against every Classes compare knows
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
                 # 0.2.9's has checkPermissionExists already
                 self.assertFalse(set(aj.PERMISSION_EXISTS) & set(entries))
@@ -2101,7 +2115,7 @@ class OneSystem(unittest.TestCase):
                 self.assertEqual(entries[key], aj.PERMISSION_EXISTS[key], (sha, key))
         self.assertEqual(sorted(aj.EXPECTED),
                          sorted(BEFORE_EDGE_TO_EDGE + (DP1_CLASSES, DP2_CLASSES, RUNTIMES_029_CLASSES,
-                                                        RUNTIMES_0210_E1_CLASSES)))
+                                                        RUNTIMES_0210_E1_CLASSES, RUNTIMES_0210_E4_CLASSES)))
 
     def test_export_to_album_through_media_store(self):
         # Android 10 and newer: the picture goes into the shared Pictures
@@ -2391,7 +2405,7 @@ class OneSystem(unittest.TestCase):
             't_env -> CallVoidMethod(s_android_view, s_break_wait_method, s_schedule_wakeup_breakable); '
             'else t_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);'))
         # named, with its reason, against every Classes compare knows
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             if sha == RUNTIMES_0210_E1_CLASSES:
                 continue
             self.assertIn(aj.BREAK_WAIT_REASON, entries['code com/runrev/android/Engine.scheduleWakeUp:(IZ)V'], sha)
@@ -2490,7 +2504,7 @@ class OneSystem(unittest.TestCase):
         self.assertIn("'src/java/com/runrev/android/StackSize.java',", read('engine', 'engine-sources.gypi'))
         # named, with its reason, against every Classes compare knows; the
         # classes that pad the view only where the old jar has them
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             for key, reason in aj.WINDOW_SIZES.items():
                 self.assertEqual(entries[key], reason, (sha, key))
             keeps_out = sha != LC963_CLASSES
@@ -2549,7 +2563,7 @@ class OneSystem(unittest.TestCase):
         # test_every_size_of_the_window_is_the_stacks)
         self.assertEqual(engine.count('laysOutByInsets()'), 1)
         # named, with its reason, against every released jar before 0.2.9's
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
                 continue
             self.assertIn('Engine.keyboardIsVisible:()Z', ' '.join(entries), sha)
@@ -2750,7 +2764,7 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(re.findall(r'case Surface\.ROTATION_(\d+):\s+return ([^;]+);', rotation),
                          [(str(d), 'LiveCodeActivity.keptRotation(%d)' % ((360 - d) % 360)) for d in (0, 90, 180, 270)])
         # named, with its reason, against every Classes compare knows
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             for key, reason in aj.KEPT_SHAPE.items():
                 self.assertEqual(entries[key], reason, (sha, key))
             for key, reason in aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE.items():
@@ -2811,7 +2825,7 @@ class OneSystem(unittest.TestCase):
             'm_last_video = null; try { '))
         self.assertEqual(player.count('setVideoPath('), 1)
         # named, with its reason, against every Classes compare knows
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             for key, reason in aj.LOCAL_NETWORK.items():
                 self.assertEqual(entries[key], reason, (sha, key))
             for key in aj.LOCAL_NETWORK_SINCE_PERMISSIONS:
@@ -2824,7 +2838,7 @@ class OneSystem(unittest.TestCase):
         self.assertIn('t_image_capture.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | '
                       'Intent.FLAG_GRANT_READ_URI_PERMISSION);', engine)
         self.assertEqual(engine.count('t_image_capture.setFlags('), 1)
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             for key, reason in aj.CAMERA_READS.items():
                 self.assertEqual(entries[key], reason, (sha, key))
 
@@ -2849,13 +2863,13 @@ class OneSystem(unittest.TestCase):
         library = read('extensions', 'libraries', 'androidbgaudio', 'androidbgaudio.lcb')
         finish = re.search(r'(?s)private handler bgaudioOnFinish\(.*?\nend handler\n', library).group(0)
         self.assertRegex(finish, r'put nothing into mListener\nend handler\n$')
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             for key, reason in aj.SERVICE_WITHOUT_APP.items():
                 self.assertEqual(entries[key], reason, (sha, key))
 
     def test_the_sound_that_goes_on_is_a_recorded_change(self):
         # what the service does then, test_android_service.py runs
-        for sha, entries in aj.EXPECTED.items():
+        for sha, entries in classes_before_0210_e4():
             for key in list(aj.SOUND_GOES_ON_SERVICE) + list(aj.SOUND_GOES_ON_ACTIVITY):
                 self.assertIn(aj.SOUND_GOES_ON, entries[key], (sha, key))
             self.assertIn(aj.SOUND_GOES_ON, entries['code com/runrev/android/LiveCodeService.onStartCommand:'
