@@ -68,11 +68,11 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 - [libfoundation/include/system-commandline.h:85](libfoundation/include/system-commandline.h#L85) `FIXME support for getting the command filename isn't implemented`
 - [libfoundation/src/foundation-handler.cpp:693](libfoundation/src/foundation-handler.cpp#L693) `FIXME Should include information about arguments and return`
-- [libfoundation/src/foundation-private.h:910](libfoundation/src/foundation-private.h#L910) `define __OXTAssertIsLocale(x)   OXTAssert(nil != (x)) /* FIXME`
+- [libfoundation/src/foundation-private.h:915](libfoundation/src/foundation-private.h#L915) `define __OXTAssertIsLocale(x)   OXTAssert(nil != (x)) /* FIXME`
 - [libfoundation/src/system-commandline.cpp:292](libfoundation/src/system-commandline.cpp#L292) `return false; /* FIXME proper error`
-- [libfoundation/src/system-file-w32.cpp:295](libfoundation/src/system-file-w32.cpp#L295) `FIXME Remaining weaknesses:`
-- [libfoundation/src/system-file-w32.cpp:493](libfoundation/src/system-file-w32.cpp#L493) `FIXME[2017-04-20] there should be a "basename" function`
-- [libfoundation/src/system-file-w32.cpp:549](libfoundation/src/system-file-w32.cpp#L549) `FIXME Currently, this function -- and thus the files API on Windows`
+- [libfoundation/src/system-file-w32.cpp:297](libfoundation/src/system-file-w32.cpp#L297) `FIXME Remaining weaknesses:`
+- [libfoundation/src/system-file-w32.cpp:495](libfoundation/src/system-file-w32.cpp#L495) `FIXME[2017-04-20] there should be a "basename" function`
+- [libfoundation/src/system-file-w32.cpp:551](libfoundation/src/system-file-w32.cpp#L551) `FIXME Currently, this function -- and thus the files API on Windows`
 - [libfoundation/src/system-stream.cpp:65](libfoundation/src/system-stream.cpp#L65) `FIXME known issues:`
 - [libfoundation/src/system-stream.cpp:239](libfoundation/src/system-stream.cpp#L239) `FIXME see the "known issues" at the top of this file.`
 - [libfoundation/src/system-stream.cpp:298](libfoundation/src/system-stream.cpp#L298) `FIXME see the "known issues" at the top of this file.`
@@ -170,7 +170,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: libfoundation (3)
 
 - [libfoundation/include/foundation.h:371](libfoundation/include/foundation.h#L371) `Nasty, evil hack -- remove me`
-- [libfoundation/src/foundation-locale.cpp:255](libfoundation/src/foundation-locale.cpp#L255) `This is a really nasty hack used to work around the fact that nativising`
+- [libfoundation/src/foundation-locale.cpp:259](libfoundation/src/foundation-locale.cpp#L259) `This is a really nasty hack used to work around the fact that nativising`
 - [libfoundation/src/system-file-posix.cpp:298](libfoundation/src/system-file-posix.cpp#L298) `OXTAutoStringRefAsSysString instance, so this is a bit of a hack`
 
 <a id="hack-prebuilt"></a>
@@ -472,8 +472,8 @@ Work left for later. 404 notes, by part of the repository:
 - [libfoundation/include/foundation-span.h:376](libfoundation/include/foundation-span.h#L376) `TODO[C++17] Remove when we have class and struct template type inference`
 - [libfoundation/include/foundation-span.h:445](libfoundation/include/foundation-span.h#L445) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/include/foundation-span.h:455](libfoundation/include/foundation-span.h#L455) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
-- [libfoundation/include/foundation.h:805](libfoundation/include/foundation.h#L805) `TODO: re-write when we adopt C++11`
-- [libfoundation/include/foundation.h:813](libfoundation/include/foundation.h#L813) `TODO: re-write when we adopt C++11`
+- [libfoundation/include/foundation.h:806](libfoundation/include/foundation.h#L806) `TODO: re-write when we adopt C++11`
+- [libfoundation/include/foundation.h:814](libfoundation/include/foundation.h#L814) `TODO: re-write when we adopt C++11`
 - [libfoundation/src/foundation-array.cpp:1118](libfoundation/src/foundation-array.cpp#L1118) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-bidi.cpp:401](libfoundation/src/foundation-bidi.cpp#L401) `TODO`
 - [libfoundation/src/foundation-data.cpp:882](libfoundation/src/foundation-data.cpp#L882) `TODO: Shrink the buffer if its too big.`
@@ -483,7 +483,7 @@ Work left for later. 404 notes, by part of the repository:
 - [libfoundation/src/foundation-hash.h:173](libfoundation/src/foundation-hash.h#L173) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/src/foundation-locale.cpp:118](libfoundation/src/foundation-locale.cpp#L118) `TODO: ability to cache multiple if it turns out these change frequently`
 - [libfoundation/src/foundation-locale.cpp:122](libfoundation/src/foundation-locale.cpp#L122) `TODO: maybe a smarter way of caching pattern-based formatters to allow`
-- [libfoundation/src/foundation-locale.cpp:546](libfoundation/src/foundation-locale.cpp#L546) `TODO: implement`
+- [libfoundation/src/foundation-locale.cpp:550](libfoundation/src/foundation-locale.cpp#L550) `TODO: implement`
 - [libfoundation/src/foundation-objc.mm:967](libfoundation/src/foundation-objc.mm#L967) `TODO: Check how things work with protocol class methods`
 - [libfoundation/src/foundation-pickle.cpp:259](libfoundation/src/foundation-pickle.cpp#L259) `TODO: Implement record typeinfo reader.`
 - [libfoundation/src/foundation-pickle.cpp:260](libfoundation/src/foundation-pickle.cpp#L260) `TODO: Implement error typeinfo reader.`
@@ -492,10 +492,10 @@ Work left for later. 404 notes, by part of the repository:
 - [libfoundation/src/foundation-pickle.cpp:334](libfoundation/src/foundation-pickle.cpp#L334) `r_value = OXTValueRetain(kOXTMinusOne); // TODO - this needs to be real minus one`
 - [libfoundation/src/foundation-pickle.cpp:699](libfoundation/src/foundation-pickle.cpp#L699) `TODO: Write out record typeinfo.`
 - [libfoundation/src/foundation-pickle.cpp:700](libfoundation/src/foundation-pickle.cpp#L700) `TODO: Write out error typeinfo.`
-- [libfoundation/src/foundation-private.h:927](libfoundation/src/foundation-private.h#L927) `TODO[C++11] Obsolete this macro by using std::reverse from`
-- [libfoundation/src/foundation-string.cpp:1833](libfoundation/src/foundation-string.cpp#L1833) `TODO[2017-03-29] This could be optimised by _not_ copying the`
-- [libfoundation/src/foundation-string.cpp:4032](libfoundation/src/foundation-string.cpp#L4032) `TODO: Implement properly, based on properties of the needle string.`
-- [libfoundation/src/foundation-string.cpp:6557](libfoundation/src/foundation-string.cpp#L6557) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-private.h:932](libfoundation/src/foundation-private.h#L932) `TODO[C++11] Obsolete this macro by using std::reverse from`
+- [libfoundation/src/foundation-string.cpp:1834](libfoundation/src/foundation-string.cpp#L1834) `TODO[2017-03-29] This could be optimised by _not_ copying the`
+- [libfoundation/src/foundation-string.cpp:4033](libfoundation/src/foundation-string.cpp#L4033) `TODO: Implement properly, based on properties of the needle string.`
+- [libfoundation/src/foundation-string.cpp:6562](libfoundation/src/foundation-string.cpp#L6562) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-unicodechars.cpp:30](libfoundation/src/foundation-unicodechars.cpp#L30) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:57](libfoundation/src/foundation-unicodechars.cpp#L57) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:84](libfoundation/src/foundation-unicodechars.cpp#L84) `TODO: use ICU`
