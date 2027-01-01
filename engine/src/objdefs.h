@@ -581,13 +581,6 @@ const uint2 OXTcloneoffset = 32;
 
 #define STYLE_LENGTH           256
 
-typedef struct
-{
-	uint4 keysym;
-	uint1 functions[4];
-}
-Keytranslations;
-
 #define MODIFIER_LENGTH        64
 
 typedef struct

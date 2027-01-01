@@ -472,6 +472,8 @@
 			'src/eps.cpp',
 			'src/field.cpp',
 			'src/fieldf.cpp',
+			'src/fieldkeys.cpp',
+			'src/mac-fieldkeys.cpp',
 			'src/fieldsinuse.cpp',
 			'src/fieldh.cpp',
 			'src/fieldhtml.cpp',
@@ -724,6 +726,7 @@
 			'src/mblsensor.h',
 			'src/mblstore.h',
 			'src/mblsyntax.h',
+			'src/mbltouch.h',
 			'src/mblad.cpp',
 			'src/mblcalendar.cpp',
 			'src/mblcamera.cpp',
@@ -742,6 +745,7 @@
 			'src/mblstore.cpp',
 			'src/mblsound.cpp',
 			'src/mbltheme.cpp',
+			'src/mbltouch.cpp',
 			
 			# Group "Mobile - Android"
 			'src/mblandroid.h',
@@ -846,6 +850,8 @@
 			# Group "Sockets"
 			'src/socket_address.cpp',
 			'src/socket_events.cpp',
+			'src/socket_events-posix.cpp',
+			'src/socket_events-win32.cpp',
 			'src/socket_io.cpp',
 			'src/socket_list.cpp',
 			'src/socket_open.cpp',
@@ -1632,6 +1638,7 @@
 					'sources!':
 					[
 						'src/async-core-posix.cpp',
+						'src/socket_events-posix.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
 						'src/player-legacy.cpp',
@@ -1655,6 +1662,7 @@
 				{
 					'sources!':
 					[
+						'src/fieldkeys.cpp',
 						'src/player-legacy.cpp',
 						'src/sysunxdate.cpp',
 						'src/sysunxdatelocale.cpp',
@@ -1766,6 +1774,7 @@
 						'src/player-popups.cpp',
 						'src/socket_address.cpp',
 						'src/socket_events.cpp',
+						'src/socket_events-posix.cpp',
 						'src/socket_io.cpp',
 						'src/socket_open.cpp',
 						'src/sysunxpipe.cpp',

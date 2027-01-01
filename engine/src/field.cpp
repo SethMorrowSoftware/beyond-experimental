@@ -651,34 +651,9 @@ Boolean OXTField::kdown(OXTStringRef p_string, KeySym key)
 
 	//windows likes to echo keydowns
 
-#ifdef _MACOSX
-	/*uint2 mods = (OXTInputGetModifiers() & MS_CONTROL) >> 1 & 0x3;
 	Field_translations function;
-	if (OXTInputGetModifiers() & MS_MAC_CONTROL)
-	{
-		mods |= MS_CONTROL >> 1;
-		function = trans_lookup(emacs_keys, key, mods);
-	}
-	else
-		function = trans_lookup(std_keys, key, mods);*/
-	Field_translations function;
-	function = lookup_mac_keybinding(key, OXTInputGetModifiers());
-	if (function == FT_UNDEFINED && OXTInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL))
+	if (!getkeyfunction(key, p_string, function))
 		return False;
-#else
-
-	uint2 mods = (OXTInputGetModifiers() >> 1) & 0x3;
-
-	Field_translations function;
-	if (key == XK_Insert && (OXTInputGetModifiers() & MS_SHIFT) != 0)
-		function = FT_PASTE;
-	else
-		function = trans_lookup(OXTInterfaceControlSettings() . emacs_key_bindings ? emacs_keys : std_keys, key, mods);
-	if (function == FT_UNDEFINED && OXTInputGetModifiers() & (MS_CONTROL | MS_MOD1))
-		return False;
-	if (function != FT_UNDEFINED || !OXTStringIsEmpty(p_string))
-		stopcomposition(False, True);
-#endif
 
 	// MW-2008-02-26: [[ Bug 5939 ]] 'Escape' key inserts characters into fields
 	if (key == XK_Escape)

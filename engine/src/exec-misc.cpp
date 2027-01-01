@@ -41,6 +41,7 @@
 #include "image.h"
 
 #include "mblsyntax.h"
+#include "mbltouch.h"
 #include "exec.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -241,6 +242,7 @@ void OXTMiscExecClearTouches(OXTExecContext& ctxt)
 {
     OXTscreen -> wait(1/25.0, False, False);
     static_cast<OXTScreenDC *>(OXTscreen) -> clear_touches();
+    OXTTouchForgetAll();
     OXTEventQueueClearTouches();
 
     // PM-2015-03-16: [[ Bug 14333 ]] Make sure the object that triggered a mouse down msg is not focused, as this stops later mouse downs from working

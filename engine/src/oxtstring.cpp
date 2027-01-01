@@ -572,9 +572,7 @@ OXTNameRef OXTM_motion_release;
 OXTNameRef OXTM_acceleration_changed;
 OXTNameRef OXTM_orientation_changed;
 OXTNameRef OXTM_location_changed;
-OXTNameRef OXTM_location_error;
 OXTNameRef OXTM_heading_changed;
-OXTNameRef OXTM_heading_error;
 OXTNameRef OXTM_purchase_updated;
 OXTNameRef OXTM_rotation_rate_changed;
 OXTNameRef OXTM_tracking_error;
@@ -1004,9 +1002,7 @@ const struct { const char *cstring; OXTNameRef *name_var; } kInitialNames[] =
 	{ "accelerationChanged", &OXTM_acceleration_changed },
 	{ "orientationChanged", &OXTM_orientation_changed },
 	{ "locationChanged", &OXTM_location_changed },
-	{ "locationError", &OXTM_location_error },
 	{ "headingChanged", &OXTM_heading_changed },
-	{ "headingError", &OXTM_heading_error },
 	{ "purchaseStateUpdate", &OXTM_purchase_updated },
     { "rotationRateChanged", &OXTM_rotation_rate_changed },
 	{ "trackingError", &OXTM_tracking_error },

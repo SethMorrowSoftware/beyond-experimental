@@ -560,10 +560,8 @@ extern OXTNameRef OXTM_acceleration_changed;
 extern OXTNameRef OXTM_orientation_changed;
 
 extern OXTNameRef OXTM_location_changed;
-extern OXTNameRef OXTM_location_error;
 
 extern OXTNameRef OXTM_heading_changed;
-extern OXTNameRef OXTM_heading_error;
 extern OXTNameRef OXTM_purchase_updated;
 
 extern OXTNameRef OXTM_rotation_rate_changed;
