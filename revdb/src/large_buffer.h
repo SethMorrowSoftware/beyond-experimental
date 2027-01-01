@@ -42,6 +42,10 @@ public:
 
 	void append(const void *p_data, unsigned int p_length)
 	{
+		// (with no data there may be no buffer, and no pointer to the data)
+		if (p_length == 0)
+			return;
+
 		if (m_frontier - m_data + p_length > m_capacity)
 			if (!extend(p_length))
 				return;

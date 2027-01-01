@@ -905,8 +905,13 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *
 
 static uint32_t bmp_mask_to_shift(uint32_t t_mask)
 {
+	// A mask without a bit has no colour behind it. (Shifting by all 32 bits, as this said
+	// before, is not defined.)
+	if (t_mask == 0)
+		return 0;
+
 	uint32_t t_shift = 0;
-	while ((t_shift < 32) && (((t_mask >> t_shift) & 1) == 0))
+	while (((t_mask >> t_shift) & 1) == 0)
 		t_shift++;
 
 	return t_shift;

@@ -293,7 +293,8 @@ public:
     
     virtual bool Write(const void *p_buffer, uint32_t p_length)
     {
-        if (fwrite(p_buffer, 1, p_length, m_fptr) != p_length)
+        // (An empty value may have no memory)
+        if (p_length != 0 && fwrite(p_buffer, 1, p_length, m_fptr) != p_length)
             return false;
         
         return true;
