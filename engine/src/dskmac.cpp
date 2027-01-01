@@ -3908,6 +3908,8 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
             struct { uint4 codepage; int4 encoding; } s_codepage_map[] =
             {
                 {437, kTextEncodingDOSLatinUS },
+                // OXT-Beyond: (this was the page of 437, so a letter with an accent
+                // came out as another)
                 {850, kTextEncodingDOSLatin1 },
                 {932, kTextEncodingDOSJapanese },
                 {949, kTextEncodingDOSKorean },
