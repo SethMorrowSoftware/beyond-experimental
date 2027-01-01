@@ -1,3 +1,0 @@
-- Linux: asking for the `fontNames` many times in a row is quick again. Each call has looked at every font folder since a font is seen without a restart (#80), which took 20 times as long and more; the engine looks at most twice a second now (oxt-beyond/beyond-experimental-dev#NNN)
-- Fields: long paragraphs with words that are wider than the field are laid out as fast as in Experimental 4 again, and long text that is written without spaces, with U+200B or U+1361 between its words, many times faster than since #80 (oxt-beyond/beyond-experimental-dev#NNN)
-- Fields: a word that is wider than the field goes on in the next line at its marks also when the last of them has a style of its own. It ran out of the field (oxt-beyond/beyond-experimental-dev#NNN)
