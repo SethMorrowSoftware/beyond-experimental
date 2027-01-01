@@ -1541,7 +1541,7 @@ static void *OXTExecutableFindSection(const char *p_name)
 			const segment_command_64 *t_segment;
 			t_segment = reinterpret_cast<const segment_command_64 *>(t_command);
 			
-			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(16, strlen(p_name) + 1)))
+			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(size_t(16), strlen(p_name) + 1)))
 			{
 				const section_64 *t_section;
                 t_section =  reinterpret_cast<const section_64 *>(t_segment + 1);
