@@ -143,6 +143,7 @@
 								'$(SDKROOT)/System/Library/Frameworks/Carbon.framework',
 								'$(SDKROOT)/System/Library/Frameworks/Cocoa.framework',
 								'$(SDKROOT)/System/Library/Frameworks/IOKit.framework',
+								'$(SDKROOT)/System/Library/Frameworks/OSAKit.framework',
 								'$(SDKROOT)/System/Library/Frameworks/Security.framework',
 							],
 						},

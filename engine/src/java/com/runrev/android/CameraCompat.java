@@ -14,25 +14,20 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2027); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android;
 
-import android.util.Log;
 import android.hardware.*;
-import java.lang.reflect.*;
 
+// The phone's cameras, for what a script asks of them. They are asked with the
+// Camera that Android has called outdated since version 5: the one in its
+// place, Camera2, also lists cameras that this one leaves out (one that only
+// measures depth, one on USB), so the answers of some phones would change.
 class CameraCompat
 {
-	private static Method mCamera_getNumberOfCameras;
-	private static Method mCamera_getCameraInfo;
-	private static Class mCameraInfo_class;
-	private static Object mCameraInfo_instance;
-	private static Field mCameraInfo_facing;
-	private static Field mCameraInfo_orientation;
-	static
-	{
-		initCompatibility();
-	}
-	
 	static class CameraInfo
 	{
 		public static final int CAMERA_FACING_BACK = 0x00000000;
@@ -41,102 +36,31 @@ class CameraCompat
 		public int facing;
 		public int orientation;
 	}
-	private static void initCompatibility()
-	{
-		Log.i("revandroid", "initialising CameraCompat class");
-		try
-		{
-			mCamera_getNumberOfCameras = Camera.class.getMethod("getNumberOfCameras", (Class[])null);
-		}
-		catch (Exception e)
-		{
-			mCamera_getNumberOfCameras = null;
-		}
-		
-		try
-		{
-			mCameraInfo_class = ClassLoader.getSystemClassLoader().loadClass("android.hardware.Camera$CameraInfo");
-			
-			Constructor t_constructor = mCameraInfo_class.getConstructor((Class[])null);
-			mCameraInfo_instance = t_constructor.newInstance((Object[])null);
-			
-			mCameraInfo_facing = mCameraInfo_class.getField("facing");
-			mCameraInfo_orientation = mCameraInfo_class.getField("orientation");
-		}
-		catch (Exception e)
-		{
-			mCameraInfo_class = null;
-			mCameraInfo_instance = null;
-			
-			mCameraInfo_facing = null;
-			mCameraInfo_orientation = null;
-		}
-		
-		try
-		{
-			mCamera_getCameraInfo = Camera.class.getMethod("getCameraInfo", new Class[] { Integer.TYPE, mCameraInfo_class });
-		}
-		catch (Exception e)
-		{
-			mCamera_getCameraInfo = null;
-		}
-
-	}
 	
 	public static int getNumberOfCameras()
 	{
-		if (mCamera_getNumberOfCameras == null)
+		try
 		{
-			try
-			{
-				Camera t_cam = Camera.open();
-				if (t_cam == null)
-					return 0;
-				t_cam.release();
-				return 1;
-			}
-			catch (Exception e)
-			{
-				Log.i("revandroid", "can't open camera: " + e.toString());
-				return 0;
-			}
+			return Camera.getNumberOfCameras();
 		}
-		else
+		catch (Exception e)
 		{
-			Object t_result;
-			try
-			{
-				t_result = mCamera_getNumberOfCameras.invoke(null, (Object[]) null);
-				return (Integer)t_result;
-			}
-			catch (Exception e)
-			{
-				return 0;
-			}
+			return 0;
 		}
 	}
 	
 	public static void getCameraInfo(int i, CameraCompat.CameraInfo info)
 	{
-		if (mCamera_getCameraInfo == null)
+		try
 		{
-			info.facing = CameraCompat.CameraInfo.CAMERA_FACING_BACK;
-			info.orientation = 0;
-			
-			return;
+			Camera.CameraInfo t_info = new Camera.CameraInfo();
+			Camera.getCameraInfo(i, t_info);
+			info.facing = t_info.facing;
+			info.orientation = t_info.orientation;
 		}
-		else
+		catch (Exception e)
 		{
-			try
-			{
-				mCamera_getCameraInfo.invoke(null, new Object[] { new Integer(i), mCameraInfo_instance });
-				info.facing = mCameraInfo_facing.getInt(mCameraInfo_instance);
-				info.orientation = mCameraInfo_orientation.getInt(mCameraInfo_instance);
-			}
-			catch (Exception e)
-			{
-				return;
-			}
+			// (info stays as it is)
 		}
 	}
 }

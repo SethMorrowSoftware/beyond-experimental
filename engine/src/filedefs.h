@@ -116,7 +116,7 @@ typedef struct _Streamnode
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	OXTWinSysHandle phandle;  //process handle
 #elif defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
-	OXTMacProcessSerialNumber sn;
+	OXTMacOpenedApp app;
 #endif
     int4 retcode;
 	// OXT-Beyond: true once a read from this process, after it ended, has

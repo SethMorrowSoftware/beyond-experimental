@@ -174,6 +174,7 @@ class Pack(WithATree):
 
 class Run(WithATree):
 
+    @unittest.skipIf(os.name == 'nt', 'a shell script stands in for clang')
     def test_the_log(self):
         clang = self.fake_clang('for last; do :; done; echo "$last:1:2: warning: found [core.Fake]"; echo "$0 $*" >> "%s/said"\n' % self.root)
         status, out = self.main('run', '--build', self.build(), '--log', self.log, '--clang', clang)
@@ -193,6 +194,7 @@ class Run(WithATree):
         self.assertIn('1 files analyzed in', out)
         self.assertEqual(self.main('run', '--build', self.build(), '--log', self.log, '--clang', clang, 'button')[0], 2)
 
+    @unittest.skipIf(os.name == 'nt', 'a shell script stands in for clang')
     def test_a_file_that_cannot_be_analyzed(self):
         clang = self.fake_clang('for last; do :; done; case "$last" in *field*) echo "x.h:1:2: error: no header"; exit 1;; esac\n')
         status, out = self.main('run', '--build', self.build(), '--log', self.log, '--clang', clang)
@@ -200,7 +202,7 @@ class Run(WithATree):
         self.assertIn('FAIL engine/src/field.cpp: clang ended with 1\n    x.h:1:2: error: no header\n', out)
         self.assertIn('1 of them not', out)
 
-    @unittest.skipUnless(shutil.which('clang++'), 'there is no clang')
+    @unittest.skipUnless(os.name != 'nt' and shutil.which('clang++'), 'it reads a build for Linux, and there is clang for that')
     def test_clang_finds_a_fault(self):
         self.write('engine/src/field.cpp', FAULT)
         status, out = self.main('run', '--build', self.build(), '--log', self.log, 'field')
@@ -209,7 +211,7 @@ class Run(WithATree):
             found = compiler_warnings.read(f, {'engine/src/field.cpp': 'engine/src/field.cpp'})
         self.assertEqual(dict((key, list(at)) for key, at in found.items()), {('engine/src/field.cpp', 'core.NullDereference'): [2]})
 
-    @unittest.skipUnless(shutil.which('clang++'), 'there is no clang')
+    @unittest.skipUnless(os.name != 'nt' and shutil.which('clang++'), 'it reads a build for Linux, and there is clang for that')
     def test_a_throw_answers_false(self):
         self.write('engine/src/error.h', 'bool OXTErrorThrowGone(void);\nvoid OXTRethrow(void);\n')
         self.write('engine/src/field.cpp', THROWS)

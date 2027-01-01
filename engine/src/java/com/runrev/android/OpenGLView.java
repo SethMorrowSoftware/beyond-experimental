@@ -75,7 +75,6 @@ public class OpenGLView extends SurfaceView implements SurfaceHolder.Callback
         SurfaceHolder t_holder;
 		t_holder = getHolder();
         t_holder . addCallback(this);
-        t_holder . setType(SurfaceHolder.SURFACE_TYPE_GPU);
     }
 	
 	private EGLConfig findConfig(int r, int g, int b, int a)

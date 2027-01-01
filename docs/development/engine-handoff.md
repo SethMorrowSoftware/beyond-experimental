@@ -37,7 +37,7 @@ numbers are those of 1 January 2027.
 | Calls whose failure is not looked at (`UNCHECKED`) | 1,852 | 0 |
 | Memory released by hand | About 2,100 places | Only in classes whose job it is |
 | Functions longer than 400 lines | 17, the longest 876 | 0 |
-| System calls that Apple and Linux have left behind | About 70 lines on the Mac; GTK 2 is Linux's default | None where a new call gives the same answer; GTK 3 is the default |
+| System calls that Apple, Android and Linux have left behind | The Mac's and Android's are done, and a check holds it; GTK 2 is Linux's default | None where a new call gives the same answer; GTK 3 is the default |
 | Lines that the tests run | 73% (28 December) | 85% |
 
 To count some of them again:
@@ -50,15 +50,27 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 
 ## What is open now, and in which order it goes in
 
-| Order | Pull request | What it is | Waits for |
+Since 1 January 2027 many parts are worked on at the same time. A pull request in group A
+goes in as soon as all its checks are green. One in B, C or D waits for what its last column
+names, because it has those commits in it or changes the same lines.
+
+| Group | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
-| 1 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
-| 2 | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed | 85, which it has in it, and its checks |
-| 3 | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 85 |
-| 4 | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3. It has the commits of 91 in it | 91 |
-| 5 | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | 91 |
-| Any time | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
-| After 85 and 90 | Written, not open yet: branch `claude/project-thread-hkkb1r` | Stage 2: files that nothing uses, 17 places that were there twice, the window of a stack, and code for one system in shared files | 91, 85 and 90 |
+| A | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
+| A | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | Its checks |
+| A | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
+| A | Not open yet | Tests of files, commands and picture formats | Its checks |
+| A | Not open yet, one or more each | Faults that the new tests found: older ones, the canvas and painting, menus and the keyboard, RTF and server pages | Their checks, and 96 or 91 where they stand on it |
+| A | Not open yet | What a script gets when Windows has no VBScript; how fast the engine is beside Experimental 4 | Their checks |
+| B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
+| B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
+| B | Not open yet | Stage 3: memory and failures. One for the engine, one for the files that talk to the system, one for printing, players, externals and the builders | 91 |
+| B | Not open yet | The fault finder's results outside `engine/`, and a run of everything under the sanitizer for undefined behavior | 91 |
+| C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
+| C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
+| D | Not open yet | Stage 5: the longest functions | Stage 2 |
+| D | Nobody has begun | The fault finder's results in `engine/` | Stage 2 |
+| Not decided | Prepared, not to be merged without a decision | GTK 3 as Linux's default | The decision, and releases |
 
 The pull requests that went in before these are 79 (the engine's files have OXT names)
 and 82 (the script language is a library).
@@ -116,15 +128,25 @@ average, from opened to merged.
 
 ### 4. Old system calls (about 3)
 
-* The Mac's old calls, most of them in `dskmac.cpp` and `dskmacprocess.cpp`, go where a new
-  one gives the same answer. Lists on FAT and network disks, a few special folders and
-  resource forks have none.
 * **OpenSSL's old calls are gone.** `encrypt`, `decrypt` and the signing of an app for
   Windows use the calls of OpenSSL 3. The results of some 50,000 cases are those of the
   release before, bar ciphers that had stopped working at other sizes of key than 128 bits
   and work again. The engine is compiled without the old calls (`OPENSSL_API_COMPAT` and
   `OPENSSL_NO_DEPRECATED` in the kernel `.gyp` files), so a new one is an error on every
   system. Only the code of MariaDB and PostgreSQL still has them.
+* **The Mac's old calls and Android's: done.** Where a new call gives the same answer, it
+  has the old one's place. The Mac's are in `dskmacfiles.cpp` and `dskmacprograms.mm`, and
+  `test_mac_files.cpp` and `test_mac_programs.cpp` ask both on every build. What has no
+  such replacement stays, with the reason beside it: `dskmac.cpp` and `dskmacprocess.cpp`
+  get a compiler warning for any other old call, and `tools/ci/android_java.py` has the
+  list for Android's Java. On the Mac, these stay:
+  * the Resource Manager (`getResource` and the other words for single resources);
+  * Carbon's lists of folders on disks that are neither APFS nor HFS+ (FAT, network);
+  * the Folder Manager, for the folder codes that `dskmacfiles.cpp` doesn't know;
+  * the Process Manager's names of programs (`send ... to program`), which nothing else
+    gives, and its call that brings the engine to the front after it was a background
+    program;
+  * `AuthorizationExecuteWithPrivileges` (`open elevated process`).
 * GTK 3 becomes Linux's default. Experimental 3 and 4 offered both. The GTK 2 download
   stays.
 * Two dates come from outside: Android 17 for every app by August 2027 (the constant
