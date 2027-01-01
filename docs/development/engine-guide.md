@@ -154,7 +154,7 @@ it has limits you should know:
 | files and folders | `exec-files.cpp`, and `dsklnxfiles.cpp` or that of another system |
 | image formats | `iimport.cpp`, `ipng.cpp`, `ijpg.cpp`, `igif.cpp`, `ibmp.cpp` |
 | extensions in xTalk Builder | `exec-extension.cpp`, `module-engine.cpp`, `module-canvas.cpp`, `widget.cpp` |
-| externals | `external.cpp`, `externalv0.cpp`, `externalv1.cpp` (and what each system gives them: `mac-externalv1.cpp`, `externalv1-nomac.cpp`, `externalv1-android.cpp`) |
+| externals | `external.cpp`, `externalv0.cpp`, `externalv1.cpp`, and `externalfile.cpp`, which finds one (and what each system gives them: `mac-externalv1.cpp`, `externalv1-nomac.cpp`, `externalv1-android.cpp`) |
 | what **File > Save as Standalone Application** writes | `deploy.cpp`, `deploy_linux.cpp`, `deploy_windows.cpp`, `deploy_macosx.cpp` |
 
 ### How the files are named
