@@ -743,6 +743,7 @@
 			'src/mblsensor.h',
 			'src/mblstore.h',
 			'src/mblsyntax.h',
+			'src/mblnames.h',
 			'src/mbltouch.h',
 			'src/mblad.cpp',
 			'src/mblcalendar.cpp',
@@ -763,6 +764,7 @@
 			'src/mblsound.cpp',
 			'src/mbltheme.cpp',
 			'src/mblhooks.cpp',
+			'src/mblnames.cpp',
 			'src/mbltouch.cpp',
 			
 			# Group "Mobile - Android"

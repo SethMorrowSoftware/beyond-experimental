@@ -406,45 +406,11 @@ static void OXTEventQueueDispatchEvent(OXTEvent *p_event)
         t_event -> custom . event -> Dispatch();
         break;
 		
+	// (What only a phone's engine puts in the queue)
 	case kOXTEventTypeTouch:
-
-	{
-#ifdef _MOBILE
-		OXTStackHandle t_stack(t_event->touch.stack);
-        if (t_stack)
-        {
-            OXTTouchHandle(t_stack, t_event->touch.phase, t_event->touch.id, t_event->touch.taps, t_event->touch.x, t_event->touch.y);
-        }
-#else
-        OXTUnreachable();
-#endif
-
-		break;
-	}
-		
 	case kOXTEventTypeMotion:
 #ifdef _MOBILE
-		{
-			OXTNameRef t_message;
-			OXTStringRef t_motion;
-			switch(t_event -> motion . type)
-			{
-				case kOXTEventMotionShakeBegan:
-					t_motion = OXTSTR("shake");
-					t_message = OXTM_motion_start;
-					break;
-				case kOXTEventMotionShakeEnded:
-					t_motion = OXTSTR("shake");
-					t_message = OXTM_motion_end;
-					break;
-				case kOXTEventMotionShakeCancelled:
-					t_motion = OXTSTR("shake");
-					t_message = OXTM_motion_release;
-					break;
-			}
-			
-			OXTDefaultStackGet() -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
-		}
+		OXTTouchDispatchEvent(t_event);
 #else
 		OXTUnreachable();
 #endif
