@@ -20,7 +20,7 @@ there from beginning to end, and read its report.
 
   python3 tools/ci/checkup_check.py --install DIR --out DIR
       [--platform PLATFORM] [--engine ENGINE] [--stack FILE]
-      [--timeout SECONDS]
+      [--timeout SECONDS] [--appearance light|dark]
 
 The installation's own engine makes the stack (--engine names another: on
 Windows, a copy of it when an IDE is open), and its standalone engine opens
@@ -30,10 +30,15 @@ user. --stack takes a stack that is made already. The stack is started from a
 folder that nobody may write to, as the IDE is that starts from its own folder
 in Program Files: no test may need more than the checkup's own folder.
 
+--appearance sets the computer light or dark first (macOS and Windows), and
+puts it back at the end: the engines without windows, which run the tests,
+take the system's colours on a Mac.
+
 The check fails when the stack does not come to its end, when a part of the
 report is missing or says "bad", when fewer than 95 of 100 tests were run,
 when a benchmark could not be timed (SQLite's can not: no IDE has loaded
-revDB here), or when the report has this user's name, home folder or
+revDB here), when the report names another appearance than --appearance, or
+when the report has this user's name, home folder or
 computer's name in it. What it writes stays in --out: the stack, report.txt,
 summary.txt, progress.txt, and pictures of the text sample and the window.
 
@@ -42,6 +47,7 @@ is an annotation too.
 """
 
 import argparse
+import atexit
 import getpass
 import os
 import re
@@ -59,6 +65,7 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 import media_check  # noqa: E402
 import package  # noqa: E402
 import run_livecode_check as rlc  # noqa: E402
+import ui_tour  # noqa: E402
 
 EVERYONE = '*S-1-1-0'
 PARTS = ('install', 'engine', 'text', 'response', 'speed')
@@ -140,6 +147,14 @@ def judge(text, private):
     return wrong
 
 
+def judge_appearance(text, appearance):
+    """The same, of the appearance that the computer was to have."""
+    seen = dict(parse(text).get('computer', ('', []))[1]).get('appearance', '')
+    if appearance and seen != appearance:
+        return ['the computer was to be %s, and the report says %s' % (appearance, seen or 'nothing of it')]
+    return []
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--install', required=True)
@@ -148,12 +163,15 @@ def main(argv=None):
     p.add_argument('--out', required=True)
     p.add_argument('--stack')
     p.add_argument('--timeout', type=float, default=600)
+    p.add_argument('--appearance', choices=('light', 'dark'))
     args = p.parse_args(argv)
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(errors='replace')
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     platform = package.PLATFORMS[args.platform]
+    if args.appearance and platform.family not in ('mac', 'windows'):
+        p.error('--appearance is for macOS and Windows')
     args.bin_dir = args.package = None
     layout = rlc.find_layout(args, platform, [])
     stack = args.stack and os.path.abspath(args.stack)
@@ -169,6 +187,8 @@ def main(argv=None):
     env = dict(os.environ, OXT_CHECKUP_OUT=out.replace('\\', '/'),
                OXT_CHECKUP_ROOT=layout.tools.replace('\\', '/'),
                OXT_CHECKUP_IDE_ENGINE=os.path.abspath(layout.engine).replace('\\', '/'))
+    if args.appearance:
+        atexit.register((ui_tour.set_mac if platform.family == 'mac' else ui_tour.set_windows)(args.appearance))
     began = time.time()
     log = os.path.join(out, 'engine.log')
     base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
@@ -205,7 +225,7 @@ def main(argv=None):
         with open(report, encoding='utf-8') as f:
             text = f.read()
         print(text)
-        wrong += judge(text, names_here())
+        wrong += judge(text, names_here()) + judge_appearance(text, args.appearance)
     else:
         wrong.append('there is no report')
     for line in wrong:
