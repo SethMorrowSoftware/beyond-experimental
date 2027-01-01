@@ -624,6 +624,37 @@ on TestCanvasTextMirrored
    end repeat
 end TestCanvasTextMirrored
 
+-- A text on a canvas that is scaled is as large as one in a larger font, also when the canvas
+-- is turned or mirrored too, or only made wider. On Linux it was scaled twice then
+on TestCanvasTextScaledAndTurned
+   TestSkipIfNot "ui"
+   local tPlain, tRect
+   DrawLarge ListOf("translate", ListOf(50,40)), ColorStep(0,0,0), ListOf("font", "Helvetica", 24), ListOf("text", "LLL", ListOf(0,0))
+   put DrawnRect() into tPlain
+   TestAssert "three letters are drawn", item 3 of tPlain - item 1 of tPlain > 24
+
+   DrawLarge ListOf("translate", ListOf(50,40)), ListOf("scale", ListOf(2,2)), ColorStep(0,0,0), ListOf("font", "Helvetica", 12), ListOf("text", "LLL", ListOf(0,0))
+   put DrawnRect() into tRect
+   TestAssert "twice as large:" && tRect && "and" && tPlain, IsNear(tRect, tPlain)
+
+   DrawLarge ListOf("translate", ListOf(50,40)), ListOf("scale", ListOf(-2,2)), ColorStep(0,0,0), ListOf("font", "Helvetica", 12), ListOf("text", "LLL", ListOf(0,0))
+   put DrawnRect() into tRect
+   TestAssert "twice as large and mirrored:" && tRect, IsNear(tRect, MirroredRect(tPlain, -1, 1))
+
+   DrawLarge ListOf("translate", ListOf(50,40)), ListOf("scale", ListOf(2,2)), ListOf("rotate", 90), ColorStep(0,0,0), ListOf("font", "Helvetica", 12), ListOf("text", "LLL", ListOf(0,0))
+   put DrawnRect() into tRect
+   TestAssert "twice as large and turned:" && tRect, IsNear(tRect, \
+         90 - item 4 of tPlain & comma & item 1 of tPlain - 10 & comma & 90 - item 2 of tPlain & comma & item 3 of tPlain - 10)
+
+   -- (the letters of a small font are not as far apart as half of a large one's)
+   DrawLarge ListOf("translate", ListOf(50,40)), ColorStep(0,0,0), ListOf("font", "Helvetica", 12), ListOf("text", "LLL", ListOf(0,0))
+   put DrawnRect() into tPlain
+   DrawLarge ListOf("translate", ListOf(50,40)), ListOf("scale", ListOf(2,1)), ColorStep(0,0,0), ListOf("font", "Helvetica", 12), ListOf("text", "LLL", ListOf(0,0))
+   put DrawnRect() into tRect
+   TestAssert "twice as wide:" && tRect && "and" && tPlain, IsNear(tRect, \
+         2 * item 1 of tPlain - 50 & comma & item 2 of tPlain & comma & 2 * item 3 of tPlain - 50 & comma & item 4 of tPlain)
+end TestCanvasTextScaledAndTurned
+
 -- Where a rectangle is when 50,40 stays in its place
 private function MirroredRect pRect, pAcross, pDown
    if pAcross is -1 then
