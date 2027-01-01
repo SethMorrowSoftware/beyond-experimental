@@ -29,12 +29,22 @@ public:
 	void Make(void) override;
 	void Take(OXTStackWindow& x_other) override;
 
+	// Another stack has taken its place on the screen
+	void LeaveScreen(void);
+
 	OXTRectangle GetRectWithFrame(OXTGAffineTransform& x_transform) const override;
 	void Draw(OXTRegionRef p_region) override;
 
 	// (the system's own: mblandroiddc.cpp)
+	OXTRectangle GetRect(void) const override;
 	void DrawWith(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context) override;
 	void PrepareForEffect(const OXTRectangle& p_rect) override;
+
+protected:
+	void DoOpen(bool p_override) override;
+	void DoClose(void) override;
+	void DoRaise(void) override;
+	void DoTakeKeyboard(void) override;
 
 private:
 	// (in the pixels of the screen)

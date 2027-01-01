@@ -76,7 +76,6 @@ public:
 	virtual uint16_t platform_getheight(void);
 	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
 	virtual bool platform_displayinfocacheable(void);
-	virtual bool platform_getwindowgeometry(Window w, OXTRectangle &drect);
 	virtual void platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
@@ -93,7 +92,6 @@ public:
 	
 	uint16_t device_getwidth();
 	uint16_t device_getheight();
-	bool device_getwindowgeometry(Window w, OXTRectangle &drect);
 	void device_boundrect(OXTRectangle &rect, Boolean title, Window_mode m);
 	void device_setmouse(int16_t p_x, int16_t p_y);
 
@@ -101,19 +99,10 @@ public:
 	OXTRectangle fullscreenrect(const OXTDisplay& p_display);
 	
 	void resetcursors(void);
-	void setcursor(Window w, OXTCursorRef c);
 
 	void grabpointer(Window w);
 	void ungrabpointer(void);
-	void openwindow(Window w, Boolean override);
-	void closewindow(Window window);
-	void destroywindow(Window &window);
-	void raisewindow(Window window);
-	void iconifywindow(Window window);
-	void uniconifywindow(Window window);
-	void setname(Window window, OXTStringRef newname);
 	void sync(Window w);
-	void setinputfocus(Window window);
 
 	OXTCursorRef createcursor(OXTImageBitmap *p_image, int2 p_hotspot_x, int2 p_hotspot_y);
 	void freecursor(OXTCursorRef c);

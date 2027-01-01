@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
+#include "stack-window.h"
 #include "card.h"
 #include "button.h"
 #include "util.h"
@@ -4409,7 +4410,7 @@ void OXTInterfaceExecGo(OXTExecContext& ctxt, OXTCard *p_card, OXTStringRef p_wi
 	if (p_visibility_type != kOXTInterfaceExecGoVisibilityImplicit)
 	{
 		if (t_stack -> getwindow() != NULL)
-			OXTscreen -> closewindow(t_stack -> getwindow());
+			t_stack -> getstackwindow() . Close();
 		if (p_visibility_type == kOXTInterfaceExecGoVisibilityExplicitVisible)
 			t_stack->setflag(true, F_VISIBLE);
 		if (p_visibility_type == kOXTInterfaceExecGoVisibilityExplicitInvisible)

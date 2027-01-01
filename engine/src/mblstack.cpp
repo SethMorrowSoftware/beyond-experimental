@@ -76,6 +76,31 @@ void OXTMobileStackWindow::Take(OXTStackWindow& x_other)
 	m_handle = (Window)&m_stack;
 }
 
+void OXTMobileStackWindow::LeaveScreen(void)
+{
+	static_cast<OXTScreenDC *>(OXTscreen)->close_window((Window)&m_stack);
+}
+
+void OXTMobileStackWindow::DoOpen(bool p_override)
+{
+	static_cast<OXTScreenDC *>(OXTscreen)->open_window(m_handle);
+}
+
+void OXTMobileStackWindow::DoClose(void)
+{
+	LeaveScreen();
+}
+
+void OXTMobileStackWindow::DoRaise(void)
+{
+	static_cast<OXTScreenDC *>(OXTscreen)->open_window(m_handle);
+}
+
+void OXTMobileStackWindow::DoTakeKeyboard(void)
+{
+	static_cast<OXTScreenDC *>(OXTscreen)->focus_window(m_handle);
+}
+
 OXTRectangle OXTMobileStackWindow::GetRectWithFrame(OXTGAffineTransform& x_transform) const
 {
 	return m_stack.view_getrect();

@@ -433,7 +433,6 @@ public:
 	virtual OXTNameRef getdisplayname();
 	
 	virtual void resetcursors();
-	virtual void setcursor(Window w, OXTCursorRef c);
 	
 	virtual void grabpointer(Window w);
 	virtual void ungrabpointer();
@@ -486,7 +485,6 @@ public:
 	
 	// The screen that p_rect is on (OXTDisplayList::get_nearest)
 	bool getnearestdisplay(const OXTRectangle& p_rect, OXTDisplay& r_display);
-	Boolean getwindowgeometry(Window w, OXTRectangle &drect);
 	void boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	void querymouse(int2 &x, int2 &y);
 	void setmouse(int2 x, int2 y);
@@ -502,7 +500,6 @@ public:
 	virtual uint16_t platform_getheight(void);
 	// Adds the screens, the main one first, to an empty list
 	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
-	virtual bool platform_getwindowgeometry(Window w, OXTRectangle &drect);
 	virtual void platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
@@ -521,23 +518,11 @@ public:
 	// fullscreen windows on the given display
 	virtual OXTRectangle fullscreenrect(const OXTDisplay& p_display);
 
-	virtual void openwindow(Window w, Boolean override);
-	virtual void closewindow(Window window);
-	virtual void destroywindow(Window &window);
-	virtual void raisewindow(Window window);
-	virtual void iconifywindow(Window window);
-	virtual void uniconifywindow(Window window);
-
-	// Set the name of 'window' to the UTF-8 string 'newname'
-	virtual void setname(Window window, OXTStringRef newname);
-
 	virtual void sync(Window w);
 
 	virtual void flush(Window w);
 
 	virtual void beep();
-
-	virtual void setinputfocus(Window window);
 
 	virtual OXTColorTransformRef createcolortransform(const OXTColorSpaceInfo& info);
 	virtual void destroycolortransform(OXTColorTransformRef transform);

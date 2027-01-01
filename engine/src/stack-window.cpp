@@ -26,8 +26,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stack.h"
 #include "stack-surface.h"
-#include "globals.h"
-#include "uidc.h"
 
 #include "stack-window.h"
 
@@ -59,7 +57,7 @@ void OXTStackWindow::Destroy(void)
 	if (m_handle == nil)
 		return;
 
-	OXTscreen->destroywindow(m_handle);
+	DoDestroy();
 	m_handle = nil;
 }
 
@@ -76,8 +74,53 @@ void OXTStackWindow::Detach(void)
 
 void OXTStackWindow::Open(bool p_override)
 {
-	OXTscreen->openwindow(m_handle, p_override);
+	if (Exists())
+		DoOpen(p_override);
 }
+
+void OXTStackWindow::Close(void)
+{
+	if (Exists())
+		DoClose();
+}
+
+void OXTStackWindow::Raise(void)
+{
+	if (Exists())
+		DoRaise();
+}
+
+void OXTStackWindow::Iconify(void)
+{
+	if (Exists())
+		DoIconify();
+}
+
+void OXTStackWindow::Uniconify(void)
+{
+	if (Exists())
+		DoUniconify();
+}
+
+void OXTStackWindow::SetTitle(OXTStringRef p_title)
+{
+	if (Exists())
+		DoSetTitle(p_title);
+}
+
+void OXTStackWindow::SetCursor(OXTCursorRef p_cursor)
+{
+	if (Exists())
+		DoSetCursor(p_cursor);
+}
+
+void OXTStackWindow::TakeKeyboard(void)
+{
+	if (Exists())
+		DoTakeKeyboard();
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 void OXTStackWindow::UpdateStyle(void)
 {
@@ -109,6 +152,11 @@ void OXTStackWindow::SetRect(const OXTRectangle& p_rect)
 {
 }
 
+OXTRectangle OXTStackWindow::GetRect(void) const
+{
+	return kOXTEmptyRectangle;
+}
+
 OXTRectangle OXTStackWindow::GetRectWithFrame(OXTGAffineTransform& x_transform) const
 {
 	return m_stack.getrect();
@@ -134,6 +182,46 @@ bool OXTStackWindow::IsEmptyWhenResized(void) const
 }
 
 void OXTStackWindow::SetOpacity(uint8_t p_opacity)
+{
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (A system that has no windows has nothing to do)
+
+void OXTStackWindow::DoOpen(bool p_override)
+{
+}
+
+void OXTStackWindow::DoClose(void)
+{
+}
+
+void OXTStackWindow::DoRaise(void)
+{
+}
+
+void OXTStackWindow::DoIconify(void)
+{
+}
+
+void OXTStackWindow::DoUniconify(void)
+{
+}
+
+void OXTStackWindow::DoSetTitle(OXTStringRef p_title)
+{
+}
+
+void OXTStackWindow::DoSetCursor(OXTCursorRef p_cursor)
+{
+}
+
+void OXTStackWindow::DoTakeKeyboard(void)
+{
+}
+
+void OXTStackWindow::DoDestroy(void)
 {
 }
 

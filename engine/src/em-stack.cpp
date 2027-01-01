@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 #include "stack.h"
 #include "stack-window.h"
+#include "stacklst.h"
 #include "resolution.h"
 #include "graphics_util.h"
 #include "globals.h"
@@ -52,7 +53,6 @@ public:
 	using OXTStackWindow::OXTStackWindow;
 
 	void Make() override;
-	void Open(bool p_override) override;
 
 	void UpdateStyle() override;
 	void UpdateSizeLimits() override;
@@ -60,10 +60,19 @@ public:
 	void SetEnabled(bool p_enable) override;
 
 	void SetRect(const OXTRectangle& p_rect) override;
+	OXTRectangle GetRect() const override;
 	OXTRectangle GetRectWithFrame(OXTGAffineTransform& x_transform) const override;
 	void Draw(OXTRegionRef p_region) override;
 	bool IsEmptyWhenResized() const override;
 	void SetOpacity(uint8_t p_level) override;
+
+protected:
+	void DoOpen(bool p_override) override;
+	void DoClose() override;
+	void DoRaise() override;
+	void DoSetTitle(OXTStringRef p_title) override;
+	void DoSetCursor(OXTCursorRef p_cursor) override;
+	void DoDestroy() override;
 
 private:
 	/* (in the pixels of the canvas) */
@@ -109,14 +118,106 @@ OXTWebStackWindow::Make()
  * ================================================================ */
 
 void
-OXTWebStackWindow::Open(bool p_override)
+OXTWebStackWindow::DoOpen(bool p_override)
 {
-	OXTAssert(m_handle != nil);
-
 	/* Make sure to reset the geometry on the window before mapping it. */
 	m_stack.setgeom();
 
-	OXTscreen->openwindow(m_handle, p_override);
+	uint32_t t_window = reinterpret_cast<uint32_t>(m_handle);
+	/* OXT-Beyond: the engine opens a window that is already on the screen
+	 * too (setting a shown stack's visible, its decorations, ...) */
+	bool t_was_visible = OXTEmscriptenGetWindowVisible(t_window);
+	OXTEmscriptenSetWindowVisible(t_window, true);
+
+	/* Enable drawing */
+	m_stack.view_activatetilecache();
+
+	m_stack.setextendedstate(false, ECS_DONTDRAW);
+
+	/* Set up view to match window, as far as possible. The window's rect
+	 * is in points (CSS pixels); its canvas has as many pixels as the
+	 * device has there (Draw()). */
+	OXTEmscriptenSetWindowRect(t_window, m_stack.view_getrect());
+
+	m_stack.view_configure(true);
+	m_stack.dirtyall();
+
+	/* OXT-Beyond: a modal dialog disables the stacks under it, as on the
+	 * desktop (lnx-window.cpp), and the window that the system would make
+	 * the active one takes the keyboard when the stacks have it. Only when
+	 * it comes onto the screen: showing a window that is there already does
+	 * not activate it on the desktop, so the palette or window the user
+	 * clicked keeps the keyboard (the IDE's Script Editor reopens its
+	 * window while the user types in the Message Box). */
+	OXTOpenStacksEnableForModal(m_handle, false);
+	if (!t_was_visible && OXTEmscriptenStackTakesKeyboard(&m_stack))
+		OXTEmscriptenPassKeyboard(0, t_window);
+}
+
+void
+OXTWebStackWindow::DoClose()
+{
+	/* OXT-Beyond: the stacks that a modal dialog disabled are enabled
+	 * again (the closing stack has left the list), and when the closing
+	 * window has the keyboard, the window that the system would make the
+	 * active one now takes it */
+	OXTOpenStacksEnableForModal(m_handle, true);
+	uint32_t t_next = 0;
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount() && t_next == 0; i++)
+	{
+		OXTStack *t_stack = OXTOpenStacksGet(i);
+		if (t_stack->getw() != nil && t_stack->getw() != m_handle &&
+		    t_stack->isvisible() && OXTEmscriptenStackTakesKeyboard(t_stack) &&
+		    OXTEmscriptenStackTakesEvents(t_stack))
+			t_next = reinterpret_cast<uint32_t>(t_stack->getw());
+	}
+
+	uint32_t t_window = reinterpret_cast<uint32_t>(m_handle);
+	OXTEmscriptenPassKeyboard(t_window, t_next);
+	OXTEmscriptenSetWindowVisible(t_window, false);
+}
+
+void
+OXTWebStackWindow::DoRaise()
+{
+	OXTEmscriptenRaiseWindow(reinterpret_cast<uint32_t>(m_handle));
+}
+
+/* OXT-Beyond: a stack's title (or name) is in its window's title bar, as
+ * on the desktop. The main stack's window is the page's canvas, which has
+ * none: the page's own title is the stack's when it is built. */
+void
+OXTWebStackWindow::DoSetTitle(OXTStringRef p_title)
+{
+	OXTAutoStringRefAsUTF16String t_title;
+	if (!t_title.Lock(p_title))
+		return;
+
+	OXTEmscriptenSetWindowTitle(reinterpret_cast<uint32_t>(m_handle), t_title.Ptr(), t_title.Size());
+}
+
+void
+OXTWebStackWindow::DoSetCursor(OXTCursorRef p_cursor)
+{
+	OXTEmscriptenSetCursor(reinterpret_cast<uint32_t>(m_handle), p_cursor);
+}
+
+void
+OXTWebStackWindow::DoDestroy()
+{
+	OXTEmscriptenDestroyWindow(reinterpret_cast<uint32_t>(m_handle));
+}
+
+/* In points (CSS pixels), whatever the device's pixel scale */
+OXTRectangle
+OXTWebStackWindow::GetRect() const
+{
+	/* (A web worker's stacks have no windows. This is what they have for
+	 * their view) */
+	if (m_handle == nil)
+		return OXTRectangleMake(0, 0, 32, 32);
+
+	return OXTEmscriptenGetWindowRect(reinterpret_cast<uint32_t>(m_handle));
 }
 
 void

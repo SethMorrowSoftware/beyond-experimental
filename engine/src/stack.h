@@ -1299,9 +1299,5 @@ private:
 	void unloadexternals(void);
 
 	void mode_load(void);
-
-	void mode_getrealrect(OXTRectangle& r_rect);
-	void mode_takefocus(void);
-	void mode_setcursor(void);
 };
 #endif

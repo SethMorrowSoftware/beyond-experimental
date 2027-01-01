@@ -87,9 +87,12 @@ public:
 	// What the stack says about its window now
 	OXTWindowTraits GetTraits(void) const;
 
+	OXTRectangle GetRect(void) const override;
 	OXTRectangle GetRectWithFrame(OXTGAffineTransform& x_transform) const override;
 
 protected:
+	// What GetRect says of a window that there is
+	virtual OXTRectangle GetContentRect(void) const = 0;
 	// The rects of the window as the system has it now, without and with its frame
 	virtual void GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const = 0;
 };

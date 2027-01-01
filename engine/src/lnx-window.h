@@ -166,7 +166,6 @@ public:
 	using OXTDesktopStackWindow::OXTDesktopStackWindow;
 
 	void Make(void) override;
-	void Open(bool p_override) override;
 
 	void UpdateStyle(void) override;
 	void UpdateSizeLimits(void) override;
@@ -181,6 +180,17 @@ public:
 	void Paint(OXTRegionRef p_region);
 
 protected:
+	void DoOpen(bool p_override) override;
+	void DoClose(void) override;
+	void DoRaise(void) override;
+	void DoIconify(void) override;
+	void DoUniconify(void) override;
+	void DoSetTitle(OXTStringRef p_title) override;
+	void DoSetCursor(OXTCursorRef p_cursor) override;
+	void DoTakeKeyboard(void) override;
+	void DoDestroy(void) override;
+
+	OXTRectangle GetContentRect(void) const override;
 	void GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const override;
 	void FreeShapeHandle(OXTWindowShape& x_shape) override;
 

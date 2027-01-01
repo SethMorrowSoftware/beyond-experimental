@@ -42,6 +42,7 @@
 #include "resolution.h"
 #include "player.h"
 #include "dispatch.h"
+#include "dragdrop.h"
 #include "redraw.h"
 
 #include "dskstack.h"
@@ -172,6 +173,17 @@ public:
 	void SetOpacity(uint8_t p_level) override;
 
 protected:
+	void DoOpen(bool p_override) override;
+	void DoClose(void) override;
+	void DoRaise(void) override;
+	void DoIconify(void) override;
+	void DoUniconify(void) override;
+	void DoSetTitle(OXTStringRef p_title) override;
+	void DoSetCursor(OXTCursorRef p_cursor) override;
+	void DoTakeKeyboard(void) override;
+	void DoDestroy(void) override;
+
+	OXTRectangle GetContentRect(void) const override;
 	void GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const override;
 	void ShapeChanged(void) override;
 	void FreeShapeHandle(OXTWindowShape& x_shape) override;
@@ -242,10 +254,77 @@ void OXTMacStackWindow::Make(void)
     UpdateDocumentFilename();
 }
 
+////////////////////////////////////////////////////////////////////////////////
+
+void OXTMacStackWindow::DoOpen(bool p_override)
+{
+	// (The stack is not among those that the engine knows)
+	if (OXTdispatcher -> findstackd(m_handle) == nil)
+		return;
+
+	if (m_stack.getmode() != WM_SHEET)
+		OXTPlatformShowWindow(m_handle);
+	else
+		OXTPlatformShowWindowAsSheet(m_handle, m_stack.getparentwindow());
+}
+
+void OXTMacStackWindow::DoClose(void)
+{
+	OXTPlatformHideWindow(m_handle);
+}
+
+void OXTMacStackWindow::DoRaise(void)
+{
+	OXTPlatformRaiseWindow(m_handle);
+}
+
+void OXTMacStackWindow::DoIconify(void)
+{
+	OXTPlatformIconifyWindow(m_handle);
+}
+
+void OXTMacStackWindow::DoUniconify(void)
+{
+	OXTPlatformUniconifyWindow(m_handle);
+}
+
+void OXTMacStackWindow::DoSetTitle(OXTStringRef p_title)
+{
+	OXTPlatformSetWindowProperty(m_handle, kOXTPlatformWindowPropertyTitle, kOXTPlatformPropertyTypeOXTString, &p_title);
+}
+
+void OXTMacStackWindow::DoSetCursor(OXTCursorRef p_cursor)
+{
+	// While something is dragged over the window, the cursor is that of the drag
+	if (OXTDragDropIsTarget())
+		return;
+
+	OXTPlatformSetWindowProperty(m_handle, kOXTPlatformWindowPropertyCursor, kOXTPlatformPropertyTypeCursorRef, &p_cursor);
+}
+
+void OXTMacStackWindow::DoTakeKeyboard(void)
+{
+	OXTPlatformFocusWindow(m_handle);
+}
+
+void OXTMacStackWindow::DoDestroy(void)
+{
+	OXTPlatformReleaseWindow(m_handle);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+OXTRectangle OXTMacStackWindow::GetContentRect(void) const
+{
+	OXTRectangle t_rect;
+	OXTPlatformGetWindowContentRect(m_handle, t_rect);
+	return t_rect;
+}
+
 void OXTMacStackWindow::GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const
 {
 	OXTPlatformGetWindowFrameRect(m_handle, r_frame);
-	OXTscreen->platform_getwindowgeometry(m_handle, r_content);
+	r_content = GetContentRect();
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing

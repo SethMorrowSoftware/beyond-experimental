@@ -62,6 +62,15 @@ OXTRectangle OXTWindowGetRectWithFrame(const OXTRectangle& p_rect, const OXTRect
 						   p_rect.height + (p_frame.height - p_content.height));
 }
 
+OXTRectangle OXTDesktopStackWindow::GetRect(void) const
+{
+	// (Without a user interface no stack has a window. This is what it has for its view then)
+	if (m_handle == nil)
+		return OXTRectangleMake(0, 0, 32, 32);
+
+	return GetContentRect();
+}
+
 // The effective rect of the stack: of its window with the frame. It is the one that the window
 // will have, when that is not the one it has now
 OXTRectangle OXTDesktopStackWindow::GetRectWithFrame(OXTGAffineTransform& x_transform) const
@@ -84,7 +93,7 @@ OXTRectangle OXTDesktopStackWindow::GetRectWithFrame(OXTGAffineTransform& x_tran
 	else
 		// (On Linux this is what the window will have, when the window manager has not
 		// come yet to what it was asked for)
-		/* UNCHECKED */ OXTscreen->platform_getwindowgeometry(m_handle, t_rect);
+		t_rect = GetContentRect();
 
 	return OXTWindowGetRectWithFrame(t_rect, t_content, t_frame);
 }

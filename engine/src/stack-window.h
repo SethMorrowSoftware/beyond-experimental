@@ -70,8 +70,26 @@ public:
 
 	//////////
 
-	// Put it on the screen. The window manager has no part in a menu or a tooltip (p_override)
-	virtual void Open(bool p_override);
+	// Put it on the screen, or take it off. The window manager has no part in a menu or a
+	// tooltip (p_override). Nothing happens, here and down to TakeKeyboard, when there is no
+	// window
+	void Open(bool p_override);
+	void Close(void);
+
+	// In front of the other windows, and made small (an icon, or in the taskbar or the Dock)
+	// and large again
+	void Raise(void);
+	void Iconify(void);
+	void Uniconify(void);
+
+	// What its title bar says, and the cursor that the mouse has over it
+	void SetTitle(OXTStringRef p_title);
+	void SetCursor(OXTCursorRef p_cursor);
+
+	// The keys that a person presses are for this window now
+	void TakeKeyboard(void);
+
+	//////////
 
 	// The stack's mode, decorations or other looks are different now
 	virtual void UpdateStyle(void);
@@ -87,6 +105,9 @@ public:
 
 	// Where the contents are to be
 	virtual void SetRect(const OXTRectangle& p_rect);
+
+	// Where they are now
+	virtual OXTRectangle GetRect(void) const;
 
 	// Where the window is, with its frame. That is where it will be, while the system or the
 	// stack still has that to do. x_transform is the one from the stack to the view, and is
@@ -121,6 +142,17 @@ public:
 	void DestroyShape(void);
 
 protected:
+	// What the system has to do for the functions above. There is a window when these are called
+	virtual void DoOpen(bool p_override);
+	virtual void DoClose(void);
+	virtual void DoRaise(void);
+	virtual void DoIconify(void);
+	virtual void DoUniconify(void);
+	virtual void DoSetTitle(OXTStringRef p_title);
+	virtual void DoSetCursor(OXTCursorRef p_cursor);
+	virtual void DoTakeKeyboard(void);
+	virtual void DoDestroy(void);
+
 	// The window gets the shape that was just set
 	virtual void ShapeChanged(void);
 	// What the system has made of a shape is not needed any more

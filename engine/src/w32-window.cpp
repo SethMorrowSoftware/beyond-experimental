@@ -336,7 +336,7 @@ void OXTWindowsStackWindow::SetOpacity(uint8_t p_level)
 			OXTWin32SetWindowDarkMode((HWND)m_handle->handle.window, t_appearance == kOXTSystemAppearanceDark);
 			
 			// MW-2010-10-22: [[ Bug 8151 ]] Make sure we update the title string.
-			OXTscreen -> setname(m_handle, m_stack.getwindowtitle());
+			DoSetTitle(m_stack.getwindowtitle());
 
 			SetWindowLongPtrA((HWND)m_handle->handle.window, GWLP_USERDATA, m_stack.getrealmode());
 			
@@ -509,7 +509,20 @@ void OXTWindowsStackWindow::GetFrame(OXTRectangle& r_content, OXTRectangle& r_fr
 	RECT wrect;
 	GetWindowRect((HWND)m_handle->handle.window, &wrect);
 	r_frame = OXTscreen->screentologicalrect(OXTRectangleFromWin32RECT(wrect));
-	OXTscreen->platform_getwindowgeometry(m_handle, r_content);
+	r_content = GetContentRect();
+}
+
+OXTRectangle OXTWindowsStackWindow::GetContentRect(void) const
+{
+	RECT t_rect = {};
+	GetClientRect((HWND)m_handle->handle.window, &t_rect);
+	POINT t_origin;
+	t_origin.x = t_rect.left;
+	t_origin.y = t_rect.top;
+	ClientToScreen((HWND)m_handle->handle.window, &t_origin);
+
+	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
+	return OXTscreen->screentologicalrect(OXTRectangleMake(t_origin.x, t_origin.y, t_rect.right - t_rect.left, t_rect.bottom - t_rect.top));
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing
@@ -613,78 +626,37 @@ void OXTWindowsStackWindow::UpdateIgnoresMouse(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.
-void OXTScreenDC::openwindow(Window w, Boolean override)
+void OXTWindowsStackWindow::DoOpen(bool p_override)
 {
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
+	static_cast<OXTScreenDC *>(OXTscreen)->WindowOpens((HWND)m_handle->handle.window);
 
-	OXTStack *t_stack;
-	t_stack = OXTdispatcher -> findstackd(w);
-
-    // If there is a mainwindow callback then disable the mainwindow.
-    OXTMainWindowCallback t_main_window_callback = X_get_screen_options().main_window_callback;
-    if (t_main_window_callback != NULL && !IsWindowVisible((HWND)w->handle.window))
-    {
-        OXTAssert(m_main_window_depth < INT_MAX - 1);
-        m_main_window_depth += 1;
-        if (m_main_window_depth == 1)
-        {
-            m_main_window_current = (HWND)t_main_window_callback();
-            EnableWindow(m_main_window_current, False);
-        }
-        SetWindowLongPtr((HWND)w->handle.window, GWLP_HWNDPARENT, (LONG_PTR)m_main_window_current);
-    }
-
-	if (override)
-		ShowWindow((HWND)w->handle.window, SW_SHOWNA);
+	if (p_override)
+		ShowWindow((HWND)m_handle->handle.window, SW_SHOWNA);
 	else
 		// CW-2015-09-28: [[ Bug 15873 ]] If the stack state is iconic, restore the window minimised.
-		if (t_stack != NULL && t_stack -> getstate(CS_ICONIC))
-			ShowWindow((HWND)w->handle.window, SW_SHOWMINIMIZED);
-		else if (IsIconic((HWND)w->handle.window))
-			ShowWindow((HWND)w->handle.window, SW_RESTORE);
+		if (m_stack.getstate(CS_ICONIC))
+			ShowWindow((HWND)m_handle->handle.window, SW_SHOWMINIMIZED);
+		else if (IsIconic((HWND)m_handle->handle.window))
+			ShowWindow((HWND)m_handle->handle.window, SW_RESTORE);
 		else 
-			ShowWindow((HWND)w->handle.window, SW_SHOW);
+			ShowWindow((HWND)m_handle->handle.window, SW_SHOW);
 
-	if (t_stack != NULL)
-	{
-		if (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL)
-			OXTOpenStacksEnableForModal(w, false);
-	}
+	if (m_stack.getmode() == WM_SHEET || m_stack.getmode() == WM_MODAL)
+		OXTOpenStacksEnableForModal(m_handle, false);
 }
 
 // MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.
-void OXTScreenDC::closewindow(Window w)
+void OXTWindowsStackWindow::DoClose(void)
 {
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	OXTStack *t_stack;
-	t_stack = OXTdispatcher -> findstackd(w);
-
-    // If there is a mainwindow callback then re-enable the mainwindow if at
-    // depth 1.
-    if (X_get_screen_options().main_window_callback != nullptr && IsWindowVisible((HWND)w->handle.window))
-    {
-        OXTAssert(m_main_window_depth > 0);
-        m_main_window_depth -= 1;
-        if (m_main_window_depth == 0 &&
-            m_main_window_current != nullptr)
-        {
-            EnableWindow(m_main_window_current, True);
-            m_main_window_current = nullptr;
-        }
-    }
+	static_cast<OXTScreenDC *>(OXTscreen)->WindowCloses((HWND)m_handle->handle.window);
 
 	// If we are a sheet or a modal dialog we need to ensure we enable the right windows
 	// and activate the next obvious window.
-	if (t_stack != NULL && (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL))
+	if (m_stack.getmode() == WM_SHEET || m_stack.getmode() == WM_MODAL)
 	{
 		// By default we will activate the (sheet's) parent...
 		OXTStack *t_parent;
-		t_parent = OXTdispatcher -> findstackd(t_stack -> getparentwindow());
+		t_parent = OXTdispatcher -> findstackd(m_stack.getparentwindow());
 
 		// However modals do not a have a parent so we search...
 		OXTStack *t_visual_parent;
@@ -697,7 +669,7 @@ void OXTScreenDC::closewindow(Window w)
 			{
 				// Ignore the stack we are closing...
 				OXTStack *t_other_stack = OXTOpenStacksGet(i);
-				if (t_other_stack == t_stack)
+				if (t_other_stack == &m_stack)
 					continue;
 
 				// The stack should be activated if either:
@@ -725,7 +697,7 @@ void OXTScreenDC::closewindow(Window w)
 			t_visual_parent = t_parent;
 		
 		// Ask the stacklist to iterate through and enable/disable windows as appropriate
-		OXTOpenStacksEnableForModal(w, true);
+		OXTOpenStacksEnableForModal(m_handle, true);
 
 		// If the dialog is the active window then we have to ensure we activate
 		// the next one in the chain - but atomically to stop window flicker!
@@ -734,58 +706,33 @@ void OXTScreenDC::closewindow(Window w)
 		// stack for us to fall back to. Therefore, we just fall through to
 		// the default behaviour of just hiding the window.
 		//
-		if (GetActiveWindow() == (HWND)w -> handle . window && t_visual_parent != NULL)
+		if (GetActiveWindow() == (HWND)m_handle -> handle . window && t_visual_parent != NULL)
 		{
 			HDWP t_dwp;
 			t_dwp = BeginDeferWindowPos(2);
-			DeferWindowPos(t_dwp, (HWND)w -> handle . window, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
-			DeferWindowPos(t_dwp, (HWND)t_visual_parent -> getwindow() -> handle . window, GetWindow((HWND)w -> handle . window, GW_HWNDPREV), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+			DeferWindowPos(t_dwp, (HWND)m_handle -> handle . window, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
+			DeferWindowPos(t_dwp, (HWND)t_visual_parent -> getwindow() -> handle . window, GetWindow((HWND)m_handle -> handle . window, GW_HWNDPREV), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 			EndDeferWindowPos(t_dwp);
 			return;
 		}
 	}
 	
-	ShowWindow((HWND)w->handle.window, SW_HIDE);
+	ShowWindow((HWND)m_handle->handle.window, SW_HIDE);
 }
 
-void OXTScreenDC::destroywindow(Window &w)
+void OXTWindowsStackWindow::DoRaise(void)
 {
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	DestroyWindow((HWND)w->handle.window);
-	delete w;
-	w = DNULL;
+	SetWindowPos((HWND)m_handle->handle.window, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
-void OXTScreenDC::raisewindow(Window w)
+void OXTWindowsStackWindow::DoIconify(void)
 {
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	if (w != nil)
-		SetWindowPos((HWND)w->handle.window, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-
+	ShowWindow((HWND)m_handle->handle.window, SW_MINIMIZE);
 }
 
-void OXTScreenDC::iconifywindow(Window w)
+void OXTWindowsStackWindow::DoUniconify(void)
 {
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	ShowWindow((HWND)w->handle.window, SW_MINIMIZE);
-}
-
-void OXTScreenDC::uniconifywindow(Window w)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	ShowWindow((HWND)w->handle.window, SW_RESTORE);
+	ShowWindow((HWND)m_handle->handle.window, SW_RESTORE);
 }
 
 // MW-2007-07-09: [[ Bug 3226 ]] Updated to convert UTF-8 title to appropriate
@@ -797,63 +744,98 @@ void OXTScreenDC::uniconifywindow(Window w)
 //   logic doesn't work :o(. Therefore I'm removing this for now and have instead
 //   added a bit to 'revRuntimeBehaviour' which allows turning off creation of
 //   unicode windows.
-void OXTScreenDC::setname(Window w, OXTStringRef newname)
+void OXTWindowsStackWindow::DoSetTitle(OXTStringRef p_title)
 {
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	if (IsWindowUnicode((HWND)w -> handle . window))
+	if (IsWindowUnicode((HWND)m_handle -> handle . window))
 	{
 		// If the name begins with an RTL character, force windows to interpret
         // it as such by pre-pending an RTL embedding (RTL) control.
-        OXTAutoStringRef t_newname;
-        if (OXTBidiFirstStrongIsolate(newname, 0) != 0)
+        OXTAutoStringRef t_title;
+        if (OXTBidiFirstStrongIsolate(p_title, 0) != 0)
         {
-            /* UNCHECKED */ OXTStringMutableCopy(newname, &t_newname);
-            /* UNCHECKED */ OXTStringPrependChar(*t_newname, 0x202B);
+            /* UNCHECKED */ OXTStringMutableCopy(p_title, &t_title);
+            /* UNCHECKED */ OXTStringPrependChar(*t_title, 0x202B);
         }
         else
         {
-            t_newname = newname;
+            t_title = p_title;
         }
         
-        OXTAutoStringRefAsWString t_newname_w;
-		/* UNCHECKED */ t_newname_w . Lock(*t_newname);
-		SetWindowTextW((HWND)w -> handle . window, *t_newname_w);
+        OXTAutoStringRefAsWString t_title_w;
+		/* UNCHECKED */ t_title_w . Lock(*t_title);
+		SetWindowTextW((HWND)m_handle -> handle . window, *t_title_w);
 	}
 	else
 	{
-		OXTAutoStringRefAsCString t_newname_a;
-		/* UNCHECKED */ t_newname_a . Lock(newname);
-		SetWindowTextA((HWND)w->handle.window, *t_newname_a);
+		OXTAutoStringRefAsCString t_title_a;
+		/* UNCHECKED */ t_title_a . Lock(p_title);
+		SetWindowTextA((HWND)m_handle->handle.window, *t_title_a);
 	}
 }
 
-void OXTScreenDC::setinputfocus(Window w)
+void OXTWin32SetCursor(OXTCursorRef p_cursor)
 {
-	SetFocus((HWND)w->handle.window);
+	if (p_cursor == nil || p_cursor -> kind == kOXTCursorNone)
+		SetCursor(NULL);
+	else if (p_cursor -> kind == kOXTCursorStandard)
+		SetCursor(LoadCursorA(nil, p_cursor -> standard));
+	else
+		SetCursor(p_cursor -> custom);
 }
 
-bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &drect)
-{//get the client window's geometry in screen coord
-	if (w == DNULL || w->handle.window == 0)
-		return false;
-	RECT wrect;
-	GetClientRect((HWND)w->handle.window, &wrect);
-	POINT p;
-	p.x = wrect.left;
-	p.y = wrect.top;
-	ClientToScreen((HWND)w->handle.window, &p);
-
-	OXTRectangle t_rect;
-	t_rect = OXTRectangleMake(p.x, p.y, wrect.right - wrect.left, wrect.bottom - wrect.top);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-	drect = screentologicalrect(t_rect);
-
-	return true;
+void OXTWindowsStackWindow::DoSetCursor(OXTCursorRef p_cursor)
+{
+	OXTWin32SetCursor(p_cursor);
 }
+
+void OXTWindowsStackWindow::DoTakeKeyboard(void)
+{
+	SetFocus((HWND)m_handle->handle.window);
+}
+
+void OXTWindowsStackWindow::DoDestroy(void)
+{
+	DestroyWindow((HWND)m_handle->handle.window);
+	delete m_handle;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The main window of the program that has this engine in it (the main_window_callback of its
+// options) takes no mouse and no keys while a stack has a window on the screen, and is the
+// owner of that.
+
+void OXTScreenDC::WindowOpens(HWND p_window)
+{
+	OXTMainWindowCallback t_main_window_callback = X_get_screen_options().main_window_callback;
+	if (t_main_window_callback == nullptr || IsWindowVisible(p_window))
+		return;
+
+	OXTAssert(m_main_window_depth < INT_MAX - 1);
+	m_main_window_depth += 1;
+	if (m_main_window_depth == 1)
+	{
+		m_main_window_current = (HWND)t_main_window_callback();
+		EnableWindow(m_main_window_current, False);
+	}
+	SetWindowLongPtr(p_window, GWLP_HWNDPARENT, (LONG_PTR)m_main_window_current);
+}
+
+void OXTScreenDC::WindowCloses(HWND p_window)
+{
+	if (X_get_screen_options().main_window_callback == nullptr || !IsWindowVisible(p_window))
+		return;
+
+	OXTAssert(m_main_window_depth > 0);
+	m_main_window_depth -= 1;
+	if (m_main_window_depth == 0 && m_main_window_current != nullptr)
+	{
+		EnableWindow(m_main_window_current, True);
+		m_main_window_current = nullptr;
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 uintptr_t OXTScreenDC::dtouint(Drawable d)
 {

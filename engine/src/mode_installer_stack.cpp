@@ -48,19 +48,4 @@ void OXTStack::mode_load(void)
 {
 }
 
-void OXTStack::mode_getrealrect(OXTRectangle& r_rect)
-{
-	OXTscreen->getwindowgeometry(m_window->GetHandle(), r_rect);
-}
-
-void OXTStack::mode_takefocus(void)
-{
-	OXTscreen->setinputfocus(m_window->GetHandle());
-}
-
-void OXTStack::mode_setcursor(void)
-{
-	OXTscreen->setcursor(m_window->GetHandle(), cursor);
-}
-
 ////////////////////////////////////////////////////////////////////////////////

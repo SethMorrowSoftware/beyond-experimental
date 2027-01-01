@@ -112,6 +112,14 @@ void OXTEmscriptenSetWindowRect(uint32_t p_window_id, const OXTRectangle &p_rect
 /* OXT-Beyond: where the window is with its frame */
 OXTRectangle OXTEmscriptenGetWindowFrameRect(uint32_t p_window_id);
 
+/* The cursor that the mouse has over a window (em-dc.cpp) */
+void OXTEmscriptenSetCursor(uint32_t p_window, OXTCursorRef p_cursor);
+
+/* Whether a stack takes the user's mouse and keys, and whether its window
+ * has the keyboard when it opens (em-dc.cpp) */
+bool OXTEmscriptenStackTakesEvents(OXTStack *p_stack);
+bool OXTEmscriptenStackTakesKeyboard(OXTStack *p_stack);
+
 /* ----------------------------------------------------------------
  * The page's dialogs (em-dialog.js)
  * ---------------------------------------------------------------- */
@@ -191,13 +199,6 @@ public:
 	Boolean close(Boolean force);
 
 	/* ---------- Window management */
-	virtual void openwindow(Window p_window, Boolean override);
-	virtual void closewindow(Window p_window);
-	virtual void destroywindow(Window & x_window);
-	virtual void raisewindow(Window p_window);
-	virtual bool platform_getwindowgeometry(Window p_window,
-	                                        OXTRectangle & r_rect);
-
 	uintptr_t dtouint(Drawable d);
 	Boolean uinttowindow(uintptr_t, Window &w);
     void* GetNativeWindowHandle(Window p_window);
@@ -233,9 +234,6 @@ public:
      * (em-dc.js) */
     virtual OXTImageBitmap *snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size);
 
-    /* OXT-Beyond: a stack's title, in its window's title bar (em-dc.js) */
-    virtual void setname(Window window, OXTStringRef newname);
-
     /* OXT-Beyond: the systemAppearance: the browser's colour scheme on a
      * page that asks for it, and else light, as before (em-dc.js) */
     virtual void getsystemappearance(OXTSystemAppearance &r_appearance);
@@ -250,7 +248,6 @@ public:
 
     /* Cursors: the canvases' CSS cursors */
     virtual void resetcursors();
-    virtual void setcursor(Window w, OXTCursorRef c);
     virtual OXTCursorRef createcursor(OXTImageBitmap *image, int2 xhot, int2 yhot);
     virtual void freecursor(OXTCursorRef c);
 

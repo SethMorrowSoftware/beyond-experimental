@@ -679,7 +679,7 @@ void OXTStack::finishclosing(void)
 	OXTOpenStacksRemove(this);
 	if (haswindow())
 	{
-		OXTscreen->closewindow(m_window->GetHandle());
+		m_window->Close();
 		if (mode == WM_MODAL || mode == WM_SHEET)
 			OXTscreen->closemodal();
 		if (iconid != 0)

@@ -70,7 +70,6 @@ public:
 		OXTStackWindow::Detach();
 	}
 
-	void Open(bool p_override) override { *m_log += p_override ? "open-menu " : "open "; }
 	void UpdateStyle(void) override { *m_log += "style "; }
 	void UpdateSizeLimits(void) override { *m_log += "limits "; }
 	void SetEnabled(bool p_enabled) override { *m_log += p_enabled ? "enable " : "disable "; }
@@ -84,6 +83,22 @@ public:
 	void SetOpacity(uint8_t p_opacity) override { *m_log += "opacity(" + std::to_string(p_opacity) + ") "; }
 
 protected:
+	void DoOpen(bool p_override) override { *m_log += p_override ? "open-menu " : "open "; }
+	void DoClose(void) override { *m_log += "close "; }
+	void DoRaise(void) override { *m_log += "raise "; }
+	void DoIconify(void) override { *m_log += "iconify "; }
+	void DoUniconify(void) override { *m_log += "uniconify "; }
+	void DoSetCursor(OXTCursorRef p_cursor) override { *m_log += p_cursor != nil ? "cursor " : "no-cursor "; }
+	void DoTakeKeyboard(void) override { *m_log += "keyboard "; }
+	void DoDestroy(void) override { *m_log += "destroy "; }
+
+	void DoSetTitle(OXTStringRef p_title) override
+	{
+		OXTAutoStringRefAsUTF8String t_title;
+		/* UNCHECKED */ t_title . Lock(p_title);
+		*m_log += "title(" + std::string(*t_title) + ") ";
+	}
+
 	void ShapeChanged(void) override { *m_log += "shape "; }
 	void FreeShapeHandle(OXTWindowShape& x_shape) override { *m_log += "no-shape(" + std::to_string(x_shape . width) + ") "; }
 
@@ -160,7 +175,16 @@ TEST_F(StackWindows, ASystemWithoutWindows)
 	t_window . UpdateIgnoresMouse();
 	t_window . UpdateDocumentFilename();
 	t_window . SetEnabled(false);
+	t_window . Open(false);
+	t_window . Raise();
+	t_window . Iconify();
+	t_window . Uniconify();
+	t_window . SetTitle(kOXTEmptyString);
+	t_window . SetCursor(nil);
+	t_window . TakeKeyboard();
+	t_window . Close();
 	t_window . SetRect(OXTU_make_rect(1, 2, 3, 4));
+	EXPECT_TRUE(OXTU_equal_rect(kOXTEmptyRectangle, t_window . GetRect()));
 	t_window . SetOpacity(100);
 	t_window . Draw(nil);
 	t_window . PrepareForEffect(OXTU_make_rect(0, 0, 10, 10));
@@ -194,6 +218,7 @@ TEST_F(StackWindows, MadeAndDestroyed)
 	t_stack -> stop_externals();
 	EXPECT_EQ("detach", t_stack -> asked_for());
 	t_stack -> destroywindow();
+	EXPECT_EQ("destroy", t_stack -> asked_for());
 	EXPECT_FALSE(t_stack -> haswindow());
 	t_stack -> destroywindow();
 	EXPECT_EQ("", t_stack -> asked_for());
@@ -213,7 +238,7 @@ TEST_F(StackWindows, MadeAnewWhenTheStackOpens)
 	EXPECT_TRUE(t_stack -> createwindow());
 	t_stack -> asked_for();
 	t_stack -> remakewindow();
-	EXPECT_EQ("detach", t_stack -> asked_for());
+	EXPECT_EQ("detach destroy", t_stack -> asked_for());
 	EXPECT_FALSE(t_stack -> haswindow());
 	delete t_stack;
 }
@@ -256,6 +281,41 @@ TEST_F(StackWindows, Opened)
 	t_stack -> enablewindow(false);
 	t_stack -> enablewindow(true);
 	EXPECT_EQ("disable enable", t_stack -> asked_for());
+	delete t_stack;
+}
+
+// What a stack has its window do. The system hears nothing of it while there is none, as in an
+// engine that was started without a user interface
+TEST_F(StackWindows, AskedOnlyWhileThereIsOne)
+{
+	StackWithNotedWindow *t_stack = new StackWithNotedWindow;
+	OXTStackWindow& t_window = t_stack -> getstackwindow();
+	auto ask_for_all = [&t_window]
+	{
+		t_window . Open(false);
+		t_window . SetTitle(OXTSTR("One"));
+		t_window . TakeKeyboard();
+		t_window . SetCursor(nil);
+		t_window . Iconify();
+		t_window . Uniconify();
+		t_window . Raise();
+		t_window . Close();
+	};
+
+	ask_for_all();
+	EXPECT_EQ("", t_stack -> asked_for());
+
+	EXPECT_TRUE(t_stack -> createwindow());
+	t_stack -> asked_for();
+	ask_for_all();
+	EXPECT_EQ("open title(One) keyboard no-cursor iconify uniconify raise close", t_stack -> asked_for());
+	t_stack -> raise();
+	EXPECT_EQ("raise", t_stack -> asked_for());
+
+	t_window . Destroy();
+	EXPECT_EQ("destroy", t_stack -> asked_for());
+	ask_for_all();
+	EXPECT_EQ("", t_stack -> asked_for());
 	delete t_stack;
 }
 
@@ -302,7 +362,7 @@ TEST_F(StackWindows, Shaped)
 	t_stack -> asked_for();
 	std::shared_ptr<std::string> t_log = t_stack -> m_log;
 	delete t_stack;
-	EXPECT_EQ("no-shape(3) ", *t_log);
+	EXPECT_EQ("no-shape(3) destroy ", *t_log);
 }
 
 #if defined(_DESKTOP)

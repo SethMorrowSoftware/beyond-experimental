@@ -51,6 +51,17 @@ public:
 	void GetStyle(uint32_t& r_style, uint32_t& r_ex_style) const;
 
 protected:
+	void DoOpen(bool p_override) override;
+	void DoClose(void) override;
+	void DoRaise(void) override;
+	void DoIconify(void) override;
+	void DoUniconify(void) override;
+	void DoSetTitle(OXTStringRef p_title) override;
+	void DoSetCursor(OXTCursorRef p_cursor) override;
+	void DoTakeKeyboard(void) override;
+	void DoDestroy(void) override;
+
+	OXTRectangle GetContentRect(void) const override;
 	void GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const override;
 	void FreeShapeHandle(OXTWindowShape& x_shape) override;
 

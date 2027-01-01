@@ -462,9 +462,7 @@ OXTRectangle OXTStack::view_setstackviewport(const OXTRectangle &p_rect)
 
 void OXTStack::view_configure(bool p_user)
 {
-	OXTRectangle t_view_rect;
-	mode_getrealrect(t_view_rect);
-	view_configure_with_rect(p_user, t_view_rect);
+	view_configure_with_rect(p_user, m_window->GetRect());
 }
 
 void OXTStack::view_configure_with_rect(bool p_user, const OXTRectangle& p_view_rect)

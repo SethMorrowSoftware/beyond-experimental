@@ -30,6 +30,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stack.h"
 #include "stack-window.h"
+#ifdef _MOBILE
+#include "mblstack.h"
+#endif
 #include "dispatch.h"
 #include "aclip.h"
 #include "vclip.h"
@@ -260,7 +263,7 @@ void OXTStack::setcursor(OXTCursorRef newcursor, Boolean force)
 	if (force || cursor != newcursor)
 	{
 		cursor = newcursor;
-		mode_setcursor();
+		m_window->SetCursor(cursor);
 	}
 }
 
@@ -477,7 +480,7 @@ Boolean OXTStack::takewindow(OXTStack *sptr)
 	// The other stack has no window any more, so nothing says later that its
 	// window closes. It must leave the list of windows here: it stayed, and
 	// came to the front, closed or deleted, when this one's window closed.
-	OXTscreen -> closewindow((Window)sptr);
+	static_cast<OXTMobileStackWindow&>(*sptr->m_window).LeaveScreen();
 #endif
     
 	// IM-2016-08-16: [[ Bug 18153 ]] send OnAttach to this stack
@@ -557,7 +560,7 @@ void OXTStack::kfocusset(OXTControl *target)
 	        && !(state & (CS_NO_FOCUS | CS_KFOCUSED | CS_LOCK_SCREEN
 	                      | CS_ICONIC | CS_IGNORE_CLOSE)))
 	{
-		mode_takefocus();
+		m_window->TakeKeyboard();
 		OXTscreen->waitfocus();
 	}
 
@@ -1574,7 +1577,7 @@ void OXTStack::setwindowname()
 	if (!OXTStringIsEqualTo(*newname, titlestring, kOXTStringOptionCompareExact))
 	{
 		OXTValueAssign(titlestring, *newname);
-		OXTscreen->setname(m_window->GetHandle(), titlestring);
+		m_window->SetTitle(titlestring);
 	}
 	
 	state &= ~CS_TITLE_CHANGED;
@@ -1590,7 +1593,7 @@ void OXTStack::reopenwindow()
 
 	// MW-2006-05-23: Only close and open the window if it is visible
 	if (getflag(F_VISIBLE))
-		OXTscreen->closewindow(m_window->GetHandle());
+		m_window->Close();
 
 	destroywindow();
 	OXTValueAssign(titlestring, kOXTEmptyString);
@@ -1694,7 +1697,7 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 			// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 			if (state & CS_ICONIC)
 			{
-				OXTscreen->uniconifywindow(m_window->GetHandle());
+				m_window->Uniconify();
 				state &= ~CS_ICONIC;
 			}
 			else if (!(state & CS_LOCK_SCREEN) && !OXTRedrawIsScreenLocked())
@@ -1703,7 +1706,7 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 				//   list to before raising windows.
 				t_topped = true;
 				OXTOpenStacksTop(this);
-				OXTscreen->raisewindow(m_window->GetHandle());
+				m_window->Raise();
 				if (mode < WM_PULLDOWN && mode != WM_PALETTE)
 					kfocusset(NULL);
 			}

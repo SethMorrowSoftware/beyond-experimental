@@ -28,8 +28,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "mblstack.h"
 #include "region.h"
+#include "uidc.h"
 #include "graphics.h"
 #include "graphics_util.h"
+
+#include "globals.h"
 
 #include "mblandroidutil.h"
 #include "mblandroidthreads.h"
@@ -397,6 +400,11 @@ protected:
 		glDeleteTextures(1, &t_texture);
 	}
 };
+
+OXTRectangle OXTMobileStackWindow::GetRect(void) const
+{
+	return OXTscreen->screentologicalrect(OXTAndroidWindowGetBounds());
+}
 
 void OXTMobileStackWindow::DrawOnScreen(OXTRegionRef p_region)
 {

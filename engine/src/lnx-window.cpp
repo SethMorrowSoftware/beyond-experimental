@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "globals.h"
 #include "currentstacks.h"
+#include "cursors.h"
 #include "startup.h"
 #include "interface-settings.h"
 #include "inputstate.h"
@@ -750,6 +751,17 @@ void OXTLinuxStackWindow::FreeShapeHandle(OXTWindowShape& x_shape)
 	}
 }
 
+OXTRectangle OXTLinuxStackWindow::GetContentRect(void) const
+{
+	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
+	// what it was asked for. A stack that a script closed, moved and opened at
+	// once had its old rect back in its openStack handler
+	OXTRectangle t_rect;
+	if (!get_expected_rect(m_handle, t_rect))
+		static_cast<OXTScreenDC *>(OXTscreen)->device_getwindowgeometry(m_handle, t_rect);
+	return OXTscreen->screentologicalrect(t_rect);
+}
+
 void OXTLinuxStackWindow::GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const
 {
 	OXTScreenDC *t_screen;
@@ -859,7 +871,7 @@ void OXTLinuxStackWindow::SetRectOnScreen(const OXTRectangle &p_rect,
         gdk_window_unfullscreen(m_handle);
 }
 
-void OXTLinuxStackWindow::Open(bool p_override)
+void OXTLinuxStackWindow::DoOpen(bool p_override)
 {
 	// MW-2010-11-29: Make sure we reset the geometry on the window before
 	//   it gets mapped - otherwise we will get upward drift due to StaticGravity
@@ -868,7 +880,7 @@ void OXTLinuxStackWindow::Open(bool p_override)
 	// startUpIconic: open the window minimised. For a window that isn't
 	// mapped yet, GDK makes this its initial state when it is shown.
 	if (m_stack.getflag(F_START_UP_ICONIC) && !gdk_window_is_visible(m_handle))
-		OXTscreen -> iconifywindow(m_handle);
+		DoIconify();
 	// OXT-Beyond: a window that was on the screen before is asked for its
 	// rect again, also when nothing has changed: the window manager moves it
 	// as it takes it out of its frame (OXTLinuxWindowRequests)
@@ -880,8 +892,69 @@ void OXTLinuxStackWindow::Open(bool p_override)
 		t_requests.opens(OXTscreen->clocktime());
 		static_cast<OXTScreenDC *>(OXTscreen)->LookAtWindowsLater();
 	}
-	OXTscreen -> openwindow(m_handle, p_override);
+
+	// OXT-Beyond: (see there. The window manager has no part in a menu)
+	extern void OXTLinuxWindowOpensAgain(GdkWindow *p_window);
+	if (!p_override && !gdk_window_is_visible(m_handle))
+		OXTLinuxWindowOpensAgain(m_handle);
+
+	gdk_window_show(m_handle);
+	OXTOpenStacksEnableForModal(m_handle, false);
 	SetOwner();
+}
+
+void OXTLinuxStackWindow::DoClose(void)
+{
+	OXTOpenStacksEnableForModal(m_handle, true);
+	extern void OXTLinuxWindowClose(GdkWindow *p_window);
+	OXTLinuxWindowClose(m_handle);
+}
+
+void OXTLinuxStackWindow::DoRaise(void)
+{
+	gdk_window_raise(m_handle);
+}
+
+void OXTLinuxStackWindow::DoIconify(void)
+{
+	gdk_window_iconify(m_handle);
+}
+
+void OXTLinuxStackWindow::DoUniconify(void)
+{
+	gdk_window_deiconify(m_handle);
+}
+
+void OXTLinuxStackWindow::DoSetTitle(OXTStringRef p_title)
+{
+	OXTAutoStringRefAsUTF8String t_title;
+	/* UNCHECKED */ t_title . Lock(p_title);
+
+	gdk_window_set_title(m_handle, *t_title);
+}
+
+void OXTLinuxStackWindow::DoSetCursor(OXTCursorRef p_cursor)
+{
+	if (p_cursor == nil)
+		p_cursor = OXTCursorsGetStandard(PI_NONE);
+
+	if (p_cursor != nil)
+	{
+		if (p_cursor -> handle != nil)
+			gdk_window_set_cursor(m_handle, p_cursor->handle);
+
+		gdk_display_flush(static_cast<OXTScreenDC *>(OXTscreen)->getDisplay());
+	}
+}
+
+void OXTLinuxStackWindow::DoTakeKeyboard(void)
+{
+	gdk_window_focus(m_handle, OXTInputGetEventTime());
+}
+
+void OXTLinuxStackWindow::DoDestroy(void)
+{
+	gdk_window_destroy(m_handle);
 }
 
 void OXTLinuxStackWindow::SetOpacity(uint8_t p_level)
@@ -912,71 +985,6 @@ void OXTLinuxStackWindow::SetEnabled(bool p_enable)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void OXTScreenDC::openwindow(Window window, Boolean override)
-{
-	// OXT-Beyond: (see there. The window manager has no part in a menu)
-	extern void OXTLinuxWindowOpensAgain(GdkWindow *p_window);
-	if (!override && !gdk_window_is_visible(window))
-		OXTLinuxWindowOpensAgain(window);
-
-    gdk_window_show(window);
-	OXTOpenStacksEnableForModal(window, false);
-}
-
-void OXTScreenDC::closewindow(Window window)
-{
-	OXTOpenStacksEnableForModal(window, true);
-	extern void OXTLinuxWindowClose(GdkWindow *p_window);
-	OXTLinuxWindowClose(window);
-}
-
-void OXTScreenDC::destroywindow(Window &window)
-{
-	gdk_window_destroy(window);
-	window = DNULL;
-}
-
-void OXTScreenDC::raisewindow(Window window)
-{
-	gdk_window_raise(window);
-}
-
-void OXTScreenDC::iconifywindow(Window window)
-{
-	gdk_window_iconify(window);
-}
-
-void OXTScreenDC::uniconifywindow(Window window)
-{
-	gdk_window_deiconify(window);
-}
-
-void OXTScreenDC::setname(Window window, OXTStringRef newname)
-{
-	OXTAutoStringRefAsUTF8String t_newname_utf8;
-	/* UNCHECKED */ t_newname_utf8 . Lock(newname);
-	
-	gdk_window_set_title(window, *t_newname_utf8);
-}
-
-void OXTScreenDC::setinputfocus(Window window)
-{
-	gdk_window_focus(window, OXTInputGetEventTime());
-}
-
-// OXT-Beyond: [[ HiDPI ]] The window's geometry in logical coords
-bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &r_rect)
-{
-	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
-	// what it was asked for. A stack that a script closed, moved and opened at
-	// once had its old rect back in its openStack handler
-	if (!get_expected_rect(w, r_rect) &&
-		!device_getwindowgeometry(w, r_rect))
-		return false;
-	r_rect = screentologicalrect(r_rect);
-	return true;
-}
 
 bool OXTScreenDC::device_getwindowgeometry(Window w, OXTRectangle &drect)
 {

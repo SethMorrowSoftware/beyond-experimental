@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "dispatch.h"
 #include "stack.h"
+#include "stack-window.h"
 #include "text.h"
 #include "osspec.h"
 
@@ -55,7 +56,7 @@ void OXTOpenStacksShowPalette(OXTStack *p_palette, bool p_show)
 	if (p_show)
 		p_palette -> openwindow(False);
 	else
-		OXTscreen->closewindow(p_palette->getw());
+		p_palette->getstackwindow().Close();
 }
 
 // OXT-Beyond: the IDE's window class ("livecodecommunity_9_7_1_BeyondEngine")

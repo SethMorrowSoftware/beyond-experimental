@@ -645,7 +645,7 @@ void OXTStack::SetVisible(OXTExecContext& ctxt, uint32_t part, bool setting)
 		else
 		{
 			OXTCardGetHost() -> ForgetCard(curcard);
-			OXTscreen->closewindow(m_window->GetHandle());
+			m_window->Close();
 		}
 		OXTscreen->sync(getw());
         
@@ -1143,9 +1143,9 @@ void OXTStack::SetIconic(OXTExecContext& ctxt, bool setting)
             // need to check X11 to make sure OXTStack::iconify() (in stack2.cpp) is called when this prop is set
             m_window->UpdateStyle();
             if (newstate & CS_ICONIC)
-                OXTscreen->iconifywindow(m_window->GetHandle());
+                m_window->Iconify();
             else
-                OXTscreen->uniconifywindow(m_window->GetHandle());
+                m_window->Uniconify();
         }
 	}
 }

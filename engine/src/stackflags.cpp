@@ -230,7 +230,7 @@ void OXTU_unwatchcursor(OXTStack *sptr, Boolean force)
 
 void OXTStack::raise()
 {
-	OXTscreen->raisewindow(m_window->GetHandle());
+	m_window->Raise();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

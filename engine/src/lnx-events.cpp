@@ -317,7 +317,7 @@ void OXTScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
         Window t_target = OXTLinuxGetFocusOfBackdrop();
         if (t_target != nil)
         {
-            setinputfocus(t_target);
+            gdk_window_focus(t_target, OXTInputGetEventTime());
             if (t_target != OXTDebugger::GetWindow())
                 OXTdispatcher->wkfocus(t_target);
         }
