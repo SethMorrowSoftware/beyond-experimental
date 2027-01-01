@@ -413,7 +413,7 @@ OXTScreenDC::openwindow(Window p_window,
 
 	/* Set up view to match window, as far as possible. The window's rect
 	 * is in points (CSS pixels); its canvas has as many pixels as the
-	 * device has there (OXTStack::view_device_updatewindow()). */
+	 * device has there (OXTWebStackWindow::Draw()). */
 	OXTEmscriptenSetWindowRect(t_window, t_stack->view_getrect());
 
 	t_stack->view_configure(true);

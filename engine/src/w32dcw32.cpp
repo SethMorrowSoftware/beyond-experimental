@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "w32-appearance.h"
 #include "w32dc.h"
+#include "w32-window.h"
 #include "dskw32wait.h"
 #include "socket.h"
 
@@ -358,7 +359,7 @@ LRESULT CALLBACK OXTWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			OXTStack *t_stack;
 			t_stack = OXTdispatcher -> findstackd(dw);
 			if (t_stack != nil)
-				t_stack -> onpaint();
+				static_cast<OXTWindowsStackWindow&>(t_stack -> getstackwindow()).Paint();
 		}
 		break;
 
@@ -475,7 +476,7 @@ LRESULT CALLBACK OXTWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	case WM_GETMINMAXINFO:
 		target = OXTdispatcher->findstackd(dw);
 		if (target != NULL)
-			target->constrain(lParam);
+			static_cast<OXTWindowsStackWindow&>(target->getstackwindow()).Constrain(lParam);
 		break;
 	case WM_ERASEBKGND:
 		break;

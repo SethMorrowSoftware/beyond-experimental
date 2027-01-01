@@ -815,7 +815,7 @@ void OXTScreenDC::expose()
             break;
         
 		if (t_stack != nil)
-			t_stack -> onexpose((OXTRegionRef)t_dirty);
+			static_cast<OXTLinuxStackWindow&>(t_stack -> getstackwindow()).Paint((OXTRegionRef)t_dirty);
         
 		OXTGRegionDestroy(t_dirty);
     }

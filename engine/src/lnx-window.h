@@ -159,4 +159,40 @@ OXTLinuxWindowStyle OXTLinuxGetWindowStyle(const OXTWindowTraits& p_traits);
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The window that GDK has for a stack
+class OXTLinuxStackWindow: public OXTDesktopStackWindow
+{
+public:
+	using OXTDesktopStackWindow::OXTDesktopStackWindow;
+
+	void Make(void) override;
+	void Open(bool p_override) override;
+
+	void UpdateStyle(void) override;
+	void UpdateSizeLimits(void) override;
+	void SetEnabled(bool p_enable) override;
+
+	void SetRect(const OXTRectangle& p_rect) override;
+	void Draw(OXTRegionRef p_region) override;
+	void SetOpacity(uint8_t p_level) override;
+
+	// What is in this region of it, in the pixels of its surface, has to be drawn: GDK says so,
+	// or the stack does (Draw)
+	void Paint(OXTRegionRef p_region);
+
+protected:
+	void GetFrame(OXTRectangle& r_content, OXTRectangle& r_frame) const override;
+	void FreeShapeHandle(OXTWindowShape& x_shape) override;
+
+private:
+	// A dialog stays in front of the window that it belongs to
+	void SetOwner(void);
+
+	// In the screen's pixels, and in those of the surface
+	void SetRectOnScreen(const OXTRectangle& p_rect, uint32_t p_minwidth, uint32_t p_minheight, uint32_t p_maxwidth, uint32_t p_maxheight);
+	void DrawOnScreen(OXTRegionRef p_region);
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif

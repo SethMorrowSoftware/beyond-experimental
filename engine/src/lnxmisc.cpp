@@ -420,7 +420,7 @@ static OXTStack *OXTLinuxWindowGetOwner(GdkWindow *p_window)
 }
 
 // OXT-Beyond: a stack that opens while the backdrop is shown belongs to that, or it can
-// end up behind it. A new window does (OXTStack::realize), but one that was made before the
+// end up behind it. A new window does (OXTLinuxStackWindow::Make), but one that was made before the
 // backdrop, for a stack that was closed since, belonged to none.
 void OXTLinuxWindowPutOnBackdrop(Window_mode p_mode, GdkWindow *p_window)
 {

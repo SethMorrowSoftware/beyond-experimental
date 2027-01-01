@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "lockmessages.h"
 #include "stack.h"
+#include "stack-window.h"
 #include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -73,17 +74,17 @@ void OXTStack::mode_load(void)
 
 void OXTStack::mode_getrealrect(OXTRectangle& r_rect)
 {
-	OXTscreen->getwindowgeometry(window, r_rect);
+	OXTscreen->getwindowgeometry(m_window->GetHandle(), r_rect);
 }
 
 void OXTStack::mode_takefocus(void)
 {
-	OXTscreen->setinputfocus(window);
+	OXTscreen->setinputfocus(m_window->GetHandle());
 }
 
 void OXTStack::mode_setcursor(void)
 {
-	OXTscreen->setcursor(window, cursor);
+	OXTscreen->setcursor(m_window->GetHandle(), cursor);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

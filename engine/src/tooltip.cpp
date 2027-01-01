@@ -221,8 +221,8 @@ void OXTTooltip::opentip()
 	openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
 	state |= CS_NO_FOCUS;
 
-	if (OXTThemeGetCurrent() != NULL && window != NULL)
-		OXTThemeGetCurrent() -> applythemetotooltipwindow(window, rect);
+	if (OXTThemeGetCurrent() != NULL && haswindow())
+		OXTThemeGetCurrent() -> applythemetotooltipwindow(getwindowalways(), rect);
 }
 
 void OXTTooltip::closetip()
