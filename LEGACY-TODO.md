@@ -600,7 +600,7 @@ Work left for later. 383 notes, by part of the repository:
 - [libgraphics/src/context.cpp:928](libgraphics/src/context.cpp#L928) `TODO: Handle sub-pixel case!`
 - [libgraphics/src/graphics-internal.h:454](libgraphics/src/graphics-internal.h#L454) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/graphics-internal.h:460](libgraphics/src/graphics-internal.h#L460) `TODO: Shift coordinate appropriately`
-- [libgraphics/src/lnxtext.cpp:769](libgraphics/src/lnxtext.cpp#L769) `TODO: RTL`
+- [libgraphics/src/lnxtext.cpp:890](libgraphics/src/lnxtext.cpp#L890) `TODO: RTL`
 - [libgraphics/src/w32text.cpp:484](libgraphics/src/w32text.cpp#L484) `TODO: RTL`
 
 <a id="todo-stack-scripts"></a>
