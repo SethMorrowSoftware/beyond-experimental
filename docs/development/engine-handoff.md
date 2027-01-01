@@ -122,6 +122,13 @@ The 17 functions of more than 400 lines are taken apart after tests cover them:
 `deploy_dmg.cpp`, `scriptpt.cpp` and `osxprinter-drawing.cpp` have the longest. This gains
 the least, so it is the stage to drop if something more useful comes up.
 
+### Beside the stages: old faults that the tests found
+
+The tests for more of the engine showed faults that are older than this work. Those of RTF, of
+HTML lists, of server pages and of the script editor's colours are repaired, each with a test
+that fails on the released engine. One is open: the metadata of a line is not in a field's
+`rtfText`. It follows the work on the memory of fields (stage 3), which changes the same code.
+
 ## What stays as it is, on purpose
 
 * **Old behavior that stacks rely on.** Six old faults change what scripts get when they
