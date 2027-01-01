@@ -1931,6 +1931,16 @@ void OXTObject::getlegacywords(uint2 p_di, OXTContextType p_type, OXTColor &x_wo
 	if (OXTPlatformGetControlThemePropColor(kOXTPlatformControlTypeWindow, kOXTPlatformControlPartNone, kOXTPlatformControlStateNormal, kOXTPlatformThemePropertyBackgroundColor, t_window) &&
 	    !OXTObjectColorIsLight(t_window))
 		t_appearance = kOXTSystemAppearanceDark;
+#elif defined(_MACOSX) && !defined(_SERVER)
+	// On a Mac the words are the system's colours, in an engine without a
+	// screen (-ui) too: white in the dark appearance, while the
+	// systemAppearance of such an engine is always light
+	// (OXTUIDC::getsystemappearance). Up to 0.2.10 an old stack's words
+	// stayed white on its light colours there (bwmilby,
+	// beyond-experimental#175)
+	extern bool OXTPlatformGetSystemAppearanceIsDark(void);
+	if (OXTPlatformGetSystemAppearanceIsDark())
+		t_appearance = kOXTSystemAppearanceDark;
 #endif
 	if (t_appearance != kOXTSystemAppearanceDark)
 		return;

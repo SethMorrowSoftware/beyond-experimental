@@ -57,7 +57,11 @@ AppKit's compatibility behaviour, so every file must record the same one.
                       (tools/ci/platform-matrix.json, or --matrix-file),
                       and a --file-minos for each of the platform's parts
                       that names its files (mac-universal: the bundled
-                      extensions, x86_64 10.15), for a final package
+                      extensions, x86_64 10.15, and the PDFium of one of
+                      them, 13.0), in the matrix's order, for a final
+                      package. The last that names a file and an
+                      architecture counts, and one given on the command
+                      line after them all
 
 PATH and PATTERN are relative to ROOT, with / separators, and are
 fnmatch patterns. An --only-arch or --file-minos PATH that matches no
@@ -383,12 +387,14 @@ def main(argv=None):
             sys.stderr.write('error: --matrix %s: %s\n' % (args.matrix, e))
             return 2
         args.minos = sorted(limits.items()) + list(args.minos)
-        for name, part in sorted(parts.items()):
+        part_minos = []
+        for name, part in parts.items():
             if 'files' in part:
                 for a, v in sorted(part.get('macos', {}).items()):
-                    if v != limits.get(a):
-                        args.file_minos.insert(0, (part['files'], '%s:%s' % (a, v)))
+                    if v != limits.get(a) or any(x.startswith(a + ':') for _, x in part_minos):
+                        part_minos.append((part['files'], '%s:%s' % (a, v)))
                         print('part %s: %s slices of %s record minos %s' % (name, a, part['files'], v))
+        args.file_minos = part_minos + args.file_minos
     try:
         minos = {a: parse_version(v) for a, v in args.minos}
         sdk = parse_version(args.sdk) if args.sdk else None

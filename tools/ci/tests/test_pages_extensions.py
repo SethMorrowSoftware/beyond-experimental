@@ -67,7 +67,9 @@ DOWNLOAD = '%s/releases/download/%s/' % (SUITE, TAG)
 # v2026.11.22.8 (2026-11-22), one per row of its PACKAGES table: twenty
 # members, and the helpers, Kits and script layers built on them; and
 # mailxt's, first attached to v2026.12.01.2 (2026-12-01); and duckdbxt's,
-# mssqlxt's and ocrxt's, first attached to v2026.12.01.5 (2026-12-01)
+# mssqlxt's and ocrxt's, first attached to v2026.12.01.5 (2026-12-01); and
+# docxt's, aixt's, jsxt's, lanxt's, gpioxt's, camxt's, serialxt's, spellxt's
+# and mqttxt's, all in v2026.12.27
 SUITE_PACKAGES = [
     'artnetxt-0.1.0.lce', 'audioxt-0.1.0.lce', 'barcodext-0.1.0.lce', 'box2dxt-0.2.0.lce',
     'box2dxt-kit-0.2.0.lce', 'box3dxt-0.1.0.lce', 'box3dxt-kit-0.1.0.lce', 'coinxt-0.1.0.lce',
@@ -76,15 +78,17 @@ SUITE_PACKAGES = [
     'gamepadxt-0.1.0.lce', 'mailxt-0.1.0.lce', 'midixt-0.1.0.lce', 'mssqlxt-0.1.0.lce', 'nostrxt-0.1.0.lce', 'nostrxt-relay-0.1.0.lce',
     'ocrxt-0.1.0.lce', 'onionxt-1.0.0.lce', 'onionxt-httpd-1.0.0.lce', 'oscxt-0.1.0.lce', 'pdfxt-0.1.0.lce',
     'render3dxt-0.1.0.lce', 'sodiumxt-0.1.0.lce', 'torrentxt-0.1.0.lce', 'torrentxt-helpers-0.1.0.lce',
-    'webpxt-0.1.0.lce', 'xlsxt-0.1.0.lce',
+    'webpxt-0.1.0.lce', 'xlsxt-0.1.0.lce', 'docxt-0.1.1.lce', 'aixt-0.1.0.lce', 'jsxt-0.1.1.lce', 'lanxt-0.1.0.lce',
+    'gpioxt-0.1.0.lce', 'camxt-0.1.0.lce', 'serialxt-0.1.1.lce', 'spellxt-0.1.0.lce', 'mqttxt-0.1.1.lce',
 ]
 ASSETS = SUITE_PACKAGES + ['SHA256SUMS']
 # The order the page shows the members in: cryptography, networking,
-# physics and 3D, game controllers and sound, show control, documents and
-# pictures
+# physics and 3D, game controllers and sound, show control, cameras and
+# boards, documents and pictures, language
 MEMBERS = ['sodiumxt', 'coinxt', 'nostrxt', 'torrentxt', 'enetxt', 'datachannelxt', 'curlxt', 'onionxt',
-           'mailxt', 'box2dxt', 'box3dxt', 'render3dxt', 'gamepadxt', 'audioxt', 'midixt', 'oscxt', 'artnetxt', 'pdfxt',
-           'xlsxt', 'duckdbxt', 'mssqlxt', 'webpxt', 'barcodext', 'ocrxt']
+           'mailxt', 'mqttxt', 'lanxt', 'box2dxt', 'box3dxt', 'render3dxt', 'gamepadxt', 'audioxt', 'midixt', 'oscxt',
+           'artnetxt', 'camxt', 'serialxt', 'gpioxt', 'pdfxt', 'docxt', 'xlsxt', 'duckdbxt', 'mssqlxt', 'webpxt',
+           'barcodext', 'ocrxt', 'spellxt', 'aixt', 'jsxt']
 # The other hosts the page may link to: the suite, each extension's own
 # repository, and OXT-Beyond; a card made from a package links its folder
 # in the suite at the release's tag (checked in TheBuiltPage.build)
@@ -163,7 +167,9 @@ class TheTable(unittest.TestCase):
         members = [row[0] for row in build_pages.EXTENSIONS]
         self.assertEqual(members, MEMBERS)
         for row in build_pages.EXTENSIONS:
-            self.assertRegex(row[5], r'^https://github\.com/SethMorrowSoftware/[A-Za-z0-9-]+$')
+            # its folder in the suite, for one with no repository of its own
+            # yet: a link to that would be a page not found
+            self.assertRegex(row[5], r'^https://github\.com/SethMorrowSoftware/(xtalk-suite/tree/main/)?[A-Za-z0-9-]+$')
             self.assertEqual(row[5].rsplit('/', 1)[1].lower(), row[0])
             # the library first, then what is built on it, each package one
             # of its own member's
@@ -385,6 +391,10 @@ class TheBuiltPage(unittest.TestCase):
                 self.assertIn(href[len(BEYOND_DOWNLOAD):], beyond_assets, href)
             elif href.startswith(SUITE + '/releases/tag/'):
                 self.assertEqual(href, SUITE + '/releases/tag/' + TAG)
+            elif href.startswith(SUITE + '/tree/main/'):
+                # the source of a card in the table whose member has no
+                # repository of its own yet
+                self.assertIn(href, {row[5] for row in build_pages.EXTENSIONS}, href)
             elif href.startswith(SUITE + '/tree/'):
                 # a card made from a package: its member's folder in the
                 # suite, as the release has it

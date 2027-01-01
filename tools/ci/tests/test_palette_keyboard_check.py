@@ -59,6 +59,10 @@ class TheReport(unittest.TestCase):
         # a name with a space in it
         self.assertEqual(state['windows'][pkc.INSPECTOR], 6292305)
         self.assertNotIn(pkc.MENUBAR, state['shows'])
+        self.assertFalse(state['full'])
+
+    def test_a_stack_that_is_full_screen(self):
+        self.assertTrue(pkc.parse_state(REPORT.replace('SHOWS', 'FULL\nSHOWS', 1))['full'])
 
     def test_an_empty_field(self):
         self.assertEqual(pkc.parse_state('TEXT \nFIELD 1,2\nEND\n')['text'], '')

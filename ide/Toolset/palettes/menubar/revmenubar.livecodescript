@@ -4656,7 +4656,8 @@ on suspendstack
 end suspendstack
 
 on resumestack
-   if not (the pendingmessages contains "mbIDEWindows") then send "mbIDEWindows" && QUOTE & "show" & QUOTE to me in 1 millisecond
+   -- OXT-Beyond: and that it is the menu bar that has got the keyboard
+   if not (the pendingmessages contains "mbIDEWindows") then send "mbIDEWindows" && QUOTE & "show" & QUOTE & ",true" to me in 1 millisecond
    pass resumestack
 end resumestack
 
@@ -4782,7 +4783,9 @@ command mbMakeStackVisible pStack
 end mbMakeStackVisible
 
 -----begin window focus and restore
-on mbIDEWindows pWhat
+-- OXT-Beyond: pMenubarHasKeyboard: true when this shows the windows because
+-- the menu bar has got the keyboard
+on mbIDEWindows pWhat, pMenubarHasKeyboard
    local tWDsToConsider, tConsidCount, tHideCount, tWdName, tDoThis
    lock screen
    lock messages
@@ -4830,14 +4833,36 @@ on mbIDEWindows pWhat
       put the short name of the topStack into tTopStack
       -- OXT-Beyond: to bring it to the front. A stack that a script has
       -- hidden is the topStack too when no other one is open, and it came
-      -- back each time the menu bar got the keyboard: it stays hidden
+      -- back each time the menu bar got the keyboard: it stays hidden.
+      -- And one that would cover the menu bar stays behind it when it is the
+      -- menu bar that the user has gone to: with a stack that is full screen
+      -- the menu bar was in front for a moment and then behind it again,
+      -- every time (forum, davidf, 0.2.10-experimental.4, p28090)
       if there is a stack tTopStack then
-         if the visible of stack tTopStack then show stack tTopStack
+         if the visible of stack tTopStack \
+               and not (pMenubarHasKeyboard is true and mbIsCoveredBy(tTopStack)) then
+            show stack tTopStack
+         end if
       end if
    end if
    unlock messages
    unlock screen
 end mbIDEWindows
+
+-- OXT-Beyond: is a part of the menu bar behind the stack pStack when that is
+-- in front of it? One that is full screen covers the screen it is on (with a
+-- fullscreenMode its rect is not the screen's). The title bar counts too
+function mbIsCoveredBy pStack
+   if pStack is "revMenubar" or the iconic of stack pStack then return false
+   if the fullscreen of stack pStack then
+      return the screen of stack pStack is the screen of stack "revMenubar"
+   end if
+   local tStack, tBar
+   put the effective rect of stack pStack into tStack
+   put the effective rect of stack "revMenubar" into tBar
+   return item 1 of tStack < item 3 of tBar and item 1 of tBar < item 3 of tStack \
+         and item 2 of tStack < item 4 of tBar and item 2 of tBar < item 4 of tStack
+end mbIsCoveredBy
 -----end window focus and restore
 
 on mbIgnoreThemingInThisStack  --tp 24-6, set custom prop to ignore ide theme, so stack developer can specify stack appearance

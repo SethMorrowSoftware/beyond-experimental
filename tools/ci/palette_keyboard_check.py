@@ -16,7 +16,8 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """Check on Linux that the IDE's palettes leave the keyboard to the stack that
-is clicked under Xfce's window manager, and stay above that stack elsewhere.
+is clicked under Xfce's window manager, and stay above that stack elsewhere,
+and that the menu bar comes in front of a stack that is full screen.
 
   python3 tools/ci/palette_keyboard_check.py --install FOLDER
       [--only RUN,...] [--log FILE] [--shots DIR]
@@ -44,6 +45,12 @@ visible of the Script Editor, the Inspector and the Tools palette to true
 the keyboard too, so up to 0.2.9 the stack lost it to the Tools palette, and
 with the Inspector open the two took it from each other for ever: one click on
 Inspector and the IDE answered no other.
+
+At the end of each run the stack goes full screen, and the check goes to the
+menu bar as Alt+Tab does: it is in front of the stack then, and stays there.
+Up to 0.2.10-experimental.4 the menu bar itself brought the stack to the front
+again a moment later, each time it got the keyboard (davidf on the forum,
+2026-12-31, p28090).
 
 Needs Xvfb, xfwm4, openbox, dbus-run-session, xdotool and xprop (ImageMagick's
 import for the pictures). Exit status 0 when every check passed, 1 otherwise.
@@ -93,18 +100,21 @@ def log(msg=''):
 
 def parse_state(text):
     """The stack's report as a dictionary, or None when it is not whole:
-    text, field (x, y), shows {stack: (left, top, right, bottom)}, windows
-    {stack: X window id}, for the stacks that show"""
+    text, field (x, y), full (whether the stack is full screen), shows
+    {stack: (left, top, right, bottom)}, windows {stack: X window id}, for the
+    stacks that show"""
     lines = text.splitlines()
     if not lines or lines[-1] != 'END':
         return None
-    state = {'text': '', 'field': None, 'shows': {}, 'windows': {}}
+    state = {'text': '', 'field': None, 'full': False, 'shows': {}, 'windows': {}}
     for line in lines[:-1]:
         word, _, rest = line.partition(' ')
         if word == 'TEXT':
             state['text'] = rest
         elif word == 'FIELD':
             state['field'] = tuple(int(n) for n in rest.split(','))
+        elif word == 'FULL':
+            state['full'] = True
         elif word == 'SHOWS':
             rect, window, stack = rest.split(' ', 2)
             state['shows'][stack] = tuple(int(n) for n in rect.split(','))
@@ -171,7 +181,7 @@ class Run:
 
     def state(self):
         """The stack's report now, or an empty one when it does not come"""
-        return self.wait_for(lambda s: True, 10) or {'text': '(no report)', 'field': (0, 0),
+        return self.wait_for(lambda s: True, 10) or {'text': '(no report)', 'field': (0, 0), 'full': False,
                                                     'shows': {}, 'windows': {}}
 
     def shot(self, label):
@@ -230,6 +240,27 @@ class Run:
         now = self.type_into_field(text, label)
         self.check('with %s open, what is typed reaches the stack' % what, now == before + text,
                    'its field had %r and has %r' % (before, now))
+
+    def menubar_above_full_screen(self):
+        """Check that the menu bar stays in front of the stack once that is
+        full screen, when the user goes to it as Alt+Tab does"""
+        with open(self.state_file + '.full', 'w'):
+            pass
+        state = self.wait_for(lambda s: s['full'] and MENUBAR in s['windows'] and STACK_NAME in s['windows'], 5)
+        if state is None:
+            self.check('the stack goes full screen', False, 'report %r' % self.state())
+            return
+        bar, stack = str(state['windows'][MENUBAR]), str(state['windows'][STACK_NAME])
+        # (from the stack to the menu bar, twice: the second time each has had the keyboard before)
+        for _ in range(2):
+            for window in (stack, bar):
+                time.sleep(1)
+                self.x('xdotool', 'windowactivate', window)
+        time.sleep(1.5)
+        self.shot('9-full-screen')
+        full = self.x('xprop', '-id', stack, '_NET_WM_STATE')
+        self.check('the stack is full screen', '_NET_WM_STATE_FULLSCREEN' in full, full)
+        self.palettes_above('the menu bar is above a stack that is full screen', [MENUBAR])
 
     def start(self):
         display = None
@@ -301,6 +332,7 @@ class Run:
                                         above)
                 else:
                     self.typed_reaches_stack(stack, '+%d' % n, label + '-typed')
+            self.menubar_above_full_screen()
         finally:
             for p in reversed(self.procs):
                 if p.poll() is None:
