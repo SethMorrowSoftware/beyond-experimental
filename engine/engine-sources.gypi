@@ -267,6 +267,7 @@
 			'src/alarm.h',
 			'src/async.h',
 			'src/async-core.h',
+			'src/async-core-system.h',
 			'src/closedstacks.h',
 			'src/currentstacks.h',
 			'src/lockmessages.h',
@@ -317,6 +318,8 @@
 			'src/alarm.cpp',
 			'src/async.cpp',
 			'src/async-core.cpp',
+			'src/async-core-posix.cpp',
+			'src/async-core-win32.cpp',
 			'src/closedstacks.cpp',
 			'src/currentstacks.cpp',
 			'src/lockmessages.cpp',
@@ -1631,6 +1634,7 @@
 					
 					'sources!':
 					[
+						'src/async-core-posix.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
 						'src/player-legacy.cpp',

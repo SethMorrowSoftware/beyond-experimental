@@ -4,7 +4,7 @@
  "language": [],
  "missing": [],
  "platform": [
-  "src/async-core.cpp: windows.h",
+  "src/async-core-system.h: windows.h",
   "src/async.cpp: mblandroidjava.h",
   "src/exec-files.cpp: macicon.h",
   "src/exec-printing.cpp: em-printer.h",

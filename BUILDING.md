@@ -3622,7 +3622,7 @@ wait for it for good.
 The unit tests of the CI scripts run on Linux on every pull request
 (`ci-checks.yml`), and on Windows and macOS only when something under
 `tools/`, `util/`, `.github/workflows/` or `.github/actions/`, or
-`engine/src/async-core.*`, changes (`ci-checks-other-os.yml`).
+`engine/src/async-core*`, changes (`ci-checks-other-os.yml`).
 
 Those short jobs, each workflow's "Draft check" (Android engine's "What
 the change needs") and draft-status's "Platform builds status", can run on a
