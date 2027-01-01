@@ -104,6 +104,34 @@ TEST(memory, sizes)
 #endif
 }
 
+/* OXT-Beyond: an empty value may have no memory, and no bytes of it are copied or
+ * compared. The functions of the C library may not be given a null pointer even for none:
+ * with UndefinedBehaviorSanitizer, this fails (tools/ci/foundation_tests.py). */
+TEST(memory, no_bytes_need_no_address)
+{
+    char t_bytes[] = "abc";
+    OXTMemoryClear(nil, 0);
+    OXTMemoryCopy(nil, nil, 0);
+    OXTMemoryCopy(t_bytes, nil, 0);
+    OXTMemoryMove(nil, t_bytes, 0);
+    OXTMemoryMove(t_bytes, nil, 0);
+    EXPECT_STREQ(t_bytes, "abc");
+    EXPECT_TRUE(OXTMemoryEqual(nil, nil, 0));
+    EXPECT_TRUE(OXTMemoryEqual(t_bytes, nil, 0));
+    EXPECT_EQ(OXTMemoryCompare(nil, t_bytes, 0), 0);
+
+    // And with bytes they do what they did
+    OXTMemoryCopy(t_bytes, "xy", 2);
+    EXPECT_STREQ(t_bytes, "xyc");
+    OXTMemoryMove(t_bytes + 1, t_bytes, 2);
+    EXPECT_STREQ(t_bytes, "xxy");
+    EXPECT_TRUE(OXTMemoryEqual(t_bytes, "xxz", 2));
+    EXPECT_FALSE(OXTMemoryEqual(t_bytes, "xxz", 3));
+    EXPECT_LT(OXTMemoryCompare(t_bytes, "xxz", 3), 0);
+    OXTMemoryClear(t_bytes, 3);
+    EXPECT_STREQ(t_bytes, "");
+}
+
 /* OXT-Beyond: OXTAutoMallocPointer owns memory from the C heap, as
  * OXTMemoryNew, OXTMemoryNewArray and the string converters give it, and
  * frees it with OXTMemoryDeallocate. OXTAutoPointer<T> frees with delete,
@@ -354,6 +382,15 @@ static int use_reserve(void)
     return 0;
 }
 
+// (Where nothing uses the block, a compiler may leave the "new" out and take it that it gives one. Clang does)
+static char *volatile s_new_block;
+
+static bool new_gives(size_t p_size)
+{
+    s_new_block = new (nothrow) char[p_size];
+    return s_new_block != nullptr;
+}
+
 // The same for what C++ makes with "new"
 static int use_reserve_for_new(void)
 {
@@ -363,8 +400,7 @@ static int use_reserve_for_new(void)
     // Who asks for a large one finds out that there is none, each time
     for (int i = 0; i < 3; i++)
     {
-        char *t_large = new (nothrow) char[256 * 1024 * 1024];
-        if (t_large != nullptr)
+        if (new_gives(256 * 1024 * 1024))
             return 2;
         // (and so does who asks later why a step failed)
         if (!OXTErrorIsOutOfMemoryPending())
@@ -384,11 +420,11 @@ static int use_reserve_for_new(void)
         t_blocks . first = t_block;
     }
     for (int i = 0; i < 500; i++)
-        if (new (nothrow) char[4096] == nullptr)
+        if (!new_gives(4096))
             return 5;
 
     // and when nothing is left the program ends, instead of giving nil
-    while (new (nothrow) char[4096] != nullptr)
+    while (new_gives(4096))
         ;
     return 6;
 }
