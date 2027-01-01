@@ -150,6 +150,7 @@
 			'src/customfont.h',
 			'src/customprinter-context.h',
 			'src/font.h',
+			'src/fonttext.h',
 			'src/freetype-font.h',
 			'src/gradient.h',
 			'src/graphics_util.h',
@@ -175,6 +176,9 @@
 			'src/customprinter-context.cpp',
 			'src/customprinter-text.cpp',
 			'src/font.cpp',
+			'src/fonttext-desktop.cpp',
+			'src/fonttext-freetype.cpp',
+			'src/fonttext-win32.cpp',
 			'src/loadedfonts.cpp',
 			'src/fonttable.cpp',
 			'src/fonttable-build.cpp',
@@ -1736,6 +1740,7 @@
 					[
 						'src/exec-dialog-screen.cpp',
 						'src/customfont.cpp',
+						'src/fonttext-freetype.cpp',
 						'src/freetype-font.cpp',
 						'src/skiatypeface.cpp',
 					],
@@ -1802,6 +1807,7 @@
 				{
 					'sources!':
 					[
+						'src/fonttext-desktop.cpp',
 						'src/srvposix.cpp',
 					],
 				},
