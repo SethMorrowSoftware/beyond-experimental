@@ -141,7 +141,6 @@
 			# Group "Core - Graphics"
 			'include/customprinter.h',
 			'src/bitmapeffect.h',
-			'src/bitmapeffectblur.h',
 			'src/color.h',
 			'src/context.h',
 			'src/customfont.h',
@@ -165,7 +164,6 @@
 			'src/textlayout.h',
 			'src/tilecache.h',
 			'src/bitmapeffect.cpp',
-			'src/bitmapeffectblur.cpp',
 			'src/color.cpp',
 			'src/combiners.cpp',
 			'src/customfont.cpp',
@@ -252,7 +250,6 @@
 			'src/engine-host.h',
 			'src/eventqueue.h',
 			'src/eventqueue-events.h',
-			'src/fiber.h',
 			'src/filedefs.h',
 			'src/flst.h',
 			'src/flst.cpp',
@@ -309,7 +306,6 @@
 			'src/engine-host.cpp',
 			'src/eventdispatch.cpp',
 			'src/eventqueue.cpp',
-			'src/fiber.cpp',
 			'src/globals.cpp',
 			'src/language-host.cpp',
 			'src/oxtssl.cpp',
@@ -499,7 +495,6 @@
 			'src/image_rep_densitymapped.cpp',
 			'src/image_rep_find.cpp',
 			'src/image_rep_encoded.cpp',
-			'src/image_rep_gimage.cpp',
 			'src/image_rep_mutable.cpp',
 			'src/image_rep_resampled.cpp',
 			'src/imagebitmap.cpp',
@@ -1632,7 +1627,6 @@
 					
 					'sources!':
 					[
-						'src/fiber.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
 						'src/player-legacy.cpp',
