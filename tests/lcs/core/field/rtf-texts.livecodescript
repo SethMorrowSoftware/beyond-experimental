@@ -55,6 +55,6 @@ on TestRtfTexts
       add 1 to tCount
       if it is not tExpected then put tText & ": expected" && tExpected & ", got" && it & return after tWrong
    end repeat
-   if tWrong is not empty then TestDiagnostic tWrong
    TestAssert "RTF (" & tCount && "texts)", tCount > 80 and tWrong is empty
+   if tWrong is not empty then TestDiagnostic tWrong
 end TestRtfTexts

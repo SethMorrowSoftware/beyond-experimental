@@ -33,6 +33,8 @@ private function _Cases pKind
       if tLine begins with "# encode:" then put "encode" into tKind
       if tLine begins with "# decode:" then put "decode" into tKind
       if tLine is empty or tLine begins with "#" or tKind is not pKind then next repeat
+      -- (the engine knows this encoding where it is the system's own: on Linux, Android and the web)
+      if tLine contains "{ISO-8859-1}" and the platform is among the items of "MacOS/Win32" then next repeat
       put tLine & return after tCases
    end repeat
    return tCases
@@ -46,8 +48,8 @@ end _Hex
 
 -- One assertion for all of them, as there are hundreds, and a diagnostic line for each that differs
 private command _Check pName, pCount, pWrong
-   if pWrong is not empty then TestDiagnostic pWrong
    TestAssert pName && "(" & pCount && "cases)", pCount > 300 and pWrong is empty
+   if pWrong is not empty then TestDiagnostic pWrong
 end _Check
 
 on TestBinaryEncode

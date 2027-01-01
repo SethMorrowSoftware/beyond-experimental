@@ -51,8 +51,8 @@ on TestHtmlTexts
       add 1 to tCount
       if it is not tExpected then put tText & ": expected" && tExpected & ", got" && it & return after tWrong
    end repeat
-   if tWrong is not empty then TestDiagnostic tWrong
    TestAssert "HTML (" & tCount && "texts)", tCount > 100 and tWrong is empty
+   if tWrong is not empty then TestDiagnostic tWrong
 end TestHtmlTexts
 
 private function _Html pText
