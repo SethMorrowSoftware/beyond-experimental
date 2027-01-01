@@ -1413,6 +1413,8 @@
 			'test/test_audio_files.cpp',
 			'test/test_system_files.cpp',
 			'test/test_property_lookup.cpp',
+			'test/test_property_values.cpp',
+			'test/test_script_parsing.cpp',
 			'test/test_pending_messages.cpp',
 			'test/test_notification_queue.cpp',
 			'test/test_notify.cpp',
