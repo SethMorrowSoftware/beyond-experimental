@@ -89,6 +89,7 @@ OXTParagraph::OXTParagraph()
 	needs_layout = true;
 	had_several_segments = false;
 	has_word_too_wide = false;
+	has_marks_in_words = false;
 
 	// MW-2012-01-25: [[ ParaStyles ]] All attributes are unset to begin with.
 	attrs = nil;
@@ -132,6 +133,7 @@ OXTParagraph::OXTParagraph(const OXTParagraph &pref) : OXTDLlist(pref)
 	needs_layout = true;
 	had_several_segments = false;
 	has_word_too_wide = false;
+	has_marks_in_words = false;
     base_direction = pref.base_direction;
 }
 

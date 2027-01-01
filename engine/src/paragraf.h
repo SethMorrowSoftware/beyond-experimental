@@ -177,6 +177,9 @@ class OXTParagraph : public OXTDLlist
 	// OXT-Beyond: whether one of the lines has a word that is wider than the
 	//   width the text wraps at (see computelineinneroffset)
 	bool has_word_too_wide : 1;
+	// OXT-Beyond: whether the text that was wrapped has a mark at which a line can
+	//   end in a word that is too wide for it (see OXTSegment::FindBreakInWord)
+	bool has_marks_in_words : 1;
 	// MW-2012-01-25: [[ ParaStyles ]] This paragraphs collection of attrs.
 	OXTParagraphAttrs *attrs;
     OXTTextDirection base_direction;
@@ -281,6 +284,11 @@ public:
 	// Returns the mutable stringref that is used internally by hte paragraph.
 	// Note that this string ref is volatile across any calls that modify the
 	// paragraph in any way and should not be retained.
+	bool HasMarksInWords() const
+	{
+		return has_marks_in_words;
+	}
+
 	OXTStringRef GetInternalStringRef() const
 	{
 		return *m_text;
