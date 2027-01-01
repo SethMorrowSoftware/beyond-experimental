@@ -45,6 +45,7 @@
 #include "uidc.h"
 
 #include "dskmacprocess.h"
+#include "dskmacprograms.h"
 #include "dskunxprocess.h"
 #include "dskunxprocesstable.h"
 
@@ -59,6 +60,10 @@
 
 #include <signal.h>
 
+// OXT-Beyond: the build does not tell of calls that Apple wants nobody to make any
+// more, but for this file it does, as for dskmac.cpp
+#pragma clang diagnostic warning "-Wdeprecated-declarations"
+
 ///////////////////////////////////////////////////////////////////////////////
 
 #define MINIMUM_FAKE_PID (1 << 29)
@@ -66,7 +71,7 @@
 static int4 curpid = MINIMUM_FAKE_PID;
 
 // (in dskmac.cpp)
-extern OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref);
+extern bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path);
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -299,12 +304,18 @@ void OXTMacProcesses::Kill(int4 p_pid, int4 p_sig)
         return;
     
     for (uindex_t i = 0 ; i < OXTprocesses.GetCount() ; i++)
-        if (p_pid == OXTprocesses[i].pid && (OXTprocesses[i].sn.highLongOfPSN != 0 || OXTprocesses[i].sn.lowLongOfPSN != 0))
+        if (p_pid == OXTprocesses[i].pid && OXTprocesses[i].app.pid != 0)
         {
+            // OXT-Beyond: (an app that has ended is not told so. Its number may
+            // be another process's by now.)
+            pid_t t_app;
+            t_app = OXTprocesses[i].app.pid;
+            if (t_app < 0 || OXTMacGetProcessStart(t_app) != OXTprocesses[i].app.started)
+                return;
+            
             AppleEvent ae = { typeNull, NULL }, answer = { typeNull, NULL };
             AEDesc pdesc = { typeNull, NULL };
-            AECreateDesc(typeProcessSerialNumber, &OXTprocesses[i].sn,
-                         sizeof(ProcessSerialNumber), &pdesc);
+            AECreateDesc(typeKernelProcessID, &t_app, sizeof(t_app), &pdesc);
             AECreateAppleEvent('aevt', 'quit', &pdesc, kAutoGenerateReturnID,
                                kAnyTransactionID, &ae);
             AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
@@ -400,151 +411,63 @@ bool OXTS_mac_elevation_bootstrap_main(int argc, char *argv[])
 
 static void OXTS_startprocess_launch(OXTNameRef name, OXTStringRef docname, Open_mode mode)
 {
-	LaunchParamBlockRec launchParms;
-	launchParms.launchBlockID = extendedBlock;
-	launchParms.launchEPBLength = extendedBlockLen;
-	launchParms.launchFileFlags = 0;
-	launchParms.launchControlFlags = launchContinue + launchNoFileFlags;
-	launchParms.launchAppParameters = NULL;
-	// (What isn't made has nothing in it, and can be let go of all the same)
-	AEDesc pd = { typeNull, NULL }, target = { typeNull, NULL };
-	AEDescList files_list = { typeNull, NULL }, file_desc = { typeNull, NULL };
-	AliasHandle the_alias = NULL;
-	AppleEvent ae = { typeNull, NULL };
-	
-	FSRef t_app_fsref;
-	errno = OXTS_mac_pathtoref(OXTNameGetString(name), t_app_fsref);
-	
-	uindex_t i;
+	OXTAutoStringRefAsUTF8String t_app;
+	char t_app_path[PATH_MAX];
+	bool t_is_there = OXTS_mac_lock_path(OXTNameGetString(name), t_app) && OXTMacGetFullPath(*t_app, t_app_path);
     
+	// "launch", which has no more to do with the program
 	if (mode == OM_NEITHER)
 	{
-		if (errno != noErr)
+		if (!t_is_there)
 		{
 			OXTprocesses.GetHost()->SetResult("no such program");
+			errno = fnfErr;
 			return;
 		}
         
-		FSRef t_doc_fsref;
-		
-		LSLaunchFSRefSpec inLaunchSpec;
-		FSRef launchedapp;
-		inLaunchSpec.numDocs = 0;
-		inLaunchSpec.itemRefs = NULL;
-		if (!OXTStringIsEmpty(docname))
+		OXTAutoStringRefAsUTF8String t_document;
+		char t_document_path[PATH_MAX];
+		bool t_has_document = !OXTStringIsEmpty(docname);
+		if (t_has_document &&
+			!(OXTS_mac_lock_path(docname, t_document) && OXTMacGetFullPath(*t_document, t_document_path)))
 		{
-			if (OXTS_mac_pathtoref(docname, t_doc_fsref) != noErr)
-			{
-				OXTprocesses.GetHost()->SetResult("no such document");
-				return;
-			}
-			inLaunchSpec.numDocs = 1;
-			inLaunchSpec.itemRefs = &t_doc_fsref;
+			OXTprocesses.GetHost()->SetResult("no such document");
+			errno = noErr;
+			return;
 		}
-		inLaunchSpec.appRef = &t_app_fsref;
-		inLaunchSpec.passThruParams = NULL;
-		inLaunchSpec.launchFlags = kLSLaunchDefaults;
-		inLaunchSpec.asyncRefCon = NULL;
-		errno = LSOpenFromRefSpec(&inLaunchSpec, &launchedapp);
+		errno = OXTMacOpenWithApp(t_app_path, t_has_document ? t_document_path : nullptr);
 		return;
 	}
     
-	errno = connectionInvalid;
-	if (!OXTStringIsEmpty(docname))
+	// "open process", which waits until the app has started, and lists it with
+	// an ID that is not one of the system's
+	pid_t t_pid = -1;
+	OSStatus t_error = t_is_there ? OXTMacOpenApp(t_app_path, t_pid) : errFSBadFSRef;
+	if (t_error != noErr)
 	{
+		char buffer[7 + I2L];
+		snprintf(buffer, sizeof(buffer), "error %d", (int)t_error);
+		OXTprocesses.GetHost()->SetResult(buffer);
+	}
+	else
+	{
+		OXTprocesses.GetHost()->ClearResult();
+		
+		// (one that runs already, and is in the list by another name, stays
+		// there once)
+		uint64_t t_started = OXTMacGetProcessStart(t_pid);
+		uindex_t i;
 		for (i = 0 ; i < OXTprocesses.GetCount() ; i++)
-			if (OXTNameIsEqualTo(name, OXTprocesses[i].name, kOXTStringOptionCompareExact))
+			if (t_pid > 0 && OXTprocesses[i].app.pid == t_pid && OXTprocesses[i].app.started == t_started)
 				break;
-		if (i == OXTprocesses.GetCount())
+		if (i == OXTprocesses.GetCount() && OXTprocesses.Add(name, OM_NEITHER, i))
 		{
-            // To get the creator code, we need to get the catalog info for the
-            // app that was launched. The code itself lives in the Finder info.
-            FSCatalogInfo t_catalog_info;
-            if ((errno = FSGetCatalogInfo(&t_app_fsref, kFSCatInfoFinderInfo, &t_catalog_info, NULL, NULL, NULL)) != noErr)
-            {
-                OXTprocesses.GetHost()->SetResult("no such program");
-                return;
-            }
-            
-            // Add a creator descriptor to the event
-            FileInfo& t_info = (FileInfo&)t_catalog_info.finderInfo;
-            OSType creator = t_info.fileCreator;
-			AECreateDesc(typeApplSignature, (Ptr)&creator, sizeof(OSType), &target);
-		}
-		else
-			AECreateDesc(typeProcessSerialNumber, &OXTprocesses[i].sn,
-			             sizeof(ProcessSerialNumber), &target);
-		AECreateAppleEvent('aevt', 'odoc', &target, kAutoGenerateReturnID,
-		                   kAnyTransactionID, &ae);
-		FSRef t_tmp_fsref;
-		if (OXTS_mac_pathtoref(docname, t_tmp_fsref) == noErr)
-		{
-			AECreateList(NULL, 0, false, &files_list);
-			FSNewAlias(NULL, &t_tmp_fsref, &the_alias);
-			HLock((Handle)the_alias);
-			AECreateDesc(typeAlias, (Ptr)(*the_alias),
-			             GetHandleSize((Handle)the_alias), &file_desc);
-			HUnlock((Handle)the_alias);
-			AEPutDesc(&files_list, 0, &file_desc);
-			AEPutParamDesc(&ae, keyDirectObject, &files_list);
-		}
-		AppleEvent the_reply;
-		AECreateDesc(typeNull, NULL, 0, &the_reply);
-		errno = AESend(&ae, &the_reply, kAENoReply,
-		               kAENormalPriority, kNoTimeOut, NULL, NULL);
-		AEDisposeDesc(&the_reply);
-		if (AECoerceDesc(&ae, typeAppParameters, &pd) == noErr && pd.dataHandle != NULL)
-		{
-			launchParms.launchAppParameters = (AppParametersPtr)*(Handle)pd.dataHandle;
-			HLock((Handle)pd.dataHandle);
-		}
-        
-	}
-	
-	if (errno != noErr)
-	{
-#ifdef __64_BIT__
-        launchParms.launchAppRef = &t_app_fsref;
-#else
-        // For 32-bit apps, the launch parameters take an old-style FSSpec
-        // instead of an FSRef. Convert it.
-        FSSpec t_app_fsspec;
-        FSGetCatalogInfo(&t_app_fsref, 0, NULL, NULL, &t_app_fsspec, NULL);
-        launchParms.launchAppSpec = &t_app_fsspec;
-#endif
-		errno = LaunchApplication(&launchParms);
-		if (errno != noErr)
-		{
-			char buffer[7 + I2L];
-			sprintf(buffer, "error %d", errno);
-			OXTprocesses.GetHost()->SetResult(buffer);
-		}
-		else
-		{
-			OXTprocesses.GetHost()->ClearResult();
-			for (i = 0 ; i < OXTprocesses.GetCount() ; i++)
-			{
-				Boolean result;
-				SameProcess((ProcessSerialNumber *)&OXTprocesses[i].sn, &launchParms.launchProcessSN, &result);
-				if (result)
-					break;
-			}
-			if (i == OXTprocesses.GetCount() && OXTprocesses.Add(name, OM_NEITHER, i))
-			{
-				OXTprocesses[i].pid = ++curpid;
-				memcpy(&OXTprocesses[i].sn, &launchParms.launchProcessSN, sizeof(OXTMacProcessSerialNumber));
-			}
+			OXTprocesses[i].pid = ++curpid;
+			OXTprocesses[i].app.pid = t_pid;
+			OXTprocesses[i].app.started = t_started;
 		}
 	}
-	if (launchParms.launchAppParameters != NULL)
-		HUnlock((Handle)pd.dataHandle);
-	if (the_alias != NULL)
-		DisposeHandle((Handle)the_alias);
-	AEDisposeDesc(&target);
-	AEDisposeDesc(&pd);
-	AEDisposeDesc(&file_desc);
-	AEDisposeDesc(&files_list);
-	AEDisposeDesc(&ae);
+	errno = t_error;
 }
 
 // Starts a program that the user allows to do anything. r_from_program and
@@ -594,7 +517,13 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 		
 		/* UNCHECKED */ OXTStringConvertToUTF8(OXTStartupGetEnginePath(), &t_cmd, t_ignored);
 		
+		// OXT-Beyond: (this stays. Apple has no other call that runs a program
+		// once, and not a service that is installed, for a user who gives an
+		// administrator's password.)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 		t_status = AuthorizationExecuteWithPrivileges(t_auth, *t_cmd, kAuthorizationFlagDefaults, t_arguments, &t_stream);
+#pragma clang diagnostic pop
 	}
 	
 	uint32_t t_pid;

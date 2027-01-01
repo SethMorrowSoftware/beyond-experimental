@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2027); its Git history and CHANGELOG.md say what changed. */
+
 /*
  * Copyright (C) 2006 The Android Open Source Project
  *
@@ -187,7 +191,6 @@ public class ExtVideoView extends SurfaceView implements MediaPlayerControl {
         mVideoWidth = 0;
         mVideoHeight = 0;
         getHolder().addCallback(mSHCallback);
-        getHolder().setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
 
         /* We always want the video's surface view to sit on top of any OpenGL
          * surface view, so set this as a media overlay. */
