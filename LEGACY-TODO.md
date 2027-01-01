@@ -235,10 +235,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/browser.lcb:221](engine/src/browser.lcb#L221) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:240](engine/src/browser.lcb#L240) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:244](engine/src/browser.lcb#L244) `TODO - replace literal values with constants when possible`
-- [engine/src/canvas.lcb:2197](engine/src/canvas.lcb#L2197) `TODO - add image frame index property?`
-- [engine/src/canvas.lcb:2343](engine/src/canvas.lcb#L2343) `TODO - how to specify resize quality?`
-- [engine/src/canvas.lcb:2344](engine/src/canvas.lcb#L2344) `TODO - add resize operation? "resize <image> to <width>,<height>"`
-- [engine/src/canvas.lcb:2345](engine/src/canvas.lcb#L2345) `TODO - implement image operations`
+- [engine/src/canvas.lcb:2201](engine/src/canvas.lcb#L2201) `TODO - add image frame index property?`
+- [engine/src/canvas.lcb:2347](engine/src/canvas.lcb#L2347) `TODO - how to specify resize quality?`
+- [engine/src/canvas.lcb:2348](engine/src/canvas.lcb#L2348) `TODO - add resize operation? "resize <image> to <width>,<height>"`
+- [engine/src/canvas.lcb:2349](engine/src/canvas.lcb#L2349) `TODO - implement image operations`
 - [engine/src/clipboardlock.cpp:42](engine/src/clipboardlock.cpp#L42) `TODO: atomic operations`
 - [engine/src/clipboardlock.cpp:57](engine/src/clipboardlock.cpp#L57) `TODO: atomic operations`
 - [engine/src/customprinter-context.cpp:306](engine/src/customprinter-context.cpp#L306) `TODO - fix half pixels lost when insetting by odd integers`
@@ -283,8 +283,8 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/fieldtext-painting.cpp:2231](engine/src/fieldtext-painting.cpp#L2231) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:565](engine/src/graphicscontext.cpp#L565) `TODO`
-- [engine/src/ibmp.cpp:2265](engine/src/ibmp.cpp#L2265) `TODO - color parsing code is incomplete - ignores the key type`
-- [engine/src/ibmp.cpp:3088](engine/src/ibmp.cpp#L3088) `TODO`
+- [engine/src/ibmp.cpp:2249](engine/src/ibmp.cpp#L2249) `TODO - color parsing code is incomplete - ignores the key type`
+- [engine/src/ibmp.cpp:2898](engine/src/ibmp.cpp#L2898) `TODO`
 - [engine/src/ifile.cpp:151](engine/src/ifile.cpp#L151) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1000](engine/src/image_rep.cpp#L1000) `TODO - support other metadata fields`
 - [engine/src/internal.cpp:31](engine/src/internal.cpp#L31) `Todo:`
@@ -355,25 +355,25 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/module-canvas.cpp:2025](engine/src/module-canvas.cpp#L2025) `TODO - ask Mark how to combine hash values`
 - [engine/src/module-canvas.cpp:2270](engine/src/module-canvas.cpp#L2270) `TODO - implement describe`
 - [engine/src/module-canvas.cpp:2396](engine/src/module-canvas.cpp#L2396) `TODO - ask Mark how to combine hash values`
-- [engine/src/module-canvas.cpp:2757](engine/src/module-canvas.cpp#L2757) `TODO - replace this with a binary search :)`
-- [engine/src/module-canvas.cpp:2942](engine/src/module-canvas.cpp#L2942) `TODO - implement describe`
-- [engine/src/module-canvas.cpp:3196](engine/src/module-canvas.cpp#L3196) `TODO - investigate error handling in libgraphics, libskia - don't think skia mem errors are tested for`
-- [engine/src/module-canvas.cpp:3958](engine/src/module-canvas.cpp#L3958) `TODO - implement describe`
-- [engine/src/module-canvas.cpp:4469](engine/src/module-canvas.cpp#L4469) `TODO - compare fonts`
-- [engine/src/module-canvas.cpp:4475](engine/src/module-canvas.cpp#L4475) `TODO - compute font hash`
-- [engine/src/module-canvas.cpp:4519](engine/src/module-canvas.cpp#L4519) `TODO - throw font creation error`
-- [engine/src/module-canvas.cpp:4586](engine/src/module-canvas.cpp#L4586) `TODO - confirm default font size - make configurable?`
-- [engine/src/module-canvas.cpp:4735](engine/src/module-canvas.cpp#L4735) `TODO - throw text measure error`
-- [engine/src/module-canvas.cpp:4806](engine/src/module-canvas.cpp#L4806) `TODO - check this cast to supertype?`
-- [engine/src/module-canvas.cpp:4811](engine/src/module-canvas.cpp#L4811) `TODO - throw error`
-- [engine/src/module-canvas.cpp:4871](engine/src/module-canvas.cpp#L4871) `TODO - throw canvas pop error`
-- [engine/src/module-canvas.cpp:4971](engine/src/module-canvas.cpp#L4971) `TODO - provide canvas description?`
-- [engine/src/module-canvas.cpp:5002](engine/src/module-canvas.cpp#L5002) `TODO - throw error`
-- [engine/src/module-canvas.cpp:5014](engine/src/module-canvas.cpp#L5014) `TODO - throw error`
-- [engine/src/module-canvas.cpp:5083](engine/src/module-canvas.cpp#L5083) `TODO - make stippled a property of solid paint instead of canvas`
-- [engine/src/module-canvas.cpp:5145](engine/src/module-canvas.cpp#L5145) `TODO - throw join style error`
-- [engine/src/module-canvas.cpp:5163](engine/src/module-canvas.cpp#L5163) `TODO - throw cap style error`
-- [engine/src/module-canvas.cpp:5208](engine/src/module-canvas.cpp#L5208) `TODO - throw dashes list type error`
+- [engine/src/module-canvas.cpp:2760](engine/src/module-canvas.cpp#L2760) `TODO - replace this with a binary search :)`
+- [engine/src/module-canvas.cpp:2945](engine/src/module-canvas.cpp#L2945) `TODO - implement describe`
+- [engine/src/module-canvas.cpp:3201](engine/src/module-canvas.cpp#L3201) `TODO - investigate error handling in libgraphics, libskia - don't think skia mem errors are tested for`
+- [engine/src/module-canvas.cpp:3986](engine/src/module-canvas.cpp#L3986) `TODO - implement describe`
+- [engine/src/module-canvas.cpp:4497](engine/src/module-canvas.cpp#L4497) `TODO - compare fonts`
+- [engine/src/module-canvas.cpp:4503](engine/src/module-canvas.cpp#L4503) `TODO - compute font hash`
+- [engine/src/module-canvas.cpp:4547](engine/src/module-canvas.cpp#L4547) `TODO - throw font creation error`
+- [engine/src/module-canvas.cpp:4614](engine/src/module-canvas.cpp#L4614) `TODO - confirm default font size - make configurable?`
+- [engine/src/module-canvas.cpp:4763](engine/src/module-canvas.cpp#L4763) `TODO - throw text measure error`
+- [engine/src/module-canvas.cpp:4834](engine/src/module-canvas.cpp#L4834) `TODO - check this cast to supertype?`
+- [engine/src/module-canvas.cpp:4839](engine/src/module-canvas.cpp#L4839) `TODO - throw error`
+- [engine/src/module-canvas.cpp:4899](engine/src/module-canvas.cpp#L4899) `TODO - throw canvas pop error`
+- [engine/src/module-canvas.cpp:4999](engine/src/module-canvas.cpp#L4999) `TODO - provide canvas description?`
+- [engine/src/module-canvas.cpp:5030](engine/src/module-canvas.cpp#L5030) `TODO - throw error`
+- [engine/src/module-canvas.cpp:5042](engine/src/module-canvas.cpp#L5042) `TODO - throw error`
+- [engine/src/module-canvas.cpp:5111](engine/src/module-canvas.cpp#L5111) `TODO - make stippled a property of solid paint instead of canvas`
+- [engine/src/module-canvas.cpp:5173](engine/src/module-canvas.cpp#L5173) `TODO - throw join style error`
+- [engine/src/module-canvas.cpp:5191](engine/src/module-canvas.cpp#L5191) `TODO - throw cap style error`
+- [engine/src/module-canvas.cpp:5236](engine/src/module-canvas.cpp#L5236) `TODO - throw dashes list type error`
 - [engine/src/module-canvas.h:30](engine/src/module-canvas.h#L30) `TODO - move to OXTImageRep wrapper library`
 - [engine/src/module-canvas.h:80](engine/src/module-canvas.h#L80) `TODO - move to foundation library ?`
 - [engine/src/module-canvas.h:322](engine/src/module-canvas.h#L322) `TODO - Implement image operations`
@@ -580,12 +580,12 @@ Work left for later. 404 notes, by part of the repository:
 - [libgraphics/include/graphics.h:278](libgraphics/include/graphics.h#L278) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/include/graphics.h:292](libgraphics/include/graphics.h#L292) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/src/context.cpp:666](libgraphics/src/context.cpp#L666) `Todo: support rounded rect clip regions`
-- [libgraphics/src/context.cpp:952](libgraphics/src/context.cpp#L952) `TODO: Handle sub-pixel case!`
+- [libgraphics/src/context.cpp:962](libgraphics/src/context.cpp#L962) `TODO: Handle sub-pixel case!`
 - [libgraphics/src/graphics-internal.h:472](libgraphics/src/graphics-internal.h#L472) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/graphics-internal.h:478](libgraphics/src/graphics-internal.h#L478) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/image.cpp:158](libgraphics/src/image.cpp#L158) `TODO: Implement`
 - [libgraphics/src/image.cpp:164](libgraphics/src/image.cpp#L164) `TODO: Implement`
-- [libgraphics/src/lnxtext.cpp:590](libgraphics/src/lnxtext.cpp#L590) `TODO: RTL`
+- [libgraphics/src/lnxtext.cpp:657](libgraphics/src/lnxtext.cpp#L657) `TODO: RTL`
 - [libgraphics/src/path.cpp:43](libgraphics/src/path.cpp#L43) `TODO: Implement`
 - [libgraphics/src/w32text.cpp:484](libgraphics/src/w32text.cpp#L484) `TODO: RTL`
 
