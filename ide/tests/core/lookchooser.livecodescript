@@ -18,12 +18,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 -- OXT-Beyond Experimental: the chooser of the IDE's colour
--- (oxtIDEColorChooser), in a window of the test's own and on the page
--- "Appearance" of the Preferences: what is drawn, what a click and a key
--- do, and that it follows a choice made anywhere else.
+-- (oxtIDEColorChooser), in a window of the test's own: what is drawn, what
+-- a click and a key do, and that it follows a choice made anywhere else. The
+-- one in Preferences is in ide/tests/preferences/window.
 
 constant kWindow = "TestLookChooserWindow"
-constant kPreferences = "revPreferencesGUI"
 constant kChoices = "Default,Blue,Sky,Teal,Green,Gold,Orange,Red,Rose,Pink,Grey,Own"
 constant kNames = "Purple,Blue,Sky,Teal,Green,Gold,Orange,Red,Rose,Pink,Gray,Your own"
 
@@ -56,8 +55,6 @@ on TestTeardown
       end repeat
       delete stack kWindow
    end if
-   if kPreferences is among the lines of the openStacks then close stack kPreferences
-   if kPreferences is among the lines of the mainStacks and kPreferences is not among the lines of sLoaded then delete stack kPreferences
    oxtIDESetPreference "cIDELookOwnColor", sOwn
    if sChoice is empty then put "Default" into sChoice
    oxtIDESetLookAccent sChoice
@@ -283,44 +280,3 @@ on TestNoPlaceForIt
    end repeat
    TestAssert "the window is as it was", the number of controls of stack kWindow is 1 and the behavior of stack kWindow is empty
 end TestNoPlaceForIt
-
--- The page "Appearance" of the Preferences, where the menu of the colours
--- of Home and Learn was
-on TestThePreferences
-   local tCard, tGroup, tGroups, tRect, tOver, tControl, i
-   get the short name of stack kPreferences
-   put the long id of card "Appearance" of stack kPreferences into tCard
-   lock messages
-   modeless stack kPreferences
-   hide stack kPreferences
-   go tCard
-   unlock messages
-   -- (the page makes it in its own window, from any other)
-   set the defaultStack to kWindow
-   send "oxtPrefsLookChooser" to tCard
-   TestAssert "the page has the chooser", there is a group "lookChooser" of tCard
-   TestAssert "and the window of the test has not", there is not a group "lookChooser" of stack kWindow
-   TestAssert "the defaultStack is what it was", the defaultStack is the name of stack kWindow
-   put the long id of group "lookChooser" of tCard into tGroup
-   TestAssert "and not the menu that it was before", there is not a button "lookAccent" of tCard
-   TestAssert "the name of the choice beside it", the text of field "lookAccentLabel" of tCard is "Color of the IDE: Purple"
-   TestAssert "the page keeps its size", __IsIn(the rect of tGroup, the rect of tCard)
-   put the rect of tGroup into tRect
-   repeat with i = 1 to the number of controls of tCard
-      put the long id of control i of tCard into tControl
-      if tControl is tGroup or the long id of the owner of tControl is tGroup or not the visible of tControl then next repeat
-      if word 1 of tControl is among the items of "button,field" and __Overlap(the rect of tControl, tRect) then put the short name of tControl & comma after tOver
-   end repeat
-   if tOver is not empty then TestDiagnostic tOver
-   TestAssert "nothing else is there", tOver is empty
-   send "mouseUp 1" to button "pick_Teal" of tGroup
-   TestSendWaitingMessages
-   TestAssert "a click chooses", oxtIDELookAccent() is "Teal" and __Ringed(tGroup, "ring") is "Teal"
-   TestAssert "the name follows", the text of field "lookAccentLabel" of tCard is "Color of the IDE: Teal"
-   put the number of groups of tCard into tGroups
-   send "oxtPrefsLookChooser" to tCard
-   TestAssert "shown again, it is there once", the number of groups of tCard is tGroups and __Ringed(tGroup, "ring") is "Teal" and the id of group "lookChooser" of tCard is the id of tGroup
-   oxtIDEUnsubscribe "ideLookColorChanged", tGroup
-   oxtIDEUnsubscribe "ideSystemAppearanceChanged", tGroup
-   oxtIDEUnsubscribe "ideLookColorChanged", tCard
-end TestThePreferences
