@@ -488,7 +488,8 @@ function. There are two ways around it:
 
 * **Ask the screen or the system.** Add a virtual function to `OXTUIDC` or `OXTSystemInterface`
   that answers for most of them, and another answer in the class of the one that differs.
-  `OXTUIDC::haswhitearrowsondark` and `OXTSystemInterface::DescribeFolderEntry` are two.
+  `OXTUIDC::haswhitearrowsondark` (`uidc.cpp`) and `OXTSystemInterface::DescribeFolderEntry`
+  (`sysspec.cpp`) are two.
 * **Give each system a file with the same functions**, and have `engine-sources.gypi` choose
   one: `fonttext.h` declares what differs in the text of a font, and `fonttext-desktop.cpp`,
   `fonttext-win32.cpp` and `fonttext-freetype.cpp` have it.
