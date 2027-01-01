@@ -69,6 +69,7 @@ names, because it has those commits in it or changes the same lines.
 | C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
 | C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
 | D | Not open yet | Stage 5: the longest functions | Stage 2 |
+| D | Not open yet | Stage 3: memory and failures in stacks, windows and buttons | Stage 2, and the first of stage 3 |
 | D | Nobody has begun | The fault finder's results in `engine/` | Stage 2 |
 | Not decided | Prepared, not to be merged without a decision | GTK 3 as Linux's default | The decision, and releases |
 
