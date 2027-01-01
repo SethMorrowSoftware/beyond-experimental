@@ -1158,6 +1158,12 @@
     "src/sysw32network.cpp"
    ],
    [
+    "src/w32-eventqueue.cpp",
+    "src/w32-keyboard.cpp",
+    "src/w32-mouse.cpp",
+    "src/w32dcw32.cpp"
+   ],
+   [
     "src/dispatchfonts.cpp",
     "src/font.cpp",
     "src/w32flst.cpp"

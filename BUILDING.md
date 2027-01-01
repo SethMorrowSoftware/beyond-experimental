@@ -4700,8 +4700,8 @@ site is static files: serve the folder with any web server (for example
 
 A browser opens no native library, so the web IDE's engine links the
 xTalk Suite's SodiumXT, Box2Dxt, CoinXT, DataChannelXT, box3dxt,
-render3dxt, audioxt, xlsxt, gamepadxt, webpxt, barcodext and midixt into
-itself, and the extensions the IDE ships call them unchanged
+render3dxt, audioxt, xlsxt, gamepadxt, webpxt, barcodext, midixt and
+spellxt into itself, and the extensions the IDE ships call them unchanged
 ([`engine/src/em-xtalk-web.cpp`](engine/src/em-xtalk-web.cpp) says how
 they are registered). The web standalone engine, which every HTML5
 standalone and the Stack Player are built on, links them too
@@ -4724,7 +4724,10 @@ web build, like DataChannelXT's, is not its desktop library: it is the
 same `midi_*` shim over the browser's Web MIDI instead of RtMidi, which
 asks the visitor once, at the first call that lists or opens a port, and
 refuses a virtual port, which Web MIDI cannot make; what arrives waits in
-a queue that `midiPoll` drains. TorrentXT and ENetXT need raw
+a queue that `midiPoll` drains. spellxt's is its desktop library,
+Hunspell, which reads a dictionary's two files from the page's own file
+system: a stack downloads them, or writes them, there first. TorrentXT
+and ENetXT need raw
 TCP and UDP sockets, which a page cannot open, and OnionXT a tor daemon
 reached over TCP, so none of them has a web build: a call to TorrentXT
 or ENetXT throws an error a script can catch, and OnionXT's script runs
