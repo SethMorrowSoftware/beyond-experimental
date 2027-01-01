@@ -542,6 +542,45 @@ static x11::Window OXTLinuxGetFocusWindow(void)
 	return t_focus;
 }
 
+// Is the keyboard in the window p_window: in the window itself, or in the small
+// window that GDK has in each of its windows to take it?
+static bool OXTLinuxWindowHasKeyboard(x11::Window p_window)
+{
+	x11::Window t_focus = OXTLinuxGetFocusWindow();
+	if (t_focus > 1 && t_focus != p_window)
+	{
+		x11::Window t_root, t_parent = 0;
+		x11::Window *t_children = nil;
+		unsigned int t_count = 0;
+		// It can go away while it is asked
+		gdk_error_trap_push();
+		if (x11::XQueryTree(x11::gdk_x11_display_get_xdisplay(OXTLinuxGetDisplay()), t_focus,
+		                    &t_root, &t_parent, &t_children, &t_count))
+			t_focus = t_parent;
+		if (t_children != nil)
+			x11::XFree(t_children);
+		gdk_flush();
+		gdk_error_trap_pop();
+	}
+	return t_focus == p_window;
+}
+
+// The stack p_owner is about to hear that it has been given the keyboard (nil for
+// a window that is no stack's). KDE's window manager raises the stack that a palette
+// belongs to with the palette. So the palettes are the stack's before its resumeStack: a
+// script that raised one there (the IDE's menu bar does) brought the stack that was in
+// use before in front of this one.
+//
+// Not when the keyboard has gone elsewhere since: a stack that goes full screen gets
+// another window, and the one that KDE's gives the keyboard to in between would come in
+// front of it.
+void OXTLinuxGivePalettesBeforeResume(OXTStack *p_owner)
+{
+	if (OXTLinuxPalettesNeedOwner(p_owner) && OXTLinuxWindowManagerIsKWin() &&
+		OXTLinuxWindowHasKeyboard(x11::gdk_x11_drawable_get_xid(p_owner->getwindow())))
+		OXTLinuxGivePalettes(p_owner);
+}
+
 // Ask the window manager to raise a window and give it the keyboard, because of
 // what the user did at p_time (0 when the engine was not told of that).
 // gdk_window_focus does too, but for 15 seconds GDK goes by what it found when
@@ -582,25 +621,7 @@ bool OXTLinuxDialogKeepKeyboard(GdkWindow *p_dialog)
 		!OXTLinuxDialogWouldDragOwner(x11::gdk_x11_window_lookup_for_display(OXTLinuxGetDisplay(), t_owner)))
 		return false;
 
-	// The keyboard is in the window itself, or in the small window that GDK has
-	// in each of its windows to take it
-	x11::Window t_focus = OXTLinuxGetFocusWindow();
-	if (t_focus > 1 && t_focus != t_owner)
-	{
-		x11::Window t_root, t_parent = 0;
-		x11::Window *t_children = nil;
-		unsigned int t_count = 0;
-		// It can go away while it is asked
-		gdk_error_trap_push();
-		if (x11::XQueryTree(x11::gdk_x11_display_get_xdisplay(OXTLinuxGetDisplay()), t_focus,
-		                    &t_root, &t_parent, &t_children, &t_count))
-			t_focus = t_parent;
-		if (t_children != nil)
-			x11::XFree(t_children);
-		gdk_flush();
-		gdk_error_trap_pop();
-	}
-	if (t_focus != t_owner)
+	if (!OXTLinuxWindowHasKeyboard(t_owner))
 		return false;
 
 	OXTLinuxActivateWindow(x11::gdk_x11_drawable_get_xid(p_dialog), 0);

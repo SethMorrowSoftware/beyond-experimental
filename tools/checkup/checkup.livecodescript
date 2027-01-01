@@ -508,14 +508,20 @@ end ckCores
 -- (tools/ci/ide-compile-check.livecodescript), in a second copy of this
 -- engine: the scripts of the IDE that runs are left alone
 private command ckInstallBegin
-   local tRoot, tItem, tMissing, tEngine, tLine
+   local tRoot, tItem, tItems, tMissing, tEngine, tLine
    put sOptions["root"] into tRoot
    if tRoot is empty then
       ckConclude "install", "skipped", "This is not running in OXT-Beyond's IDE, so there is no installation to look at."
       ckAfterPart
       exit ckInstallBegin
    end if
-   repeat for each item tItem in ".version,Toolset,Toolset/home.livecodescript,Toolset/libraries,Toolset/palettes,Extensions,Toolchain"
+   put ".version,Toolset,Toolset/home.livecodescript,Toolset/libraries,Toolset/palettes,Extensions,Toolchain" into tItems
+   if ckInRepository() then
+      -- (the compiler is among what was built)
+      delete the last item of tItems
+      ckLine "install", "runs from", "a checkout of the repository"
+   end if
+   repeat for each item tItem in tItems
       if there is not a file (tRoot & "/" & tItem) and there is not a folder (tRoot & "/" & tItem) then
          put tItem & comma & space after tMissing
       end if
@@ -721,6 +727,9 @@ private function ckStandalone
             exit repeat
          end if
       end repeat
+      if tFound is empty then
+         put ckBuiltStandalone() into tFound
+      end if
    end if
    if tFound is empty then
       return empty
@@ -748,12 +757,49 @@ private function ckStandalone
    end if
    set the itemDelimiter to "/"
    put item 1 to -2 of tFound & "/Support/" & tName into tLibrary
+   if there is not a file tLibrary then
+      put item 1 to -2 of tFound & "/" & tName into tLibrary
+   end if
    if there is a file tLibrary then
       get ckCopy(tLibrary, sFolder & "/" & tName)
    end if
    put tCopy into sTestEngine
    return sTestEngine
 end ckStandalone
+
+-- The standalone engine that was built with this one, when the IDE runs from
+-- a checkout of the repository: its folders have no runtimes, and the build
+-- put both engines into one folder
+private function ckBuiltStandalone
+   local tFolder, tFile
+   if not ckInRepository() then
+      return empty
+   end if
+   put ckThisEngine() into tFolder
+   set the itemDelimiter to "/"
+   if the platform is "MacOS" then
+      -- (LiveCode-Community.app/Contents/MacOS/LiveCode-Community)
+      put item 1 to -5 of tFolder & "/Standalone-Community.app/Contents/MacOS/Standalone-Community" into tFile
+   else
+      put item 1 to -2 of tFolder & "/standalone-community" into tFile
+      if the platform is "Win32" then
+         put ".exe" after tFile
+      end if
+   end if
+   if there is not a file tFile then
+      return empty
+   end if
+   return tFile
+end ckBuiltStandalone
+
+private function ckInRepository
+   local tFolder
+   put sOptions["root"] into tFolder
+   if tFolder is empty then
+      return false
+   end if
+   return there is a file (tFolder & "/../engine/src/object.cpp")
+end ckInRepository
 
 private function ckVisible pFiles
    filter pFiles without ".*"

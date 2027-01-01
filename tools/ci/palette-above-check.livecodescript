@@ -25,6 +25,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- what the file $OXT_PAC_DIR/do says ("change B", "hidden stack", "backdrop",
 -- "open A again", "raise off", "quit") and
 -- removes that file when it is done.
+--
+-- Each time one of the two stacks gets the keyboard, its resumeStack gives the
+-- palette another title: the check sees by that what the palette belonged to
+-- by then.
 
 local sDir
 
@@ -37,6 +41,8 @@ on startup
       go stack "OXTPaletteAboveB"
       pacStack "OXTPaletteAboveP"
       palette stack "OXTPaletteAboveP"
+      pacTitleOnResume "OXTPaletteAboveA"
+      pacTitleOnResume "OXTPaletteAboveB"
       wait 300 milliseconds with messages
       put "WINDOWS" && the windowID of stack "OXTPaletteAboveA" && \
             the windowID of stack "OXTPaletteAboveB" && \
@@ -53,6 +59,12 @@ command pacStack pName
    set the rect of stack pName to 100,100,500,400
    set the visible of stack pName to true
 end pacStack
+
+command pacTitleOnResume pName
+   set the script of stack pName to "on resumeStack" & return & \
+         "set the title of stack" && quote & "OXTPaletteAboveP" & quote && "to the milliseconds" & return & \
+         "end resumeStack"
+end pacTitleOnResume
 
 on pacPoll
    local tDo
