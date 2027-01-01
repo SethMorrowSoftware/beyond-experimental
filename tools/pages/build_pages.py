@@ -241,9 +241,11 @@ SUITE = 'https://github.com/SethMorrowSoftware/xtalk-suite'
 SUITE_PACKAGE = re.compile(r'^(?P<package>[a-z0-9][a-z0-9-]*?)-(?P<version>[0-9][0-9A-Za-z.+-]*)\.lce$')
 SUITE_TAG = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 # (member, name, what it is built on, what it does, what it needs or None,
-#  its repository, its icon's SVG paths, [(package, label)] in load order),
-# in the order the page shows them: cryptography, networking, physics and
-# 3D, game controllers and sound, show control, then documents and pictures
+#  its repository, or its folder in the suite until it has one, its icon's
+#  SVG paths, [(package, label)] in load order), in the order the page
+# shows them: cryptography, networking, physics and 3D, game controllers
+# and sound, show control, cameras and boards, documents and pictures,
+# then language
 EXTENSIONS = (
     ('sodiumxt', 'SodiumXT', 'Native library · libsodium',
      'Modern cryptography made easy: authenticated encryption with a passphrase or a key, '
@@ -304,6 +306,19 @@ EXTENSIONS = (
      None, 'https://github.com/SethMorrowSoftware/mailxt',
      '<rect x="3" y="5.5" width="18" height="13" rx="1.8"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
      (('mailxt', 'mailxt'),)),
+    ('mqttxt', 'mqttxt', 'Script library · MQTT',
+     'MQTT, the language of Home Assistant, ESP32 and Arduino boards: publish, subscribe and stay '
+     'connected, with TLS and WebSockets. It is plain xTalk Script, over the engine\'s own sockets, and '
+     'works in a web page too.',
+     None, 'https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/mqttxt',
+     '<circle cx="12" cy="17.5" r="2.2"/><path d="M8 14a5.5 5.5 0 0 1 8 0M5 11a10 10 0 0 1 14 0M2.5 7.5a14 14 0 0 1 19 0"/>',
+     (('mqttxt', 'mqttxt'),)),
+    ('lanxt', 'lanxt', 'Native library · mdns',
+     'What is on the local network, found by name as Bonjour does: other stacks, printers, speakers and '
+     'web servers. A stack can announce itself too, so that two of them meet with no address typed.',
+     None, 'https://github.com/SethMorrowSoftware/lanxt',
+     '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v3l2 2"/>',
+     (('lanxt', 'lanxt'),)),
     ('box2dxt', 'Box2Dxt', 'Native library · Box2D v3',
      'Real 2D physics: your controls fall, roll, bounce, hinge and collide. The Kit binds bodies to '
      'the controls on a card in a few lines.',
@@ -364,13 +379,40 @@ EXTENSIONS = (
      '<rect x="8.5" y="2.5" width="7" height="4.5" rx="1.2"/><path d="M9.5 7 6 17M14.5 7 18 17"/>'
      '<ellipse cx="12" cy="19" rx="7" ry="2.2"/>',
      (('artnetxt', 'artnetxt'),)),
+    ('camxt', 'camxt', 'Native library · openpnp-capture',
+     'Webcams: a camera\'s live picture in an ordinary image, snapshots, and its exposure, focus and other '
+     'settings. A simulated camera is built in, to write and test a stack with none plugged in.',
+     None, 'https://github.com/SethMorrowSoftware/camxt',
+     '<rect x="3" y="6.5" width="13" height="11" rx="2"/><path d="M16 10.5 21 7.5v9L16 13.5z"/><circle cx="9.5" cy="12" r="2.4"/>',
+     (('camxt', 'camxt'),)),
+    ('serialxt', 'serialxt', 'Native library · serial ports',
+     'Arduino and other boards, and anything on a serial port or USB adapter: find the port, read its '
+     'lines and write to it while the stack goes on, and notice when it is unplugged. Simulated ports are '
+     'built in.',
+     None, 'https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/serialxt',
+     '<path d="M5 8h14l-1.6 8.5H6.6z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M10.2 13.7h.01M13.8 13.7h.01M12 16.5V21"/>',
+     (('serialxt', 'serialxt'),)),
+    ('gpioxt', 'gpioxt', 'Native library · lg',
+     'The pins of a Raspberry Pi: lights, buttons, dimming and servos, and sensors over I2C and SPI. On '
+     'every desktop the same calls drive a simulator, so a stack can be written before it meets the board.',
+     None, 'https://github.com/SethMorrowSoftware/gpioxt',
+     '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><path d="M9.5 6.5V3M14.5 6.5V3M9.5 21v-3.5M14.5 21v-3.5M6.5 9.5H3M6.5 14.5H3M21 9.5h-3.5'
+     'M21 14.5h-3.5"/>',
+     (('gpioxt', 'gpioxt'),)),
     ('pdfxt', 'pdfxt', 'Native library · PDFium',
-     'PDF files in a stack: draw their pages into an image, read and search their text, and follow '
-     'their outline and links, with PDFium, the PDF engine of Chromium. It reads PDFs; it does not '
-     'make or change them.',
+     'PDF files in a stack, with PDFium, the PDF engine of Chromium: draw their pages into an image, '
+     'read and search their text and follow their links; make new ones, fill in forms, and merge and '
+     'split files.',
      'macOS 13 or later on a Mac', 'https://github.com/SethMorrowSoftware/pdfxt',
      '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h7"/>',
      (('pdfxt', 'pdfxt'),)),
+    ('docxt', 'docxt', 'Script library · Word documents',
+     'Word documents from a template: make an invoice, a letter or a whole mail merge out of a .docx made '
+     'in Word, with its fonts, tables and pictures kept. It is plain xTalk Script, and needs no copy of '
+     'Word.',
+     None, 'https://github.com/SethMorrowSoftware/docxt',
+     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 12.5l1.6 5 2.4-4 2.4 4 1.6-5"/>',
+     (('docxt', 'docxt'),)),
     ('xlsxt', 'xlsxt', 'Native library · libxlsxwriter, zlib and Expat',
      'Excel workbooks from script: write a real .xlsx with formats, formulas and charts, and read one '
      'back, made by Excel, LibreOffice, Numbers or Google Sheets, with no copy of Excel needed.',
@@ -413,6 +455,26 @@ EXTENSIONS = (
      '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>'
      '<path d="M8 9.5h8M8 12h8M8 14.5h5"/>',
      (('ocrxt', 'ocrxt'),)),
+    ('spellxt', 'spellxt', 'Native library · Hunspell',
+     'Spell checking, with the checker of LibreOffice and Firefox: mark the misspelled words of a field '
+     'and suggest others. A stack downloads the dictionaries it needs, for some ninety languages; none is '
+     'bundled.',
+     None, 'https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/spellxt',
+     '<path d="M4 14 8 4l4 10M5.5 10.5h5"/><path d="m13 17.5 2.8 2.8L21 14"/>',
+     (('spellxt', 'spellxt'),)),
+    ('aixt', 'aixt', 'Native library · llama.cpp and whisper.cpp',
+     'AI on the user\'s own computer: language models that answer and chat, search by meaning, and speech '
+     'turned into text, with nothing sent anywhere. A stack names the model file; none is bundled.',
+     'a 64-bit computer', 'https://github.com/SethMorrowSoftware/aixt',
+     '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5v5M16 18h5"/>',
+     (('aixt', 'aixt'),)),
+    ('jsxt', 'jsxt', 'Native library · QuickJS-ng',
+     'JavaScript inside a stack: run scripts and JavaScript libraries with no browser and no network, pass '
+     'values both ways as text, JSON or bytes, and stop one that takes too long or too much memory.',
+     None, 'https://github.com/SethMorrowSoftware/jsxt',
+     '<path d="M9 4H7.5A2.5 2.5 0 0 0 5 6.5V9a3 3 0 0 1-2 3 3 3 0 0 1 2 3v2.5A2.5 2.5 0 0 0 7.5 20H9"/>'
+     '<path d="M15 4h1.5A2.5 2.5 0 0 1 19 6.5V9a3 3 0 0 0 2 3 3 3 0 0 0-2 3v2.5a2.5 2.5 0 0 1-2.5 2.5H15"/>',
+     (('jsxt', 'jsxt'),)),
 )
 # A member the table does not name gets a card made from its packages
 # (suite_package_facts): this icon, a parcel; the kind of library its first
