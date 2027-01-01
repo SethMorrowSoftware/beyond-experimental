@@ -41,7 +41,7 @@ on TestGoVisibleShowsIt
    set the rect of stack "Seen" to 100, 100, 500, 400
    set the backgroundColor of stack "Seen" to "255,0,0"
    if not _IsSeen() then
-      TestSkip "what is on the screen", "it can't be read here"
+      TestSkip "where its window is", "a snapshot of its place does not show it"
       exit TestGoVisibleShowsIt
    end if
    go visible stack "Seen"
