@@ -362,9 +362,13 @@ static bool get_expected_rect(GdkWindow *p_window, OXTRectangle& r_rect)
 // drawing where a window gets smaller. So nothing said it, and the window stood
 // still: for a second with GNOME's window managers, half of one with Xfce's,
 // until the button was let go with openbox, and for good with KDE's. A window
-// without this property is not waited for, and GDK 2 gave it to none.
+// without this property is not waited for, and GDK 2 gave it to none. GDK in
+// turn waits for the word of a window manager that draws the screen, which has
+// none for such a window: it must not, or it takes no more of what comes from
+// the display.
 static void tell_no_frames(GdkWindow *p_window)
 {
+	x11::gdk_x11_window_set_frame_sync_enabled(p_window, FALSE);
 	gdk_property_delete(p_window, gdk_atom_intern_static_string("_NET_WM_SYNC_REQUEST_COUNTER"));
 }
 #endif
