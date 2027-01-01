@@ -230,6 +230,8 @@
 			'src/cmdsp.cpp',
 			'src/cmdss.cpp',
 			'src/external.cpp',
+			'src/externalfile.cpp',
+			'src/externalfile-android.cpp',
 			'src/externalv0.cpp',
 			'src/externalv1.cpp',
 			'src/externalv1-android.cpp',
@@ -1773,6 +1775,7 @@
 					[
 						'src/exec-dialog-stacks.cpp',
 						'src/nativechars.cpp',
+						'src/externalfile.cpp',
 						'src/externalv1-notify.cpp',
 						'src/mode_standalone_startup.cpp',
 						'src/player-platform.cpp',
