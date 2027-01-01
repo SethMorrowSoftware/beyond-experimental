@@ -511,15 +511,15 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 //////////
 
-- (void)applicationWillHide:(NSNotification *)notification;
+- (void)applicationWillHide:(NSNotification *)notification
 {
 }
 
-- (void)applicationDidHide:(NSNotification *)notification;
+- (void)applicationDidHide:(NSNotification *)notification
 {
 }
 
-- (void)applicationWillUnhide:(NSNotification *)notification;
+- (void)applicationWillUnhide:(NSNotification *)notification
 {
 }
 

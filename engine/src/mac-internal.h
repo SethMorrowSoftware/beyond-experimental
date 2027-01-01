@@ -39,6 +39,8 @@ class OXTMacPlatformSurface;
     NSMutableArray *m_pending_apple_events;
 }
 
+- (id)initWithArgc: (int)argc argv: (OXTStringRef *)argv envp: (OXTStringRef *)envp;
+
 // Platform init / finit.
 - (void)initializeModules;
 - (void)finalizeModules;
@@ -247,6 +249,16 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The view of an external (that of revBrowser) answers to this. No view of the
+// engine does, so ask with respondsToSelector: first.
+@interface NSView (OXTExternalView)
+
+- (uintptr_t)com_runrev_livecode_nativeViewId;
+
+@end
 
 ////////////////////////////////////////////////////////////////////////////////
 

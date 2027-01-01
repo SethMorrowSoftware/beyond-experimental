@@ -619,12 +619,12 @@ static inline void swap_uint16s(uint16_t *x, uint32_t n)
 #endif
 }
 
+#ifdef __BIG_ENDIAN__
 static inline void swap_uint32(uint32_t& x)
 {
-#ifdef __BIG_ENDIAN__
 	x = ((x >> 24) & 0xff) | ((x >> 8) & 0xff00) | ((x & 0xff00) << 8) | ((x & 0xff) << 24);
-#endif
 }
+#endif
 
 // Now, in theory (for byte-swapping at least) DWORD == long == uint32. However
 // reference parameters need to be of the exact same base type (even if there

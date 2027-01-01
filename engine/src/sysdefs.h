@@ -189,7 +189,7 @@ typedef class OXTPlatformWindow *OXTPlatformWindowRef;
 typedef class OXTPlatformSurface *OXTPlatformSurfaceRef;
 typedef class OXTPlatformCursor *OXTPlatformCursorRef;
 typedef class OXTPlatformPasteboard *OXTPlatformPasteboardRef;
-typedef class OXTPlatformMenu *OXTPlatformMenuRef;
+typedef struct OXTPlatformMenu *OXTPlatformMenuRef;
 typedef class OXTPlatformPlayer *OXTPlatformPlayerRef;
 
 typedef void *OXTColorTransformRef;

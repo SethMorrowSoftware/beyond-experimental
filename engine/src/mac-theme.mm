@@ -45,6 +45,12 @@
 #import <AppKit/NSImageRep.h>
 #import <CoreText/CoreText.h>
 
+// The system has this colour, but its headers do not name it
+@interface NSColor (OXTToolTipColor)
+
++ (NSColor *)toolTipColor;
+
+@end
 
 // Returns the name of the legacy font
 static NSString* get_legacy_font_name()

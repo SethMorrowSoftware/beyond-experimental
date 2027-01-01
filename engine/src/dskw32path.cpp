@@ -271,7 +271,7 @@ bool OXTWindowsPathIsSerialPort(OXTStringRef p_path)
     };
 
     size_t t_size = sizeof(serialPortNames) / sizeof(serialPortNames[0]);
-    for (int i=0; i<t_size; i++)
+    for (size_t i=0; i<t_size; i++)
     {
         /* Must always begin with the correct prefix */
         if (!OXTStringBeginsWithCString(p_path, (const char_t*)serialPortNames[i].m_prefix, kOXTStringOptionCompareCaseless))

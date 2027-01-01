@@ -747,7 +747,7 @@ static bool configureSerialPort(int sRefNum)
     /* UNCHECKED */ OXTStringSplit(OXTFilesFileSettings() . serial_control, OXTSTR(" "), nil, kOXTCompareExact, &t_settings);
     uindex_t nsettings = OXTArrayGetCount(*t_settings);
     
-    for (int i = 0 ; i < nsettings ; i++)
+    for (uindex_t i = 0 ; i < nsettings ; i++)
     {
         // Note: 't_settings' is an array of strings
         OXTValueRef t_settingval = nil;
@@ -931,6 +931,7 @@ static TextToUnicodeInfo texttoutf8info;
 
 ///////////////////////////////////////////////////////////////////////////////
 
+#ifndef _MAC_SERVER
 static void init_utf8_converters(void)
 {
 	if (texttoutf8info != nil)
@@ -946,6 +947,7 @@ static void init_utf8_converters(void)
 	CreateTextToUnicodeInfo(&ucmapping, &texttoutf8info);
 	CreateUnicodeToTextInfo(&ucmapping, &utf8totextinfo);
 }
+#endif
 ///////////////////////////////////////////////////////////////////////////////
 
 /********************************************************************/
@@ -1224,9 +1226,7 @@ static bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String
 
 void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
 {
-	OSErr t_err;
 	CloseResFile(p_ref);
-	t_err = ResError();
 }
 
 static bool OXTS_mac_fsref_to_path(FSRef& p_ref, OXTStringRef& r_path)
@@ -2676,9 +2676,6 @@ static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolde
     if (t_os_status != noErr)
         return false;
     
-    uint4 t_entry_count;
-    t_entry_count = 0;
-    
     ItemCount t_max_objects, t_actual_objects;
     t_max_objects = CATALOG_MAX_ENTRIES;
     t_actual_objects = 0;
@@ -2727,11 +2724,9 @@ static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolde
             t_permissions = (FSPermissionInfo *)&(t_catalog_infos[t_i] . permissions);
             
             uint32_t t_creator;
-            uint32_t t_type;
             char t_filetype[9];
             
             t_creator = 0;
-            t_type = 0;
             
             if (!t_is_entry_folder)
             {
@@ -3605,7 +3600,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
             if (!GetCurrentFolder(&t_folder))
 				t_folder = kOXTEmptyString;
             
-            OXTAutoStringRef t_resolved;
             if (!OXTStringMutableCopy(*t_folder, &t_fullpath) ||
                 !OXTStringAppendChar(*t_fullpath, '/') ||
                 !OXTStringAppend(*t_fullpath, *t_tilde_path))
@@ -3929,7 +3923,7 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         {
 //            (const char *s, uint4 len, char *d, uint4 destbufferlength, uint4 &destlen, uint1 charset)
             // MW-2012-06-14: [[ Bug ]] If used for charset 0 before any other, causes a crash.
-            static int oldcharset = -1;
+            static uint32_t oldcharset = UINT32_MAX;
             if (!p_buffer_length)
             {
                 return p_string_length << 1;

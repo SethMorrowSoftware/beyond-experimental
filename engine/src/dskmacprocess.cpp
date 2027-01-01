@@ -582,9 +582,10 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 	t_stream = nil;
 	if (t_status == noErr)
 	{
+		char t_slave[] = "-elevated-slave";
 		char *t_arguments[] =
 		{
-			"-elevated-slave",
+			t_slave,
 			nil
 		};
 		
