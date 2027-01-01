@@ -17,7 +17,7 @@ script "revPlugInEditor"
 -- keeps the stack's name and everything that one set. Three messages that it
 -- offered are not here, as nothing in the IDE sends them any more:
 -- revMouseMove, revSelectionChanged, and revResizeStack, which is what
--- arrives for the one that is called revChangeWindowSize.
+-- arrives for the one that is called oxtChangeWindowSize.
 
 -- The size the window opens at the first time, and its smallest
 constant kWidth = 860
