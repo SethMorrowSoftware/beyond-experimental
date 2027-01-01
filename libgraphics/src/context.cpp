@@ -956,8 +956,8 @@ static void OXTGContextRenderEffect(OXTGContextRef self, const SkMask& p_mask, O
 	// sum used to wrap round, and the mask's size with it.
 	{
 		int32_t t_dx, t_dy;
-		t_dx = t_transformed_offset . width;
-		t_dy = t_transformed_offset . height;
+		t_dx = OXTRealToInteger<int32_t>(t_transformed_offset . width);
+		t_dy = OXTRealToInteger<int32_t>(t_transformed_offset . height);
 		
 		int64_t t_left, t_top, t_right, t_bottom;
 		t_left = (int64_t)t_blurred_mask . fBounds . fLeft + t_dx;

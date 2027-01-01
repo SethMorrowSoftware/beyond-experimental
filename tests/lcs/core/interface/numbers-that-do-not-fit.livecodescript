@@ -34,7 +34,6 @@ constant kNotSet = "altid,backgroundbehavior,behavior,customkeys,custompropertie
 
 on TestSetup
    create invisible stack kStack
-   set the defaultStack to kStack
    set the rect of stack kStack to 50,50,450,450
 end TestSetup
 
@@ -99,6 +98,7 @@ end _Make
 -- that what one does is not hidden by another
 private command _TestKind pKind, pStyle
    local tNames, tName, tValue, tObject, tControl, tCount, tPicture
+   set the defaultStack to kStack
    put _SettableOf(pKind) into tNames
    put 0 into tCount
    repeat for each line tName in tNames
@@ -164,3 +164,44 @@ end TestImagesAndScrollbars
 on TestPlayers
    _TestKind "player"
 end TestPlayers
+
+-- (Places in a field are kept in integers of 16 bits in between)
+on TestAParagraphThatIsVeryHigh
+   local tText, tTop
+   set the defaultStack to kStack
+   create field "high"
+   set the rect of field "high" to 10,10,100,300
+   set the fixedLineHeight of field "high" to false
+   set the textSize of field "high" to 200
+   repeat 400 times
+      put "a " after tText
+   end repeat
+   set the text of field "high" to tText
+   go stack kStack
+   select after char 700 of field "high"
+   put the formattedTop of char 700 of field "high" into tTop
+   TestDiagnostic tTop && the formattedHeight of field "high"
+   TestAssert "the place of a char some 80,000 pixels down", tTop > 32767
+   delete field "high"
+end TestAParagraphThatIsVeryHigh
+
+-- (As wide as that, where the engine lays out a line with tabs)
+on TestALineThatIsVeryWide
+   local tText
+   set the defaultStack to kStack
+   create field "wide"
+   set the rect of field "wide" to 10,10,100,300
+   set the dontWrap of field "wide" to true
+   set the textSize of field "wide" to 200
+   repeat 1500 times
+      put "a" after tText
+   end repeat
+   set the text of field "wide" to tText & tab & "b" & return & "c" & tab & tText
+   go stack kStack
+   TestDiagnostic the formattedWidth of field "wide"
+   set the textAlign of field "wide" to "right"
+   get the formattedRect of char 1502 of field "wide"
+   TestDiagnostic it
+   TestAssert "the place of a char after the tab", the number of items of it is 4
+   delete field "wide"
+end TestALineThatIsVeryWide

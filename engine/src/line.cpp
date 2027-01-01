@@ -612,7 +612,7 @@ OXTLine *OXTLine::DoLayout(bool p_flow, int16_t p_linewidth)
     {
         // Get the starting position for this segment
         int16_t t_segment_pos;
-        t_segment_pos = OXTRealToInteger<int16_t>(CalculateTabPosition(t_segments, ceilf(t_last_segment_end)));
+        t_segment_pos = CalculateTabPosition(t_segments, OXTRealToInteger<int16_t>(ceilf(t_last_segment_end)));
         
         // Set the alignment of the segment.
         // This is done early to ensure all segments have an alignment set.
@@ -636,7 +636,7 @@ OXTLine *OXTLine::DoLayout(bool p_flow, int16_t p_linewidth)
 
         // Position at which the next segment will be placed
         coord_t t_next_segment_pos;
-        t_next_segment_pos = CalculateTabPosition(t_segments + 1, t_segment_pos + ceilf(t_segment_width));
+        t_next_segment_pos = CalculateTabPosition(t_segments + 1, OXTRealToInteger<int16_t>(t_segment_pos + ceilf(t_segment_width)));
         
         // The last segment of the line should be no larger than its contents
         // (because it doesn't contain the whitespace of another tab) unless it
@@ -657,7 +657,7 @@ OXTLine *OXTLine::DoLayout(bool p_flow, int16_t p_linewidth)
         // post-processing will be required to fix up the boundaries.
         int16_t t_left, t_right, t_top, t_bottom;
         // (A line can be wider than an int16_t goes, and its last bits are taken then)
-        t_left = OXTRealToInteger<int16_t>(t_segment_pos);
+        t_left = t_segment_pos;
         t_right = OXTRealToInteger<int16_t>(ceilf(t_next_segment_pos));
         t_top = 0;
         t_bottom = 0;

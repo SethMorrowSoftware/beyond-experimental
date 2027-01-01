@@ -765,9 +765,9 @@ using std::nothrow;
 //  NARROWING CONVERSIONS
 //
 
-#include <limits>
 #include <utility>
 #include <type_traits>
+#include <limits>
 
 /* A searchable way to do narrowing casts of numeric values (e.g. from
  * uint32_t to uint8_t or from uindex_t to std::ptrdiff_t).  Use in

@@ -32,6 +32,7 @@ numbers are those of 1 January 2027.
 | Layers: a file needs only what is below it | 407 of the 453 files on Linux, and about nine of ten on every other system; the rest stands above on purpose | Done, `engine_links.py` holds it in the build of every system |
 | Compiler warnings in our own code | None (there were 304 on the Mac and up to 697 on Android) | Done, `compiler_warnings.py` stops a new one |
 | A tool that searches the code for faults | One runs on every change; 236 findings are left | One runs on every change, with no open finding |
+| What C++ leaves undefined, as far as the tests get to it | None on Linux (there were about 80 places) | Done, `asan.yml` runs them all every night |
 | A stack's window, written into the stack itself | 161 functions, 62 of them empty | One window class with a version for each system |
 | Shared files with code for one system in between | 144 files, about 550 places | Only where a written reason says so |
 | Calls whose failure is not looked at (`UNCHECKED`) | 1,852 | 0 |
@@ -65,7 +66,8 @@ names, because it has those commits in it or changes the same lines.
 | B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
 | B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
 | B | Not open yet | Stage 3: memory and failures. One for the engine, one for the files that talk to the system, one for printing, players, externals and the builders | 91 |
-| B | Not open yet | The fault finder's results outside `engine/`, and a run of everything under the sanitizer for undefined behavior | 91 |
+| B | [103](https://github.com/oxt-beyond/beyond-experimental-dev/pull/103) | The fault finder's results outside `engine/` | 91 |
+| B | [NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) | Every test also runs on an engine with the sanitizer for undefined behavior, and what it found is repaired | 91 |
 | C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
 | C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
 | D | Not open yet | Stage 5: the longest functions | Stage 2 |
@@ -104,6 +106,12 @@ average, from opened to merged.
   every file of ours. Everything that it found was read, and about 30 faults are repaired.
   The rest is a list that only gets shorter: mostly ways that need a computer without memory
   (stage 3 ends those), or that something else in the engine rules out.
+* **The sanitizer for undefined behavior** (`-fsanitize=undefined`) watches an engine while
+  it runs. All tests run on such an engine every night, and so do damaged scripts and random
+  programs; any report fails the run. The first run found about 80 places. Most of them made
+  an integer of a number that has no room in one, where the answer was the processor's.
+  `OXTRealToInteger` gives the same answer, and is what to use for a number that comes from
+  a script or a file ([Testing](testing.md#undefinedbehaviorsanitizer) says more).
 
 ### 2. The stack window, and code that is there twice (about 10)
 

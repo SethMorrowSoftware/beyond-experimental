@@ -359,7 +359,7 @@ OXTRectangle OXTParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_
 	while (fi >= i + l && lptr->next() != lines)
 	{
 		if (fixedheight == 0)
-			drect.y += ceilf(lptr->GetHeight());
+			drect.y = OXTRealToInteger<int2>(drect.y + ceilf(lptr->GetHeight()));
 		else
 			drect.y += fixedheight;
 		lptr = lptr->next();
@@ -482,7 +482,7 @@ uint2 OXTParagraph::getyextent(findex_t tindex, uint2 fixedheight)
 	do
 	{
 		if (fixedheight == 0)
-            y += ceilf(lptr->GetHeight());
+            y = OXTRealToInteger<uint2>(y + ceilf(lptr->GetHeight()));
 		else
 			y += fixedheight;
 		lptr->GetRange(i, l);
