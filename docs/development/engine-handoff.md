@@ -67,7 +67,8 @@ names, because it has those commits in it or changes the same lines.
 | B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
 | B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
 | B | Not open yet | Stage 3: memory and failures. One for the engine, one for the files that talk to the system, one for printing, players, externals and the builders | 91 |
-| B | Not open yet | The fault finder's results outside `engine/`, and a run of everything under the sanitizer for undefined behavior | 91 |
+| B | [103](https://github.com/oxt-beyond/beyond-experimental-dev/pull/103) | The fault finder's results outside `engine/`: 99 of the 101 are gone | 91 |
+| B | Not open yet | A run of everything under the sanitizer for undefined behavior | 91 |
 | C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
 | C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
 | D | Not open yet | Stage 5: the longest functions | Stage 2 |
