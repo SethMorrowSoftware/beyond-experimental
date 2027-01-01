@@ -282,8 +282,8 @@ Work left for later. 383 notes, by part of the repository:
 - [engine/src/fieldtext-painting.cpp:2217](engine/src/fieldtext-painting.cpp#L2217) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:882](engine/src/fieldtext-places.cpp#L882) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:560](engine/src/graphicscontext.cpp#L560) `TODO`
-- [engine/src/ibmp.cpp:2270](engine/src/ibmp.cpp#L2270) `TODO - color parsing code is incomplete - ignores the key type`
-- [engine/src/ibmp.cpp:3089](engine/src/ibmp.cpp#L3089) `TODO`
+- [engine/src/ibmp.cpp:2254](engine/src/ibmp.cpp#L2254) `TODO - color parsing code is incomplete - ignores the key type`
+- [engine/src/ibmp.cpp:2899](engine/src/ibmp.cpp#L2899) `TODO`
 - [engine/src/ifile.cpp:151](engine/src/ifile.cpp#L151) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:997](engine/src/image_rep.cpp#L997) `TODO - support other metadata fields`
 - [engine/src/internal.cpp:31](engine/src/internal.cpp#L31) `Todo:`
@@ -597,10 +597,10 @@ Work left for later. 383 notes, by part of the repository:
 - [libgraphics/include/graphics.h:278](libgraphics/include/graphics.h#L278) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/include/graphics.h:292](libgraphics/include/graphics.h#L292) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/src/context.cpp:632](libgraphics/src/context.cpp#L632) `Todo: support rounded rect clip regions`
-- [libgraphics/src/context.cpp:918](libgraphics/src/context.cpp#L918) `TODO: Handle sub-pixel case!`
+- [libgraphics/src/context.cpp:928](libgraphics/src/context.cpp#L928) `TODO: Handle sub-pixel case!`
 - [libgraphics/src/graphics-internal.h:454](libgraphics/src/graphics-internal.h#L454) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/graphics-internal.h:460](libgraphics/src/graphics-internal.h#L460) `TODO: Shift coordinate appropriately`
-- [libgraphics/src/lnxtext.cpp:590](libgraphics/src/lnxtext.cpp#L590) `TODO: RTL`
+- [libgraphics/src/lnxtext.cpp:657](libgraphics/src/lnxtext.cpp#L657) `TODO: RTL`
 - [libgraphics/src/w32text.cpp:484](libgraphics/src/w32text.cpp#L484) `TODO: RTL`
 
 <a id="todo-stack-scripts"></a>
