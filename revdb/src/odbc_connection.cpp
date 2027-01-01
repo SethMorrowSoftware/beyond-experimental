@@ -129,7 +129,8 @@ Bool DBConnection_ODBC::connect(char **args, int numargs)
 	if (m_cursor_type == kCursorTypeStatic || m_cursor_type == kCursorTypeForward)
 		t_result = SQLSetConnectAttr(hdbc, SQL_ATTR_ODBC_CURSORS, (SQLPOINTER)SQL_CUR_USE_DRIVER, 0);
 	else
-		t_result = SQLSetConnectAttr(hdbc, SQL_ATTR_ODBC_CURSORS, (SQLPOINTER)SQL_CUR_USE_IF_NEEDED, 0);
+		// (0 is SQL_CUR_USE_IF_NEEDED. Microsoft's header calls that name old, and has no other for it)
+		t_result = SQLSetConnectAttr(hdbc, SQL_ATTR_ODBC_CURSORS, (SQLPOINTER)0, 0);
 
 	if (t_result != SQL_SUCCESS)
 	{
