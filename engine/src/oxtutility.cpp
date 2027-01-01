@@ -190,7 +190,7 @@ Boolean OXTString::operator !=(const OXTString &two) const
 void OXTU_break_string(const OXTString &s, OXTString *&ptrs, uint2 &nptrs,
                       Boolean isunicode)
 {
-	delete ptrs;
+	delete[] ptrs;
 	ptrs = NULL;
 	nptrs = 0;
 	uint4 len = s.getlength();
@@ -209,7 +209,7 @@ void OXTU_break_string(const OXTString &s, OXTString *&ptrs, uint2 &nptrs,
 			nptrs++;
 		sptr += OXTU_charsize(isunicode);
 	}
-	ptrs = (OXTString *)new char[nptrs * sizeof(OXTString)]; // GCC bug
+	ptrs = new OXTString[nptrs];
 	uint2 curptr = 0;
 	sptr = string;
 	const char *eptr =  sptr;
