@@ -418,6 +418,8 @@ on TestCanvasSubpath
    CheckPath "the last two parts", CanvasSubpath(tPath, -2, -1), "M 2 2 L 3 3 M 4 4 L 5 5"
    CheckPath "more than all from the end", CanvasSubpath(tPath, -9, -1), "M 0 0 L 1 1 M 2 2 L 3 3 M 4 4 L 5 5"
    CheckPath "up to before the first", CanvasSubpath(tPath, 0, -4), ""
+   CheckPath "a part of a path that has none", CanvasSubpath("", 0, 0), ""
+   CheckPath "all of a path that has none", CanvasSubpath("", 0, -1), ""
    CheckPath "from before the first to one that is counted from it", CanvasSubpath(tPath, -1, 1), "M 0 0 L 1 1 M 2 2 L 3 3"
 
    -- One that is round
