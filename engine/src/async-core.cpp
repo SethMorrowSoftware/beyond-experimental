@@ -1052,6 +1052,12 @@ OXTAsyncCoreIsInitialized(void)
 }
 
 bool
+OXTAsyncThreadStart(void (*p_entry)(void *), void *p_argument)
+{
+	return ThreadCreate(p_entry, p_argument, nullptr);
+}
+
+bool
 OXTAsyncCoreFinishWrites(unsigned int p_wait_ms)
 {
 	Core *t_core = s_core;
