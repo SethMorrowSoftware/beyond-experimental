@@ -689,6 +689,15 @@ class Build(unittest.TestCase):
                           aj.check_outdated(found, named[:1])[0])
             self.assertEqual(aj.check_outdated({('com/runrev/android/A.java', 'm(int) in B')}, named), [
                 'OUTDATED names Integer(int) in Integer in com/sec/C.java (not ours), but it is not used there'])
+        # a class that is outdated stands for what is in it, in that source
+        line = '/x/engine/src/java/com/runrev/android/%s.java:1: warning: [deprecation] %s has been deprecated\n'
+        found = aj.outdated_calls(''.join(line % x for x in (
+            ('A', 'Camera in android.hardware'), ('A', 'open(int) in Camera'), ('A', 'CameraInfo in Camera'),
+            ('A', 'CameraInfo() in CameraInfo'), ('A', 'facing in CameraInfo'), ('A', 'm() in CameraInfos'),
+            ('D', 'facing in CameraInfo'))))
+        self.assertEqual(found, {('com/runrev/android/A.java', 'Camera in android.hardware'),
+                                 ('com/runrev/android/A.java', 'm() in CameraInfos'),
+                                 ('com/runrev/android/D.java', 'facing in CameraInfo')})
         for reason, sources in aj.OUTDATED:
             self.assertGreater(len(reason), 20, reason)
             for source in sources:

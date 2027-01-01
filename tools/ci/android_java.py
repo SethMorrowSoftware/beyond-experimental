@@ -505,12 +505,13 @@ NEWER_CALLS_SINCE_FILES_FROM_PAGES = {
 
 # build: the calls that Android has called outdated and that stay, as javac
 # names them, each with the reason, by the source they are in (below
-# OUTDATED_IN, or with a / before it below JAVA_ROOT)
+# OUTDATED_IN, or with a / before it below JAVA_ROOT). A class that is
+# outdated itself stands for all that is in it.
 OUTDATED_IN = 'com/runrev/android/'
 OUTDATED = (
     ('the cameras a script asks about. What came in its place lists others too (one that only measures depth, one '
      'on USB), so some phones would answer otherwise',
-     {'CameraCompat.java': ('Camera in android.hardware', 'CameraInfo in Camera')}),
+     {'CameraCompat.java': ('Camera in android.hardware',)}),
     ('the app\'s size on the screen. The window\'s own (WindowMetrics, Android 11) has the system\'s bars in it, so '
      'the numbers are others: 2340 high for 2138 on Android 13',
      {'Engine.java': ('getDefaultDisplay() in WindowManager', 'getMetrics(DisplayMetrics) in Display',
@@ -522,8 +523,7 @@ OUTDATED = (
       'NotificationModule.java': ('Builder(Context) in Builder', 'setDefaults(int) in Builder'),
       'RelaunchActivity.java': ('overridePendingTransition(int,int) in Activity',),
       'SensorModule.java': ('Criteria in android.location',
-                            'requestLocationUpdates(long,float,Criteria,LocationListener,Looper) in LocationManager'),
-      'nativecontrol/ExtVideoView.java': ('setZOrderMediaOverlay(boolean) in SurfaceView',)}),
+                            'requestLocationUpdates(long,float,Criteria,LocationListener,Looper) in LocationManager')}),
     ('older Android asks for it, and newer does it by itself, or asks another way too',
      {'LiveCodeActivity.java': ('onBackPressed() in Activity', 'setDecorFitsSystemWindows(boolean) in Window',
                                 'FLAG_TRANSLUCENT_STATUS in LayoutParams',
@@ -531,7 +531,7 @@ OUTDATED = (
                                 'setNavigationBarColor(int) in Window',
                                 'setStatusBarContrastEnforced(boolean) in Window'),
       'SensorModule.java': ('onStatusChanged(String,int,Bundle) in LocationListener',
-                            'LocationProvider in android.location', 'AVAILABLE in LocationProvider'),
+                            'LocationProvider in android.location'),
       'BitmapView.java': ('setDither(boolean) in Drawable',)}),
     ('which of the phone\'s volumes the sound has. Nobody has compared by ear what the one in its place does',
      {'Alert.java': ('setAudioStreamType(int) in MediaPlayer',),
@@ -1470,13 +1470,18 @@ def write_jar(classes_dir, out):
 
 def outdated_calls(output):
     """The calls that javac says are outdated, as a set of (source below
-    JAVA_ROOT, call)."""
+    JAVA_ROOT, call). What is in a class that is outdated itself is left out:
+    the SDK marks some of it, and the class is there already."""
     found = set()
     for m in re.finditer(r'^(.+?\.java):\d+: warning: \[(?:deprecation|removal)\] (.+?) has been deprecated',
                          output, re.M):
         path = m.group(1).replace('\\', '/')
         found.add((path.split('/src/java/')[-1], m.group(2)))
-    return found
+    # ("Camera in android.hardware" is the class that "open() in Camera" and
+    # the class "CameraInfo in Camera" are in)
+    return set((path, call) for path, call in found
+               if not any(other == path and name.startswith(call.rsplit(' in ', 1)[1] + ' in ')
+                          for other, name in found))
 
 
 def check_outdated(found, named=OUTDATED):
