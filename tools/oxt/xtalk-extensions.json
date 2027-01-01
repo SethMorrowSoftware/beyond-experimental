@@ -1058,6 +1058,15 @@
         "sha256": "4af1a75989f65fa50c3465f6fe0ae95712fdd5367b44f0207949c941780dc9b3",
         "size": 86354,
         "emscripten": "6.0.12"
+      },
+      {
+        "name": "spellxt",
+        "repository": "SethMorrowSoftware/xtalk-suite",
+        "commit": "c21f647e42149db9842cdef0e0ab4b2abe701946",
+        "path": "spellxt/src/code/wasm32-emscripten/spellxt.a",
+        "sha256": "4446af3b9d7fb12f3c6bf0126b1387c2bec47af741cf390d5a4462734b958a09",
+        "size": 1371180,
+        "emscripten": "6.0.12"
       }
     ]
   }

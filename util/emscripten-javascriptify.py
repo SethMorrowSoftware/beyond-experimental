@@ -202,6 +202,14 @@ asyncify_remove_xtalk = [
     # file-local functions keep their own names and are instrumented where
     # they reach snprintf
     'midi_*', 'rtmidi_*',
+    # spellxt: the shim (spx_*), and Hunspell by its classes (C++, so each
+    # begins with its own name: none of these is a template's, whose name
+    # begins with its return type). A dictionary is read from the page's
+    # own file system, which never yields, and the rest is words in, words
+    # out. Hunspell's plain functions (its UTF-8 and its tables) keep their
+    # own names and are instrumented where they call through a pointer
+    'spx_*', 'Hunspell::*', 'HunspellImpl::*', 'AffixMgr::*', 'HashMgr::*', 'SuggestMgr::*',
+    'PfxEntry::*', 'SfxEntry::*', 'RepList::*', 'FileMgr::*',
     ]
 
 # Engine functions that JavaScript calls by name are exported. Those that

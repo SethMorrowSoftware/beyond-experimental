@@ -64,7 +64,7 @@ type; **UI Gallery**, modern controls in a light and a dark theme;
 at full size; **Box2Dxt Platformer**, the xTalk Suite's seven scrolling
 levels on Box2D; **Render3D Tour**, ten small 3D scenes drawn by the
 xTalk Suite's render3dxt; **xTalk Suite Showcase**, a live demo of each
-of the xTalk Suite's twelve extensions that run in a browser, for a phone
+of the xTalk Suite's thirteen extensions that run in a browser, for a phone
 or a desktop; and three that the build makes), and **About**, which says in plain English
 what works on the web, what works differently and what does not. The
 stack then takes the page (`?mode=window` opens it in a window of its own
@@ -96,9 +96,10 @@ renderer; render3dxt, so the Render3D Tour; sodiumxt, coinxt,
 datachannelxt over the browser's own WebRTC, audioxt's miniaudio over
 Web Audio, xlsxt's Excel files, written into the page's own file
 system, gamepadxt, which reads game controllers through the browser's
-Gamepad API, webpxt's WebP pictures, barcodext's barcodes and midixt,
+Gamepad API, webpxt's WebP pictures, barcodext's barcodes, midixt,
 which reaches MIDI devices through the browser's Web MIDI once the
-visitor allows it) are linked into the web
+visitor allows it, and spellxt's spelling, with a dictionary the stack
+writes or downloads) are linked into the web
 engine the player is built on, as into every HTML5 standalone's
 (EXPERIMENTAL; `engine/src/em-xtalk-web.cpp`).
 
@@ -491,6 +492,7 @@ the xTalk that drives it:
 | BarcodeXT | barcodext | draws what is typed as a QR Code, Data Matrix, Code 128 or Aztec code and reads it back from the picture |
 | WebPXT | webpxt | encodes a picture as WebP at a quality or lossless, says the size, and downloads the file |
 | XlsXT | xlsxt | writes an Excel workbook, reads it back into a table, and downloads the file |
+| SpellXT | spellxt | marks misspelled words as they are typed, with what each may have been; corrects them, or learns them |
 
 A demo with no library behind it (a web engine built without the suite's
 libraries, or a desktop engine without the extension installed) says so

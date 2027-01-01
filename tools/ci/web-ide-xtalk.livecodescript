@@ -17,8 +17,8 @@ script "oxtwebxtalk"
 -- The web IDE's engine links SodiumXT, Box2Dxt, box3dxt, render3dxt,
 -- CoinXT, xlsxt, DataChannelXT (a shim over the browser's WebRTC),
 -- audioxt, gamepadxt (SDL's gamepad layer, over the browser's Gamepad
--- API), webpxt, barcodext and midixt (its shim over the browser's Web
--- MIDI) into itself
+-- API), webpxt, barcodext, midixt (its shim over the browser's Web
+-- MIDI) and spellxt into itself
 -- (engine/src/em-xtalk-web.cpp), and the extensions the IDE ships call
 -- them unchanged. Each step calls one of them, or an app built on them,
 -- as a user's script does, and checks what comes back against a value
@@ -72,6 +72,11 @@ script "oxtwebxtalk"
 --                and read back out of their own pictures, the squares
 --                and the SVG of one, a refusal, and a barcode read from
 --                an image's imageData
+--    spell       spellxt: a small dictionary written into the page's own
+--                file system and opened, words with an ending and an
+--                accent checked, the misspelled words of a field marked
+--                where they stand, suggestions, a word added and taken
+--                out, and a dictionary that is not there refused
 --    nostr       NostrXT's relay library over the browser's WebSocket:
 --                connect to the local relay, subscribe, publish a signed
 --                event, have it accepted and delivered back
@@ -109,7 +114,7 @@ Runs the xTalk Suite's libraries and apps in the web IDE for its CI job
 (tools/ci/web_ide_tour.py --tour). Only CI's copy of the site has it.
 */
 
-constant kSteps = "start,sodium,pwhash,box2d,box3d,render3d,gamepad,midi,coinxt,xlsx,webp,barcode,nostr,chat,holdem,platformer,datachannel,audio,unavailable"
+constant kSteps = "start,sodium,pwhash,box2d,box3d,render3d,gamepad,midi,coinxt,xlsx,webp,barcode,spell,nostr,chat,holdem,platformer,datachannel,audio,unavailable"
 constant kBlake2bAbc = "bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319"
 constant kSha256Abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 constant kKeccakEmpty = "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
@@ -710,6 +715,53 @@ on xt_barcode
    xtExpect "read from an image", bcReadText(the imageData of image "picture" of stack "oxtWebBarcode", tPicture["width"], tPicture["height"]), "Hello, xTalk"
    delete stack "oxtWebBarcode"
 end xt_barcode
+
+on xt_spell
+   local tFolder, tSpeller, tText, tMarked, tWords, tLine, tWas, tCafe
+   tourRecord "INFO spellLibraryVersion()" && spellLibraryVersion()
+   xtExpect "the library's ABI", word 1 to 3 of spellLibraryVersion(), "spellxt ABI 1;"
+   -- A dictionary is two files: its rules (here one, a plural) and its
+   -- words. Hunspell reads them from the page's own file system
+   put the temporary folder into tFolder
+   put "caf" & numToCodepoint(233) into tCafe
+   put "SET UTF-8" & return & "TRY esianrtolcdugmphbyfvkwz" & return & "SFX S Y 1" & return & "SFX S 0 s ." & \
+         return into url ("binfile:" & tFolder & "/oxt-spell.aff")
+   put "5" & return & "the" & return & "quick" & return & "receive" & return & "letter/S" & return & \
+         textEncode(tCafe, "UTF-8") & return into url ("binfile:" & tFolder & "/oxt-spell.dic")
+   put spellOpen(tFolder & "/oxt-spell.aff", tFolder & "/oxt-spell.dic") into tSpeller
+   if tSpeller <= 0 then throw "the dictionary did not open:" && spellLastError()
+   xtExpect "words, one with an ending and one with an accent", spellCheck(tSpeller, "letters") && \
+         spellCheck(tSpeller, tCafe) && spellCheck(tSpeller, "leters"), "true true false"
+   -- The chars of a field, past an emoji, as its flaggedRanges takes them
+   put numToCodepoint(128512) && "the quick recieve" & return & "leters" into tText
+   put the defaultStack into tWas
+   create invisible stack "oxtWebSpell"
+   set the defaultStack to "oxtWebSpell"
+   create field "text"
+   set the defaultStack to tWas
+   put tText into field "text" of stack "oxtWebSpell"
+   put spellCheckText(tSpeller, field "text" of stack "oxtWebSpell") into tMarked
+   repeat for each line tLine in tMarked
+      put char (item 1 of tLine) to (item 2 of tLine) of field "text" of stack "oxtWebSpell" & space after tWords
+   end repeat
+   xtExpect "the words marked", tWords, "recieve leters "
+   set the flaggedRanges of field "text" of stack "oxtWebSpell" to tMarked
+   xtExpect "marked in the field", the flaggedRanges of field "text" of stack "oxtWebSpell", tMarked
+   delete stack "oxtWebSpell"
+   xtExpect "what recieve may have been", line 1 of spellSuggest(tSpeller, "recieve"), "receive"
+   -- A word of the user's own
+   get spellAddWord(tSpeller, "xTalk")
+   put spellCheck(tSpeller, "xTalk") into tWords
+   get spellRemoveWord(tSpeller, "xTalk")
+   xtExpect "a word added, then taken out", tWords && spellCheck(tSpeller, "xTalk"), "true false"
+   spellClose tSpeller
+   delete file tFolder & "/oxt-spell.aff"
+   delete file tFolder & "/oxt-spell.dic"
+   -- A refused call returns 0 and says why; nothing throws
+   xtExpect "a dictionary that is not there", spellOpen(tFolder & "/oxt-spell.aff", tFolder & "/oxt-spell.dic") && \
+         (spellLastError() is not empty), "0 true"
+   xtExpect "dictionaries left open", spellOpenCount(), 0
+end xt_spell
 
 on xt_render3d
    local tScene, tBox, tRed, tNode, tTexture, tPlain, tLit, tBytes, tWas, tGpu, tSky, tUnder
