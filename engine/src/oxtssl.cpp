@@ -132,33 +132,6 @@ Boolean InitSSLCrypt()
 	return True;
 }
 
-// MW-2005-02-20: Seed RNG on Win32 with system events.
-//   This routine is called every time a message arrives.
-#ifdef _WINDOWS
-typedef int (*RAND_eventPTR)(UINT iMsg, WPARAM wParam, LPARAM lParam);
-
-void SeedSSL(UINT iMsg, WPARAM wParam, LPARAM lParam)
-{
-	static int s_no_crypto = FALSE;
-	static RAND_eventPTR RAND_eventDL = NULL;
-	if (!s_no_crypto && OXTModeCollectEntropy())
-	{
-		if (RAND_eventDL == NULL)
-		{
-			HMODULE t_library;
-			t_library = LoadLibraryA("revsecurity.dll");
-			if (t_library != NULL)
-				RAND_eventDL = (RAND_eventPTR)GetProcAddress(t_library, "RAND_event");
-
-			s_no_crypto = (RAND_eventDL == NULL);
-		}
-
-		if (RAND_eventDL != NULL)
-			RAND_eventDL(iMsg, wParam, lParam);
-	}
-}
-#endif
-
 //error buf should have a buffer of at least 256 bytes.
 unsigned long SSLError(OXTStringRef& errbuf)
 {
