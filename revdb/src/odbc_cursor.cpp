@@ -294,7 +294,6 @@ Bool DBCursor_ODBC::prev()
 Output: False on error*/
 Bool DBCursor_ODBC::getFieldsInformation()
 {
-	int totalsize = 0;
 	SQLRETURN retcode;
 	SQLSMALLINT buflen;
 	SQLSMALLINT dbtype;
@@ -446,7 +445,6 @@ Bool DBCursor_ODBC::getFieldsInformation()
 		// OXT-Beyond: malloc, not new[]: getRowData grows the buffer with
 		//   realloc, and DBField's destructor frees it with free.
 		ofield -> data = (char *)malloc((size_t)ofield -> bufferSize + 2);
-		totalsize += ofield->maxlength;
 		ofield->freeBuffer = True;
 	}
 	

@@ -75,9 +75,6 @@ void OXTPlatformCreateColorTransform(const OXTColorSpaceInfo& p_info, OXTPlatfor
 	CGColorSpaceRef t_colorspace;
 	t_colorspace = nil;
 	
-	bool t_is_cmyk;
-	t_is_cmyk = false;
-	
 	if (p_info . type == kOXTColorSpaceEmbedded)
 	{
 		// Create colorspace using ICC data
