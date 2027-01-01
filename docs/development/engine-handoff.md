@@ -53,10 +53,10 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 | Order | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
 | 1 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
-| 2 | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed | 85, which it has in it, and its checks |
+| 2 | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed | 85 and 95, which it has in it, and its checks |
 | 3 | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 85 |
 | 4 | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3. It has the commits of 91 in it | 91 |
-| 5 | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | 91 |
+| 5 | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | Its checks; it may go in before 91 |
 | Any time | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
 | After 85 and 90 | Written, not open yet: branch `claude/project-thread-hkkb1r` | Stage 2: files that nothing uses, 17 places that were there twice, the window of a stack, and code for one system in shared files | 91, 85 and 90 |
 

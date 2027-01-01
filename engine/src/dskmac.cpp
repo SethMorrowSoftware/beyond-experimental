@@ -976,28 +976,7 @@ static void parseSerialControlStr(OXTStringRef set, struct termios *theTermios);
 static UnicodeToTextInfo unicodeconvertors[32];
 static TextToUnicodeInfo texttounicodeinfo;
 static TextToUnicodeInfo *texttounicodeconvertor = NULL;
-static UnicodeToTextInfo utf8totextinfo;
-static TextToUnicodeInfo texttoutf8info;
 
-///////////////////////////////////////////////////////////////////////////////
-
-#ifndef _MAC_SERVER
-static void init_utf8_converters(void)
-{
-	if (texttoutf8info != nil)
-		return;
-	
-	memset(unicodeconvertors, 0, sizeof(unicodeconvertors));
-	UnicodeMapping ucmapping;
-	ucmapping.unicodeEncoding = CreateTextEncoding(kTextEncodingUnicodeDefault,
-												   kTextEncodingDefaultVariant,
-												   kUnicodeUTF8Format);
-	ucmapping.otherEncoding = kTextEncodingMacRoman;
-	ucmapping.mappingVersion = -1;
-	CreateTextToUnicodeInfo(&ucmapping, &texttoutf8info);
-	CreateUnicodeToTextInfo(&ucmapping, &utf8totextinfo);
-}
-#endif
 ///////////////////////////////////////////////////////////////////////////////
 
 /********************************************************************/
@@ -2835,9 +2814,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         
         OXTMacReadOSVersion();
 		
-        init_utf8_converters();
-        //
-        
         OXTAutoStringRef dptr; // Check to see if this can ever happen anymore - if not, remove
         if (!GetCurrentFolder(&dptr))
 			dptr = kOXTEmptyString;
@@ -2896,8 +2872,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
                 DisposeUnicodeToTextInfo(&unicodeconvertors[i]);
         if (texttounicodeconvertor)
             DisposeTextToUnicodeInfo(texttounicodeconvertor);
-        DisposeTextToUnicodeInfo(&texttoutf8info);
-        DisposeUnicodeToTextInfo(&utf8totextinfo);
         
         for (i = 0; i< osancomponents; i++)
         {
