@@ -64,7 +64,7 @@ OXTGIRectangle OXTGIRectangleMake(int32_t left, int32_t top, int32_t right, int3
 
 OXTGIRectangle OXTGRectangleComputeHull(const OXTGRectangle& self)
 {
-	return OXTGIRectangleMake((int)floor(self . origin . x), (int)floor(self . origin . y), (int)ceil(self . origin . x + self . size . width), (int)ceil(self . origin . y + self . size . height));
+	return OXTGIRectangleMake(OXTRealToInteger<int>(floor(self . origin . x)), OXTRealToInteger<int>(floor(self . origin . y)), OXTRealToInteger<int>(ceil(self . origin . x + self . size . width)), OXTRealToInteger<int>(ceil(self . origin . y + self . size . height)));
 }
 
 OXTGIRectangle OXTGIRectangleUnion(const OXTGIRectangle& left, const OXTGIRectangle& right)

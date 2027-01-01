@@ -56,8 +56,8 @@ OXTEPS::OXTEPS()
 	xscale = yscale = 0.5;
 	xf = (OXTscreen->getwidthmm() * 72.0) / (OXTscreen->getwidth() * 25.4);
 	yf = (OXTscreen->getheightmm() * 72.0)  / (OXTscreen->getheight() * 25.4);
-	rect.width = (uint2)(ex * xscale / xf);
-	rect.height = (uint2)(ey * yscale / yf);
+	rect.width = OXTRealToInteger<uint2>(ex * xscale / xf);
+	rect.height = OXTRealToInteger<uint2>(ey * yscale / yf);
 	if (flags & F_SHOW_BORDER)
 	{
 		rect.width += borderwidth << 1;
@@ -341,10 +341,10 @@ void OXTEPS::setextents()
 					ury = strtod(sptr, &newptr);
 					if (newptr != sptr)
 					{
-						tx = (int2)llx;
-						ty = (int2)lly;
-						ex = (uint2)(urx - llx);
-						ey = (uint2)(ury - lly);
+						tx = OXTRealToInteger<int2>(llx);
+						ty = OXTRealToInteger<int2>(lly);
+						ex = OXTRealToInteger<uint2>(urx - llx);
+						ey = OXTRealToInteger<uint2>(ury - lly);
 					}
 				}
 			}
@@ -402,8 +402,8 @@ Boolean OXTEPS::import(OXTStringRef fname, IO_handle stream)
         return False;
     setname(*t_name);
 	setextents();
-	rect.width = (uint2)(ex * xscale / xf);
-	rect.height = (uint2)(ey * yscale / yf);
+	rect.width = OXTRealToInteger<uint2>(ex * xscale / xf);
+	rect.height = OXTRealToInteger<uint2>(ey * yscale / yf);
 	if (flags & F_SHOW_BORDER)
 	{
 		rect.width += borderwidth << 1;
