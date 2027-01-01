@@ -105,6 +105,7 @@
 			'src/oxtstring.cpp',
 			'src/oxtutility.cpp',
 			'src/nativechars.cpp',
+			'src/nativechars-android.cpp',
 			'src/numbertext.cpp',
 			'src/objectstream.cpp',
 			'src/operator.cpp',
@@ -1653,6 +1654,7 @@
 					
 					'sources!':
 					[
+						'src/nativechars.cpp',
 						'src/async-core-posix.cpp',
 						'src/socket_events-posix.cpp',
 						'src/tilecachegl3.x.cpp',
@@ -1678,6 +1680,7 @@
 				{
 					'sources!':
 					[
+						'src/nativechars.cpp',
 						'src/externalv1-nomac.cpp',
 						'src/fieldkeys.cpp',
 						'src/player-legacy.cpp',
@@ -1751,6 +1754,7 @@
 				{
 					'sources!':
 					[
+						'src/nativechars.cpp',
 						'src/externalv1-notify.cpp',
 						'src/mode_standalone_startup.cpp',
 						'src/player-platform.cpp',
