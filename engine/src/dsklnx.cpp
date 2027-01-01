@@ -1242,7 +1242,7 @@ public:
     }
 };
 
-OXTSystemInterface *OXTDesktopCreateLinuxSystem()
+OXTSystemInterface *OXTSystemCreate(void)
 {
     return new OXTLinuxDesktop;
 }

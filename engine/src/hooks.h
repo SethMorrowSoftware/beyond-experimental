@@ -86,4 +86,7 @@ bool OXTPerformNativeControlAction(intenum_t action, void *control, OXTValueRef 
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// What a phone adds to the script language (mblhooks.cpp)
+void OXTMobileRegisterHooks(void);
+
 #endif

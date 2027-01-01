@@ -749,6 +749,7 @@
 			'src/mblstore.cpp',
 			'src/mblsound.cpp',
 			'src/mbltheme.cpp',
+			'src/mblhooks.cpp',
 			'src/mbltouch.cpp',
 			
 			# Group "Mobile - Android"

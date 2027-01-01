@@ -347,6 +347,8 @@ bool X_init(const X_init_options& p_options)
 
 	////
     
+	OXTS_preinit();
+	OXTServerCatchSignals();
 	OXTS_init();
 
     /* Set up the path of the engine correctly - this is the path to the

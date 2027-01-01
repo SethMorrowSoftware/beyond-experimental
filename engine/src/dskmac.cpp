@@ -4330,7 +4330,7 @@ delete last char of it; return it"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTSystemInterface *OXTDesktopCreateMacSystem(void)
+OXTSystemInterface *OXTSystemCreate(void)
 {
 	return new OXTMacDesktop;
 }

@@ -691,6 +691,9 @@ struct OXTSystemInterface
 
 extern OXTSystemInterface *OXTsystem;
 
+// Each system makes its own (dskw32.cpp, dskmac.cpp, dsklnx.cpp, mblandroid.cpp, em-system.cpp)
+OXTSystemInterface *OXTSystemCreate(void);
+
 //////////
 
 enum OXTSystemUrlStatus
