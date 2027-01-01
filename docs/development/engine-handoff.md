@@ -68,14 +68,15 @@ names, because it has those commits in it or changes the same lines.
 | A | [105](https://github.com/oxt-beyond/beyond-experimental-dev/pull/105) | The engine is as fast as Experimental 4: two places that had become slower are not any more | Its checks |
 | B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
 | B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
-| B | Not open yet | Stage 3: memory and failures. One for the engine, one for the files that talk to the system, one for printing, players, externals and the builders | 91 |
+| B | [107](https://github.com/oxt-beyond/beyond-experimental-dev/pull/107) | Stage 3: one answer for when no memory is left, and all of libfoundation. Four more parts of the engine are written and follow it one at a time | 91 |
+| B | Not open yet | Stage 3: memory and failures in the files that talk to the system, and in printing, players, externals and the builders | 91 and 107 |
 | B | [103](https://github.com/oxt-beyond/beyond-experimental-dev/pull/103) | The fault finder's results outside `engine/`: 99 of the 101 are gone | 91 |
 | B | [106](https://github.com/oxt-beyond/beyond-experimental-dev/pull/106) | A run of everything under the sanitizer for undefined behavior, and what it found | 91 |
 | C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
 | C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
 | D | Not open yet | Stage 5: the longest functions | Stage 2 |
 | D | Not open yet | Stage 3: memory and failures in stacks, windows and buttons | Stage 2, and the first of stage 3 |
-| D | Nobody has begun | The fault finder's results in `engine/` | Stage 2 |
+| D | Begun | The fault finder's results in `engine/` | Stage 2, and the last part of 107's |
 | D | Written, not open yet | Stage 4: the Mac's names of today for about 100 constants, and about 60 more old calls | Stage 2 |
 | After the next release | Prepared | GTK 3 as Linux's default. It is decided: one release after the next. The next one's update check has to know both file names first | That release |
 
