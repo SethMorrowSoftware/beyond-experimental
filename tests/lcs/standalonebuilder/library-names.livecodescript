@@ -107,8 +107,9 @@ on TestTheLibraryOfAStandaloneHasTheOldNames
          put the long id of it into tCopyButton
          set the script of tCopyButton to line 2 to -1 of tCopy
          TestAssertIs "the copy compiles", the result, empty
-         TestAssertIs "and answers to both names", value("revMacFromUnixPath(" & quote & "/a/b" & quote & ")", tCopyButton), \
-               value("oxtMacFromUnixPath(" & quote & "/a/b" & quote & ")", tCopyButton)
+         -- (not a path from the root: that asks for the drives, which a phone does not have)
+         TestAssertIs "and answers to the old name", value("revMacFromUnixPath(" & quote & "a/b" & quote & ")", tCopyButton), ":a:b"
+         TestAssertIs "and to the new one", value("oxtMacFromUnixPath(" & quote & "a/b" & quote & ")", tCopyButton), ":a:b"
          delete tCopyButton
       end if
    end repeat
