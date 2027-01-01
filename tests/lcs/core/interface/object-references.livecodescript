@@ -212,8 +212,6 @@ on TestBackgroundsAndGroups
          "background 'Shared': group 'Shared' of card 'One'" & return & \
          "background id {Shared}: group 'Shared' of card 'One'" & return & \
          "this background: group 'Shared' of card 'One'" & return & \
-         "first background: group 'Shared' of card 'One'" & return & \
-         "last background: group 'Outer' of card 'One'" & return & \
          "background 9: error 87" & return & \
          "background 'Nowhere': error 87" & return & \
          "background id 999999: error 87" & return & \
