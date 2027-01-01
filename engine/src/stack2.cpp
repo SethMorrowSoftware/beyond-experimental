@@ -2500,9 +2500,7 @@ void OXTStack::applyupdates(void)
 
 	view_apply_updates();
 
-	// OXT-Beyond: and in the web engine, whose windows have an opacity too
-	// (em-stack.cpp)
-#if defined(_DESKTOP) || defined(__EMSCRIPTEN__)
+	// (A phone's window has no opacity of its own: its SetOpacity does nothing)
 	// MW-2011-11-03: [[ Bug 9852 ]] If the previous blendlevel value is not the current
 	//   one perform an update.
 	if (haswindow() && m_window->GetBlendLevel() != blendlevel)
@@ -2510,7 +2508,6 @@ void OXTStack::applyupdates(void)
 		m_window->SetBlendLevel(blendlevel);
 		m_window->SetOpacity(getopacity());
 	}
-#endif
 }
 
 void OXTStack::render(OXTGContextRef p_context, const OXTRectangle &p_rect)
