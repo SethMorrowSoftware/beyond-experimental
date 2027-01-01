@@ -121,7 +121,9 @@ average, from opened to merged.
   the other systems', there is one. Where they differ in a few lines, those lines stay apart
   and the rest is there once.
 * **Code for one system** that stood in shared files is in that system's files. The guide has
-  [a table of them](engine-guide.md).
+  [a table of them](engine-guide.md), and the plan what was moved. Of the pieces of 20 lines or more there were 74 after the
+  first half of this, and 53 are left. Most are in `buttondraw.cpp`, `object.cpp`, the sockets
+  and `async.cpp`; those of `sysdefs.h` stay, as it is the place for them.
 * **What nothing uses** is gone: 210 functions and the files that had nothing else in them.
 
 ### 3. Memory and failures (about 8, one part of the engine at a time)

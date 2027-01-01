@@ -717,7 +717,7 @@ an engine, for certificates and for the players of Linux ([#39](https://github.c
 | The start of an engine on Windows | `mode_development_w32.cpp`, `mode_standalone_w32.cpp`, `mode_installer_w32.cpp` | Moved out of `mode_development.cpp`, `mode_standalone.cpp` and `mode_installer.cpp`. What was in all three is there once: `dskw32main.cpp` takes the console that a program was started from, and `w32-window.cpp` finds the window of a stack. |
 | The program comes to the front | `OXTUIDC::bringprogramtofront` | Asked of the class of the screen, by the IDE when it starts and when it starts again after an update. |
 | The certificates that a system trusts | `w32-certificates.cpp`, `mac-certificates.cpp`, `mblandroidcertificates.cpp` | Moved out of `oxtssl.cpp`. |
-| Movies on Linux | `lnx-player.cpp` | Moved out of `player-legacy.cpp`: the player that has mplayer or GStreamer play, and the controller that the engine draws. |
+| Movies on Linux | `lnx-player.cpp` | Moved out of `player-legacy.cpp`: the player that has mplayer or GStreamer play, and the controller that the engine draws. (Since January 2027 `player-legacy.cpp` asks no system any more, and the server compiles it too.) |
 | What nothing used | | Three hooks of the modes, and conversions of text for macOS and Windows. |
 
 Of the 32 places where a shared file includes a platform's header, 20 are left. Those of the
