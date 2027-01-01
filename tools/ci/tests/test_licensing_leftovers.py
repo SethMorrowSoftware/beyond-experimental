@@ -289,8 +289,11 @@ class Engine(unittest.TestCase):
         self.assertNotIn('kOXTCapsuleSectionTypeBanner', deploy)
         self.assertNotIn('"banner_class"', deploy)
         standalone = cpp_code(read(os.path.join(ENGINE_SRC, 'mode_standalone.cpp')))
-        self.assertNotIn('execution_timeout', standalone)
-        self.assertNotIn('banner_stackfile', standalone)
+        for name in ('mode_standalone.cpp', 'mode_standalone.h', 'mode_standalone_startup.cpp',
+                     'mode_standalone_startup-android.cpp', 'em-standalone-startup.cpp'):
+            text = cpp_code(read(os.path.join(ENGINE_SRC, name)))
+            self.assertNotIn('execution_timeout', text, name)
+            self.assertNotIn('banner_stackfile', text, name)
         # A standalone still reads the sections a capsule may hold, the
         # prologue's timeouts and a banner, rather than refuse to start
         self.assertIn('case kOXTCapsuleSectionTypeBanner:', standalone)

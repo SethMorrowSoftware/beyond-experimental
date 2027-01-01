@@ -1190,6 +1190,8 @@
 			'src/internal_development.cpp',
 			'src/mode_development.cpp',
 			'src/mode_development_stack.cpp',
+			'src/mode_development_startup.cpp',
+			'src/em-development-startup.cpp',
 			'src/mode_development_w32.cpp',
 			'src/respring.h',
 			'src/respring.cpp',
@@ -1206,6 +1208,7 @@
 		'engine_installer_mode_source_files':
 		[
 			'src/bsdiff_apply.cpp',
+			'src/mode_installer.h',
 			'src/mode_installer.cpp',
 			'src/mode_installer_stack.cpp',
 			'src/mode_installer_lnx.cpp',
@@ -1216,8 +1219,12 @@
 		# Sources for the standalone engine
 		'engine_standalone_mode_source_files':
 		[
+			'src/mode_standalone.h',
 			'src/mode_standalone.cpp',
 			'src/mode_standalone_stack.cpp',
+			'src/mode_standalone_startup.cpp',
+			'src/mode_standalone_startup-android.cpp',
+			'src/em-standalone-startup.cpp',
 			'src/mode_standalone_w32.cpp',
 		],
 		
@@ -1734,6 +1741,7 @@
 				{
 					'sources!':
 					[
+						'src/mode_standalone_startup.cpp',
 						'src/player-platform.cpp',
 						'src/player-popups.cpp',
 						'src/sysunxnetwork.cpp',
@@ -1768,6 +1776,8 @@
 				{
 					'sources!':
 					[
+						'src/mode_development_startup.cpp',
+						'src/mode_standalone_startup.cpp',
 						'src/notificationqueue.cpp',
 						'src/notify.cpp',
 						'src/player-platform.cpp',

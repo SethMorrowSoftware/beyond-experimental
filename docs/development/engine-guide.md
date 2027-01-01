@@ -150,7 +150,7 @@ it has limits you should know:
 | the message path | `objectmessages.cpp`, `messagepath.cpp`, and `handle` of each class |
 | `send ... in`, timers | `pendingmessages.cpp` |
 | programs that scripts start | `processtable.cpp`, and `dsklnxprocess.cpp` or that of another system |
-| sockets | `socket_open.cpp`, `socket_io.cpp`, `socket_events.cpp`, `opensslsocket.cpp` |
+| sockets | `socket_open.cpp`, `socket_io.cpp`, `socket_events.cpp` (and `-posix`, `-win32`), `opensslsocket.cpp` |
 | files and folders | `exec-files.cpp`, and `dsklnxfiles.cpp` or that of another system |
 | image formats | `iimport.cpp`, `ipng.cpp`, `ijpg.cpp`, `igif.cpp`, `ibmp.cpp` |
 | extensions in xTalk Builder | `exec-extension.cpp`, `module-engine.cpp`, `module-canvas.cpp`, `widget.cpp` |

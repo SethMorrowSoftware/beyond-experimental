@@ -67,13 +67,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "bsdiff.h"
 #include "osspec.h"
 
-#if defined(_MAC_DESKTOP)
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <syslog.h>
-#endif
+#include "mode_installer.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -124,10 +118,6 @@ __attribute__((section("__PROJECT,__project"),__used__)) volatile OXTCapsuleInfo
 
 #endif
 
-// This method is implemented per-platform and locates a named section in the 
-// current exe.
-static void *OXTExecutableFindSection(const char *p_name);
-
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Property tables specific to INSTALLER mode
@@ -146,22 +136,8 @@ OXTPropertyTable OXTProperty::kModePropertyTable =
 
 static OXTMiniZipRef s_payload_minizip = nil;
 
-#ifdef _MACOSX
-static void *s_payload_loaded_data = nil;
-static void *s_payload_mapped_data = nil;
-static uint32_t s_payload_mapped_size = 0;
-#else
-#ifdef _DEBUG
+#if defined(_DEBUG) && !defined(_MACOSX)
 static void *s_payload_data = nil;
-#endif
-#endif
-
-#ifdef _WINDOWS
-// MM-2011-03-23: If the payload is specified via file, we need to preserve (and clean up) 
-// a handle to the file, a mapping object and a pointer to where we map the file contents.
-HANDLE s_payload_file_handle = nil;
-HANDLE s_payload_file_map = nil;
-static void *s_payload_mapped_data = nil;
 #endif
 
 class OXTInternalPayloadOpen: public OXTStatement
@@ -206,7 +182,7 @@ public:
             OXTAutoStringRefAsCString t_filename;
             /* UNCHECKED */ t_filename.Lock(*t_string);
 
-			mmap_payload_from_file(*t_filename, t_payload_data, t_payload_size);
+			OXTInstallerMapPayload(*t_filename, t_payload_data, t_payload_size);
 			if (t_payload_data == nil)
 			{
 				ctxt . SetTheResultToCString("could not load paylod from file");
@@ -233,7 +209,7 @@ public:
 			{
                 OXTAutoStringRefAsUTF8String t_utf8_payload_file;
                 /* UNCHECKED */ t_utf8_payload_file . Lock(*t_payload_file);
-                mmap_payload_from_file(*t_utf8_payload_file, t_payload_data, t_payload_size);
+                OXTInstallerMapPayload(*t_utf8_payload_file, t_payload_data, t_payload_size);
 				if(t_payload_data == nil)
 				{
 					ctxt . SetTheResultToCString("could not find payload");
@@ -303,97 +279,6 @@ public:
 
 private:
 	OXTExpression *m_filename;
-
-	// MM-2011-03-23: Takes a file path and memory maps its contents to r_payload_data, also returning the file size.
-	static bool mmap_payload_from_file(const char *p_file_name, const void *&r_payload_data, uint32_t &r_payload_size)
-	{
-        bool t_success;
-#if defined(_MACOSX)
-		// The OS X code is just refactored from the method funciton.
-		s_payload_mapped_data = nil;
-		s_payload_mapped_size = 0;
-
-		int32_t t_fd;
-		t_fd = open(p_file_name, O_RDONLY, 0);
-		if (t_fd >= 0)
-		{
-			struct stat t_info;
-			if (fstat(t_fd, &t_info) == 0)
-			{
-				s_payload_mapped_data = mmap(nil, t_info . st_size, PROT_READ, MAP_FILE | MAP_PRIVATE, t_fd, 0);
-				s_payload_mapped_size = t_info . st_size;
-				
-				if (s_payload_mapped_data == nil)
-				{
-					s_payload_loaded_data = malloc(t_info . st_size);
-					if (s_payload_loaded_data != nil)
-					{
-						if (read(t_fd, s_payload_loaded_data, t_info . st_size) != t_info . st_size)
-						{
-							free(s_payload_loaded_data);
-							s_payload_loaded_data = nil;
-						}
-					}
-				}
-							
-			}
-			close(t_fd);
-		}
-
-		if (s_payload_mapped_data == nil && s_payload_loaded_data == nil)
-            t_success = false;
-        else
-        {
-            r_payload_data = s_payload_mapped_data != nil ? s_payload_mapped_data : s_payload_loaded_data;
-            r_payload_size = s_payload_mapped_size;
-            t_success = true;
-        }
-#elif defined(_WINDOWS)
-		s_payload_file_handle = nil;
-		s_payload_file_map = nil;
-		s_payload_mapped_data = nil;
-
-        // Fetch a handle to the file and map the contents to memory.
-		t_success = true;
-		if (t_success)
-		{
-			s_payload_file_handle = CreateFileA(p_file_name, GENERIC_READ, FILE_SHARE_READ, nil, OPEN_EXISTING, FILE_ATTRIBUTE_READONLY, nil);
-			if (s_payload_file_handle == INVALID_HANDLE_VALUE)
-				t_success = false;
-		}
-		if (t_success)
-		{
-			s_payload_file_map = CreateFileMappingA(s_payload_file_handle, nil, PAGE_READONLY, 0, 0, nil);
-			if (s_payload_file_map == nil)
-				t_success = false;
-		}
-		if (t_success)
-		{
-			s_payload_mapped_data = MapViewOfFile(s_payload_file_map, FILE_MAP_READ, 0, 0, 0);
-			if (s_payload_mapped_data == nil)
-				t_success = false;
-		}
-		
-		if (t_success)
-		{
-			r_payload_data = s_payload_mapped_data;
-			r_payload_size = GetFileSize(s_payload_file_handle, nil);
-		}
-		else
-		{
-			if (s_payload_mapped_data != nil)
-				UnmapViewOfFile(s_payload_mapped_data);
-			if (s_payload_file_map != nil)
-				CloseHandle(s_payload_file_map);
-			if (s_payload_file_handle != INVALID_HANDLE_VALUE)
-				CloseHandle(s_payload_file_handle);
-        }
-#else
-        t_success = false;
-#endif
-
-        return t_success;
-	}
 };
 
 class OXTInternalPayloadClose: public OXTStatement
@@ -412,27 +297,10 @@ public:
 		OXTMiniZipClose(s_payload_minizip);
 		s_payload_minizip = nil;
 
-#ifdef _MACOSX
-		if (s_payload_mapped_data != nil)
-			munmap(s_payload_mapped_data, s_payload_mapped_size);
-		if (s_payload_loaded_data != nil)
-			free(s_payload_loaded_data);
-#else
-		
-#ifdef _WINDOWS
-		// MM-2011-03-23: Clean up any handles we have opened (if payload has been specified by file).
-		if (s_payload_mapped_data != nil)
-			UnmapViewOfFile(s_payload_mapped_data);
-		if (s_payload_file_map != nil)
-			CloseHandle(s_payload_file_map);
-		if (s_payload_file_handle != INVALID_HANDLE_VALUE)
-			CloseHandle(s_payload_file_handle);
-#endif
+		OXTInstallerUnmapPayload();
 
-#ifdef _DEBUG
+#if defined(_DEBUG) && !defined(_MACOSX)
 		OXTMemoryDeallocate(s_payload_data);
-#endif
-		
 #endif
 
 		return;
@@ -1487,152 +1355,3 @@ void OXTModeFinalize(void)
 //  Implementation of remote dialog methods
 //
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of the per-platform section location functions
-//
-
-#if defined(_WINDOWS)
-static void *OXTExecutableFindSection(const char *p_name)
-{
-	// The 'module handle' is nothing more than the base address of the PE image
-	void *t_base;
-	t_base = GetModuleHandle(NULL);
-
-	// PE images start with a DOS_HEADER
-	IMAGE_DOS_HEADER *t_dos_header;
-	t_dos_header = (IMAGE_DOS_HEADER *)t_base;
-
-	// The main (NT) header is located based on an offset in the DOS header
-	IMAGE_NT_HEADERS *t_nt_headers;
-	t_nt_headers = (IMAGE_NT_HEADERS *)((char *)t_base + t_dos_header -> e_lfanew);
-
-	// The list of sections is after the 'OPTIONAL_HEADER', this macro computes
-	// the address for us.
-	IMAGE_SECTION_HEADER *t_sections;
-	t_sections = IMAGE_FIRST_SECTION(t_nt_headers);
-
-	// Now just loop through until we find the section we are looking for. Note
-	// that the 'VirtualAddress' field is relative to ImageBase - hence the
-	// adjustment.
-	for(uint32_t i = 0; i < t_nt_headers -> FileHeader . NumberOfSections; i++)
-		if (memcmp(t_sections[i] . Name, p_name, OXTU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, OXTCStringLength(p_name))) == 0)
-			return (void *)(t_sections[i] . VirtualAddress + t_nt_headers -> OptionalHeader . ImageBase);
-
-	// We didn't find the section - oh dear.
-	return NULL;
-}
-#elif defined(_MACOSX)
-#include <mach-o/dyld.h>
-
-/* We only use the 64 bit engine for the installer so this function will only work on that engine */
-static void *OXTExecutableFindSection(const char *p_name)
-{
-	const mach_header_64 *t_header;
-	t_header = reinterpret_cast<const struct mach_header_64 *>(_dyld_get_image_header(0));
-	
-	const load_command *t_command;
-	t_command = reinterpret_cast<const load_command *>(t_header + 1);
-	
-	for(uint32_t i = 0; i < t_header -> ncmds; i++)
-	{
-		if (t_command -> cmd == LC_SEGMENT_64)
-		{
-			const segment_command_64 *t_segment;
-			t_segment = reinterpret_cast<const segment_command_64 *>(t_command);
-			
-			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(16, strlen(p_name) + 1)))
-			{
-				const section_64 *t_section;
-                t_section =  reinterpret_cast<const section_64 *>(t_segment + 1);
-				return reinterpret_cast<char *>(t_section -> addr) + _dyld_get_image_vmaddr_slide(0);
-			}
-		}
-		
-		t_command = (const load_command *)((uint8_t *)t_command + t_command -> cmdsize);
-	}
-	
-	return NULL;
-}
-#elif defined(_LINUX)
-#include <elf.h>
-
-// MW-2013-05-03: [[ Linux64 ]] Make sure we use the correct structs for section
-//   searching.
-
-#ifdef __LP64__
-typedef Elf64_Ehdr Elf_Ehdr;
-typedef Elf64_Shdr Elf_Shdr;
-typedef Elf64_Phdr Elf_Phdr;
-#else
-typedef Elf32_Ehdr Elf_Ehdr;
-typedef Elf32_Shdr Elf_Shdr;
-typedef Elf32_Phdr Elf_Phdr;
-#endif
-
-static void *OXTExecutableFindSection(const char *p_name)
-{
-	bool t_success;
-	t_success = true;
-
-	// It is not clear whether the section table on Linux is mapped into memory,
-	// however this isn't really a problem, we just load it direct from the file.
-	FILE *t_exe;
-	t_exe = NULL;
-	if (t_success)
-	{
-        OXTAutoStringRefAsUTF8String t_mccmd_utf8;
-        t_mccmd_utf8 . Lock(OXTStartupGetEnginePath());
-		t_exe = fopen(*t_mccmd_utf8, "rb");
-		if (t_exe == NULL)
-			t_success = false;
-	}
-
-	// Load the header
-	Elf_Ehdr t_header;
-	if (t_success)
-		if (fread(&t_header, sizeof(Elf_Ehdr), 1, t_exe) != 1)
-			t_success = false;
-
-	// Allocate memory for the section table
-	Elf_Shdr *t_sections;
-	t_sections = nil;
-	if (t_success)
-		t_success = OXTMemoryAllocate(sizeof(Elf_Shdr) * t_header . e_shnum, t_sections);
-
-	// Now read in the sections
-	for(uint32_t i = 0; t_success && i < t_header . e_shnum; i++)
-	{
-		if (fseek(t_exe, t_header . e_shoff + i * t_header . e_shentsize, SEEK_SET) != 0 ||
-			fread(&t_sections[i], sizeof(Elf_Shdr), 1, t_exe) != 1)
-			t_success = false;
-	}
-
-	// Next allocate memory for the string table, and read it in
-	char *t_strings;
-	t_strings = nil;
-	if (t_success)
-		t_success =
-			OXTMemoryAllocate(t_sections[t_header . e_shstrndx] . sh_size, t_strings) &&
-			fseek(t_exe, t_sections[t_header . e_shstrndx] . sh_offset, SEEK_SET) == 0 &&
-			fread(t_strings, t_sections[t_header . e_shstrndx] . sh_size, 1, t_exe) == 1;
-
-	// Now we can search for our section
-	void *t_address;
-	t_address = NULL;
-	for(uint32_t i = 0; t_success && i < t_header . e_shnum; i++)
-		if (strcmp(p_name, t_strings + t_sections[i] . sh_name) == 0)
-		{
-			t_address = (void *)t_sections[i] . sh_addr;
-			break;
-		}
-
-	// Free up all the resources we allocated
-	OXTMemoryDeallocate(t_strings);
-	OXTMemoryDeallocate(t_sections);
-	if (t_exe != NULL)
-		fclose(t_exe);
-
-	return t_address;
-}
-#endif

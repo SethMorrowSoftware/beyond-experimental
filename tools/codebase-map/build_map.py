@@ -829,7 +829,7 @@ def main():
                 area_edges[(m['area'], da, 'lcb')] += 1
     # hand-known edges that no scanner sees (each with its evidence)
     KNOWN = [
-        ('engine', 'ide-boot', 'boot', 'The development engine has a start-up stack built in, whose script opens home.livecodescript (engine/src/environment/stackbehavior.livecodescript, made part of the engine by mode_development.cpp).'),
+        ('engine', 'ide-boot', 'boot', 'The development engine has a start-up stack built in, whose script opens home.livecodescript (engine/src/environment/stackbehavior.livecodescript, made part of the engine by mode_development_startup.cpp and, on the web, em-development-startup.cpp).'),
         ('ide-boot', 'ide-lib', 'boot', 'home loads every library in a fixed order (revInternal__InitialiseLibraries).'),
         ('ide-lib', 'engine', 'boundary', 'The IDE reads development-only engine properties (revAvailableHandlers, ideOverride, ...) and handles engine messages in its front/back scripts.'),
         ('ide-lib', 'docs', 'build', 'The dictionary is built from docs/ at start-up (revInternal__BuildDictionary, revdocsparser).'),

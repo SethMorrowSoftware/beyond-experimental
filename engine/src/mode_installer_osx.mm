@@ -26,8 +26,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "osspec.h"
+#include "mode_installer.h"
 
+#include <fcntl.h>
+#include <mach-o/dyld.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #import <AppKit/AppKit.h>
 
@@ -128,3 +133,75 @@ void OXTSystemBalloonNotification(OXTStringRef p_title, OXTStringRef p_message)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+/* We only use the 64 bit engine for the installer so this function will only work on that engine */
+void *OXTExecutableFindSection(const char *p_name)
+{
+	const mach_header_64 *t_header;
+	t_header = reinterpret_cast<const struct mach_header_64 *>(_dyld_get_image_header(0));
+	
+	const load_command *t_command;
+	t_command = reinterpret_cast<const load_command *>(t_header + 1);
+	
+	for(uint32_t i = 0; i < t_header -> ncmds; i++)
+	{
+		if (t_command -> cmd == LC_SEGMENT_64)
+		{
+			const segment_command_64 *t_segment;
+			t_segment = reinterpret_cast<const segment_command_64 *>(t_command);
+			
+			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(16, strlen(p_name) + 1)))
+			{
+				const section_64 *t_section;
+                t_section =  reinterpret_cast<const section_64 *>(t_segment + 1);
+				return reinterpret_cast<char *>(t_section -> addr) + _dyld_get_image_vmaddr_slide(0);
+			}
+		}
+		
+		t_command = (const load_command *)((uint8_t *)t_command + t_command -> cmdsize);
+	}
+	
+	return NULL;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static void *s_payload_data = nil;
+static size_t s_payload_size = 0;
+
+bool OXTInstallerMapPayload(const char *p_file_name, const void *&r_payload_data, uint32_t &r_payload_size)
+{
+	OXTInstallerUnmapPayload();
+
+	int t_file;
+	t_file = open(p_file_name, O_RDONLY, 0);
+	if (t_file < 0)
+		return false;
+
+	struct stat t_info;
+	if (fstat(t_file, &t_info) == 0)
+	{
+		void *t_data;
+		t_data = mmap(nil, t_info . st_size, PROT_READ, MAP_FILE | MAP_PRIVATE, t_file, 0);
+		if (t_data != MAP_FAILED)
+		{
+			s_payload_data = t_data;
+			s_payload_size = t_info . st_size;
+		}
+	}
+	close(t_file);
+
+	if (s_payload_data == nil)
+		return false;
+
+	r_payload_data = s_payload_data;
+	r_payload_size = uint32_t(s_payload_size);
+	return true;
+}
+
+void OXTInstallerUnmapPayload(void)
+{
+	if (s_payload_data != nil)
+		munmap(s_payload_data, s_payload_size);
+	s_payload_data = nil;
+}

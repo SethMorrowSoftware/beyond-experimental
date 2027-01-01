@@ -115,7 +115,7 @@ IDE with the commit's scripts over it, as the artifact
 
 | Part | Where |
 | --- | --- |
-| The engine, `development-community-<version>.js` and `.wasm` | `engine/engine.gyp`, targets `development-web` and `javascriptify-development`; `engine/src/mode_development.cpp` loads the IDE from `/boot` |
+| The engine, `development-community-<version>.js` and `.wasm` | `engine/engine.gyp`, targets `development-web` and `javascriptify-development`; `engine/src/em-development-startup.cpp` loads the IDE from `/boot` |
 | The IDE's web branches | `revEnvironmentIsWeb()` in `ide/Toolset/home.livecodescript`, and the library `revWebIDELibrary`, which Home loads only on the web |
 | The page | [index.html](index.html) |
 | The site | [build_site.py](build_site.py): the page, the engine and `ide.zip` (the IDE, which the engine unpacks into `/boot`) |

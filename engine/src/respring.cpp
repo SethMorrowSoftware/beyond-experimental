@@ -247,7 +247,7 @@ Boolean OXTRespringDoRespring(void)
 #else /* OXT-TOM: Windows */
 
     // Re-load the environment following the same sequence as
-    // OXTDispatch::startup() in mode_development.cpp, but without
+    // OXTDispatch::startup() in mode_development_startup.cpp, but without
     // entering a nested X_main_loop().
     //
     // Normal boot order:

@@ -37,7 +37,7 @@ no WebAssembly from a file: address):
   ide.zip                                 the IDE, which the engine unpacks
                                           into /boot when the page opens
 
-The engine (engine/src/mode_development.cpp) loads the IDE's home stack
+The engine (engine/src/em-development-startup.cpp) loads the IDE's home stack
 from /boot/Toolset/home.livecodescript. /boot is the web engine's own
 folder (specialFolderPath("engine")), so the IDE finds its folders beside
 it as an installed Linux IDE does beside its engine. The zip also has the

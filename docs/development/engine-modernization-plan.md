@@ -287,8 +287,8 @@ number only, and takes a name for TERM.
 | Reading and writing | `socket_io.cpp` | Moved, all but the part that is encrypted. |
 | TLS | `opensslsocket.cpp` | What is left there, some 700 lines. |
 | The list of the sockets | `socket_list.cpp` | It was two global variables that twelve files used. It has an owner. |
-| Watching the sockets on Linux, macOS and Android | `sysunxsocketwatch.cpp`, `socket_events.cpp`; the pipe that wakes its thread, which `open process` has too, in `sysunxpipe.cpp` | Written anew. A thread looked through the engine's own list while the engine changed it. The new one knows nothing of the engine: it is given what to watch, and gives back what it found. |
-| Watching them on Windows | `w32dcw32.cpp`; `socket_events.cpp` for an engine without windows | Windows itself tells the engine, with messages or events. |
+| Watching the sockets on Linux, macOS and Android | `sysunxsocketwatch.cpp`, `socket_events-posix.cpp`; the pipe that wakes its thread, which `open process` has too, in `sysunxpipe.cpp` | Written anew. A thread looked through the engine's own list while the engine changed it. The new one knows nothing of the engine: it is given what to watch, and gives back what it found. |
+| Watching them on Windows | `w32dcw32.cpp`; `socket_events-win32.cpp` for an engine without windows | Windows itself tells the engine, with messages or events. |
 
 **The tests** (`tests/lcs/core/network/socket`) came first: 32 pass on the engine as
 it was, and twelve more show faults that it had. The C++ tests (`test_socket_list.cpp`,
