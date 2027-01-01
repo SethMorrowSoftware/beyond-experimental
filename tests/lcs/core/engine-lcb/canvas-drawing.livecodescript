@@ -697,6 +697,37 @@ on TestCanvasLettersOfEverySize
    end repeat
 end TestCanvasLettersOfEverySize
 
+-- Letters of a huge size take no more memory than what shows of them. Each had a picture of all
+-- of it, which was kept, so that a few words used up the memory of the machine
+on TestCanvasLettersOfHugeSize
+   TestSkipIfNot "ui"
+   TestSkipIfNot "platform", "Linux"
+   local tSize, tSteps, tTurn, tFew, tDots, tBefore, tAfter
+   -- what Pango draws and what the engine draws are as many dots: the edges of an O that is
+   -- just small enough for the one, and just too large for it
+   repeat for each item tTurn in "1 1 0,-1 1 0,1 -1 0,1 1 30"
+      put empty into tDots
+      repeat for each item tSize in "2048,2049"
+         DrawLarge ListOf("translate", ListOf(50,40)), ListOf("scale", ListOf(word 1 of tTurn, word 2 of tTurn)), ListOf("rotate", word 3 of tTurn), \
+               ColorStep(0,0,0), ListOf("font", "Helvetica", tSize), ListOf("text", "O", ListOf(-120,750))
+         put NumberOfDots() & comma after tDots
+      end repeat
+      TestAssert "some dots with" && tTurn & ":" && tDots, item 1 of tDots > 400 and item 1 of tDots < 7600
+      TestAssert "as many dots with" && tTurn & ":" && tDots, abs(item 1 of tDots - item 2 of tDots) <= 80
+   end repeat
+
+   -- each of these has some 30 million pixels
+   put MostMemory() into tBefore
+   DrawLarge ListOf("translate", ListOf(50,40)), ColorStep(0,0,0), ListOf("font", "Helvetica", 8000), ListOf("text", "ABCDEFGHKM", ListOf(0,0))
+   put MostMemory() into tAfter
+   TestAssert "no memory for what does not show:" && tBefore && tAfter, tAfter - tBefore < 100000
+end TestCanvasLettersOfHugeSize
+
+-- The most memory that the engine has had, in KB
+private function MostMemory
+   return word 2 of shell("grep VmHWM /proc/" & the processId & "/status")
+end MostMemory
+
 -- How many pixels are not clear
 private function NumberOfDots
    local tDot, tCount
