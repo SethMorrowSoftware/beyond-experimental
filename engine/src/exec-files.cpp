@@ -1349,7 +1349,8 @@ void OXTFilesExecPerformReadFixedFor(OXTExecContext& ctxt, IO_handle p_stream, i
 			uint4 *u4ptr = (uint4 *)t_current.Chars();
 			for (uint4 i = 0 ; t_success && i < p_count ; i++)
 			{
-				t_num_chars = sprintf(buffer, "%d", u4ptr[i]);
+				// OXT-Beyond: (as it is. Above 2147483647 it came out below zero)
+				t_num_chars = sprintf(buffer, "%u", u4ptr[i]);
 				if (i != 0)
 					t_success && OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
@@ -1821,7 +1822,7 @@ void OXTFilesExecPerformReadUnicodeFor(OXTExecContext& ctxt, IO_handle p_stream,
     }
 
     if (p_unit_type < FU_CHARACTER
-            || p_unit_type > FU_CODEPOINT)
+            || p_unit_type > FU_CODEUNIT)
     {
         r_stat = IO_ERROR;
         return;
@@ -1848,7 +1849,12 @@ void OXTFilesExecPerformReadUnicodeFor(OXTExecContext& ctxt, IO_handle p_stream,
 
         // Update the position of the last char boundary
         t_last_char_boundary = t_new_boundary;
-        ++t_progress;
+
+        // OXT-Beyond: (one of UTF-8 or UTF-32 that is two codeunits comes at once)
+        if (p_unit_type == FU_CODEUNIT)
+            t_progress = t_new_boundary;
+        else
+            ++t_progress;
     }
 
     // OXT-Beyond: where a char ends is seen when the next one has begun. That one
@@ -2532,17 +2538,15 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 	default:
 		{
             r_stat = IO_NORMAL;
-			while (len)
+			// OXT-Beyond: the numbers of a list, one after the other. (The list was
+			//   taken for one number, so writing it was an error.)
+			while (r_stat == IO_NORMAL && t_data_pos < len)
 			{
-				uindex_t t_start_pos;
-				t_start_pos = t_data_pos;
-				if (!OXTStringFirstIndexOfChar(p_data, ',', 0, kOXTCompareExact, len))
-				{
-					t_data_pos += len;
-					len = 0;
-				}
+				uindex_t t_end_pos;
+				if (!OXTStringFirstIndexOfChar(p_data, ',', t_data_pos, kOXTCompareExact, t_end_pos))
+					t_end_pos = len;
 				OXTAutoStringRef s;
-				/* UNCHECKED */ OXTStringCopySubstring(p_data, OXTRangeMakeMinMax(t_start_pos, t_data_pos), &s); 
+				/* UNCHECKED */ OXTStringCopySubstring(p_data, OXTRangeMakeMinMax(t_data_pos, t_end_pos), &s); 
 				real8 n;
 				if (!OXTTypeConvertStringToReal(*s, n))
 				{
@@ -2550,7 +2554,7 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 					r_stat = IO_ERROR;
 					break;
 				}
-				t_data_pos++;
+				t_data_pos = t_end_pos + 1;
 				switch (p_unit_type)
 				{
 				case FU_INT1:

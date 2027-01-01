@@ -194,10 +194,11 @@ ramp whose stops are out of order is let through. Stacks and widgets may rely on
 
 ### Beside the stages: older faults that the tests found
 
-The new tests met about 50 faults that the engine has had for years. They are repaired part
+The new tests met about 60 faults that the engine has had for years. They are repaired part
 by part, each with a test that fails on the engine before it. Crashes and memory faults go
 first: externals, widgets inside widgets, error texts that name a canvas value, and apps made
-for the Mac and Windows. The canvas, painting and HyperCard pictures, then menus, scrollbars
+for the Mac and Windows, and what the tests of files, sockets and the clipboard met.
+The canvas, painting and HyperCard pictures, then menus, scrollbars
 and keys, and then RTF, HTML and server pages each have a pull request of their own. A repair
 that would change what scripts rely on is not made; it goes on the list that the next section
 speaks of.
