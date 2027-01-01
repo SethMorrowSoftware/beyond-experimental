@@ -731,6 +731,10 @@ void __OXTLocaleFinalize();
 bool __OXTValueInitialize(void);
 void __OXTValueFinalize(void);
 
+// What the strings of the system need (system-string.cpp)
+bool __OXTSystemStringInitialize(void);
+void __OXTSystemStringFinalize(void);
+
 bool __OXTStringInitialize(void);
 void __OXTStringFinalize(void);
 void __OXTStringDestroy(__OXTString *string);

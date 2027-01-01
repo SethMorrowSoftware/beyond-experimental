@@ -161,6 +161,7 @@
                 'src/system-library-w32.hpp',
 				'src/system-random.cpp',
 				'src/system-stream.cpp',
+				'src/system-string.cpp',
 				'src/system-info.cpp',
 				
 				'<(SHARED_INTERMEDIATE_DIR)/src/icudata-minimal.cpp',
