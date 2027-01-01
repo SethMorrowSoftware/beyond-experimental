@@ -20,27 +20,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 // Strings as the system's own calls take and give them: names of files, commands and the
-// environment. Linux has them in the encoding of the locale, a Windows console in that of
-// the console, and the other systems in UTF-8.
+// environment. On Linux they are in the encoding of the locale.
 
 #include <foundation.h>
 #include <foundation-auto.h>
 
 #include "foundation-private.h"
 
-#if defined(__LINUX__)
-#  include <errno.h>
-#  include <iconv.h>
-#  include <langinfo.h>
-#  include <limits.h>
-#  include <locale.h>
-#elif defined(__WINDOWS__)
-#  include <windows.h>
-#endif
+#include <errno.h>
+#include <iconv.h>
+#include <langinfo.h>
+#include <limits.h>
+#include <locale.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined(__LINUX__)
 
 static const iconv_t k_invalid_iconv_fd = reinterpret_cast<iconv_t>(-1);
 
@@ -324,107 +317,3 @@ bool OXTStringConvertToSysString(OXTStringRef p_string, char *& r_system_string,
     
 	return true;
 }
-
-#elif defined(__WINDOWS__)
-
-bool
-__OXTSystemStringInitialize(void)
-{
-    return true;
-}
-
-void
-__OXTSystemStringFinalize(void)
-{
-}
-
-bool OXTStringConvertToSysString(OXTStringRef p_string, char *& r_system_string, size_t& r_byte_count)
-{
-	__OXTAssertIsString(p_string);
-
-    UINT t_codepage;
-    t_codepage = GetConsoleOutputCP();
-    
-    int t_needed;
-    t_needed = WideCharToMultiByte(t_codepage,
-                                   WC_COMPOSITECHECK | WC_NO_BEST_FIT_CHARS,
-                                   OXTStringGetCharPtr(p_string),
-                                   -1,
-                                   NULL,
-                                   0,
-                                   NULL,
-                                   NULL);
-    
-    OXTAutoArray<char> t_bytes;
-    if (!t_bytes . New(t_needed))
-        return false;
-    
-    if (WideCharToMultiByte(t_codepage,
-                            WC_COMPOSITECHECK | WC_NO_BEST_FIT_CHARS,
-                            OXTStringGetCharPtr(p_string),
-                            -1,
-                            t_bytes . Ptr(),
-                            t_needed,
-                            NULL,
-                            NULL) == 0)
-        return false;
-    
-    uindex_t t_size;
-    char *t_ptr;
-    t_bytes . Take(t_ptr, t_size);
-    
-    r_system_string = t_ptr;
-    
-    // Account for the fact that array size includes the NUL byte.
-    r_byte_count = t_size - 1;
-    
-    return true;
-}
-
-#else
-
-bool
-__OXTSystemStringInitialize(void)
-{
-    return true;
-}
-
-void
-__OXTSystemStringFinalize(void)
-{
-}
-
-bool OXTStringConvertToSysString(OXTStringRef p_string, char *& r_system_string, size_t& r_byte_count)
-{
-	__OXTAssertIsString(p_string);
-
-    uindex_t t_byte_count;
-    if (!OXTStringConvertToUTF8(p_string, r_system_string, t_byte_count))
-        return false;
-    r_byte_count = t_byte_count;
-    return true;
-}
-
-bool
-OXTStringCreateWithSysString(const char *p_sys_string,
-                            OXTStringRef & r_string)
-{
-	/* Fast path for empty string */
-	if (nil == p_sys_string || 0 == *p_sys_string)
-	{
-		r_string = OXTValueRetain(kOXTEmptyString);
-		return true;
-	}
-
-	/* Count the number of chars */
-	size_t t_byte_count;
-	for (t_byte_count = 0; p_sys_string[t_byte_count] != '\0'; ++t_byte_count);
-
-	return OXTStringCreateWithBytes((const byte_t *) p_sys_string,
-	                               t_byte_count,
-	                               kOXTStringEncodingUTF8,
-	                               false, /* is_external_rep */
-	                               r_string);
-}
-
-#endif

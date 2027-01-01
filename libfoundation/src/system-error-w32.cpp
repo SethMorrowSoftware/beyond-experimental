@@ -23,11 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <foundation-auto.h>
 
-#if defined(__WINDOWS__)
-/* ================================================================
- * Windows implementations
- * ================================================================ */
-#	include <windows.h>
+#include <windows.h>
 
 OXT_DLLEXPORT_DEF void
 OXTSErrorReset ()
@@ -80,32 +76,3 @@ OXTSErrorGetDescription (uint32_t p_code,
 
 	return OXTStringCopy(*t_description, r_description);
 }
-
-#else /* !__WINDOWS__ */
-/* ================================================================
- * POSIX implementations
- * ================================================================ */
-
-#include <errno.h>
-
-OXT_DLLEXPORT_DEF void
-OXTSErrorReset ()
-{
-	errno = 0;
-}
-
-OXT_DLLEXPORT_DEF uint32_t
-OXTSErrorGetCode ()
-{
-	return errno;
-}
-
-OXT_DLLEXPORT_DEF bool
-OXTSErrorGetDescription (uint32_t p_code,
-                        OXTStringRef& r_description)
-{
-	return OXTStringCreateWithCString(strerror(p_code),
-	                                 r_description);
-}
-
-#endif /* !__WINDOWS__ */

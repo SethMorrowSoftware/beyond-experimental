@@ -118,6 +118,10 @@
 				'src/foundation-custom.cpp',
 				'src/foundation-data.cpp',
 				'src/foundation-debug.cpp',
+				'src/foundation-debug-android.cpp',
+				'src/foundation-debug-mac.cpp',
+				'src/foundation-debug-posix.cpp',
+				'src/foundation-debug-w32.cpp',
 				'src/foundation-error.cpp',
 				'src/foundation-filters.cpp',
 				'src/foundation-foreign.cpp',
@@ -150,7 +154,8 @@
 				'src/foundation-objc.mm',
 				'src/foundation-ffi-js.cpp',
 				'src/system-commandline.cpp',
-				'src/system-error.cpp',
+				'src/system-error-posix.cpp',
+				'src/system-error-w32.cpp',
 				'src/system-file.cpp',
 				'src/system-file-posix.cpp',
 				'src/system-file-w32.cpp',
@@ -164,8 +169,13 @@
                 'src/system-library-linux.hpp',
                 'src/system-library-w32.hpp',
 				'src/system-random.cpp',
+				'src/system-random-mac.cpp',
+				'src/system-random-posix.cpp',
+				'src/system-random-w32.cpp',
 				'src/system-stream.cpp',
-				'src/system-string.cpp',
+				'src/system-string-linux.cpp',
+				'src/system-string-utf8.cpp',
+				'src/system-string-w32.cpp',
 				'src/system-info.cpp',
 				
 				'<(SHARED_INTERMEDIATE_DIR)/src/icudata-minimal.cpp',
@@ -228,34 +238,6 @@
                         ],
                     },
                 ],
-                [
-                    'OS != "mac"',
-                    {
-                        'sources/':
-                        [
-                            ['exclude', '.*-mac\\.cpp$'],
-                        ],
-                    },
-                ],
-                [
-                    'OS != "linux"',
-                    {
-                        'sources/':
-                        [
-                            ['exclude', '.*-linux\\.cpp$'],
-                        ],
-                    },
-                ],
-                [
-                    'OS != "android"',
-                    {
-                        'sources/':
-                        [
-                            ['exclude', '.*-android\\.cpp$'],
-                        ],
-                    }
-                ],
-                
                 # Set java-related defines and includes
                 [
 					'host_os == "mac" and OS != "emscripten"',
@@ -331,18 +313,61 @@
 						],
 					},
 				],
+				# (By the computer that the library is for: the build's own tools
+				# have another one than the engine of a phone or a web page)
 				[
-					'toolset_os != "android"',
+					'toolset_os != "mac"',
 					{
-						'sources!':
+						'sources/':
 						[
-							'src/foundation-java-android.cpp',
+							['exclude', '.*-mac\\.cpp$'],
 						],
 					},
 					{
 						'sources!':
 						[
+							'src/foundation-debug-posix.cpp',
+							'src/system-random-posix.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os != "linux"',
+					{
+						'sources/':
+						[
+							['exclude', '.*-linux\\.cpp$'],
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/system-string-utf8.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os != "android"',
+					{
+						'sources/':
+						[
+							['exclude', '.*-android\\.cpp$'],
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/foundation-debug-posix.cpp',
 							'src/foundation-java-jvm.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os == "win"',
+					{
+						'sources!':
+						[
+							'src/system-string-utf8.cpp',
 						],
 					},
 				],
