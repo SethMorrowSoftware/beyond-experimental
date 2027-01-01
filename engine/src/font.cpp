@@ -1065,27 +1065,6 @@ Exec_stat OXTF_parsetextstyle(OXTStringRef data, Font_textstyle &style)
 	return ES_NORMAL;
 }
 
-// MW-2011-11-23: [[ Array TextStyle ]] Convert a textStyle enum into a string.
-const char *OXTF_unparsetextstyle(Font_textstyle style)
-{
-	switch(style)
-	{
-	case FTS_BOLD: return "bold";
-	case FTS_CONDENSED: return "condensed";
-	case FTS_EXPANDED: return "expanded";
-	case FTS_ITALIC: return "italic";
-	case FTS_OBLIQUE: return "oblique";
-	case FTS_BOX: return "box";
-	case FTS_3D_BOX: return "threedbox";
-	case FTS_UNDERLINE: return "underline";
-	case FTS_STRIKEOUT: return "strikeout";
-	case FTS_LINK: return "link";
-	default:
-		break;
-	}
-	return "";
-}
-
 // MW-2011-11-23: [[ Array TextStyle ]] Check to see if the given style set contains the
 //   given style.
 bool OXTF_istextstyleset(uint2 p_style, Font_textstyle style)

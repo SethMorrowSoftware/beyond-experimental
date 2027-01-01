@@ -255,18 +255,6 @@ static bool OXTGContextLayerCreateWithCanvas(SkCanvas *p_canvas, OXTGContextLaye
 	return true;
 }
 
-static bool OXTGContextLayerCreateWithSurface(sk_sp<SkSurface> p_surface, OXTGContextLayerRef& r_layer)
-{
-	if (!OXTGContextLayerCreateUnbound(r_layer))
-		return false;
-
-	// Lifetime of the canvas is controlled by the surface
-	r_layer->m_surface = p_surface;
-	r_layer->canvas = p_surface->getCanvas();
-
-	return true;
-}
-
 static bool OXTGContextLayerCreateSoftware(uint32_t p_width, uint32_t p_height, bool p_alpha, OXTGContextLayerRef& r_layer)
 {
 	// Create the image information for native-endian RGB with or without alpha
@@ -429,25 +417,6 @@ static bool OXTGContextCreateWithBitmap(SkBitmap& p_bitmap, OXTGContextRef& r_co
 	if (t_canvas != nil)
 		t_canvas -> unref();
 	
-	return t_success;
-}
-
-// (For the drawing by the graphics card that OXTGContextCreate has the hooks for)
-[[maybe_unused]] static bool OXTGContextCreateWithSurface(sk_sp<SkSurface> p_surface, OXTGContextRef& r_context)
-{
-	bool t_success = true;
-
-	OXTGContextRef t_context = nullptr;
-	t_success = OXTGContextCreateUnbound(t_context);
-
-	if (t_success)
-		t_success = OXTGContextLayerCreateWithSurface(p_surface, t_context->layer);
-
-	if (t_success)
-		r_context = t_context;
-	else
-		OXTGContextDestroy(t_context);
-
 	return t_success;
 }
 
@@ -1374,14 +1343,6 @@ void OXTGContextClipToPath(OXTGContextRef self, OXTGPathRef p_path)
         return;
     
     self -> layer -> canvas -> clipPath(*p_path -> path, SkRegion::kIntersect_Op, self -> state -> should_antialias);
-}
-
-void OXTGContextSetClipToDeviceRegion(OXTGContextRef self, OXTGRegionRef p_region)
-{
-	if (!OXTGContextIsValid(self) || p_region == nil)
-		return;
-	
-	self->layer->canvas->clipRegion(p_region->region, SkRegion::kReplace_Op);
 }
 
 void OXTGContextClipToDeviceRegion(OXTGContextRef self, OXTGRegionRef p_region)

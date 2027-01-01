@@ -195,12 +195,6 @@ OXTScriptSetInstanceHostPtr(OXTScriptInstanceRef self, void *p_host_ptr)
     self->host_ptr = p_host_ptr;
 }
 
-void *
-OXTScriptGetInstanceHostPtr(OXTScriptInstanceRef self)
-{
-    return self->host_ptr;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 OXTScriptModuleRef

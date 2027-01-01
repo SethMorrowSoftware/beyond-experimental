@@ -194,29 +194,6 @@ void revSpeechPitch(char *args[], int nargs, char **retstring, Bool *pass, Bool 
 	*retstring = result != NULL ? result : strdup("");
 }
 
-void revGetSpeechPitch(char *args[], int nargs, char **retstring, Bool *pass, Bool *error)
-{
-	*pass = False;
-	*error = False;
-
-	bool t_success = true;
-
-	int t_pitch;
-
-	if (nargs == 0)
-	{
-		NarratorLoad();
-		t_success = s_narrator -> GetPitch(t_pitch);
-	}
-
-	if (t_success)
-	{
-		char t_buffer[16];
-		sprintf(t_buffer, "%d", t_pitch);
-		*retstring = strdup(t_buffer);
-	}
-}
-
 void revSpeechSpeak(char *args[], int nargs, char **retstring,
 	       Bool *pass, Bool *error)
 {

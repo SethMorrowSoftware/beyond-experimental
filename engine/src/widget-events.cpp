@@ -411,11 +411,6 @@ void OXTWidgetEventManager::event_munfocus(OXTWidget* p_widget)
     }
 }
 
-void OXTWidgetEventManager::event_mdrag(OXTWidget* p_widget)
-{
-    // WIDGET-TODO: Reinstate DragStart
-}
-
 OXTObject *OXTWidgetEventManager::event_hittest(OXTWidget* p_widget, int32_t x, int32_t y)
 {
     OXTWidgetRef t_target;
@@ -621,16 +616,6 @@ void OXTWidgetEventManager::event_cancel_touches(OXTWidgetRef p_widget)
             }
         }
     }
-}
-
-void OXTWidgetEventManager::event_dnd_drop(OXTWidget* p_widget)
-{
-    //p_widget->OnDragDrop();
-}
-
-void OXTWidgetEventManager::event_dnd_end(OXTWidget* p_widget)
-{
-    //p_widget->OnDragFinish();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

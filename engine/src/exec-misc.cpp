@@ -302,15 +302,6 @@ void OXTMiscExecLibUrlSetSSLVerification(OXTExecContext& ctxt, bool p_enabled)
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
-// SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-void OXTMiscGetIsVoiceOverRunning(OXTExecContext& ctxt, bool& r_is_vo_running)
-{
-    if (OXTSystemGetIsVoiceOverRunning(r_is_vo_running))
-        return;
-
-    ctxt . Throw();
-}
-
 //////////////////////////////////////////////////////////////////////
 
 void OXTMiscExecExportImageToAlbum(OXTExecContext& ctxt, OXTStringRef p_data_or_id, OXTStringRef p_file_name)

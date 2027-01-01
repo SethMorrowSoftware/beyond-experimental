@@ -269,11 +269,6 @@ void OXTMetaContext::setorigin(int2 x, int2 y)
 	OXTUnreachable();
 }
 
-void OXTMetaContext::clearorigin(void)
-{
-	OXTUnreachable();
-}
-
 void OXTMetaContext::setquality(uint1 quality)
 {
 }
@@ -621,10 +616,6 @@ void OXTMetaContext::fillpath(OXTPath *path, bool p_evenodd)
 	path_mark(false, true, path, p_evenodd);
 }
 
-
-void OXTMetaContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, OXTFontStruct *font, const OXTRectangle& trect)
-{
-}
 
 void OXTMetaContext::drawimage(const OXTImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy)
 {

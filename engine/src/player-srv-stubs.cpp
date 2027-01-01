@@ -735,20 +735,4 @@ void OXTPlayer::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bo
 ////////////////////////////////////////////////////////////////////
 // QUICKTIME ACCESSORS
 
-bool OXTPlayer::getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type)
-{
-    return false;
-}
-
-uint2 OXTPlayer::gethotspotcount()
-{
-    uint2 numspots = 0;
-    return numspots;
-}
-
-bool OXTPlayer::gethotspot(uindex_t index, uint2 &id, OXTMultimediaQTVRHotSpotType &type)
-{
-    return false;
-}
-
 /////////////////////////////////////////////////////////////////////////////////

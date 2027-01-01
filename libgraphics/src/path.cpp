@@ -38,12 +38,6 @@ static void OXTGPathDestroy(OXTGPathRef self)
 	OXTMemoryDelete(self);
 }
 
-bool OXTGPathCreate(const OXTGPathCommand *commands, const OXTGFloat *parameters, OXTGPathRef& r_path)
-{
-	// TODO: Implement
-	return false;
-}
-
 bool OXTGPathCreateMutable(OXTGPathRef& r_path)
 {
 	bool t_success;
@@ -182,13 +176,6 @@ void OXTGPathMutableCopy(OXTGPathRef self, OXTGPathRef& r_new_path)
 		OXTGPathDestroy(t_new_path);
 		r_new_path = nil;
 	}
-}
-
-void OXTGPathMutableCopyAndRelease(OXTGPathRef self, OXTGPathRef& r_new_path)
-{
-	OXTGPathMutableCopy(self, r_new_path);
-	if (OXTGPathIsValid(r_new_path))	
-		OXTGPathRelease(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

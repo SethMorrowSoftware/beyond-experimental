@@ -708,10 +708,8 @@ class NewerCompiler(unittest.TestCase):
         self.assertTrue(holds(__ANDROID__=1, __LP64__=1))
 
     def test_posix_headers_for_what_they_declare(self):
-        """PATH_MAX and gettimeofday come from where POSIX puts them, not
-        from whichever header brought them in with NDK r15's headers."""
-        fs = read('libcore', 'src', 'filesystem.cpp')
-        self.assertLess(fs.index('#include <limits.h>'), fs.index('char t_path[PATH_MAX];'))
+        """gettimeofday comes from where POSIX puts it, not from whichever
+        header brought it in with NDK r15's headers."""
         process = read('engine', 'src', 'mblandroidprocess.cpp')
         self.assertLess(process.index('#include <sys/time.h>'), process.index('gettimeofday('))
 

@@ -598,13 +598,6 @@ bool OXTSystemExportImageToAlbum(OXTStringRef& r_save_result, OXTDataRef p_raw_d
     return true;
 }
 
-// SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-bool OXTSystemGetIsVoiceOverRunning(bool& r_is_vo_running)
-{
-    // Not implemented on Android
-    return false;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool OXTS_getnetworkinterfaces(OXTStringRef& r_interfaces)

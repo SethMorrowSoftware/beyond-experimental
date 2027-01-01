@@ -995,15 +995,6 @@ inline bool OXTRangeIsEmpty(const OXTRange &p_range)
 	return p_range.length == 0;
 }
 
-inline OXTRange OXTRangeIntersection(const OXTRange &p_left, const OXTRange &p_right)
-{
-	uindex_t t_start, t_end;
-	t_start = OXTMax(p_left.offset, p_right.offset);
-	t_end = OXTMin(p_left.offset + p_left.length, p_right.offset + p_right.length);
-	
-	return OXTRangeMakeMinMax(t_start, t_end);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1046,8 +1037,6 @@ extern void __OXTAssert(const char *file, uint32_t line, const char *message) AT
 extern void __OXTLog(const char *file, uint32_t line, const char *format, ...);
 #define OXTLog(...) __OXTLog(__FILE__, __LINE__, __VA_ARGS__)
 
-extern void __OXTLogWithTrace(const char *file, uint32_t line, const char *format, ...);
-#define OXTLogWithTrace(...) __OXTLogWithTrace(__FILE__, __LINE__, __VA_ARGS__)
 
 extern void __OXTUnreachable(void) ATTRIBUTE_NORETURN;
 #define OXTUnreachable() __OXTUnreachable();
@@ -1066,7 +1055,6 @@ static inline void __OXTLogNothing(const char *format, ...) { (void)format; }
 
 #define OXTLog(...) (void)(0 ? __OXTLogNothing(__VA_ARGS__) : (void)0)
 
-#define OXTLogWithTrace(...) (void)(0 ? __OXTLogNothing(__VA_ARGS__) : (void)0)
 
 #if defined(__clang__) || (defined(__GNUC__) && (__GNUC__ >  4 || (__GNUC__ == 4 && __GNUC_MINOR__ > 5)))
 
@@ -1109,9 +1097,6 @@ inline void OXTMemoryClear(void *dst, size_t size) { memset(dst, 0, size); }
 // compiler never optimises it out.  Use this when clearing sensitive
 // data from memory.
 OXT_DLLEXPORT void OXTMemoryClearSecure(byte_t* dst, size_t size);
-
-// Fill the given block of memory with the given (byte) value.
-inline void OXTMemoryFill(void *dst, size_t size, uint8_t value) { memset(dst, value, size); }
 
 // Copy size bytes from src to dst, the blocks must not overlap.
 inline void OXTMemoryCopy(void *dst, const void *src, size_t size) { memcpy(dst, src, size); }
@@ -1338,29 +1323,6 @@ template<typename T> bool OXTMemoryNewArray(uindex_t p_count, T*& r_array)
 	if (OXTMemoryNewArray(p_count, sizeof(T), t_array))
 		return r_array = static_cast<T *>(t_array), true;
 	return false;
-}
-
-// Array allocator that default-constructs all elements
-template <typename T>
-bool OXTMemoryNewArrayInit(uindex_t p_count, T*& r_array, uindex_t& r_count)
-{
-    if (OXTMemoryNewArray(p_count, r_array, r_count))
-    {
-        // Default-construct all elements in the array
-        for (uindex_t i = 0; i < r_count; i++)
-            new (&r_array[i]) T();
-        return true;
-    }
-    
-    return false;
-}
-
-// Array allocator that default-constructs all elements
-template <typename T>
-bool OXTMemoryNewArrayInit(uindex_t p_count, T*& r_array)
-{
-    uindex_t t_alloc_count;
-    return OXTMemoryNewArrayInit(p_count, r_array, t_alloc_count);
 }
 
 template<typename T> inline bool OXTMemoryResizeArray(uindex_t p_new_count, T*& x_array, uindex_t& x_count)

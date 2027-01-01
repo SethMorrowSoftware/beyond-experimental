@@ -374,14 +374,6 @@ bool OXTGDashesToSkDashPathEffect(OXTGDashesRef dashes, sk_sp<SkPathEffect>& r_p
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline bool OXTGRectangleIntersects(OXTGRectangle p_rect_1, OXTGRectangle p_rect_2)
-{
-	return (p_rect_1 . origin . x < (p_rect_2 . origin . x +  p_rect_2 . size . width)) && 
-	(p_rect_2 . origin . x < (p_rect_1 . origin . x +  p_rect_1 . size . width)) &&
-	(p_rect_1 . origin . y < (p_rect_2 . origin . y +  p_rect_2 . size . height)) &&
-	(p_rect_2 . origin . y < (p_rect_1 . origin . y +  p_rect_1 . size . height));	
-}
-
 struct OXTGIntRectangle
 {
 	int32_t x;
@@ -428,21 +420,11 @@ inline SkColor OXTGColorToSkColor(OXTGColor p_color)
 	return p_color;
 }
 
-inline OXTGColor OXTGColorFromSkColor(SkColor p_color)
-{
-	return p_color;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 inline OXTGFloat OXTGFloatDegreesToRadians(OXTGFloat p_degrees)
 {
 	return p_degrees * M_PI / 180;
-}
-
-inline OXTGFloat OXTGFloatDegreesFromRadians(OXTGFloat p_radians)
-{
-	return p_radians * 180 / M_PI;
 }
 
 inline OXTGFloat OXTGFloatCos(OXTGFloat p_angle)
@@ -460,11 +442,6 @@ inline OXTGFloat OXTGFloatSin(OXTGFloat p_angle)
 inline SkScalar OXTGFloatToSkScalar(OXTGFloat p_ploat)
 {
 	return p_ploat;
-}
-
-inline OXTGFloat OXTGFloatFromSkScalar(SkScalar p_scalar)
-{
-	return p_scalar;
 }
 
 inline SkScalar OXTGCoordToSkCoord(OXTGFloat p_coord)
@@ -494,20 +471,6 @@ inline SkPaint::Join OXTGJoinStyleToSkJoinStyle(OXTGJoinStyle p_style)
 	}
 }
 
-inline OXTGJoinStyle OXTGJoinStyleFromSkJoinStyle(SkPaint::Join p_style)
-{
-	switch (p_style)
-	{
-		case SkPaint::kBevel_Join:
-			return kOXTGJoinStyleBevel;
-		case SkPaint::kRound_Join:
-			return kOXTGJoinStyleRound;
-		case SkPaint::kMiter_Join:
-		default:
-			return kOXTGJoinStyleMiter;
-	}
-}
-
 inline SkPaint::Cap OXTGCapStyleToSkCapStyle(OXTGCapStyle p_style)
 {
 	switch (p_style)
@@ -520,20 +483,6 @@ inline SkPaint::Cap OXTGCapStyleToSkCapStyle(OXTGCapStyle p_style)
 			return SkPaint::kSquare_Cap;
         default:
             OXTUnreachableReturn(SkPaint::kButt_Cap);
-	}
-}
-
-inline OXTGCapStyle OXTGCapStyleFromSkCapStyle(SkPaint::Cap p_style)
-{
-	switch (p_style)
-	{
-		case SkPaint::kRound_Cap:
-			return kOXTGCapStyleRound;
-		case SkPaint::kSquare_Cap:
-			return kOXTGCapStyleSquare;
-		default:
-		case SkPaint::kButt_Cap:
-			return kOXTGCapStyleButt;			
 	}
 }
 

@@ -700,11 +700,6 @@ hash_t __OXTNameHash(__OXTName *self)
 	return __OXTNameGetHash(self);
 }
 
-bool __OXTNameIsEqualTo(__OXTName *self, __OXTName *p_other_self)
-{
-	return self == p_other_self;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static void __OXTNameRelocateTableEntries(uindex_t p_start, uindex_t p_finish, uindex_t p_new_capacity)

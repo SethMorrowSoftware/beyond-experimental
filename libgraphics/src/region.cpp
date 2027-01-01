@@ -53,28 +53,6 @@ void OXTGRegionDestroy(OXTGRegionRef p_region)
 	OXTMemoryDestroy(p_region);
 }
 
-bool OXTGRegionCopy(OXTGRegionRef p_region, OXTGRegionRef &r_copy)
-{
-	if (p_region == nil)
-		return false;
-	
-	bool t_success;
-	t_success = true;
-	
-	OXTGRegionRef t_copy;
-	t_copy = nil;
-	
-	if (t_success)
-		t_success = OXTGRegionCreate(t_copy) && OXTGRegionSetRegion(t_copy, p_region);
-	
-	if (t_success)
-		r_copy = t_copy;
-	else
-		OXTGRegionDestroy(t_copy);
-	
-	return t_success;
-}
-
 //////////
 
 bool OXTGRegionIsEmpty(OXTGRegionRef p_region)
@@ -155,16 +133,6 @@ bool OXTGRegionIntersectRect(OXTGRegionRef p_region, const OXTGIntegerRectangle 
 		return false;
 	
 	p_region->region.op(p_rect.origin.x, p_rect.origin.y, p_rect.origin.x + p_rect.size.width, p_rect.origin. y + p_rect.size.height, SkRegion::kIntersect_Op);
-	
-	return true;
-}
-
-bool OXTGRegionIntersectRegion(OXTGRegionRef p_region, OXTGRegionRef p_other)
-{
-	if (p_region == nil || p_other == nil)
-		return false;
-	
-	p_region->region.op(p_other->region, SkRegion::kIntersect_Op);
 	
 	return true;
 }

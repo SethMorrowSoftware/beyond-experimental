@@ -73,7 +73,6 @@ extern void  revGetVideoGrabCompressor(char *args[], int nargs, char **retstring
 	       Bool *pass, Bool *error);
 
 
-extern void VideoGrabberDoIdle();
 void VIDEOGRABBER_INIT();
 void VIDEOGRABBER_QUIT();
 

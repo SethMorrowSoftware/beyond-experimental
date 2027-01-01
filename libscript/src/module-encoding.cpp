@@ -22,34 +22,12 @@
 #include "foundation-auto.h"
 #include "foundation-filters.h"
 
-void OXTEncodingEvalEncodedOfValue(OXTValueRef p_target, OXTDataRef& r_output)
-{
-    
-}
-
-void OXTEncodingEvalDecodedOfValue(OXTDataRef p_target, OXTValueRef& r_output)
-{
-    
-}
-
 void OXTEncodingExecCompress(OXTDataRef& x_target)
 {
     OXTAutoDataRef t_compressed;
     if (OXTFiltersCompress(x_target, &t_compressed))
     {
         OXTValueAssign(x_target, *t_compressed);
-        return;
-    }
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecDecompress(OXTDataRef& x_target)
-{
-    OXTAutoDataRef t_decompressed;
-    if (OXTFiltersDecompress(x_target, &t_decompressed))
-    {
-        OXTValueAssign(x_target, *t_decompressed);
         return;
     }
     
@@ -87,70 +65,6 @@ void OXTEncodingExecDecodeUsingBinary(OXTDataRef p_target, OXTStringRef p_format
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-
-void OXTEncodingExecEncodeUsingUTF8(OXTStringRef p_target, OXTDataRef& r_output)
-{
-    if (OXTStringEncode(p_target, kOXTStringEncodingUTF8, false, r_output))
-        return;
-    
-//    ctxt . Throw();
-}
-
-void OXTEncodingExecDecodeUsingUTF8(OXTDataRef p_target, OXTStringRef& r_output)
-{
-    if (OXTStringDecode(p_target, kOXTStringEncodingUTF8, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecEncodeUsingUTF16(OXTStringRef p_target, OXTDataRef& r_output)
-{
-    if (OXTStringEncode(p_target, kOXTStringEncodingUTF16, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecDecodeUsingUTF16(OXTDataRef p_target, OXTStringRef& r_output)
-{
-    if (OXTStringDecode(p_target, kOXTStringEncodingUTF16, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecEncodeUsingUTF32(OXTStringRef p_target, OXTDataRef& r_output)
-{
-    if (OXTStringEncode(p_target, kOXTStringEncodingUTF32, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecDecodeUsingUTF32(OXTDataRef p_target, OXTStringRef& r_output)
-{
-    if (OXTStringDecode(p_target, kOXTStringEncodingUTF32, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecEncodeUsingASCII(OXTStringRef p_target, OXTDataRef& r_output)
-{
-    if (OXTStringEncode(p_target, kOXTStringEncodingASCII, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
-
-void OXTEncodingExecDecodeUsingASCII(OXTDataRef p_target, OXTStringRef& r_output)
-{
-    if (OXTStringDecode(p_target, kOXTStringEncodingASCII, false, r_output))
-        return;
-    
-    //    ctxt . Throw();
-}
 
 void OXTEncodingEvalURLEncoded(OXTStringRef p_target, OXTStringRef& r_output)
 {

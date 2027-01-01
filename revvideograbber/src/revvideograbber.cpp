@@ -59,13 +59,6 @@ static CVideoGrabber *gvideograbber = NULL;
 extern CVideoGrabber *CreateQTXVideoGrabber(WindowPtr window);
 #endif
 
-void VideoGrabberDoIdle()
-{
-	if (gvideograbber)
-		gvideograbber->DoIdle();
-}
-
-
 void VIDEOGRABBER_INIT()
 {
 
@@ -563,21 +556,6 @@ void  revSetVideoColorSpace(char *args[], int nargs, char **retstring,
 	REVVideoGrabber(VIDEOGRABBER_SETCOLORSPACE,args, nargs, retstring,pass, error);
 }
 
-
-void revListVideoDeviceSettings(char *args[], int nargs, char **retstring, Bool *pass, Bool *error)
-{
-	REVVideoGrabber(VIDEOGRABBER_LISTDEVICESETTINGS, args, nargs, retstring, pass, error);
-}
-
-void revGetVideoDeviceSetting(char *args[], int nargs, char **retstring, Bool *pass, Bool *error)
-{
-	REVVideoGrabber(VIDEOGRABBER_GETDEVICESETTING, args, nargs, retstring, pass, error);
-}
-
-void revSetVideoDeviceSetting(char *args[], int nargs, char **retstring, Bool *pass, Bool *error)
-{
-	REVVideoGrabber(VIDEOGRABBER_SETDEVICESETTING, args, nargs, retstring, pass, error);
-}
 
 static bool vg_list_settings(void *p_context, const char *p_setting)
 {

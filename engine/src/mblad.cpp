@@ -90,11 +90,6 @@ OXTAdType OXTAdTypeFromString(OXTStringRef p_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTStringRef OXTAdGetInneractiveKey(void)
-{
-    return s_inneractive_ad_key;
-}
-
 bool OXTAdInneractiveKeyIsNil(void)
 {
     return s_inneractive_ad_key == nil || OXTStringIsEmpty(s_inneractive_ad_key);
@@ -202,14 +197,6 @@ private:
     OXTAd *m_target;
     OXTAdEventType m_event;
 };
-
-void OXTAdPostMessage(OXTAd *p_ad, OXTAdEventType p_type)
-{
-    OXTCustomEvent *t_event;
-    t_event = new (nothrow) OXTAdEvent(p_ad, p_type);
-    if (t_event != nil)
-        OXTEventQueuePostCustom(t_event);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

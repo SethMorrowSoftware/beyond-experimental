@@ -527,25 +527,6 @@ void OXTListPushFront(void*& x_list, void *p_element)
 	x_list = t_element;
 }
 
-void OXTListRemove(void*& x_list, void *p_element)
-{
-	OXTList *t_list, *t_element;
-	t_list = static_cast<OXTList *>(x_list);
-	t_element = static_cast<OXTList *>(p_element);
-
-	if (t_list == t_element)
-	{
-		x_list = t_element -> next;
-		return;
-	}
-
-	OXTList *t_previous;
-	for(t_previous = t_list; t_previous != nil && t_previous -> next != t_element; t_previous = t_previous -> next)
-		;
-	if (t_previous != nil)
-		t_previous -> next = t_element -> next;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool OXTValueConvertToStringForSave(OXTValueRef self, OXTStringRef& r_string)

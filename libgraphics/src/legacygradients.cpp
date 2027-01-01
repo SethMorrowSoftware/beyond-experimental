@@ -37,9 +37,6 @@ inline int32 fast_rint(double val) {
 	return (int32)(val + 0.5);
 }
 
-inline int32 fast_floor(double val) {
-	return (int32)val;
-}
 #else
 
 /* Fast version of (int)rint()
@@ -51,19 +48,6 @@ inline int32 fast_rint(double val) {
 	return ((int32*)&val)[iman_];
 }
 
-/* Fast version of (int)floor()
- Requires IEEE floating point.
- Rounds numbers greater than n.9999923668 to n+1 rather than n,
- this could be fixed by changing the FP rounding mode and using
- the fast_rint() code.
- Works for -32728 to 32727.99999236688
- The alternative that uses long-long works for -2147483648 to 
- 2147483647.999923688
- */
-inline int32 fast_floor(double val) {
-	val = val + (68719476736.0*1.5);
-	return (((int32*)&val)[iman_]>>16);
-}
 #endif
 
 #define STOP_DIFF_PRECISION 24
@@ -146,16 +130,6 @@ PACKED_INLINE uint32_t _multiply_high(uint32_t x, uint32_t y)
 PACKED_INLINE uint32_t packed_multiply_bounded(uint32_t x, uint32_t y)
 {
 	return _combine(_multiply_low(x, y), _multiply_high(x, y));
-}
-
-// r_i = (x_i + y_i) / 2
-PACKED_INLINE uint32_t packed_avg(uint32_t x, uint32_t y)
-{
-	uint32_t u, v;
-	u = (((x & 0xff00ff) + (y & 0xff00ff)) >> 1) & 0xff00ff;
-	v = ((((x >> 8) & 0xff00ff) + ((y >> 8) & 0xff00ff)) << 7) & 0xff00ff00;
-	
-	return u | v;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

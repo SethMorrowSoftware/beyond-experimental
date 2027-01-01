@@ -88,16 +88,12 @@ inline Bool isinited() {return doc != NULL;}
 Bool Read(char *data, unsigned long tlength, Bool wellformed);
 Bool ReadFile(char *filename,  Bool wellformed);
 Bool Validate();
-void CopyDocument(CXMLDocument *tdocument,Bool truecopy = False);
 void New();
 unsigned int GetID() {return id;}
 void Write(char **data,  int *length,Bool isformatted);
 Bool GetElementByPath(CXMLElement *telement, char *tpath);
 Bool GetRootElement(CXMLElement *telement);
 xmlDocPtr GetDocPtr() {return doc;}
-// MDW-2013-07-09: [[ RevXmlXPath ]]
-xmlXPathContextPtr GetXPathContext() {return xpathContext;}
-// MDW-2013-09-03: [[ RevXmlXslt ]]
 xsltStylesheetPtr GetXsltContext() {return xsltID;}
 Bool AddDTD(char *data, unsigned long tlength);
 Bool ValidateDTD(char *data, unsigned long tlength);
@@ -158,7 +154,6 @@ char *GetPath();
 Bool GetFirstAttribute(CXMLAttribute *tattribute);
 Bool GetNamespace(xmlNs *&r_namespace);
 Bool GoChildByPath(char *tpath);
-int AttributeCount(char *attributename);
 int ChildCount(char *childname, int maxdepth);
 void CopyElement(CXMLElement *telement,Bool truecopy = False);
 void AddElement(CXMLElement *telement);

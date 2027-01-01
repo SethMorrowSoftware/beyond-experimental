@@ -219,10 +219,6 @@ public:
 	//////////////////////////////
 	// QT ACCESSORS
 
-	virtual bool getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type);
-	virtual uint2 gethotspotcount();
-	virtual bool gethotspot(uindex_t index, uint2 &id, OXTMultimediaQTVRHotSpotType &type);
-    
 	virtual Boolean isbuffering()
 	{
 		return False;
