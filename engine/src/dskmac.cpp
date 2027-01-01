@@ -53,6 +53,7 @@
 #include "notify.h"
 
 #include "dskmacfiles.h"
+#include "dskmacprograms.h"
 #include "dskmacprocess.h"
 #include "dskunxprocesstable.h"
 #include "processtable.h"
@@ -88,6 +89,11 @@
 #include <inttypes.h>
 
 #define USE_FSCATALOGINFO
+
+// OXT-Beyond: the build does not tell of calls that Apple wants nobody to make any
+// more, but for this file it does. Where such a call stays, because no newer one
+// gives the same, the reason is beside it.
+#pragma clang diagnostic warning "-Wdeprecated-declarations"
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -223,12 +229,11 @@ typedef struct
 {
     OXTStringRef compname;
 	OSType compsubtype;
-	ComponentInstance compinstance;
 }
 OSAcomponent;
 
 static OSAcomponent *osacomponents = NULL;
-static uint2 osancomponents = 0;
+static uindex_t osancomponents = 0;
 
 static AEKeyword replykeyword;   // Use in DoSpecial & other routines
 static OXTStringRef AEReplyMessage;
@@ -275,9 +280,33 @@ static OSStatus osaexecute(OXTStringRef& r_string,ComponentInstance compinstance
 // SN-2014-10-07: [[ Bug 13587 ]] Update to return an OXTList
 static bool fetch_ae_as_fsref_list(OXTListRef &r_list);
 
-OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref);
-static bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path);
-static bool OXTS_mac_fsref_to_path(FSRef& p_ref, OXTStringRef& r_path);
+bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path);
+
+// OXT-Beyond: the path of a file that an event names
+static OSErr OXTS_mac_get_event_file(const AEDesc& p_file, OXTStringRef& r_path)
+{
+	char t_path[PATH_MAX];
+	OSErr t_error;
+	t_error = OXTMacGetEventFile(&p_file, t_path);
+	if (t_error == noErr &&
+		!OXTStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kOXTStringEncodingUTF8, false, r_path))
+		t_error = memFullErr;
+	return t_error;
+}
+
+static OSErr OXTS_mac_get_event_file(const AEDescList& p_files, long p_index, OXTStringRef& r_path)
+{
+	AEKeyword t_keyword;
+	AEDesc t_file;
+	OSErr t_error;
+	t_error = AEGetNthDesc(&p_files, p_index, typeWildCard, &t_keyword, &t_file);
+	if (t_error != noErr)
+		return t_error;
+	
+	t_error = OXTS_mac_get_event_file(t_file, r_path);
+	AEDisposeDesc(&t_file);
+	return t_error;
+}
 
 /***************************************************************************/
 
@@ -444,22 +473,19 @@ OSErr OXTAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent 
 	AECountItems(&docList, &count);
 	if (count < 1)     //if there is no doc to be opened
 		return errno;
-	AEKeyword rKeyword; //returned keyword
-	DescType rType;    //returned type
-	
-	FSRef t_doc_fsref;
-	
-	Size rSize;        //returned size, atual size of the docName
 	long item;
-	// get a FSSpec record, starts from count==1
+	// starts from count==1
 	for (item = 1; item <= count; item++)
 	{
-		errno = AEGetNthPtr(&docList, item, typeFSRef, &rKeyword, &rType, &t_doc_fsref, sizeof(FSRef), &rSize);
-		if (errno != noErr)
-			return errno;
-		// extract FSSpec record's info & form a file name for MC to use
-        OXTAutoStringRef t_full_path_name;
-		OXTS_mac_fsref_to_path(t_doc_fsref, &t_full_path_name);
+		OXTAutoStringRef t_full_path_name;
+		OSErr t_error;
+		t_error = OXTS_mac_get_event_file(docList, item, &t_full_path_name);
+		if (t_error != noErr)
+		{
+			AEDisposeDesc(&docList);
+			errno = t_error;
+			return t_error;
+		}
         
 		p_open(*t_full_path_name);
 	}
@@ -581,6 +607,33 @@ static void OXTS_launch_set_result_from_lsstatus(void)
 
 // Special Folders
 
+// OXT-Beyond: the Folder Manager stays for the folders that are not known in
+// dskmacfiles.cpp. A script may name any by its four characters, and no newer call
+// takes those, or makes a folder of the system's that is missing.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
+enum: OSType
+{
+    kOXTMacFolderOnAppropriateDisk = OSType(kOnAppropriateDisk),
+    kOXTMacFolderOnSystemDisk = OSType(kOnSystemDisk),
+    kOXTMacFolderInUserDomain = OSType(kUserDomain),
+};
+
+static bool OXTS_mac_ask_folder_manager(OSType p_domain, uint32_t p_folder, bool p_create, OXTStringRef& r_path)
+{
+    FSRef t_folder;
+    if (FSFindFolder(p_domain, p_folder, p_create ? kCreateFolder : kDontCreateFolder, &t_folder) != noErr)
+        return false;
+    
+    char t_path[PATH_MAX];
+    t_path[0] = '\0';
+    FSRefMakePath(&t_folder, (UInt8 *)t_path, sizeof(t_path));
+    return OXTStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kOXTStringEncodingUTF8, false, r_path);
+}
+
+#pragma clang diagnostic pop
+
 // MW-2012-10-10: [[ Bug 10453 ]] Added 'mactag' field which is the tag to use in FSFindFolder.
 //   This allows macfolder to be 0, which means don't alias the tag to the specified disk.
 typedef struct
@@ -597,18 +650,18 @@ sysfolders;
 // http://lists.apple.com/archives/carbon-development/2003/Oct/msg00318.html
 
 static sysfolders sysfolderlist[] = {
-    {&OXTN_desktop, 'desk', OSType(kOnAppropriateDisk), 'desk'},
-    {&OXTN_fonts,'font', OSType(kOnAppropriateDisk), 'font'},
-    {&OXTN_preferences,'pref', OSType(kUserDomain), 'pref'},
-    {&OXTN_temporary,'temp', OSType(kUserDomain), 'temp'},
-    {&OXTN_system, 'macs', OSType(kOnAppropriateDisk), 'macs'},
+    {&OXTN_desktop, 'desk', kOXTMacFolderOnAppropriateDisk, 'desk'},
+    {&OXTN_fonts,'font', kOXTMacFolderOnAppropriateDisk, 'font'},
+    {&OXTN_preferences,'pref', kOXTMacFolderInUserDomain, 'pref'},
+    {&OXTN_temporary,'temp', kOXTMacFolderInUserDomain, 'temp'},
+    {&OXTN_system, 'macs', kOXTMacFolderOnAppropriateDisk, 'macs'},
     // TS-2007-08-20: Added to allow a common notion of "home" between all platforms
-    {&OXTN_home, 'cusr', OSType(kUserDomain), 'cusr'},
+    {&OXTN_home, 'cusr', kOXTMacFolderInUserDomain, 'cusr'},
     // MW-2007-09-11: Added for uniformity across platforms
-    {&OXTN_documents, 'docs', OSType(kUserDomain), 'docs'},
+    {&OXTN_documents, 'docs', kOXTMacFolderInUserDomain, 'docs'},
     // MW-2007-10-08: [[ Bug 10277 ] Add support for the 'application support' at user level.
     // FG-2014-09-26: [[ Bug 13523 ]] This entry must not match a request for "asup"
-    {&OXTN_support, 0, OSType(kUserDomain), 'asup'},
+    {&OXTN_support, 0, kOXTMacFolderInUserDomain, 'asup'},
 };
 
 static bool OXTS_mac_specialfolder_to_mac_folder(OXTStringRef p_type, uint32_t& r_folder, OSType& r_domain)
@@ -625,17 +678,15 @@ static bool OXTS_mac_specialfolder_to_mac_folder(OXTStringRef p_type, uint32_t& 
     return false;
 }
 
-// OXT-Beyond: the path of a folder the Folder Manager knows. Carbon is asked
+// OXT-Beyond: the path of a folder the Folder Manager knows. That is asked
 // only for one that is not known in dskmacfiles.cpp, or that it is to make.
 static bool OXTS_mac_find_folder(OSType p_domain, uint32_t p_folder, bool p_create, OXTStringRef& r_path)
 {
     char t_path[PATH_MAX];
-    if (OXTMacFindFolder(p_folder, p_domain == OSType(kUserDomain), t_path))
+    if (OXTMacFindFolder(p_folder, p_domain == kOXTMacFolderInUserDomain, t_path))
         return OXTStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kOXTStringEncodingUTF8, false, r_path);
     
-    FSRef t_folder_ref;
-    return FSFindFolder(p_domain, p_folder, p_create ? kCreateFolder : kDontCreateFolder, &t_folder_ref) == noErr &&
-        OXTS_mac_fsref_to_path(t_folder_ref, r_path);
+    return OXTS_mac_ask_folder_manager(p_domain, p_folder, p_create, r_path);
 }
 
 /********************************************************************/
@@ -862,22 +913,19 @@ void NSLogv(CFStringRef format, va_list args);
 
 }
 
-static kern_return_t FindSerialPortDevices(io_iterator_t *serialIterator, mach_port_t *masterPort)
+static kern_return_t FindSerialPortDevices(io_iterator_t *serialIterator)
 {
-    kern_return_t	kernResult;
     CFMutableDictionaryRef classesToMatch;
-    if ((kernResult = IOMasterPort(0, masterPort)) != KERN_SUCCESS)
-        return kernResult;
     if ((classesToMatch = IOServiceMatching(kIOSerialBSDServiceValue)) == NULL)
-        return kernResult;
+        return KERN_SUCCESS;
     CFDictionarySetValue(classesToMatch, CFSTR(kIOSerialBSDTypeKey),
                          CFSTR(kIOSerialBSDRS232Type));
     //kIOSerialBSDRS232Type filters KeySpan USB modems use
     //kIOSerialBSDModemType to get 'real' serial modems for OSX
     //computers with real serial ports - if there are any!
-    kernResult = IOServiceGetMatchingServices(*masterPort, classesToMatch,
-                                              serialIterator);
-    return kernResult;
+    // (MACH_PORT_NULL is the port of IOKit's own)
+    return IOServiceGetMatchingServices(MACH_PORT_NULL, classesToMatch,
+                                        serialIterator);
 }
 
 static void getIOKitProp(io_object_t sObj, const char *propName,
@@ -885,10 +933,12 @@ static void getIOKitProp(io_object_t sObj, const char *propName,
 {
 	CFTypeRef nameCFstring;
 	dest[0] = 0;
-	nameCFstring = IORegistryEntryCreateCFProperty(sObj,
-                                                   CFStringCreateWithCString(kCFAllocatorDefault, propName,
-                                                                             kCFStringEncodingASCII),
-                                                   kCFAllocatorDefault, 0);
+	CFStringRef t_key;
+	t_key = CFStringCreateWithCString(kCFAllocatorDefault, propName, kCFStringEncodingASCII);
+	if (t_key == NULL)
+		return;
+	nameCFstring = IORegistryEntryCreateCFProperty(sObj, t_key, kCFAllocatorDefault, 0);
+	CFRelease(t_key);
 	if (nameCFstring)
 	{
 		CFStringGetCString((CFStringRef)nameCFstring, (char *)dest, (long)destlen,
@@ -1190,29 +1240,9 @@ bool OXTS_mac_is_link(OXTStringRef p_path)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref)
-{
-    OXTAutoStringRef t_auto_path;
-    OXTAutoStringRef t_redirected_path;
-    OXTAutoStringRefAsUTF8String t_path;
-    
-    if (!OXTS_resolvepath(p_path, &t_auto_path))
-        // TODO assign relevant error code
-        return memFullErr;
-
-    // SN-2015-01-26: [[ Merge-6.7.2-rc-2 ]]
-    if (!OXTS_apply_redirect(*t_auto_path, true, &t_redirected_path))
-        t_redirected_path = *t_auto_path;
-    
-    if (!t_path.Lock(*t_redirected_path))
-        return memFullErr;
-    
-	return FSPathMakeRef((const UInt8 *)(*t_path), &r_ref, NULL);
-}
-
-// OXT-Beyond: the path that OXTS_mac_pathtoref has the reference of, for the
-// calls of dskmacfiles.cpp
-static bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path)
+// OXT-Beyond: the whole path that a script's stands for, as the system's calls
+// want it
+bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path)
 {
     OXTAutoStringRef t_resolved_path, t_redirected_path;
     if (!OXTS_resolvepath(p_path, &t_resolved_path))
@@ -1221,89 +1251,6 @@ static bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String
         t_redirected_path = *t_resolved_path;
     return r_path.Lock(*t_redirected_path);
 }
-
-void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
-{
-	OSErr t_err;
-	CloseResFile(p_ref);
-	t_err = ResError();
-}
-
-static bool OXTS_mac_fsref_to_path(FSRef& p_ref, OXTStringRef& r_path)
-{
-	OXTAutoArray<byte_t> t_buffer;
-	if (!t_buffer.New(PATH_MAX))
-		return false;
-	FSRefMakePath(&p_ref, (UInt8*)t_buffer.Ptr(), PATH_MAX);
-    
-	t_buffer.Shrink(strlen((const char*)t_buffer.Ptr()));
-    
-	return OXTStringCreateWithBytes(t_buffer.Ptr(), t_buffer.Size(), kOXTStringEncodingUTF8, false, r_path);
-}
-
-#ifndef __64_BIT__
-bool OXTS_mac_FSSpec2path(FSSpec *fSpec, OXTStringRef& r_path)
-{
-    OXTAutoNativeCharArray t_path, t_name;
-    OXTAutoStringRef t_filename;
-    OXTAutoStringRef t_filename_std;
-    char *t_char_ptr;
-    
-    t_path.New(PATH_MAX + 1);
-    t_name.New(PATH_MAX + 1);
-    
-    t_char_ptr = (char*)t_path.Chars();
-    
-	CopyPascalStringToC(fSpec->name, (char*)t_name.Chars());
-    
-    /* UNCHECKED */ t_name . Shrink(OXTCStringLength((const char *)t_name . Chars()));
-    /* UNCHECKED */ t_name.CreateStringAndRelease(&t_filename_std);
-	/* UNCHECKED */ OXTS_pathfromnative(*t_filename_std, &t_filename);
-
-	char oldchar = fSpec->name[0];
-	Boolean dontappendname = False;
-	fSpec->name[0] = '\0';
-    
-	FSRef ref;
-    
-	// MW-2005-01-21: Removed the following two lines - function would not work if file did not already exist
-    
-	/* fSpec->name[0] = oldchar;
-     dontappendname = True;*/
-    
-	if ((errno = FSpMakeFSRef(fSpec, &ref)) != noErr)
-	{
-		if (errno == nsvErr)
-		{
-			fSpec->name[0] = oldchar;
-			if ((errno = FSpMakeFSRef(fSpec, &ref)) == noErr)
-			{
-				errno = FSRefMakePath(&ref, (unsigned char *)t_char_ptr, PATH_MAX);
-				dontappendname = True;
-			}
-			else
-				t_char_ptr[0] = '\0';
-		}
-		else
-			t_char_ptr[0] = '\0';
-	}
-	else
-		errno = FSRefMakePath(&ref, (unsigned char *)t_char_ptr, PATH_MAX);
-    
-    OXTAutoStringRef t_path_str;
-    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t*)t_char_ptr, strlen(t_char_ptr), kOXTStringEncodingUTF8, false, &t_path_str);
-    
-	if (!dontappendname)
-	{
-		/* UNCHECKED */ OXTStringFormat(r_path, "%@/%@", *t_path_str, *t_filename);
-	}
-    else
-    {
-        r_path = OXTValueRetain(*t_path_str);
-    }
-	return true;
-}
-#endif
 
 // OXT-Beyond: opens the resource fork of the file, or returns -1 and the error
 static int OXTS_mac_openresourcefork_with_path(OXTStringRef p_path, bool p_to_write, OXTStringRef& r_error)
@@ -1325,6 +1272,29 @@ static int OXTS_mac_openresourcefork_with_path(OXTStringRef p_path, bool p_to_wr
         /* UNCHECKED */ OXTStringCreateWithCString(t_create ? "can't create resource fork" : "can't open resource fork", r_error);
     
     return t_fork;
+}
+
+// OXT-Beyond: the Resource Manager stays, here and for the resource words of
+// scripts below. Nothing newer reads or writes single resources. (Whole resource
+// forks don't need it.)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
+static OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref)
+{
+    OXTAutoStringRefAsUTF8String t_path;
+    // TODO assign relevant error code
+    if (!OXTS_mac_lock_path(p_path, t_path))
+        return memFullErr;
+    
+    return FSPathMakeRef((const UInt8 *)(*t_path), &r_ref, NULL);
+}
+
+void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
+{
+	OSErr t_err;
+	CloseResFile(p_ref);
+	t_err = ResError();
 }
 
 bool OXTS_mac_openresourcefile_with_path(OXTStringRef p_path, SInt8 p_permissions, bool p_create, ResFileRefNum& r_fileref_num, OXTStringRef& r_error)
@@ -1505,6 +1475,8 @@ public:
 private:
 	ResFileRefNum m_res_file;
 };
+
+#pragma clang diagnostic pop
 
 //////////////////////////////////////////////////////////////////text/////////////
 
@@ -1705,6 +1677,10 @@ private:
 
 struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMacDesktop
 {
+    // (the Resource Manager, as above)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
     virtual bool SetResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name, OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_error)
     {
         short newflags = 0; // parse up the attributes
@@ -2166,6 +2142,8 @@ struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMac
         return OXTStringCopy((OXTStringRef)OXTScriptResultGet(), r_error);
     }
     
+#pragma clang diagnostic pop
+    
     virtual void CopyResourceFork(OXTStringRef p_source, OXTStringRef p_destination)
     {
         OXTAutoStringRef t_error;
@@ -2304,19 +2282,14 @@ struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMac
         
         Boolean docmessage = False; //Is this message contains a document descriptor?
         AEDescList files_list = { typeNull, NULL }, file_desc = { typeNull, NULL };
-        AliasHandle the_alias = NULL;
         
         if (aid == 'odoc' || aid == 'pdoc')
         {
-            FSRef t_fsref;
-            if (OXTS_mac_pathtoref(p_message, t_fsref) == noErr)
+            OXTAutoStringRefAsUTF8String t_path;
+            if (OXTS_mac_lock_path(p_message, t_path) &&
+                OXTMacCreateEventFile(*t_path, file_desc) == noErr)
             {
                 AECreateList(NULL, 0, false, &files_list);
-                FSNewAlias(NULL, &t_fsref, &the_alias);
-                HLock((Handle)the_alias);
-                AECreateDesc(typeAlias, (Ptr)(*the_alias),
-                             GetHandleSize((Handle)the_alias), &file_desc);
-                HUnlock((Handle) the_alias);
                 AEPutDesc(&files_list, 0, &file_desc);
                 AEPutParamDesc(&ae, keyDirectObject, &files_list);
                 docmessage = True;
@@ -2340,18 +2313,15 @@ struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMac
                            kAEDefaultTimeout, NULL, NULL); //reply comes in event queue
         if (docmessage)
         {
-            DisposeHandle((Handle)the_alias);
             AEDisposeDesc(&file_desc);
             AEDisposeDesc(&files_list);
-            AEDisposeDesc(&file_desc);
         }
         AEDisposeDesc(&ae);
         if (errno != noErr)
         {
-            char *buffer = new (nothrow) char[6 + I2L];
-            sprintf(buffer, "error %d", errno);
+            char buffer[6 + I2L];
+            snprintf(buffer, sizeof(buffer), "error %d", errno);
             OXTScriptResultSet(buffer);
-            delete[] buffer;
             return;
         }
         if (p_reply == True)
@@ -2558,10 +2528,9 @@ struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMac
         AEDisposeDesc(&answer);
         if (errno != noErr)
         {
-            char *buffer = new (nothrow) char[6 + I2L];
-            sprintf(buffer, "error %d", errno);
+            char buffer[6 + I2L];
+            snprintf(buffer, sizeof(buffer), "error %d", errno);
             OXTScriptResultSet(buffer);
-            delete[] buffer;
             
             r_value = OXTValueRetain(kOXTEmptyString);
             return false;
@@ -2647,6 +2616,12 @@ static void OXTS_mac_list_entry(void *p_context, const OXTMacFolderEntry& p_entr
     
     t_context -> callback(t_context -> context, &t_entry);
 }
+
+// OXT-Beyond: Carbon stays for the folders of other volumes than macOS' own (those
+// of FAT, or of a server). Part of what it tells of their files is in files beside
+// them ("._name"), which no newer call puts together and leaves out of a list.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
 #define CATALOG_MAX_ENTRIES 16
 static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolderEntriesCallback p_callback, void *x_context)
@@ -2800,6 +2775,8 @@ static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolde
     return true;
 }
 
+#pragma clang diagnostic pop
+
 struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
 {
 	virtual bool Initialize(void)
@@ -2890,35 +2867,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         OXTS_reset_time();
         // END HERE
         
-        SInt32 response;
-        if (Gestalt('ICAp', &response) == noErr)
-        {
-            OSStatus err;
-            ICInstance icinst;
-            ICAttr icattr;
-            err = ICStart(&icinst, 'MCRD');
-            if (err == noErr)
-            {
-                Str255 proxystr;
-                Boolean useproxy;
-                
-                long icsize = sizeof(useproxy);
-                err = ICGetPref(icinst,  kICUseHTTPProxy, &icattr, &useproxy, &icsize);
-                if (err == noErr && useproxy == True)
-                {
-                    icsize = sizeof(proxystr);
-                    err = ICGetPref(icinst, kICHTTPProxyHost ,&icattr, proxystr, &icsize);
-                    if (err == noErr)
-                    {
-                        OXTAutoStringRef t_proxy;
-                        if (OXTStringCreateWithBytes(proxystr+1, *proxystr, kOXTStringEncodingMacRoman, false, &t_proxy))
-                            OXTNetworkSetHttpProxy(ctxt, *t_proxy);
-                    }
-                }
-                ICStop(icinst);
-            }
-        }
-        
         // MW-2005-04-04: [[CoreImage]] Load in CoreImage extension
         extern void OXTCoreImageRegister(void);
         OXTCoreImageRegister();
@@ -2957,9 +2905,8 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         for (i = 0; i< osancomponents; i++)
         {
             OXTValueRelease(osacomponents[i].compname);
-            CloseComponent(osacomponents[i].compinstance);
         }
-        delete[] osacomponents;
+        OXTMemoryDeleteArray(osacomponents);
 #endif
         // End
     }
@@ -3047,8 +2994,13 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
     
 	virtual void Sleep(real64_t p_duration)
     {
-        unsigned long finalTicks;
-        Delay((unsigned long)p_duration * 60, &finalTicks);
+        // OXT-Beyond: parts of a second too (Delay had whole ones from here, so
+        // that a wait of less than one was none)
+        struct timespec t_left;
+        t_left.tv_sec = (time_t)p_duration;
+        t_left.tv_nsec = (long)((p_duration - (real64_t)t_left.tv_sec) * 1000000000.0);
+        while (nanosleep(&t_left, &t_left) != 0 && errno == EINTR)
+            ;
     }
 	
 	virtual Boolean CreateFolder(OXTStringRef p_path)
@@ -3238,7 +3190,7 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
 	virtual Boolean GetStandardFolder(OXTNameRef p_type, OXTStringRef& r_folder)
     {
         uint32_t t_mac_folder = 0;
-        OSType t_domain = kOnAppropriateDisk;
+        OSType t_domain = kOXTMacFolderOnAppropriateDisk;
         bool t_found_folder = false;
         
         
@@ -3275,21 +3227,21 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         else if (OXTStringIsEqualToCString(OXTNameGetString(p_type), "downloads",
                                           kOXTStringOptionCompareCaseless))
         {
-            t_mac_folder = kDownloadsFolderType;
-            t_domain = kUserDomain;
+            t_mac_folder = 'down';
+            t_domain = kOXTMacFolderInUserDomain;
             t_found_folder = true;
         }
         else if (OXTStringGetLength(OXTNameGetString(p_type)) == 4 &&
                  OXTStringIsNative(OXTNameGetString(p_type)))
         {
             t_mac_folder = OXTSwapInt32NetworkToHost(*((uint32_t*)OXTStringGetNativeCharPtr(OXTNameGetString(p_type))));
-            t_domain = kOnAppropriateDisk;
+            t_domain = kOXTMacFolderOnAppropriateDisk;
             t_found_folder = true;
         }
         
         // (empty when there is no such folder)
         if (!t_found_folder ||
-                !OXTS_mac_find_folder(t_domain, t_mac_folder, t_domain == OSType(kUserDomain), r_folder))
+                !OXTS_mac_find_folder(t_domain, t_mac_folder, t_domain == kOXTMacFolderInUserDomain, r_folder))
             r_folder = OXTValueRetain(kOXTEmptyString);
         
         return True;
@@ -3367,7 +3319,7 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         t_temp_file_chars = nil;        
         
         OXTAutoStringRef t_path;
-        t_success = OXTS_mac_find_folder(kOnSystemDisk, kTemporaryFolderType, true, &t_path);
+        t_success = OXTS_mac_find_folder(kOXTMacFolderOnSystemDisk, 'temp', true, &t_path);
         
         if (t_success)
         {
@@ -3442,14 +3394,12 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
     {
         OXTAutoListRef t_list;
         io_iterator_t SerialPortIterator = 0;
-        mach_port_t masterPort = 0;
         io_object_t thePort;
-        if (FindSerialPortDevices(&SerialPortIterator, &masterPort) != KERN_SUCCESS)
+        if (FindSerialPortDevices(&SerialPortIterator) != KERN_SUCCESS)
         {
-            char *buffer = new (nothrow) char[6 + I2L];
-            sprintf(buffer, "error %d", errno);
+            char buffer[6 + I2L];
+            snprintf(buffer, sizeof(buffer), "error %d", errno);
             OXTScriptResultSet(buffer);
-            delete[] buffer;
             return false;
         }
         if (!OXTListCreateMutable('\n', &t_list))
@@ -4045,23 +3995,7 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
 
     virtual bool ProcessTypeIsForeground(void)
     {
-        ProcessSerialNumber t_psn = { 0, kCurrentProcess };
-        
-        CFDictionaryRef t_info;
-        t_info = ProcessInformationCopyDictionary(&t_psn, kProcessDictionaryIncludeAllInformationMask);
-        
-        bool t_result;
-        t_result = true;
-        if (t_info != NULL)
-        {
-            CFBooleanRef t_value;
-            t_value = (CFBooleanRef)CFDictionaryGetValue(t_info, CFSTR("LSBackgroundOnly"));
-            if (t_value != NULL && CFBooleanGetValue(t_value) == TRUE)
-                t_result = false;
-            CFRelease(t_info);
-        }
-        
-        return t_result;
+        return !OXTMacIsBackgroundProcess();
     }
     
     virtual bool ChangeProcessType(bool p_to_foreground)
@@ -4078,7 +4012,12 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         // Actually switch to foreground.
         ProcessSerialNumber t_psn = { 0, kCurrentProcess };
         TransformProcessType(&t_psn, kProcessTransformToForegroundApplication);
+        // OXT-Beyond: (this stays: what AppKit has for it does nothing for a
+        // process that became such a one just now)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         SetFrontProcess(&t_psn);
+#pragma clang diagnostic pop
         
         return true;
     }
@@ -4107,25 +4046,18 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
     
     virtual void LaunchDocument(OXTStringRef p_document)
     {
-        int t_error = 0;
-        
-        FSRef t_document_ref;
-        if (t_error == 0)
+        OXTAutoStringRefAsUTF8String t_path;
+        char t_full_path[PATH_MAX];
+        if (!OXTS_mac_lock_path(p_document, t_path) || !OXTMacGetFullPath(*t_path, t_full_path))
         {
-            errno = OXTS_mac_pathtoref(p_document, t_document_ref);
-            if (errno != noErr)
-            {
-                // MW-2008-06-12: [[ Bug 6336 ]] No result set if file not found on OS X
-                OXTScriptResultSet("can't open file");
-                t_error = 1;
-            }
+            // MW-2008-06-12: [[ Bug 6336 ]] No result set if file not found on OS X
+            OXTScriptResultSet("can't open file");
+            errno = fnfErr;
+            return;
         }
         
-        if (t_error == 0)
-        {
-            errno = LSOpenFSRef(&t_document_ref, NULL);
-            OXTS_launch_set_result_from_lsstatus();
-        }
+        errno = OXTMacOpenDocument(t_full_path);
+        OXTS_launch_set_result_from_lsstatus();
     }
     
     virtual void LaunchUrl(OXTStringRef p_document)
@@ -4252,19 +4184,18 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
             OXTScriptResultSet("alternate language not found");
             return;
         }
-        if (posacomp->compinstance == NULL)
-            posacomp->compinstance = OpenDefaultComponent(kOSAComponentType,
-                                                          posacomp->compsubtype);
+        ComponentInstance t_instance;
+        t_instance = OXTMacGetScriptLanguage(posacomp->compsubtype);
         //self check if returns error
         OSAID scriptid;
-        if (osacompile(p_script, posacomp->compinstance, scriptid) != noErr)
+        if (osacompile(p_script, t_instance, scriptid) != noErr)
         {
             OXTScriptResultSet("compiler error");
             return;
         }
         OXTAutoStringRef rvalue;
         OSStatus err;
-        err = osaexecute(&rvalue, posacomp->compinstance, scriptid);
+        err = osaexecute(&rvalue, t_instance, scriptid);
         if (err == noErr)
         {
             /* UNCHECKED */ OXTScriptResultSetValue(*rvalue);
@@ -4284,7 +4215,7 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         else
             OXTScriptResultSet("execution error");
         
-        OSADispose(posacomp->compinstance, scriptid);
+        OSADispose(t_instance, scriptid);
     }
     
     virtual bool AlternateLanguages(OXTListRef& r_list)
@@ -4356,28 +4287,19 @@ static bool fetch_ae_as_fsref_list(OXTListRef &r_list)
 					   typeAEList, &docList) == noErr
 		&& AECountItems(&docList, &count) == noErr && count > 0)
 	{
-		AEKeyword rKeyword; //returned keyword
-		DescType rType;    //returned type
-		
-		FSRef t_doc_fsref;
-		
-		Size rSize;      //returned size, atual size of the docName
 		long item;
-		// get a FSSpec record, starts from count==1
+		// starts from count==1
         
 		for (item = 1; item <= count; item++)
 		{
-			if (AEGetNthPtr(&docList, item, typeFSRef, &rKeyword, &rType,
-							&t_doc_fsref, sizeof(FSRef), &rSize) != noErr)
+            // SN-2014-10-07: [[ Bug 13587 ]] Append directly the string, instead of converting to a CString
+            OXTAutoStringRef t_fullpathname;
+			if (OXTS_mac_get_event_file(docList, item, &t_fullpathname) != noErr)
 			{
 				AEDisposeDesc(&docList);
 				return false;
 			}
-            
-            // SN-2014-10-07: [[ Bug 13587 ]] Append directly the string, instead of converting to a CString
-            OXTAutoStringRef t_fullpathname;
-            if (OXTS_mac_fsref_to_path(t_doc_fsref, &t_fullpathname))
-                OXTListAppend(*t_list, *t_fullpathname);
+            OXTListAppend(*t_list, *t_fullpathname);
 		}
 		AEDisposeDesc(&docList);
 	}
@@ -4403,6 +4325,13 @@ static OSStatus getDesc(short locKind, OXTStringRef zone, OXTStringRef machine,
                      OXTStringRef app, AEDesc *retDesc)
 {
     
+	// OXT-Beyond: the Process Manager stays. No newer call gives the names that a
+	// script has here (those of the apps' programs, cut at 31 characters, in most
+	// cases), or the app's list as it is now and not as it was when the engine
+	// last waited. And an event from the engine to itself is answered only when it
+	// is sent to the number that the Process Manager has for it.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 	/* Carbon doesn't support the seding apple events between different
 	 * machines, plus CARBON does not support PPC Toolbox routines,
 	 * Therefore no need to do the complicated location/zone
@@ -4420,11 +4349,7 @@ static OSStatus getDesc(short locKind, OXTStringRef zone, OXTStringRef machine,
 	 * to store the process name */
 	pInfoRec.processInfoLength = sizeof(ProcessInfoRec);
 	pInfoRec.processName = pname;
-#ifdef __64_BIT__
-    pInfoRec.processAppRef = NULL;
-#else
-	pInfoRec.processAppSpec = NULL;
-#endif
+	pInfoRec.processAppRef = NULL;
 	Boolean processFound = False;
     
 	while (GetNextProcess(&psn) == noErr)
@@ -4447,6 +4372,7 @@ static OSStatus getDesc(short locKind, OXTStringRef zone, OXTStringRef machine,
 		                    sizeof(ProcessSerialNumber), retDesc);
 	else
 		return procNotFound; //can't find the program/process to create a descriptor
+#pragma clang diagnostic pop
 }
 
 // MW-2006-08-05: Vetted for Endian issues
@@ -4553,21 +4479,16 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, OXTStringRe
             case typeNull:
                 r_result = OXTValueRetain(kOXTEmptyString);
                 break;
-#ifndef __64_BIT__
-            // FSSpecs don't exist in the 64-bit world
-            case typeFSS:
-			{
-				FSSpec fs;
-				errno = AEGetAttributePtr(ae, key, dt, &rType, &fs, s, &rSize);
-				t_success = OXTS_mac_FSSpec2path(&fs, r_result);
-			}
-                break;
-#endif
             case typeFSRef:
 			{
-				FSRef t_fs_ref;
-				errno = AEGetAttributePtr(ae, key, dt, &rType, &t_fs_ref, s, &rSize);
-                t_success = OXTS_mac_fsref_to_path(t_fs_ref, r_result);
+				// (empty when the file is no longer there)
+				AEDesc t_file;
+				errno = AEGetAttributeDesc(ae, key, dt, &t_file);
+				if (errno == noErr)
+				{
+					t_success = OXTS_mac_get_event_file(t_file, r_result) == noErr;
+					AEDisposeDesc(&t_file);
+				}
 			}
                 break;
             default:
@@ -4685,20 +4606,16 @@ static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, OXTStringRef &r
             case typeNull:
                 r_result = OXTValueRetain(kOXTEmptyString);
                 break;
-#ifndef __64_BIT__
-            case typeFSS:
-			{
-				FSSpec fs;
-				errno = AEGetParamPtr(ae, key, dt, &rType, &fs, s, &rSize);
-				t_success = OXTS_mac_FSSpec2path(&fs, r_result);
-			}
-                break;
-#endif
             case typeFSRef:
 			{
-				FSRef t_fs_ref;
-				errno = AEGetParamPtr(ae, key, dt, &rType, &t_fs_ref, s, &rSize);
-                t_success = OXTS_mac_fsref_to_path(t_fs_ref, r_result);
+				// (empty when the file is no longer there)
+				AEDesc t_file;
+				errno = AEGetParamDesc(ae, key, dt, &t_file);
+				if (errno == noErr)
+				{
+					t_success = OXTS_mac_get_event_file(t_file, r_result) == noErr;
+					AEDisposeDesc(&t_file);
+				}
 			}
                 break;
             default:
@@ -4759,43 +4676,24 @@ static OSStatus osaexecute(OXTStringRef& r_string, ComponentInstance compinstanc
 	return err;
 }
 
+static void addosacomponent(void *context, CFStringRef p_name, OSType p_type)
+{
+	OXTAutoStringRef t_compname;
+	if (OXTStringCreateWithCFStringRef(p_name, &t_compname) &&
+		t_compname.MakeMutable() &&
+		OXTStringLowercase(*t_compname, kOXTLocaleBasic) &&
+		t_compname.MakeImmutable() &&
+		OXTMemoryResizeArray(osancomponents + 1, osacomponents, osancomponents))
+	{
+		osacomponents[osancomponents - 1].compname = OXTValueRetain(*t_compname);
+		osacomponents[osancomponents - 1].compsubtype = p_type;
+	}
+}
+
 static void getosacomponents()
 {
-	if (osacomponents != NULL)
-		return;
-	ComponentDescription compdesc;
-	Component tcomponent = 0L;
-	Handle compname = NewHandle(0);
-	compdesc.componentType = kOSAComponentType; //scripting component
-	compdesc.componentSubType = 0L;//any
-	compdesc.componentManufacturer = 0L;
-	compdesc.componentFlags = kOSASupportsCompiling; // compile and execute
-	compdesc.componentFlagsMask = kOSASupportsCompiling;
-	long compnumber = CountComponents(&compdesc);
-	if (compnumber - 1) //don't include the generic script comp
-		osacomponents = new (nothrow) OSAcomponent[compnumber - 1];
-	while ((tcomponent = FindNextComponent(tcomponent,&compdesc)) != NULL)
-	{
-		ComponentDescription founddesc;
-		OSErr err = GetComponentInfo(tcomponent, &founddesc, compname, NULL, NULL);
-		if (founddesc.componentSubType == kOSAGenericScriptingComponentSubtype)
-			continue;
-		if (err != noErr)
-			break;
-		//self check if return error
-		HLock(compname);
-        OXTAutoStringRef t_compname;
-        /* UNCHECKED */ OXTStringCreateWithPascalString((unsigned char*)*compname, &t_compname);
-        /* UNCHECKED */ t_compname.MakeMutable();
-        /* UNCHECKED */ OXTStringLowercase(*t_compname, kOXTLocaleBasic);
-        /* UNCHECKED */ t_compname.MakeImmutable();
-        osacomponents[osancomponents].compname = OXTValueRetain(*t_compname);
-		osacomponents[osancomponents].compsubtype = founddesc.componentSubType;
-		osacomponents[osancomponents].compinstance = NULL;
-		HUnlock(compname);
-		osancomponents++;
-	}
-	DisposeHandle(compname);
+	if (osacomponents == NULL)
+		OXTMacListScriptLanguages(addosacomponent, nullptr);
 }
 
 struct  LangID2Charset
@@ -4805,24 +4703,24 @@ struct  LangID2Charset
 };
 
 static LangID2Charset scriptcodetocharsets[] = {
-    { LCH_ENGLISH, smRoman },
-    { LCH_ROMAN, smRoman },
-    { LCH_JAPANESE, smJapanese },
-    { LCH_CHINESE, smTradChinese },
-    { LCH_RUSSIAN, smCyrillic },
-    { LCH_TURKISH, smCyrillic },
-    { LCH_BULGARIAN, smCyrillic },
-    { LCH_UKRAINIAN, smCyrillic },
-    { LCH_ARABIC, smArabic },
-    { LCH_HEBREW, smHebrew },
-    { LCH_GREEK, smGreek },
-    { LCH_KOREAN, smKorean },
-    { LCH_POLISH, smCentralEuroRoman },
-    { LCH_VIETNAMESE, smVietnamese },
-    { LCH_LITHUANIAN, smCentralEuroRoman },
-    { LCH_THAI, smThai },
-    { LCH_SIMPLE_CHINESE, smSimpChinese },
-    { LCH_UNICODE, smUnicodeScript }
+    { LCH_ENGLISH, kTextEncodingMacRoman },
+    { LCH_ROMAN, kTextEncodingMacRoman },
+    { LCH_JAPANESE, kTextEncodingMacJapanese },
+    { LCH_CHINESE, kTextEncodingMacChineseTrad },
+    { LCH_RUSSIAN, kTextEncodingMacCyrillic },
+    { LCH_TURKISH, kTextEncodingMacCyrillic },
+    { LCH_BULGARIAN, kTextEncodingMacCyrillic },
+    { LCH_UKRAINIAN, kTextEncodingMacCyrillic },
+    { LCH_ARABIC, kTextEncodingMacArabic },
+    { LCH_HEBREW, kTextEncodingMacHebrew },
+    { LCH_GREEK, kTextEncodingMacGreek },
+    { LCH_KOREAN, kTextEncodingMacKorean },
+    { LCH_POLISH, kTextEncodingMacCentralEurRoman },
+    { LCH_VIETNAMESE, kTextEncodingMacVietnamese },
+    { LCH_LITHUANIAN, kTextEncodingMacCentralEurRoman },
+    { LCH_THAI, kTextEncodingMacThai },
+    { LCH_SIMPLE_CHINESE, kTextEncodingMacChineseSimp },
+    { LCH_UNICODE, kTextEncodingMacUnicode }
 };
 
 uint1 OXTS_langidtocharset(uint2 scode)

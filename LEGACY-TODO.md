@@ -150,7 +150,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 - [engine/src/mac-dialog.mm:435](engine/src/mac-dialog.mm#L435) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
 - [engine/src/mac-dialog.mm:456](engine/src/mac-dialog.mm#L456) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
 - [engine/src/oxtutility.h:289](engine/src/oxtutility.h#L289) `inline char *OXT_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
-- [engine/src/paragraf.h:188](engine/src/paragraf.h#L188) `Dirty hack until we have a proper styled text object...`
+- [engine/src/paragraf.h:186](engine/src/paragraf.h#L186) `Dirty hack until we have a proper styled text object...`
 
 <a id="hack-ide"></a>
 
@@ -254,10 +254,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/dispatch.cpp:247](engine/src/dispatch.cpp#L247) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:531](engine/src/dispatch.cpp#L531) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
 - [engine/src/dispatchsearch.cpp:85](engine/src/dispatchsearch.cpp#L85) `TODO: what about other 'special' chars added by unicode?`
-- [engine/src/dskmac.cpp:1200](engine/src/dskmac.cpp#L1200) `TODO assign relevant error code`
-- [engine/src/dskmac.cpp:1225](engine/src/dskmac.cpp#L1225) `void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1627](engine/src/dskmac.cpp#L1627) `TODO Add OXTSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3211](engine/src/dskmac.cpp#L3211) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:1286](engine/src/dskmac.cpp#L1286) `TODO assign relevant error code`
+- [engine/src/dskmac.cpp:1293](engine/src/dskmac.cpp#L1293) `void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
+- [engine/src/dskmac.cpp:1599](engine/src/dskmac.cpp#L1599) `TODO Add OXTSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/dskmac.cpp:3163](engine/src/dskmac.cpp#L3163) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:254](engine/src/dskmain.cpp#L254) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
@@ -281,7 +281,7 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/fields.cpp:331](engine/src/fields.cpp#L331) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/fieldtext-painting.cpp:1450](engine/src/fieldtext-painting.cpp#L1450) `TODO: vertical alignment`
 - [engine/src/fieldtext-painting.cpp:2231](engine/src/fieldtext-painting.cpp#L2231) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
-- [engine/src/fieldtext-places.cpp:880](engine/src/fieldtext-places.cpp#L880) `into its middle (inherited from LiveCode, whose TODO this was).`
+- [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:565](engine/src/graphicscontext.cpp#L565) `TODO`
 - [engine/src/ibmp.cpp:2265](engine/src/ibmp.cpp#L2265) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:3088](engine/src/ibmp.cpp#L3088) `TODO`
@@ -299,7 +299,7 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/java/com/runrev/android/billing/amazon/MyPurchasingObserver.java:293](engine/src/java/com/runrev/android/billing/amazon/MyPurchasingObserver.java#L293) `TODO: MOVE THIS TO EnginePurchaseObserver.`
 - [engine/src/java/com/runrev/android/billing/google/GoogleBillingProvider.java:55](engine/src/java/com/runrev/android/billing/google/GoogleBillingProvider.java#L55) `TODO enable debug logging (for a production application, you should set this to false).`
 - [engine/src/java/com/runrev/android/billing/google/GoogleBillingProvider.java:531](engine/src/java/com/runrev/android/billing/google/GoogleBillingProvider.java#L531) `TODO: verify that the developer payload of the purchase is correct. It will be`
-- [engine/src/java/com/runrev/android/nativecontrol/ExtVideoView.java:258](engine/src/java/com/runrev/android/nativecontrol/ExtVideoView.java#L258) `TODO: these constants need to be published somewhere in the framework.`
+- [engine/src/java/com/runrev/android/nativecontrol/ExtVideoView.java:261](engine/src/java/com/runrev/android/nativecontrol/ExtVideoView.java#L261) `TODO: these constants need to be published somewhere in the framework.`
 - [engine/src/java/com/runrev/android/nativecontrol/NativeControl.java:84](engine/src/java/com/runrev/android/nativecontrol/NativeControl.java#L84) `TODO - rework and implement`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
@@ -389,13 +389,13 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/object.h:1579](engine/src/object.h#L1579) `TODO[C++11] OXTObjectPartHandle& operator=(const OXTObjectPartHandle&) = default;`
 - [engine/src/object.h:1586](engine/src/object.h#L1586) `TODO[C++11] OXTObjectPartHandle& operator=(OXTObjectPartHandle&&) = default;`
 - [engine/src/oxtio.cpp:284](engine/src/oxtio.cpp#L284) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
-- [engine/src/paragraf.cpp:178](engine/src/paragraf.cpp#L178) `TODO: trunctation`
-- [engine/src/paragraf.cpp:1036](engine/src/paragraf.cpp#L1036) `TODO: truncation if the paragraph would be too long`
-- [engine/src/paragraf.cpp:1202](engine/src/paragraf.cpp#L1202) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:1218](engine/src/paragraf.cpp#L1218) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:1263](engine/src/paragraf.cpp#L1263) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.cpp:1274](engine/src/paragraf.cpp#L1274) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.h:897](engine/src/paragraf.h#L897) `TODO: this should probably return a StringRef or a codepoint...`
+- [engine/src/paragraf.cpp:176](engine/src/paragraf.cpp#L176) `TODO: trunctation`
+- [engine/src/paragraf.cpp:1031](engine/src/paragraf.cpp#L1031) `TODO: truncation if the paragraph would be too long`
+- [engine/src/paragraf.cpp:1197](engine/src/paragraf.cpp#L1197) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:1213](engine/src/paragraf.cpp#L1213) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:1390](engine/src/paragraf.cpp#L1390) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:1408](engine/src/paragraf.cpp#L1408) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.h:873](engine/src/paragraf.h#L873) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/pattern.cpp:136](engine/src/pattern.cpp#L136) `TODO - determine if source rep is opaque`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
 - [engine/src/platform.h:461](engine/src/platform.h#L461) `COCOA-TODO: Do these key codes need to be mapped?`
@@ -417,10 +417,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/stackcache.cpp:219](engine/src/stackcache.cpp#L219) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:281](engine/src/stackcache.cpp#L281) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:29](engine/src/stackfileformat.cpp#L29) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
-- [engine/src/sysdefs.h:1348](engine/src/sysdefs.h#L1348) `TODO[C++11] OXTObject *object = nullptr;`
-- [engine/src/sysdefs.h:1349](engine/src/sysdefs.h#L1349) `TODO[C++11] uint32_t part_id = 0;`
-- [engine/src/sysdefs.h:1353](engine/src/sysdefs.h#L1353) `TODO[C++11] constexpr OXTObjectPtr() = default;`
-- [engine/src/sysdefs.h:1355](engine/src/sysdefs.h#L1355) `TODO[C++11] constexpr`
+- [engine/src/sysdefs.h:1356](engine/src/sysdefs.h#L1356) `TODO[C++11] OXTObject *object = nullptr;`
+- [engine/src/sysdefs.h:1357](engine/src/sysdefs.h#L1357) `TODO[C++11] uint32_t part_id = 0;`
+- [engine/src/sysdefs.h:1361](engine/src/sysdefs.h#L1361) `TODO[C++11] constexpr OXTObjectPtr() = default;`
+- [engine/src/sysdefs.h:1363](engine/src/sysdefs.h#L1363) `TODO[C++11] constexpr`
 - [engine/src/sysspec.cpp:1391](engine/src/sysspec.cpp#L1391) `TODO Change to OXTDataRef or change Shell to OXTStringRef`
 - [engine/src/sysspec.cpp:1535](engine/src/sysspec.cpp#L1535) `TODO: doing this properly requires a JNI call`
 - [engine/src/w32-ds-player.cpp:1543](engine/src/w32-ds-player.cpp#L1543) `TODO - implement offscreen property`
