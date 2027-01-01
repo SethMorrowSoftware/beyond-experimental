@@ -233,7 +233,6 @@ void OXTStack::iconify()
     {
         OXTCardGetHost() -> ClearToolTip();
 		OXTOpenStacksTop(nil);
-		redrawicon();
 		curcard->message(OXTM_iconify_stack);
 	}
 }
@@ -403,11 +402,6 @@ static bool _OXTStackTakeWindowCallback(OXTStack *p_stack, void *p_context)
 
 Boolean OXTStack::takewindow(OXTStack *sptr)
 {
-	// If there is no window ptr and we 'have' a window (i.e. plugin)
-	// we can't take another one's window.
-	if (window == NULL && haswindow())
-		return False;
-
 	// IM-2016-08-16: [[ Bug 18153 ]] send OnDetach to closing stack
 	sptr->OnDetach();
 	
@@ -929,7 +923,7 @@ void OXTStack::updatemenubar()
 //   into account the menubar and such.
 int32_t OXTStack::getnextscroll(bool p_ignore_opened)
 {
-#ifdef _MACOSX
+#ifdef _MAC_DESKTOP
 	OXTControl *mbptr;
 	if (!(state & CS_EDIT_MENUS) && hasmenubar()
 	        && (mbptr = curcard->getchild(CT_EXPRESSION, OXTNameGetString(getmenubar()), CT_GROUP, CT_UNDEFINED)) != NULL
@@ -940,6 +934,63 @@ int32_t OXTStack::getnextscroll(bool p_ignore_opened)
 	}
 #endif
 	return 0;
+}
+
+// MW-2011-09-12: [[ MacScroll ]] This is called to apply the Mac menu scroll. It
+//   causes the stack to be shrunk and the content to be shifted up.
+void OXTStack::applyscroll(void)
+{
+	int32_t t_new_scroll;
+	t_new_scroll = getnextscroll(false);
+	
+	// If the scroll isn't changing, do nothing.
+	if (t_new_scroll == m_scroll)
+		return;
+	
+    // dirty the current view
+	dirtyall();
+    
+    // Otherwise, set the scroll back to the unmolested version.
+	rect . height += m_scroll;
+	
+	// Update the scroll value.
+	m_scroll = t_new_scroll;
+	
+	// Update the rect...
+	rect . height -= t_new_scroll;
+	
+	// Make sure window contents reflects the new scroll.
+	syncscroll();
+	
+	// IM-2013-10-11: [[ FullscreenMode ]] Trigger redraw of stack after scroll changes
+	dirtyall();
+}
+
+// MW-2011-09-12: [[ MacScroll ]] This is called to clear any currently applied
+//   Mac menu scroll.
+void OXTStack::clearscroll(void)
+{
+	if (m_scroll == 0)
+		return;
+	
+	// Set the rect back.
+	rect . height += m_scroll;
+
+	// Reset the scroll.
+	m_scroll = 0;
+	
+	// Make sure window contents reflects the new scroll.
+	syncscroll();
+}
+
+void OXTStack::syncscroll(void)
+{
+    // AL-2014-07-22: [[ Bug 12764 ]] Update the stack viewport after applying menu scroll
+    view_setstackviewport(rect);
+	// COCOA-TODO: Make sure contained views also scroll (?)
+
+	// IM-2017-05-04: [[ Bug 19327 ]] Notify layers of transform change after scroll sync
+	OnViewTransformChanged();
 }
 
 void OXTStack::scrollintoview()
@@ -1528,7 +1579,7 @@ void OXTStack::setwindowname()
 void OXTStack::reopenwindow()
 {
 	// PM-2016-02-09: [[ Bug 16889 ]] Exit if window is NULL
-	if (state & CS_FOREIGN_WINDOW || window == NULL)
+	if (window == NULL)
 		return;
 
 	stop_externals();
@@ -1576,7 +1627,7 @@ void OXTStack::remakewindow()
 {
 	if (opened)
 		reopenwindow();
-	else if (window != NULL && !(state & CS_FOREIGN_WINDOW))
+	else if (window != NULL)
 	{
 		stop_externals();
 		destroywindow();
@@ -1698,8 +1749,6 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 	if (wm != mode || parentptr != NULL)
 		m_view_keeps_window = false;
 
-	if (state & CS_FOREIGN_WINDOW)
-		mode = wm;
 	if ((wm != mode || parentptr != NULL) && window != NULL)
 	{
 		stop_externals();

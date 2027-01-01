@@ -50,80 +50,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTStack *OXTStack::findstackd(Window w)
-{
-	if (w == NULL)
-		return NULL;
-	
-	if (w == window)
-		return this;
-	if (substacks != NULL)
-	{
-		OXTStack *tptr = substacks;
-		do
-		{
-			if (w == tptr->window)
-				return tptr;
-			tptr = (OXTStack *)tptr->next();
-		}
-		while (tptr != substacks);
-	}
-	return NULL;
-}
-
 void OXTStack::setsizehints()
 {
 }
 
 void OXTStack::sethints(void)
 {
-}
-
-// MW-2011-09-12: [[ MacScroll ]] This is called to apply the Mac menu scroll. It
-//   causes the stack to be shrunk and the content to be shifted up.
-void OXTStack::applyscroll(void)
-{
-	int32_t t_new_scroll;
-	t_new_scroll = getnextscroll(false);
-	
-	// If the scroll isn't changing, do nothing.
-	if (t_new_scroll == m_scroll)
-		return;
-	
-    // dirty the current view
-	dirtyall();
-    
-    // Otherwise, set the scroll back to the unmolested version.
-	rect . height += m_scroll;
-	
-	// Update the scroll value.
-	m_scroll = t_new_scroll;
-	
-	// Update the rect...
-	rect . height -= t_new_scroll;
-	
-	// Make sure window contents reflects the new scroll.
-	syncscroll();
-	
-	// IM-2013-10-11: [[ FullscreenMode ]] Trigger redraw of stack after scroll changes
-	dirtyall();
-}
-
-// MW-2011-09-12: [[ MacScroll ]] This is called to clear any currently applied
-//   Mac menu scroll.
-void OXTStack::clearscroll(void)
-{
-	if (m_scroll == 0)
-		return;
-	
-	// Set the rect back.
-	rect . height += m_scroll;
-
-	// Reset the scroll.
-	m_scroll = 0;
-	
-	// Make sure window contents reflects the new scroll.
-	syncscroll();
 }
 
 void OXTStack::platform_openwindow(Boolean p_override)
@@ -134,22 +66,7 @@ void OXTStack::platform_openwindow(Boolean p_override)
 	}
 }
 
-void OXTStack::redrawicon()
-{
-}
-
 void OXTStack::enablewindow(bool p_enable)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool OXTStack::configure_window_buffer()
-{
-	return true;
-}
-
-void OXTStack::release_window_buffer()
 {
 }
 

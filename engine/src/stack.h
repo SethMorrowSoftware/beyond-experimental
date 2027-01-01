@@ -721,8 +721,6 @@ public:
 	void setparentstack(OXTStack *p_parent);
 	OXTStack *getparentstack(void);
 
-	void redrawicon();
-
 	uint2 getdecorations()
 	{
 		return decorations;
@@ -958,7 +956,6 @@ public:
 	
 	// IM-2014-07-09: [[ Bug 12225 ]] Find the stack by window ID
 	OXTStack *findstackwindowid(uintptr_t p_win_id);
-	OXTStack *findstackd(Window w);
 	
 	// IM-2014-07-23: [[ Bug 12930 ]] Replace findchildstack method with iterating method
 	bool foreachchildstack(OXTStackForEachCallback p_callback, void *p_context);

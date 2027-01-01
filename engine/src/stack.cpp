@@ -695,7 +695,7 @@ void OXTStack::finishclosing(void)
 	if (OXTFocusedStackGet() == this)
 		OXTFocusedStackSet(nil);
 	OXTOpenStacksRemove(this);
-	if (window != NULL && !(state & CS_FOREIGN_WINDOW))
+	if (window != NULL)
 	{
 		OXTscreen->closewindow(window);
 		if (mode == WM_MODAL || mode == WM_SHEET)
@@ -1370,7 +1370,7 @@ Boolean OXTStack::dodel()
     
     notifyattachments(kOXTStackAttachmentEventDeleting);
     
-    if (window != NULL && !(state & CS_FOREIGN_WINDOW))
+    if (window != NULL)
     {
         stop_externals();
         destroywindow();

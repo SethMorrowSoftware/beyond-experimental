@@ -125,11 +125,6 @@ OXTStack::setgeom()
 	}
 }
 
-void
-OXTStack::release_window_buffer()
-{
-}
-
 /* ================================================================
  * View management
  * ================================================================ */
@@ -329,16 +324,6 @@ OXTStack::setsizehints()
  * Stub functions
  * ================================================================ */
 
-void
-OXTStack::applyscroll()
-{
-}
-
-void
-OXTStack::clearscroll()
-{
-}
-
 /* OXT-Beyond: a stack whose ignoreMouseEvents is true lets the mouse
  * through its window to what is under it in the page, as on the desktop
  * (em-dc.js) */
@@ -366,11 +351,6 @@ OXTStack::setopacity(unsigned char p_level)
 
 void
 OXTStack::updatemodifiedmark()
-{
-}
-
-void
-OXTStack::redrawicon()
 {
 }
 

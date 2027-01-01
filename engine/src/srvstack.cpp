@@ -88,25 +88,6 @@ void OXTResPlatformHandleScaleChange(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTStack *OXTStack::findstackd(Window w)
-{
-	if (w == window)
-		return this;
-	if (substacks != NULL)
-	{
-		OXTStack *tptr = substacks;
-		do
-		{
-			if (w == tptr->window)
-				return tptr;
-			tptr = (OXTStack *)tptr->next();
-		}
-		while (tptr != substacks);
-	}
-	return NULL;
-}
-
-
 void OXTStack::realize(void)
 {
 	start_externals();
@@ -170,14 +151,6 @@ void OXTStack::view_platform_updatewindow(OXTRegionRef region)
 {
 }
 
-void OXTStack::clearscroll(void)
-{
-}
-
-void OXTStack::applyscroll(void)
-{
-}
-
 void OXTStack::effectrect(const OXTRectangle& p_rect, Boolean& r_abort)
 {
 	// There are no visual effects in server mode
@@ -190,27 +163,12 @@ OXTRectangle OXTStack::view_platform_getwindowrect(OXTGAffineTransform&) const
 	return rect;	
 }
 
-void OXTStack::redrawicon(void)
-{
-}
-
 void OXTStack::enablewindow(bool enable)
 {
 }
 
 // MERG-2015-10-12: [[ DocumentFilename ]] Stub for documentFilename.
 void OXTStack::updatedocumentfilename(void)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool OXTStack::configure_window_buffer()
-{
-	return true;
-}
-
-void OXTStack::release_window_buffer()
 {
 }
 

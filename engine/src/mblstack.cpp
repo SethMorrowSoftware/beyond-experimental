@@ -50,25 +50,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
-OXTStack *OXTStack::findstackd(Window w)
-{
-	if (w == window)
-		return this;
-	if (substacks != NULL)
-	{
-		OXTStack *tptr = substacks;
-		do
-		{
-			if (w == tptr->window)
-				return tptr;
-			tptr = (OXTStack *)tptr->next();
-		}
-		while (tptr != substacks);
-	}
-	return NULL;
-}
-
-
 void OXTStack::realize(void)
 {
 	// IM-2014-07-21: [[ Bug 12860 ]] Initialize window backing scale to the pixel scale
@@ -145,19 +126,7 @@ void OXTStack::updateignoremouseevents(void)
 {
 }
 
-void OXTStack::redrawicon(void)
-{
-}
-
 void OXTStack::enablewindow(bool enable)
-{
-}
-
-void OXTStack::applyscroll(void)
-{
-}
-
-void OXTStack::clearscroll(void)
 {
 }
 
@@ -206,17 +175,6 @@ void OXTStack::view_platform_updatewindow(OXTRegionRef p_dirty_region)
 	
 	if (t_scaled_region != nil)
 		OXTRegionDestroy(t_scaled_region);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool OXTStack::configure_window_buffer()
-{
-	return true;
-}
-
-void OXTStack::release_window_buffer()
-{
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -89,20 +89,6 @@ static bool OXTWin32GetBitmapSize(HBITMAP p_bitmap, uint32_t &r_width, uint32_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTStack *OXTStack::findstackd(Window w)
-{
-    // IM-2014-07-09: [[ Bug 12225 ]] Use window ID to find stack
-    return findstackwindowid(OXTscreen->dtouint((Drawable)w));
-}
-
-void OXTStack::applyscroll(void)
-{
-}
-
-void OXTStack::clearscroll(void)
-{
-}
-
 void OXTStack::start_externals()
 {
 	loadexternals();

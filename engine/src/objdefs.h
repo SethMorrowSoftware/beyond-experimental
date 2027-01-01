@@ -482,7 +482,6 @@ const uint2 OXTcloneoffset = 32;
 #define CS_ICONIC               (1UL << 18)
 #define CS_NEED_REDRAW          (1UL << 19)
 //#define CS_KEYED                (1UL << 20) /* OBSOLETE */
-#define CS_FOREIGN_WINDOW       (1UL << 21)
 #define CS_IGNORE_CLOSE         (1UL << 22)
 #define CS_NEED_RESIZE          (1UL << 23)
 #define CS_DELETE_STACK         (1UL << 24)

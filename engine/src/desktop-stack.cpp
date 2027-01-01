@@ -231,16 +231,6 @@ void OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 	OXTPlatformSetWindowContentRect(window, p_rect);
 }
 
-void OXTStack::syncscroll(void)
-{
-    // AL-2014-07-22: [[ Bug 12764 ]] Update the stack viewport after applying menu scroll
-    view_setstackviewport(rect);
-	// COCOA-TODO: Make sure contained views also scroll (?)
-
-	// IM-2017-05-04: [[ Bug 19327 ]] Notify layers of transform change after scroll sync
-	OnViewTransformChanged();
-}
-
 void OXTStack::start_externals()
 {
 	loadexternals();

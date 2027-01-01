@@ -647,10 +647,6 @@ void OXTStack::updatedocumentfilename(void)
 {
 }
 
-void OXTStack::redrawicon(void)
-{
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.

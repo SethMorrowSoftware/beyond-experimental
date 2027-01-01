@@ -63,29 +63,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTStack *OXTStack::findstackd(Window w)
-{
-	if (w == DNULL)
-		return NULL;
-	
-	if (w == window)
-		return this;
-	if (substacks != NULL)
-	{
-		OXTStack *tptr = substacks;
-		do
-		{
-			if (w == tptr->window)
-				return tptr;
-			tptr = (OXTStack *)tptr->next();
-		}
-		while (tptr != substacks);
-	}
-	return NULL;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 void OXTStack::start_externals()
 {
     loadexternals();
@@ -97,16 +74,6 @@ void OXTStack::stop_externals()
     unloadexternals();
 }
  
-void OXTStack::applyscroll(void)
-{
-}
-
-void OXTStack::clearscroll(void)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTX11PutImage(GdkDisplay *p_dpy, GdkDrawable* d, GdkRegion* p_clip_region, GdkPixbuf *source, int2 sx, int2 sy,
@@ -248,17 +215,6 @@ void OXTStack::onexpose(OXTRegionRef p_region)
         view_surface_paint(&t_surface, (OXTGRegionRef)p_region);
         t_surface.Unlock();
     }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool OXTStack::configure_window_buffer()
-{
-	return true;
-}
-
-void OXTStack::release_window_buffer()
-{
 }
 
 ////////////////////////////////////////////////////////////////////////////////

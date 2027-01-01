@@ -1167,12 +1167,8 @@ void OXTStack::GetIcon(OXTExecContext& ctxt, uinteger_t& r_id)
 
 void OXTStack::SetIcon(OXTExecContext& ctxt, uinteger_t p_id)
 {
-	if (opened && iconid != p_id)
-	{
+	if (opened)
 		iconid = p_id;
-		if (state & CS_ICONIC)
-			redrawicon();
-	}
 }
 
 void OXTStack::GetOwner(OXTExecContext& ctxt, OXTStringRef& r_owner)

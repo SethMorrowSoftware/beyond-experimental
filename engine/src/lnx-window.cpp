@@ -940,10 +940,6 @@ void OXTStack::updatedocumentfilename(void)
 {
 }
 
-void OXTStack::redrawicon(void)
-{
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTScreenDC::openwindow(Window window, Boolean override)
