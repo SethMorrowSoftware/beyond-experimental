@@ -62,6 +62,7 @@ names, because it has those commits in it or changes the same lines.
 | A | Not open yet | Tests of files, commands and picture formats | Its checks |
 | A | Not open yet, one or more each | Faults that the new tests found: older ones, the canvas and painting, menus and the keyboard, RTF and server pages | Their checks, and 96 or 91 where they stand on it |
 | A | [97](https://github.com/oxt-beyond/beyond-experimental-dev/pull/97) | What a script gets when Windows has no VBScript: tests and words, no code | Its checks |
+| A | [100](https://github.com/oxt-beyond/beyond-experimental-dev/pull/100) | GTK 3: a window that a user made smaller follows at once | Its checks |
 | A | Not open yet | How fast the engine is beside Experimental 4 | Its checks |
 | B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
 | B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
