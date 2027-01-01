@@ -436,6 +436,9 @@ bool OXTCrypt_rsa_op(bool p_encrypt, bool p_is_public, OXTStringRef p_message_in
 			// that are no number. (OpenSSL was not asked: an error that it has is
 			// of something before this, and was the result here.)
 			r_error = EE_OPEN_BADNAME;
+		else if (t_outlen == 793)
+			// (as OpenSSL says it of a length that the cipher does not have)
+			/* UNCHECKED */ OXTStringFormat(r_result, " (SSL error: %s)", ERR_reason_error_string(ERR_PACK(ERR_LIB_EVP, 0, EVP_R_INVALID_KEY_LENGTH)));
 		else
 		{
 			uint32_t t_err;
@@ -503,6 +506,12 @@ char *SSL_encode(Boolean isdecrypt, const char *ciphername,
 	//try setting keylength if specified. This will fail for some ciphers.
 	if (keylen && EVP_CIPHER_CTX_set_key_length(*ctx, keylen/8) == 0)
 		return NULL;
+	// (OpenSSL 3 takes a key of no bytes for those that have keys of any length)
+	if (keylen && keylen < 8)
+	{
+		outlen = 793;
+		return NULL;
+	}
 	//get new keylength in bytes
 	int4 curkeylength = EVP_CIPHER_CTX_key_length(*ctx);
 	//zero key and iv
@@ -559,9 +568,12 @@ char *SSL_encode(Boolean isdecrypt, const char *ciphername,
 	
 	// Re-initialise the cipher
 	EVP_CIPHER_CTX_reset(*ctx);
+	// OXT-Beyond: the length of the key was set once more here, now that the cipher has
+	// its key. Before OpenSSL 3 that did nothing: bf, cast5, rc2 and rc4 went on with the
+	// key that they had, which is as long as the cipher's name says (16 bytes of "key",
+	// with zeros behind a shorter one). OpenSSL 3 forgets the key then, and each of these
+	// failed "at 256 bit". What LiveCode encrypted is only read with the key as it was.
 	if (EVP_CipherInit(*ctx, cipher, key, iv, operation) == 0)
-		return NULL;
-	if (keylen && EVP_CIPHER_CTX_set_key_length(*ctx, keylen/8) == 0)
 		return NULL;
 	
 	int4 tmp, ol;
