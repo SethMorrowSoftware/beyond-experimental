@@ -174,12 +174,12 @@ class OXTParagraph : public OXTDLlist
 	//   did from the freed segments before.
 	bool had_several_segments : 1;
 
-	// OXT-Beyond: whether one of the lines has a word that is wider than the
-	//   width the text wraps at (see computelineinneroffset)
-	bool has_word_too_wide : 1;
 	// OXT-Beyond: whether the text that was wrapped has a mark at which a line can
 	//   end in a word that is too wide for it (see OXTSegment::FindBreakInWord)
 	bool has_marks_in_words : 1;
+	// OXT-Beyond: whether one of the lines has a word that is wider than the
+	//   width the text wraps at (see computelineinneroffset)
+	bool has_word_too_wide : 1;
 	// MW-2012-01-25: [[ ParaStyles ]] This paragraphs collection of attrs.
 	OXTParagraphAttrs *attrs;
     OXTTextDirection base_direction;
