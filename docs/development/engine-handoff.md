@@ -131,10 +131,10 @@ other part. The number is that of the script tests and the IDE's tests together,
 
 ### Beside the stages: repairs of the canvas, pictures and paint tools
 
-The tests for 85% of the lines showed faults that LiveCode had too. Those of the canvas, the
-paint tools, images and HyperCard pictures are repaired, each with a test. Two things stay
-as they are, and the dictionary says so: subpaths count from 0, and a gradient's ramp whose
-stops are out of order is let through. Stacks and widgets may rely on both.
+The tests for 85% of the lines showed faults that are older than OXT-Beyond. Those of the
+canvas, the paint tools, images and HyperCard pictures are repaired, each with a test. Two
+things stay as they are, and the dictionary says so: subpaths count from 0, and a gradient's
+ramp whose stops are out of order is let through. Stacks and widgets may rely on both.
 
 ## What stays as it is, on purpose
 
