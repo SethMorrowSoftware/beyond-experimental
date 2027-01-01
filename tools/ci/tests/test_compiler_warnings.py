@@ -39,6 +39,7 @@ import compiler_warnings  # noqa: E402
 
 FILES = dict((name.lower(), name) for name in (
     'engine/src/chunk.cpp', 'engine/src/w32icon.cpp', 'engine/src/Mixed.cpp', 'libfoundation/include/foundation.h',
+    'engine/src/java/Engine.java',
     'libfoundation/test/main.cpp', 'thirdparty/libpng/src/png.c', 'main.cpp'))
 GCC = '''\
   CXX(target) out/Release/obj.target/kernel/engine/src/chunk.o
@@ -83,6 +84,14 @@ class Read(unittest.TestCase):
             ('engine/src/chunk.cpp', '-Wsign-compare'): 2,
             ('engine/src/chunk.cpp', '-Wimplicit-fallthrough='): 1})
         self.assertEqual(found['engine/src/chunk.cpp', '-Wsign-compare'][100], "comparison of 'a' and 'b'")
+
+    def test_one_without_a_name(self):
+        # GCC has a few; what javac writes looks the same, and is not for this
+        found = compiler_warnings.read([
+            '../../engine/src/chunk.cpp:150: warning: "NAME" redefined',
+            '../../engine/src/java/Engine.java:5: warning: [removal] Integer(int) in Integer has been deprecated',
+            '../../thirdparty/libpng/src/png.c:5: warning: "NAME" redefined'], FILES)
+        self.assertEqual(dict(found), {('engine/src/chunk.cpp', 'without a name'): {150: '"NAME" redefined'}})
 
     def test_what_msvc_prints(self):
         found = compiler_warnings.read(MSVC, FILES)

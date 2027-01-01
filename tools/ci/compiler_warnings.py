@@ -68,6 +68,9 @@ SYSTEMS = ('linux', 'mac', 'windows', 'android', 'web')
 NOT_OURS = ('thirdparty/', 'prebuilt/', 'libcpptest/googletest/')
 # "../../engine/src/x.cpp:12:3: warning: text [-Wkind]", of GCC and clang
 UNIX = re.compile(r'(?:^|[\s\'"])([^\s:\'"]+\.\w+):(\d+)(?::\d+)?: warning: (.*?)\s*\[(-W[^\]\s]+)\]')
+# "../../engine/src/x.cpp:12:3: warning: text": GCC has a few without a name.
+# (javac writes its own like this, and the "Android Java layer" workflow is for those)
+UNNAMED = re.compile(r'(?:^|[\s\'"])([^\s:\'"]+\.(?!java:)\w+):(\d+)(?::\d+)?: warning: (.*)$')
 # "12>D:\a\...\engine\src\x.cpp(12,3): warning C1234: text [project]", of MSVC
 MSVC = re.compile(r'(?:\d+>)?\s*([^\s(][^(]*?\.\w+)\((\d+)(?:,\d+)?\)\s*: warning (C\d+): (.*?)(?:\s*\[[^\]]*\.vcxproj\])?$')
 # What a log that GitHub gives has before each line, and what colours it
@@ -113,11 +116,13 @@ def read(lines, files):
         m = UNIX.search(line)
         if m:
             path, number, text, kind = m.groups()
+        elif MSVC.search(line):
+            path, number, kind, text = MSVC.search(line).groups()
+        elif UNNAMED.search(line):
+            path, number, text = UNNAMED.search(line).groups()
+            kind = 'without a name'
         else:
-            m = MSVC.search(line)
-            if not m:
-                continue
-            path, number, kind, text = m.groups()
+            continue
         if path not in names:
             names[path] = own_name(path, files)
         if names[path]:
