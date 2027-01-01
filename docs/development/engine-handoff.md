@@ -35,7 +35,7 @@ numbers are those of 1 January 2027.
 | What C++ leaves undefined, as far as the tests get to it | None on Linux (there were about 80 places) | Done, `asan.yml` runs them all every night |
 | A stack's window, written into the stack itself | None (there were 161 functions, 62 of them empty) | Done: `OXTStackWindow`, with a class for each system |
 | Shared files with code for one system in between | 144 files, about 550 places | Only where a written reason says so |
-| Calls whose failure is not looked at (`UNCHECKED`) | 1,852 | 0 |
+| Calls whose failure is not looked at (`UNCHECKED`) | 1,829 | 0 |
 | Memory released by hand | About 2,100 places | Only in classes whose job it is |
 | Functions longer than 400 lines | 17, the longest 876 | 0 |
 | System calls that Apple, Android and Linux have left behind | The Mac's and Android's are done, and a check holds it; GTK 2 is Linux's default | None where a new call gives the same answer; GTK 3 is the default |
@@ -51,38 +51,35 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 
 ## What is open now, and in which order it goes in
 
-Since 1 January 2027 many parts are worked on at the same time. A pull request in group A
-goes in as soon as all its checks are green. One in B, C or D waits for what its last column
-names, because it has those commits in it or changes the same lines.
+Since 1 January 2027 many parts are worked on at the same time. They change many of the same
+lists and pages, so each merge would have given all the others a conflict and another round
+of every check. Fifteen parts therefore go in together, in pull request [108](https://github.com/oxt-beyond/beyond-experimental-dev/pull/108): what it
+becomes is built and tested once. It is merged with a merge commit, and GitHub then marks the
+pull requests that are in it as merged.
 
-| Group | Pull request | What it is | Waits for |
-| --- | --- | --- | --- |
-| A | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
-| Merged | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | |
-| A | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
-| A | [102](https://github.com/oxt-beyond/beyond-experimental-dev/pull/102) | Tests of wrong and failing statements, visual effects, numbers in files, ports and secure sockets | Its checks |
-| A | [101](https://github.com/oxt-beyond/beyond-experimental-dev/pull/101) | Crashes and memory faults that the tests found: externals, widgets, apps for the Mac and Windows | 96, whose commits it has |
-| A | [98](https://github.com/oxt-beyond/beyond-experimental-dev/pull/98), [99](https://github.com/oxt-beyond/beyond-experimental-dev/pull/99) | Other faults that the tests found: RTF, HTML and server pages (98); the canvas, the paint tools, images and HyperCard pictures (99) | Their checks |
-| A | [104](https://github.com/oxt-beyond/beyond-experimental-dev/pull/104) | The same for menus, scrollbars and the arrow keys | Its checks |
-| A | [97](https://github.com/oxt-beyond/beyond-experimental-dev/pull/97) | What a script gets when Windows has no VBScript: tests and words, no code | Its checks |
-| A | [100](https://github.com/oxt-beyond/beyond-experimental-dev/pull/100) | GTK 3: a window that a user made smaller follows at once | Its checks |
-| A | [105](https://github.com/oxt-beyond/beyond-experimental-dev/pull/105) | The engine is as fast as Experimental 4: two places that had become slower are not any more | Its checks |
-| B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
-| B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
-| B | [107](https://github.com/oxt-beyond/beyond-experimental-dev/pull/107) | Stage 3: one answer for when no memory is left, and all of libfoundation. Four more parts of the engine are written and follow it one at a time | 91 |
-| B | Not open yet | Stage 3: memory and failures in the files that talk to the system, and in printing, players, externals and the builders | 91 and 107 |
-| B | [103](https://github.com/oxt-beyond/beyond-experimental-dev/pull/103) | The fault finder's results outside `engine/`: 99 of the 101 are gone | 91 |
-| B | [106](https://github.com/oxt-beyond/beyond-experimental-dev/pull/106) | A run of everything under the sanitizer for undefined behavior, and what it found | 91 |
-| C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
-| C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
-| D | Not open yet | Stage 5: the longest functions | Stage 2 |
-| D | Not open yet | Stage 3: memory and failures in stacks, windows and buttons | Stage 2, and the first of stage 3 |
-| D | Begun | The fault finder's results in `engine/` | Stage 2, and the last part of 107's |
-| D | Written, not open yet | Stage 4: the Mac's names of today for about 100 constants, and about 60 more old calls | Stage 2 |
-| After the next release | Prepared | GTK 3 as Linux's default. It is decided: one release after the next. The next one's update check has to know both file names first | That release |
+| Pull request | What it is | Waits for |
+| --- | --- | --- |
+| [108](https://github.com/oxt-beyond/beyond-experimental-dev/pull/108) | **Stage 2, and the fourteen pull requests below** | Its checks |
+| [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | In 108 |
+| [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96), [102](https://github.com/oxt-beyond/beyond-experimental-dev/pull/102) | More of the engine's lines are tested: the longest functions, old file formats, wrong and failing statements, visual effects, numbers in files, ports and secure sockets | In 108 |
+| [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | In 108 |
+| [97](https://github.com/oxt-beyond/beyond-experimental-dev/pull/97) | What a script gets when Windows has no VBScript: tests and words, no code | In 108 |
+| [98](https://github.com/oxt-beyond/beyond-experimental-dev/pull/98), [99](https://github.com/oxt-beyond/beyond-experimental-dev/pull/99), [101](https://github.com/oxt-beyond/beyond-experimental-dev/pull/101), [104](https://github.com/oxt-beyond/beyond-experimental-dev/pull/104) | Faults that the tests found: RTF, HTML and server pages (98); the canvas, the paint tools, images and HyperCard pictures (99); externals, widgets, apps for the Mac and Windows (101); menus, scrollbars and the arrow keys (104) | In 108 |
+| [100](https://github.com/oxt-beyond/beyond-experimental-dev/pull/100) | GTK 3: a window that a user made smaller follows at once | In 108 |
+| [103](https://github.com/oxt-beyond/beyond-experimental-dev/pull/103) | The fault finder's results outside `engine/`: 99 of the 101 are gone | In 108 |
+| [105](https://github.com/oxt-beyond/beyond-experimental-dev/pull/105) | The engine is as fast as Experimental 4: two places that had become slower are not any more | In 108 |
+| [106](https://github.com/oxt-beyond/beyond-experimental-dev/pull/106) | A run of everything under the sanitizer for undefined behavior, and what it found | In 108 |
+| [107](https://github.com/oxt-beyond/beyond-experimental-dev/pull/107) | Stage 3: one answer for when no memory is left, and all of libfoundation. Four more parts of the engine are written and follow it one at a time | 108 |
+| Not open yet | Stage 3: memory and failures in the files that talk to the system, and in printing, players, externals and the builders | 108 and 107 |
+| Not open yet | Stage 3: memory and failures in stacks, windows and buttons | 108 and 107 |
+| Written, not open yet | Stage 4: the Mac's names of today for about 100 constants, and about 60 more old calls | 108 |
+| Not open yet | Stage 5: the longest functions | 108 |
+| Begun | The fault finder's results in `engine/` | 108, and the last part of 107's |
+| After the next release | GTK 3 as Linux's default. It is decided: one release after the next. The next one's update check has to know both file names first, and does | That release |
 
-The pull requests that went in before these are 79 (the engine's files have OXT names)
-and 82 (the script language is a library).
+The pull requests that went in before these are 79 (the engine's files have OXT names), 82
+(the script language is a library), 85 (the layers are the same on every system and checked
+on each), 91 (stage 1) and 95 (old calls of the Mac and of Java).
 
 Merge with "Create a merge commit": `.git-blame-ignore-revs` names commits that only
 rename, and squashing would lose them.
@@ -139,7 +136,7 @@ average, from opened to merged.
 
 * Each piece of memory gets one owner that gives it back by itself. Who owns what is
   written down before a part is changed.
-* The 1,852 `UNCHECKED` calls are sorted first. Most only fail when the computer has no
+* The 1,829 `UNCHECKED` calls are sorted first. Most only fail when the computer has no
   memory left, and need one answer for all of them. The others can fail for a reason that
   a stack can cause, and get handled.
 
