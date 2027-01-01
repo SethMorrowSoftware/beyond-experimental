@@ -164,8 +164,9 @@ average, from opened to merged.
     gives, and its call that brings the engine to the front after it was a background
     program;
   * `AuthorizationExecuteWithPrivileges` (`open elevated process`).
-* GTK 3 becomes Linux's default. Experimental 3 and 4 offered both. The GTK 2 download
-  stays.
+* GTK 3 becomes Linux's default right after the release whose update check knows the names
+  of both downloads. The change is one constant (section 2.4 of the plan). The GTK 2
+  download stays.
 * A date comes from outside: Android 17 for every app by August 2027 (the constant
   `kDeployAndroidDefaultTargetSDK`). Windows 11 turning VBScript off in 2027 needs nothing
   more in the engine: a script is told "alternate language not found". More of these dates
