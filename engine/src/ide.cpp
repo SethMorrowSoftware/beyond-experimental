@@ -891,7 +891,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 		}
 
 		if (t_nesting != 0 && t_index < p_length)
-			t_char = next_valid_char(p_text, t_index);
+			next_valid_char(p_text, t_index);
 
 		p_callback(p_context, COLOURIZE_CLASS_MULTI_COMMENT, 0, 0, t_index);
 	}
@@ -930,7 +930,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 			{
 				case ST_SPC:
 					t_class = COLOURIZE_CLASS_WHITESPACE;
-					while(t_index < p_length && type_table[(t_char = next_valid_char(p_text, t_index))] == ST_SPC)
+					while(t_index < p_length && type_table[next_valid_char(p_text, t_index)] == ST_SPC)
 						;
 					t_end = t_index;
 				break;
@@ -938,14 +938,14 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 				// OXT-Beyond: (this took the character after the minus with it)
 				case ST_MIN:
 					t_class = COLOURIZE_CLASS_OPERATOR;
-					while(t_index < p_length && type_table[(t_char = next_valid_char(p_text, t_index))] == ST_OP)
+					while(t_index < p_length && type_table[next_valid_char(p_text, t_index)] == ST_OP)
 						;
 					t_end = t_index;
 				break;
 
 				case ST_OP:
 					t_class = COLOURIZE_CLASS_OPERATOR;
-					while(t_index < p_length && type_table[(t_char = next_valid_char(p_text, t_index))] == ST_OP)
+					while(t_index < p_length && type_table[next_valid_char(p_text, t_index)] == ST_OP)
 						;
 					t_end = t_index;
 				break;
@@ -955,7 +955,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 				case ST_LB:
 				case ST_RB:
 				case ST_SEP:
-					t_char = next_valid_char(p_text, t_index);
+					next_valid_char(p_text, t_index);
 					t_class = COLOURIZE_CLASS_OPERATOR;
 					t_end = t_index;
 				break;
@@ -1002,7 +1002,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 					
 				case ST_SEMI:
 				case ST_EOL:
-					t_char = next_valid_char(p_text, t_index);
+					next_valid_char(p_text, t_index);
 					t_class = COLOURIZE_CLASS_SEPARATOR;
 					t_end = t_index;
 				break;
@@ -1011,7 +1011,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
                 case ST_RC:
                 case ST_EOF:
 				case ST_ERR:
-					t_char = next_valid_char(p_text, t_index);
+					next_valid_char(p_text, t_index);
 					t_class = COLOURIZE_CLASS_ERROR;
 					t_end = t_index;
 				break;
@@ -1050,7 +1050,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 					{
 						t_keyword[t_klength] = '#';
 						t_klength++;
-						t_char = next_valid_char(p_text, t_index);
+						next_valid_char(p_text, t_index);
 					}
 					t_end = t_index;
 					if (t_class == COLOURIZE_CLASS_KEYWORD)
@@ -1074,7 +1074,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 						t_char = next_valid_char(p_text, t_index);
 					if (t_index < p_length && type_table[t_char] == ST_LIT)
 					{
-						t_char = next_valid_char(p_text, t_index);
+						next_valid_char(p_text, t_index);
 						t_class = COLOURIZE_CLASS_STRING;
 					}
 					else
@@ -1084,7 +1084,7 @@ static void tokenize(const unsigned char *p_text, uint4 p_length, uint4 p_in_nes
 
 				case ST_NUM:
 					t_class = COLOURIZE_CLASS_NUMBER;
-					while(t_index < p_length && type_table[(t_char = next_valid_char(p_text, t_index))] == ST_NUM)
+					while(t_index < p_length && type_table[next_valid_char(p_text, t_index)] == ST_NUM)
 						;
 					t_end = t_index;
 				break;
@@ -1259,7 +1259,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
 		}
         
 		if (t_nesting != 0 && t_index < t_length)
-			t_char = next_valid_unichar(p_string, t_index);
+			next_valid_unichar(p_string, t_index);
         
 		p_callback(p_context, COLOURIZE_CLASS_MULTI_COMMENT, 0, 0, t_index);
 	}
@@ -1297,21 +1297,21 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
 			{
 				case ST_SPC:
 					t_class = COLOURIZE_CLASS_WHITESPACE;
-					while(t_index < t_length && get_codepoint_type(t_char = next_valid_unichar(p_string, t_index)) == ST_SPC)
+					while(t_index < t_length && get_codepoint_type(next_valid_unichar(p_string, t_index)) == ST_SPC)
 						;
 					t_end = t_index;
                     break;
                     
 				case ST_MIN:
 					t_class = COLOURIZE_CLASS_OPERATOR;
-					while(t_index < t_length && get_codepoint_type(t_char = next_valid_unichar(p_string, t_index)) == ST_OP)
+					while(t_index < t_length && get_codepoint_type(next_valid_unichar(p_string, t_index)) == ST_OP)
 						;
 					t_end = t_index;
                     break;
                     
 				case ST_OP:
 					t_class = COLOURIZE_CLASS_OPERATOR;
-					while(t_index < t_length && get_codepoint_type(t_char = next_valid_unichar(p_string, t_index)) == ST_OP)
+					while(t_index < t_length && get_codepoint_type(next_valid_unichar(p_string, t_index)) == ST_OP)
 						;
 					t_end = t_index;
                     break;
@@ -1321,7 +1321,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
 				case ST_LB:
 				case ST_RB:
 				case ST_SEP:
-					t_char = next_valid_unichar(p_string, t_index);
+					next_valid_unichar(p_string, t_index);
 					t_class = COLOURIZE_CLASS_OPERATOR;
 					t_end = t_index;
                     break;
@@ -1368,7 +1368,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
 					
 				case ST_SEMI:
 				case ST_EOL:
-					t_char = next_valid_unichar(p_string, t_index);
+					next_valid_unichar(p_string, t_index);
 					t_class = COLOURIZE_CLASS_SEPARATOR;
 					t_end = t_index;
                     break;
@@ -1377,7 +1377,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
                 case ST_RC:
                 case ST_EOF:
 				case ST_ERR:
-					t_char = next_valid_unichar(p_string, t_index);
+					next_valid_unichar(p_string, t_index);
 					t_class = COLOURIZE_CLASS_ERROR;
 					t_end = t_index;
                     break;
@@ -1421,7 +1421,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
 					{
 						t_keyword[t_klength] = '#';
 						t_klength++;
-						t_char = next_valid_unichar(p_string, t_index);
+						next_valid_unichar(p_string, t_index);
 					}
                     // SN-2014-03-26 [[ ComposingChars ]] We are 1 byte too far since the last char we read was not a LIT, NUM or TAG (which excludes unicode chars)
 //                    if (t_index != t_length)
@@ -1449,7 +1449,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
 						t_char = next_valid_unichar(p_string, t_index);
 					if (t_index < t_length && get_codepoint_type(t_char) == ST_LIT)
 					{
-						t_char = next_valid_unichar(p_string, t_index);
+						next_valid_unichar(p_string, t_index);
 						t_class = COLOURIZE_CLASS_STRING;
 					}
 					else
@@ -1459,7 +1459,7 @@ static void tokenize_stringref_line(OXTStringRef p_string, uint4 p_in_nesting, u
                     
 				case ST_NUM:
 					t_class = COLOURIZE_CLASS_NUMBER;
-					while(t_index < t_length && get_codepoint_type(t_char = next_valid_unichar(p_string, t_index)) == ST_NUM)
+					while(t_index < t_length && get_codepoint_type(next_valid_unichar(p_string, t_index)) == ST_NUM)
 						;
 					t_end = t_index;
                     break;
