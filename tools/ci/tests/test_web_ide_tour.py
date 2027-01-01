@@ -33,7 +33,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+import urllib.request
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(os.path.dirname(CI))
@@ -288,6 +290,39 @@ class Update(unittest.TestCase):
         self.assertIn('launch_persistent_context(', text)
         self.assertIn('server = serve(site, args.port)', text)
         self.assertIn("ThreadingHTTPServer(('127.0.0.1', port),", text)
+
+    def test_the_browser_asks_for_the_page_again(self):
+        # Without this header the browser showed the released site's page
+        # and its engine from its cache, with this site's ide.zip
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8') as f:
+                f.write("<script>\n        var STAMP = '0f02ff126bf6daca';\n</script>")
+            server = web_ide_tour.serve(folder)
+            try:
+                with urllib.request.urlopen('http://127.0.0.1:%d/index.html'
+                                            % server.server_address[1]) as answer:
+                    self.assertEqual(answer.headers['Cache-Control'], 'no-cache')
+                    page = answer.read().decode('utf-8')
+            finally:
+                server.shutdown()
+                server.server_close()
+        self.assertEqual(web_ide_tour.site_stamp(page), '0f02ff126bf6daca')
+        self.assertEqual(web_ide_tour.site_stamp('<html></html>'), '')
+        self.assertIn("var STAMP = '@STAMP@';", self.read('tools', 'web-ide', 'index.html'))
+        self.assertIn('if site_stamp(page.content()) != stamp_wanted:',
+                      self.read('tools', 'ci', 'web_ide_tour.py'))
+
+    def test_an_unfinished_tour_prints_the_console(self):
+        # An error that stops the IDE's start is only in the console, and
+        # console.txt is only in the job's artifact
+        text = self.read('tools', 'ci', 'web_ide_tour.py')
+        self.assertIn('if problems and not finished:\n', text)
+        self.assertEqual(web_ide_tour.console_report('\n'), "The browser's console: nothing")
+        self.assertEqual(web_ide_tour.console_report('1.0 error a\n\n1.1 error b\n'),
+                         "The browser's console:\n  1.0 error a\n  1.1 error b")
+        long = web_ide_tour.console_report('\n'.join('x' * 400 for _ in range(5)), 2).split('\n')
+        self.assertEqual(long, ["The browser's console:", '  ' + 'x' * 300, '  ' + 'x' * 300,
+                                '  (and 3 more lines: console.txt)'])
 
     def test_the_workflow_updates_the_released_site(self):
         text = self.read('.github', 'workflows', 'web-ide.yml')
