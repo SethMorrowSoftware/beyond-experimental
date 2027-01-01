@@ -58,6 +58,27 @@ private command _WaitForFront pName
    end repeat
 end _WaitForFront
 
+-- On a phone the mouse is always in the stack at the front, and it enters that one with
+-- the last of what its opening has put into the queue: then all that was there before is
+-- done as well. (The tests before may have left more than _Settle sees to: the mouse
+-- entered kFirst later than that, once, on a slow emulator.) Elsewhere it is anywhere
+private command _WaitForMouse pName
+   local tEnd
+   _Settle
+   if the environment is not "mobile" then
+      exit _WaitForMouse
+   end if
+   -- (Twice: when the mouse was in this stack before, the first look finds it there while
+   -- what "go" has put into the queue is still to come, on a slow emulator)
+   repeat 2 times
+      put the milliseconds + 5000 into tEnd
+      repeat until the mouseStack is pName or the milliseconds > tEnd
+         wait 10 milliseconds with messages
+      end repeat
+      _Settle
+   end repeat
+end _WaitForMouse
+
 private command _Open
    local tName
    repeat for each item tName in kBelow, kFirst, kSecond
@@ -80,13 +101,13 @@ on TestTheStackBelowComesBack
    put "end mouseEnter" after tScript
    set the script of card 1 of stack kFirst to tScript
    go stack kSecond in window of stack kFirst
-   _Settle
+   _WaitForMouse kSecond
    TestAssertIs "the stack that took the window is open, the other is not", \
          _IsOpen(kSecond) & comma & _IsOpen(kFirst) & comma & _IsOpen(kBelow), "true,false,true"
 
    set the cMouseCame of stack kFirst to false
    close stack kSecond
-   _Settle
+   _WaitForMouse kBelow
    TestAssertIs "the stack below is the only one left", \
          _IsOpen(kSecond) & comma & _IsOpen(kFirst) & comma & _IsOpen(kBelow), "false,false,true"
    TestAssert "the closed stack does not have the mouse", the mouseStack is not kFirst

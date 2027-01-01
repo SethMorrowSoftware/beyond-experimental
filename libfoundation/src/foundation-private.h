@@ -585,6 +585,11 @@ inline bool __OXTMemoryGrow(T*& x_block, uindex_t p_needed, uindex_t p_added, bo
 // cut to size.
 bool __OXTMemoryKeepsRoom(uindex_t p_count, uindex_t p_capacity);
 
+// The first and the last of libfoundation's parts: what it keeps for when there is no
+// memory left
+bool __OXTMemoryInitialize(void);
+void __OXTMemoryFinalize(void);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 extern const uindex_t __kOXTValueHashTableSizes[];
@@ -730,6 +735,13 @@ void __OXTLocaleFinalize();
 
 bool __OXTValueInitialize(void);
 void __OXTValueFinalize(void);
+
+// Writes a line of a debug build's log (foundation-debug-posix.cpp and the other systems')
+void __OXTLogString(const char *p_file, uint32_t p_line, OXTStringRef p_message);
+
+// What the strings of the system need (system-string-linux.cpp, system-string-w32.cpp, system-string-utf8.cpp)
+bool __OXTSystemStringInitialize(void);
+void __OXTSystemStringFinalize(void);
 
 bool __OXTStringInitialize(void);
 void __OXTStringFinalize(void);

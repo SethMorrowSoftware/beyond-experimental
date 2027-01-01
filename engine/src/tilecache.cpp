@@ -451,6 +451,11 @@ void OXTTileCacheDestroy(OXTTileCacheRef self)
 
 void OXTTileCacheActivate(OXTTileCacheRef self)
 {	
+	// The new compositor knows none of the tiles that the old one made. There are some when
+	// the stack was given the tilecache while it was below another one: on a phone it fills
+	// its tiles there as well, and freeing one of them stopped the app.
+	OXTTileCacheFlush(self);
+	
 	OXTTileCacheConfigureCompositor(self, self -> compositor_type);
 	
 	self -> valid = true;
@@ -527,6 +532,13 @@ void OXTTileCacheSetCompositor(OXTTileCacheRef self, OXTTileCacheCompositorType 
 	
 	// Configure it.
 	OXTTileCacheConfigureCompositor(self, self -> compositor_type);
+}
+
+void OXTTileCacheSetCompositorForLater(OXTTileCacheRef self, OXTTileCacheCompositorType p_type)
+{
+	OXTTileCacheDeactivate(self);
+	
+	self -> compositor_type = p_type;
 }
 
 OXTTileCacheCompositorType OXTTileCacheGetCompositor(OXTTileCacheRef self)
@@ -691,9 +703,9 @@ void OXTTileCacheFlush(OXTTileCacheRef self)
 		self -> compositor . flush(self -> compositor . context);
 	
 	// Clear the cells and sprites.
-	memset(self -> cells, 0, self -> tiles_across * self -> tiles_down * sizeof(OXTTileCacheCell));
-	memset(self -> sprites, 0, self -> sprite_count * sizeof(OXTTileCacheSprite));
-	memset(self -> tiles, 0, self -> tile_count * sizeof(OXTTileCacheTile));
+	OXTMemoryClear(self -> cells, self -> tiles_across * self -> tiles_down * sizeof(OXTTileCacheCell));
+	OXTMemoryClear(self -> sprites, self -> sprite_count * sizeof(OXTTileCacheSprite));
+	OXTMemoryClear(self -> tiles, self -> tile_count * sizeof(OXTTileCacheTile));
 	
 	// Make sure the tile lists are empty.
 	self -> empty_tiles . first = 0;
@@ -1806,7 +1818,7 @@ static void OXTTileCacheRenderSceneryTiles(OXTTileCacheRef self)
 	// sort the original render list by increasing to layer.
 	if (self -> valid)
 	{
-		memcpy(t_sorted_render_list, t_render_list, sizeof(uint16_t) * t_render_list_length);
+		OXTMemoryCopy(t_sorted_render_list, t_render_list, sizeof(uint16_t) * t_render_list_length);
 		stdc_qsort(t_sorted_render_list, t_render_list_length, sizeof(uint16_t), OXTTileCacheSortRenderListByDecreasingFrom, self);
 		stdc_qsort(t_render_list, t_render_list_length, sizeof(uint16_t), OXTTileCacheSortRenderListByIncreasingTo, self);
 	}
@@ -1843,10 +1855,11 @@ static void OXTTileCacheRenderSceneryTiles(OXTTileCacheRef self)
 			t_required_tiles . bottom = t_tile -> y + 1;
 	}
 
-	// Convenience vars.
+	// Convenience vars. (Without a tile there is no rect, and its sides are still where the
+	// search for them began.)
 	int32_t t_required_width, t_required_height;
-	t_required_width = t_required_tiles . right - t_required_tiles . left;
-	t_required_height = t_required_tiles . bottom - t_required_tiles . top;
+	t_required_width = t_render_list_length == 0 ? 0 : t_required_tiles . right - t_required_tiles . left;
+	t_required_height = t_render_list_length == 0 ? 0 : t_required_tiles . bottom - t_required_tiles . top;
 
 	// Compute the rect of the tiles
 	OXTRectangle32 t_required_rect;

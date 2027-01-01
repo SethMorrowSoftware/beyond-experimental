@@ -70,12 +70,14 @@ __OXTSFileThrowIOErrorWithErrorCode (OXTStringRef p_native_path,
 	OXTAutoStringRef t_description;
 	OXTAutoNumberRef t_error_code;
 
-	/* UNCHECKED */ __OXTSFileErrorCodeGetDescription (p_error_code,
-	                                                  &t_description);
-	/* UNCHECKED */ OXTNumberCreateWithInteger (p_error_code, &t_error_code);
+	if (!__OXTSFileErrorCodeGetDescription (p_error_code,
+	                                       &t_description))
+		t_description = OXTSTR("Unknown error");
+	OXTMust(OXTNumberCreateWithInteger (p_error_code, &t_error_code));
 
 	OXTAutoStringRef t_path;
-	/* UNCHECKED */ __OXTSFilePathFromNative (p_native_path, &t_path);
+	if (!__OXTSFilePathFromNative (p_native_path, &t_path))
+		return false;
 
 	if (p_message)
 		return OXTErrorCreateAndThrowWithMessage (kOXTSFileIOErrorTypeInfo,
@@ -434,38 +436,6 @@ __OXTSFilePathIsUnc (OXTStringRef p_native_path)
 
 	return (__OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 0)) &&
 	        __OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 1)));
-}
-
-/* For use only when operating on *native* paths.
- *
- * Tests whether p_path begins with "\\?\" or "\\.\" (or equivalent).
- * N.b. that "\\?" and "\\." are treated as UNC paths rather than NT
- * namespace paths. */
-static bool
-__OXTSFilePathIsNamespace (OXTStringRef p_native_path)
-{
-	if (4 > OXTStringGetLength (p_native_path))
-	{
-		return false;
-	}
-
-	if (!__OXTSFilePathIsUnc (p_native_path))
-	{
-		return false;
-	}
-
-	codepoint_t t_char = OXTStringGetCharAtIndex (p_native_path, 2);
-	if ('.' != t_char && '?' != t_char)
-	{
-		return false;
-	}
-
-	if (!__OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 3)))
-	{
-		return false;
-	}
-
-	return true;
 }
 
 /* For use only when operating on *native* paths.

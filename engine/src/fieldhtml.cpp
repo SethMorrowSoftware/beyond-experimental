@@ -1135,9 +1135,11 @@ static bool import_html_parse_entity(const char *& x_ptr, const char *p_limit, u
 		else
 			t_is_hex = false, t_digit_start_ptr = t_start_ptr + 1;
 		
+		// OXT-Beyond: one without a number ("&#;") is no entity either. It was read as
+		// a character of number 0.
 		uint32_t t_codepoint;
 		t_codepoint = strtoul(t_digit_start_ptr, &t_conv_end_ptr, t_is_hex ? 16 : 10);
-		if (t_conv_end_ptr != t_end_ptr)
+		if (t_conv_end_ptr != t_end_ptr || t_digit_start_ptr == t_end_ptr)
 		{
 			x_ptr = t_start_ptr;
 			return false;
@@ -2128,13 +2130,18 @@ OXTParagraph *OXTField::importhtmltext(OXTValueRef p_text, bool p_is_decoded)
                             uint32_t t_style, t_start;
                             t_style = t_tag . type == kImportHtmlTagUl ? kOXTParagraphListStyleDisc : kOXTParagraphListStyleNumeric;
                             t_start = 0;
+                            // OXT-Beyond: an attribute without a value is as if it were not there
                             for(uint32_t i = 0; i < t_tag . attr_count; i++)
-                                if (t_tag . attrs[i] . type == kImportHtmlAttrType)
+                                if (t_tag . attrs[i] . value == nil)
+                                    continue;
+                                else if (t_tag . attrs[i] . type == kImportHtmlAttrType)
                                 {
+                                    // OXT-Beyond: "a" and "A", "i" and "I" are lists of two kinds,
+                                    // but the names (disc, circle, square) have no case.
                                     for(uint32_t j = 0; s_export_html_list_types[j] != nil; j++)
                                         if (OXTStringIsEqualToCString(t_tag . attrs[i] . value,
 																	 s_export_html_list_types[j],
-																	 kOXTStringOptionCompareCaseless))
+																	 strlen(s_export_html_list_types[j]) == 1 ? kOXTStringOptionCompareExact : kOXTStringOptionCompareCaseless))
                                         {
                                             t_style = j;
                                             break;
@@ -2156,7 +2163,8 @@ OXTParagraph *OXTField::importhtmltext(OXTValueRef p_text, bool p_is_decoded)
                             bool t_is_utf8;
                             t_is_utf8 = false;
                             for(uint32_t i = 0; i < t_tag . attr_count; i++)
-                                if (t_tag . attrs[i] . type == kImportHtmlAttrContent || t_tag . attrs[i] . type == kImportHtmlAttrCharset)
+                                if (t_tag . attrs[i] . value != nil &&
+                                    (t_tag . attrs[i] . type == kImportHtmlAttrContent || t_tag . attrs[i] . type == kImportHtmlAttrCharset))
                                     if (OXTStringContainsCString(t_tag . attrs[i] . value,
 																"utf-8",
 																kOXTStringOptionCompareCaseless))
@@ -2179,7 +2187,7 @@ OXTParagraph *OXTField::importhtmltext(OXTValueRef p_text, bool p_is_decoded)
                             uint32_t t_index;
                             t_index = 0;
                             for(uint32_t i = 0; i < t_tag . attr_count; i++)
-                                if (t_tag . attrs[i] . type == kImportHtmlAttrValue)
+                                if (t_tag . attrs[i] . value != nil && t_tag . attrs[i] . type == kImportHtmlAttrValue)
                                     t_index = atoi(t_tag . attrs[i] . value);
                             
                             ctxt . list_in_li = true;

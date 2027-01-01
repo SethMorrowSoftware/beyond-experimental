@@ -51,15 +51,17 @@ of PAGES are written to a site folder and each case of CASES requested:
 A case is a request (method, query, form or multipart body, cookies) and
 the checks on the answer: the status, headers and body. They cover the
 page syntax (<?lc ?> blocks and literal text), $_GET, $_GET_RAW, $_POST,
-$_POST_RAW, $_FILES with the uploaded file's contents, $_COOKIE,
+$_POST_RAW, $_FILES with the uploaded file's contents, forms that say
+less of a file than a browser does, $_COOKIE,
 $_SERVER, put header, put new header, a "Status:" header, put cookie
 with its attributes, include and require, start session and $_SESSION
 over two requests, a session's cookie name, lifetime and end, characters of
 a query and a cookie that nobody escaped, what "put
 content", "put markup", "put unicode" and "put binary" write, the
 outputTextEncoding and outputLineEndings, the errorMode (a script error
-shown in the page, then hidden), and revDB with SQLite, revXML and revZip
-loaded from externals/ and drivers/. On Linux and macOS a page that names
+shown in the page, then hidden), revDB with SQLite, revXML and revZip
+loaded from externals/ and drivers/, and the colors in a picture that a
+page makes of a card. On Linux and macOS a page that names
 the engine on its first line ("#!") is also run as a program of its own,
 as fcgiwrap and Apache's ExecCGI do. On the command line it checks the
 version, the $# and $0... variables, errors on standard error and quit's
@@ -450,6 +452,59 @@ PAGES = collections.OrderedDict([
                  'put "postgresql=" & line 1 of revOpenDatabase("postgresql", "127.0.0.1:1", "db", "u", "p") & ";" & return\n'
                  'put "end=true;" & return\n'
                  '?>'),
+    # A picture that a page makes of a card whose parts have no color of
+    # their own: a field with words, a combo box, a button and a line. A
+    # place of each is put as its red, green and blue, and of the field the
+    # darkest and the lightest place. On a Mac all of it was black up to
+    # 0.2.10, the words too: there the system says its colors only to a
+    # program with windows, or to one that says for which appearance it
+    # asks (mac-theme.mm)
+    ('picture.lc', '<?lc\n'
+                   'local tPicture, tPixels, tDark, tLight\n'
+                   'create stack "Pictured"\n'
+                   'set the defaultStack to "Pictured"\n'
+                   'set the rect of stack "Pictured" to 0,0,200,200\n'
+                   'create field "Words"\n'
+                   'set the rect of field "Words" to 10,10,110,60\n'
+                   'set the textSize of field "Words" to 30\n'
+                   'set the text of field "Words" to "MMMM"\n'
+                   'create button "Combo"\n'
+                   'set the style of button "Combo" to "menu"\n'
+                   'set the menuMode of button "Combo" to "comboBox"\n'
+                   'set the rect of button "Combo" to 10,80,110,110\n'
+                   'create button "Plain"\n'
+                   'set the rect of button "Plain" to 10,120,110,150\n'
+                   'create graphic "Line"\n'
+                   'set the style of graphic "Line" to "line"\n'
+                   'set the lineSize of graphic "Line" to 6\n'
+                   'set the points of graphic "Line" to "20,180" & return & "100,180"\n'
+                   'export snapshot from rect "0,0,200,200" of this card to tPicture as PNG\n'
+                   'create image "Seen"\n'
+                   'set the text of image "Seen" to tPicture\n'
+                   'put the imageData of image "Seen" into tPixels\n'
+                   'put "size=" & the width of image "Seen" & "x" & the height of image "Seen" & ";" & return\n'
+                   'function ColorAt pX, pY\n'
+                   '  local tNone, tRed, tGreen, tBlue\n'
+                   '  get binaryDecode("CCCC", byte (pY * 200 + pX) * 4 + 1 to (pY * 200 + pX) * 4 + 4 of tPixels, '
+                   'tNone, tRed, tGreen, tBlue)\n'
+                   '  return tRed & "," & tGreen & "," & tBlue\n'
+                   'end ColorAt\n'
+                   'put "card=" & ColorAt(160, 20) & ";" & return\n'
+                   'put "combo=" & ColorAt(30, 105) & ";" & return\n'
+                   'put "button=" & ColorAt(60, 145) & ";" & return\n'
+                   'put "line=" & ColorAt(60, 180) & ";" & return\n'
+                   'put 255 into tDark\n'
+                   'put 0 into tLight\n'
+                   'repeat with tY = 14 to 50\n'
+                   '  repeat with tX = 14 to 100\n'
+                   '    get item 2 of ColorAt(tX, tY)\n'
+                   '    put min(it, tDark) into tDark\n'
+                   '    put max(it, tLight) into tLight\n'
+                   '  end repeat\n'
+                   'end repeat\n'
+                   'put "words=" & tDark & ";" & return\n'
+                   'put "field=" & tLight & ";" & return\n'
+                   '?>'),
 ])
 
 Request = collections.namedtuple('Request', 'page method query body content_type cookie')
@@ -472,6 +527,20 @@ def multipart(fields, files):
     return out, 'multipart/form-data; boundary=%s' % boundary
 
 
+def form(*parts):
+    """A multipart form as no browser sends it: each part is what its header
+    says, as it is, and its data."""
+    out = b''.join(('--oxtcheck\r\n%s\r\n\r\n' % header).encode() + data + b'\r\n'
+                   for header, data in parts)
+    return out + b'--oxtcheck--\r\n', 'multipart/form-data; boundary=oxtcheck'
+
+
+def form_request(page, *parts):
+    body, content_type = form(*parts)
+    return request(page, method='POST', body=body, content_type=content_type)
+
+
+NOTE = ('Content-Disposition: form-data; name="note"', b'a note')
 UPLOAD_BODY, UPLOAD_TYPE = multipart([('note', 'a note')],
                                      [('doc', 'report.txt', 'text/plain', b'uploaded\x00bytes')])
 
@@ -484,6 +553,9 @@ PUT_CONTENT = 'caf\u00e9\u263a &lt;b&gt; &amp;'.encode('utf-8')
 SIGNS = '\u20ac\u2018\u2019\u201c\u201d\u2013\u2014\u2022\u2026\u2122'
 for _ in range(3):
     SIGNS += SIGNS + '.'
+# A color of picture.lc, as its red, green and blue or as one of them
+LIGHT = re.compile(r'^(1[6-9]\d|2\d\d)(,(1[6-9]\d|2\d\d))*$')
+DARK = re.compile(r'^\d\d?(,\d\d?)*$')
 ENCODING_NAMES = ('windows-1252', 'windows', 'macintosh', 'macroman', 'mac', 'iso-8859-1', 'linux', 'utf-8', 'utf8')
 
 # (name, request, checks): a check is (what, function(response) -> value,
@@ -516,6 +588,31 @@ CASES = [
         ('error', lambda r: r.field('error'), ''),
         ('temporary file', lambda r: r.field('exists'), 'true'),
         ('contents', lambda r: r.field_bytes('data'), b'uploaded\x00bytes')]),
+    # Forms that say less of a part than a browser does, as a program can send
+    # them (srvcgi.cpp, srvmultipart.cpp). The type of a file is optional
+    # (RFC 7578, 4.4) and is then empty; a file that says no name is as
+    # wrong as a field that says none, and the page runs without the form
+    ('$_FILES without a type', form_request('upload.lc', NOTE, (
+        'Content-Disposition: form-data; name="doc"; filename="report.txt"', b'bytes')), [
+            ('the page ran', lambda r: r.status, 200),
+            ('field', lambda r: r.field('field'), 'a note'),
+            ('name', lambda r: r.field('name'), 'report.txt'),
+            ('type', lambda r: r.field('type'), ''),
+            ('size', lambda r: r.field('size'), '5'),
+            ('contents', lambda r: r.field_bytes('data'), b'bytes')]),
+    ('$_FILES: a file without a name of its field', form_request('upload.lc', (
+        'Content-Disposition: form-data; filename="report.txt"\r\nContent-Type: text/plain', b'bytes')), [
+            ('the page ran', lambda r: r.status, 200),
+            ('no file', lambda r: r.field('name'), ''),
+            ('to its end', lambda r: r.field('data'), '')]),
+    ('a form whose quotation mark does not end', form_request(
+        'upload.lc', ('Content-Disposition: form-data; name="note', b'a note')), [
+            ('the page ran', lambda r: r.status, 200),
+            ('field', lambda r: r.field('field'), 'a note')]),
+    ('a form whose last parameter is a name alone', form_request(
+        'upload.lc', ('Content-Disposition: form-data; name="note"; flag', b'a note')), [
+            ('the page ran', lambda r: r.status, 200),
+            ('field', lambda r: r.field('field'), 'a note')]),
     ('headers and cookies', request('headers.lc', cookie='incoming=from%20browser; other=1'), [
         ('content type', lambda r: r.header('Content-Type'), 'text/plain; charset=utf-8'),
         ('new header', lambda r: r.header('X-OXT-Check'), 'one'),
@@ -662,6 +759,14 @@ CASES = [
         ('MySQL with TLS says why it cannot', lambda r: r.field('mysqltls'),
          re.compile(r"(?is).*(can't connect|unable to load ssl library|ssl connection error|tls)")),
         ('PostgreSQL says it cannot connect', lambda r: r.field('postgresql'), re.compile(r'(?is).*(could not connect|connection refused)'))]),
+    ('a picture of a card', request('picture.lc'), [
+        ('its size', lambda r: r.field('size'), '200x200'),
+        ('the card is light', lambda r: r.field('card'), LIGHT),
+        ('a combo box is light', lambda r: r.field('combo'), LIGHT),
+        ('a button is light', lambda r: r.field('button'), LIGHT),
+        ('a field is light', lambda r: r.field('field'), LIGHT),
+        ('and its words are dark', lambda r: r.field('words'), DARK),
+        ('a line is dark', lambda r: r.field('line'), DARK)]),
 ]
 
 

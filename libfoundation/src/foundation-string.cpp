@@ -28,14 +28,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "foundation-chunk.h"
 #include "foundation-unicode-private.h"
 
-#ifdef __LINUX__
-#include <errno.h>
-#include <iconv.h>
-#include <langinfo.h>
-#include <limits.h>
-#include <locale.h>
-#endif
-
 #ifdef __WINDOWS__
 #include <Windows.h>
 #include <oleauto.h>
@@ -493,10 +485,10 @@ OXTStringRef OXTSTR(const char *p_cstring)
 	OXTAssert(nil != p_cstring);
 
 	OXTStringRef t_string = nullptr;
-	/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_cstring, (uindex_t)strlen(p_cstring), t_string);
+	OXTMust(OXTStringCreateWithNativeChars((const char_t *)p_cstring, (uindex_t)strlen(p_cstring), t_string));
 	
 	OXTValueRef t_unique_string = nullptr;
-	/* UNCHECKED */ OXTValueInter(t_string, t_unique_string);
+	OXTMust(OXTValueInter(t_string, t_unique_string));
 	
 	OXTValueRelease(t_string);
 	
@@ -606,9 +598,9 @@ bool OXTStringCreateWithBytes(const byte_t *p_bytes, uindex_t p_byte_count, OXTS
         case kOXTStringEncodingUTF16LE:
         case kOXTStringEncodingUTF16BE:
         {
-            unichar_t *t_buffer;
+            OXTAutoArray<unichar_t> t_buffer;
             uindex_t t_length = p_byte_count / 2;
-			if (!OXTMemoryNewArray(t_length, t_buffer))
+			if (!t_buffer.New(t_length))
 				return false;
 
             for (uindex_t i = 0; i < t_length; i++)
@@ -618,23 +610,18 @@ bool OXTStringCreateWithBytes(const byte_t *p_bytes, uindex_t p_byte_count, OXTS
                 else
                     t_buffer[i] = (unichar_t)OXTSwapInt16LittleToHost(((unichar_t *)p_bytes)[i]);
             }
-            return OXTStringCreateWithCharsAndRelease(t_buffer, t_length, r_string);
+            return OXTStringCreateWithChars(t_buffer.Ptr(), t_length, r_string);
         }
             
         case kOXTStringEncodingUTF8:
         {
-            unichar_t *t_chars;
+            OXTAutoArray<unichar_t> t_chars;
             uindex_t t_char_count;
             t_char_count = OXTUnicodeCharsMapFromUTF8(p_bytes, p_byte_count, nil, 0);
-            if (!OXTMemoryNewArray(t_char_count, t_chars))
+            if (!t_chars.New(t_char_count))
                 return false;
-            OXTUnicodeCharsMapFromUTF8(p_bytes, p_byte_count, t_chars, t_char_count);
-            if (!OXTStringCreateWithCharsAndRelease(t_chars, t_char_count, r_string))
-            {
-                OXTMemoryDeleteArray(t_chars);
-                return false;
-            }
-            return true;
+            OXTUnicodeCharsMapFromUTF8(p_bytes, p_byte_count, t_chars.Ptr(), t_char_count);
+            return OXTStringCreateWithChars(t_chars.Ptr(), t_char_count, r_string);
         }
         case kOXTStringEncodingUTF32:
         case kOXTStringEncodingUTF32LE:
@@ -802,7 +789,10 @@ bool OXTStringCreateWithChars(const unichar_t *p_chars, uindex_t p_char_count, O
         
         if (t_not_native)
         {
+            // (The two are one member: if there are no chars it is not to be
+            // released again)
             OXTMemoryDeleteArray(self -> native_chars);
+            self -> native_chars = nil;
             t_success = OXTMemoryNewArray(p_char_count + 1, self -> chars);
         }
     }
@@ -1543,7 +1533,10 @@ bool OXTStringFormatV(OXTStringRef& r_string, const char *p_format, va_list p_ar
             else if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeString)
 				t_string = (OXTStringRef)t_value;
             else
-				/* UNCHECKED */ OXTValueCopyDescription (t_value, &t_string);
+				t_success = OXTValueCopyDescription (t_value, &t_string);
+
+			if (!t_success)
+				break;
 
 			if (t_range == nil)
 				t_success = OXTStringAppend(t_buffer, *t_string);
@@ -3616,7 +3609,7 @@ bool OXTStringBeginsWithCString(OXTStringRef self, const char_t *p_prefix_cstrin
     }
     
 	OXTAutoStringRef t_string;
-	OXTStringCreateWithNativeChars(p_prefix_cstring, (uindex_t)strlen((const char *)p_prefix_cstring), &t_string);
+	OXTMust(OXTStringCreateWithNativeChars(p_prefix_cstring, (uindex_t)strlen((const char *)p_prefix_cstring), &t_string));
 	return OXTStringBeginsWith(self, *t_string, p_options);
 }
 
@@ -3716,7 +3709,7 @@ bool OXTStringEndsWithCString(OXTStringRef self, const char_t *p_suffix_cstring,
     }
     
 	OXTAutoStringRef t_string;
-	OXTStringCreateWithNativeChars(p_suffix_cstring, (uindex_t)strlen((const char *)p_suffix_cstring), &t_string);
+	OXTMust(OXTStringCreateWithNativeChars(p_suffix_cstring, (uindex_t)strlen((const char *)p_suffix_cstring), &t_string));
 	return OXTStringEndsWith(self, *t_string, p_options);
 }
 
@@ -4752,7 +4745,8 @@ bool OXTStringAppend(OXTStringRef self, OXTStringRef p_suffix)
     
     // Otherwise copy and recurse.
 	OXTAutoStringRef t_suffix_copy;
-	OXTStringCopy(p_suffix, &t_suffix_copy);
+	if (!OXTStringCopy(p_suffix, &t_suffix_copy))
+		return false;
 	return OXTStringAppend(self, *t_suffix_copy);
 }
 
@@ -4918,7 +4912,8 @@ bool OXTStringPrepend(OXTStringRef self, OXTStringRef p_prefix)
     
     // Otherwise copy and recurse.
 	OXTAutoStringRef t_prefix_copy;
-	OXTStringCopy(p_prefix, &t_prefix_copy);
+	if (!OXTStringCopy(p_prefix, &t_prefix_copy))
+		return false;
 	return OXTStringPrepend(self, *t_prefix_copy);
 }
 
@@ -5079,7 +5074,8 @@ bool OXTStringInsert(OXTStringRef self, uindex_t p_at, OXTStringRef p_substring)
     
     // Otherwise copy and recurse.
 	OXTAutoStringRef t_substring_copy;
-	OXTStringCopy(p_substring, &t_substring_copy);
+	if (!OXTStringCopy(p_substring, &t_substring_copy))
+		return false;
 	return OXTStringInsert(self, p_at, *t_substring_copy);
 }
 
@@ -5423,7 +5419,8 @@ bool OXTStringReplace(OXTStringRef self, OXTRange p_range, OXTStringRef p_replac
     
     // Otherwise copy and recurse.
 	OXTAutoStringRef t_replacement_copy;
-	OXTStringCopy(p_replacement, &t_replacement_copy);
+	if (!OXTStringCopy(p_replacement, &t_replacement_copy))
+		return false;
 	return OXTStringReplace(self, p_range, *t_replacement_copy);
 }
 
@@ -6194,8 +6191,8 @@ bool OXTStringFindAndReplaceChar(OXTStringRef self, codepoint_t p_pattern, codep
         // Do it via the slow-path full string replacement
         OXTAutoStringRef t_pattern, t_replacement;
         unichar_t t_buffer[2];
-        /* UNCHECKED */ OXTStringCreateWithChars(t_buffer, OXTStringCodepointToSurrogates(p_pattern, t_buffer), &t_pattern);
-        /* UNCHECKED */ OXTStringCreateWithChars(t_buffer, OXTStringCodepointToSurrogates(p_replacement, t_buffer), &t_replacement);
+        OXTMust(OXTStringCreateWithChars(t_buffer, OXTStringCodepointToSurrogates(p_pattern, t_buffer), &t_pattern));
+        OXTMust(OXTStringCreateWithChars(t_buffer, OXTStringCodepointToSurrogates(p_replacement, t_buffer), &t_replacement));
         return OXTStringFindAndReplace(self, *t_pattern, *t_replacement, p_options);
     }
     
@@ -6481,6 +6478,9 @@ static bool __OXTStringExpandAt(OXTStringRef self, uindex_t p_at, uindex_t p_cou
 	// including the implicit NUL, so if we fit, we can fast-track.
 	if (t_capacity != 0 && self -> char_count + p_count <= t_capacity)
 	{
+		// (a capacity is that of a block)
+		OXTAssert(self -> chars != nil);
+
 		// Shift up the chars above - including the implicit NUL.
         if (__OXTStringIsNative(self))
             OXTMemoryMove(self -> native_chars + p_at + p_count, self -> native_chars + p_at, ((self -> char_count + 1) - p_at));
@@ -6899,77 +6899,6 @@ bool OXTStringIsGraphemeClusterBoundary(OXTStringRef self, uindex_t p_index)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(__LINUX__)
-static const iconv_t k_invalid_iconv_fd = reinterpret_cast<iconv_t>(-1);
-
-static bool is_valid_iconv_fd(iconv_t p_fd)
-{
-    return p_fd != k_invalid_iconv_fd;
-}
-
-static iconv_t s_iconv_unicode_from_sys_fd = k_invalid_iconv_fd;
-static iconv_t s_iconv_unicode_to_sys_fd   = k_invalid_iconv_fd;
-static iconv_t s_iconv_native_to_sys_fd    = k_invalid_iconv_fd;
-
-// OXT-Beyond: the encoding of the system's strings (file names, commands, the
-// environment). A program that is given no locale has the "C" one, whose
-// encoding is ASCII: a web server starts the server engine so. One accent in
-// a name then left the list of its folder empty, and its file could not be
-// opened. Names are UTF-8 there too, of which ASCII is a part.
-static const char *
-__OXTStringGetSysCharset()
-{
-    setlocale(LC_CTYPE, "");
-    const char *t_charset = nl_langinfo(CODESET);
-    if (strcmp(t_charset, "ANSI_X3.4-1968") == 0)
-        return "UTF-8";
-    return t_charset;
-}
-
-static bool
-__OXTStringInitializeIconv()
-{
-    const char *k_internal_iconv_charset =
-        (kOXTByteOrderHost == kOXTByteOrderLittleEndian ? "UTF-16LE" : "UTF-16BE");
-
-    // What is the system character encoding?
-    //
-    // Doing this here is unpleasant but the OXTString*SysString functions are
-    // needed before the libfoundation initialise call completes
-    if (__OXTSysCharset == nil)
-        __OXTSysCharset = __OXTStringGetSysCharset();
-
-    s_iconv_unicode_from_sys_fd = iconv_open(k_internal_iconv_charset, __OXTSysCharset);
-    if (!is_valid_iconv_fd(s_iconv_unicode_from_sys_fd))
-        return false;
-    s_iconv_unicode_to_sys_fd = iconv_open(__OXTSysCharset, k_internal_iconv_charset);
-    if (!is_valid_iconv_fd(s_iconv_unicode_to_sys_fd))
-        return false;
-    s_iconv_native_to_sys_fd = iconv_open(__OXTSysCharset, "ISO-8859-1");
-    if (!is_valid_iconv_fd(s_iconv_native_to_sys_fd))
-        return false;
-
-    return true;
-}
-
-static void
-__OXTStringFinalizeIconv()
-{
-    auto t_iconv_cleanup = [](iconv_t& p_fd) {
-        if (is_valid_iconv_fd(p_fd))
-        {
-            iconv_close(p_fd);
-            p_fd = k_invalid_iconv_fd;
-        }
-    };
-
-    t_iconv_cleanup(s_iconv_unicode_from_sys_fd);
-    t_iconv_cleanup(s_iconv_unicode_to_sys_fd);
-    t_iconv_cleanup(s_iconv_native_to_sys_fd);
-}
-
-#endif /* __LINUX__ */
-
 OXT_DLLEXPORT_DEF OXTStringRef kOXTEmptyString;
 OXT_DLLEXPORT_DEF OXTStringRef kOXTTrueString;
 OXT_DLLEXPORT_DEF OXTStringRef kOXTFalseString;
@@ -6981,10 +6910,8 @@ OXT_DLLEXPORT_DEF OXTStringRef kOXTNulString;
 
 bool __OXTStringInitialize(void)
 {
-#if defined(__LINUX__)
-    if (!__OXTStringInitializeIconv())
+    if (!__OXTSystemStringInitialize())
         return false;
-#endif
 
 	if (!OXTStringCreateWithNativeChars((const char_t *)"", 0, kOXTEmptyString))
 		return false;
@@ -7033,308 +6960,10 @@ void __OXTStringFinalize(void)
     OXTValueRelease(kOXTNulString);
     kOXTNulString = nil;
 
-#if defined(__LINUX__)
-    __OXTStringFinalizeIconv();
-#endif
+    __OXTSystemStringFinalize();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-
-#ifdef __LINUX__
-
-#define ALLOC_PAD 64
-static bool do_iconv(iconv_t fd, const char *in, size_t in_len, char * &out, size_t &out_len)
-{
-	// Begin conversion. As a start, assume both encodings take the same
-	// space. This is probably wrong but the array is grown as needed.
-	size_t t_status = 0;
-	size_t t_alloc_remain = 0;
-    char * t_out;
-	char * t_out_cursor;
-
-    /* Reset the iconv file descriptor */
-    iconv(fd, nullptr, nullptr, nullptr, nullptr);
-
-    t_out = (char*)malloc(in_len);
-    if (t_out == nil)
-        return false;
-
-    t_alloc_remain = in_len;
-    t_out_cursor = t_out;
-
-	while (in_len > 0)
-	{
-		// Resize the destination array if it has been exhausted
-		t_status = iconv(fd, (char**)&in, &in_len, &t_out_cursor, &t_alloc_remain);
-		
-		// Did the conversion fail?
-		if (t_status == (size_t)-1)
-		{
-			// Insufficient output space errors can be fixed and retried
-			if (errno == E2BIG)
-			{
-				// Increase the size of the output array
-				uindex_t t_offset;
-                t_offset = t_out_cursor - t_out;
-
-                char *t_new_out = (char*)realloc(t_out, t_offset + t_alloc_remain + ALLOC_PAD);
-                if (t_new_out == nil)
-                {
-                    free(t_out);
-                    return false;
-                }
-
-                t_out = t_new_out;
-				
-				// Adjust the pointers because the output buffer may have moved
-                t_out_cursor = t_out + t_offset;
-                t_alloc_remain += ALLOC_PAD;		// Remaining size, not total size
-				
-				// Try the conversion again
-				continue;
-			}
-			else
-			{
-				// The error is one of the following:
-				//	EILSEQ	-	input byte invalid for input encoding
-				//	EINVAL	-	incomplete multibyte character at end of input
-				//	EBADF	-	invalid conversion file descriptor
-				// None of these are recoverable so abort
-                free(t_out);
-				return false;
-			}
-		}
-		else
-		{
-			// No error, conversion should be complete.
-			OXTAssert(in_len == 0);
-		}
-	}
-    
-	// Conversion has been completed
-    out_len = t_out_cursor - t_out;
-    out = t_out;
-	return true;
-}
-
-OXT_DLLEXPORT_DEF
-bool OXTStringCreateWithSysString(const char *p_system_string, OXTStringRef &r_string)
-{
-    // Is the string empty?
-    if (p_system_string == nil || *p_system_string == 0)
-    {
-        r_string = OXTValueRetain(kOXTEmptyString);
-        return true;
-    }
-
-    // Was creation of the iconv FD successful?
-    if (!is_valid_iconv_fd(s_iconv_unicode_from_sys_fd))
-        return false;
-
-    // Measure the string
-    size_t t_len;
-    t_len = strlen(p_system_string);
-
-	// Convert the string
-	char *t_utf16_bytes;
-	size_t t_utf16_byte_len;
-	bool t_success;
-    t_success = do_iconv(s_iconv_unicode_from_sys_fd, p_system_string, t_len,
-                         t_utf16_bytes, t_utf16_byte_len);
-	
-	if (!t_success)
-		return false;
-	
-	// Create the StringRef
-	OXTStringRef t_string;
-	t_success = OXTStringCreateWithBytes((const byte_t*)t_utf16_bytes, t_utf16_byte_len, kOXTStringEncodingUTF16, false, t_string);
-	OXTMemoryDeleteArray(t_utf16_bytes);
-	
-	if (!t_success)
-		return false;
-	
-	r_string = t_string;
-	return true;
-}
-
-OXT_DLLEXPORT_DEF
-bool OXTStringCreateWithSysStringLossy(const char *p_system_string, OXTStringRef &r_string)
-{
-    if (OXTStringCreateWithSysString(p_system_string, r_string))
-        return true;
-
-    OXTAutoStringRef t_string;
-    if (!OXTStringCreateMutable(0, &t_string))
-        return false;
-
-    const char *t_next = p_system_string;
-    while (*t_next != '\0')
-    {
-        // The char that starts here, if one does
-        char t_bytes[MB_LEN_MAX + 1];
-        size_t t_length = 0;
-        bool t_found = false;
-        while (!t_found && t_length < MB_LEN_MAX && t_next[t_length] != '\0')
-        {
-            t_bytes[t_length] = t_next[t_length];
-            t_length += 1;
-            t_bytes[t_length] = '\0';
-
-            OXTAutoStringRef t_char;
-            t_found = OXTStringCreateWithSysString(t_bytes, &t_char);
-            if (t_found && !OXTStringAppend(*t_string, *t_char))
-                return false;
-        }
-
-        if (!t_found)
-        {
-            t_length = 1;
-            if (!OXTStringAppendChar(*t_string, 0xFFFD))
-                return false;
-        }
-
-        t_next += t_length;
-    }
-
-    return OXTStringCopy(*t_string, r_string);
-}
-
-OXT_DLLEXPORT_DEF
-bool OXTStringConvertToSysString(OXTStringRef p_string, char *& r_system_string, size_t& r_byte_count)
-{
-    // Create the pseudo-FD that iconv uses for character conversion. For
-    // efficiency, convert straight from the internal format.
-	iconv_t t_fd;
-	const char *t_mc_string;
-	size_t t_mc_len;
-
-    // What is the system character encoding?
-    //
-    // Doing this here is unpleasant but the OXTString*SysString functions are
-    // needed before the libfoundation initialise call is made
-    if (__OXTSysCharset == nil)
-        __OXTSysCharset = __OXTStringGetSysCharset();
-
-	if (OXTStringIsNative(p_string) && OXTStringGetNativeCharPtr(p_string) != nil)
-    {
-        t_fd = s_iconv_native_to_sys_fd;
-		t_mc_string = (const char *)OXTStringGetNativeCharPtr(p_string);
-		t_mc_len = OXTStringGetLength(p_string);
-	}
-	else
-	{
-        t_fd = s_iconv_unicode_to_sys_fd;
-		t_mc_string = (const char *)OXTStringGetCharPtr(p_string);
-		t_mc_len = OXTStringGetLength(p_string) * sizeof(unichar_t);
-	}
-
-    // Was creation of the iconv FD successful?
-    if (!is_valid_iconv_fd(t_fd))
-        return false;
-	
-	// Perform the conversion
-	bool t_success;
-	char *t_sys_string;
-	size_t t_sys_len;
-	t_success = do_iconv(t_fd, t_mc_string, t_mc_len, t_sys_string, t_sys_len);
-	
-	if (!t_success)
-		return false;
-	
-    // iconv doesn't append a null character
-    char *t_term = (char*)realloc(t_sys_string, t_sys_len + 1);
-    if (t_term == nil)
-    {
-        free(t_sys_string);
-        return false;
-    }
-    t_sys_string = t_term;
-    t_sys_string[t_sys_len] = '\0';
-
-	r_system_string = t_sys_string;
-    r_byte_count = t_sys_len;
-    
-	return true;
-}
-#elif defined(__WINDOWS__)
-bool OXTStringConvertToSysString(OXTStringRef p_string, char *& r_system_string, size_t& r_byte_count)
-{
-	__OXTAssertIsString(p_string);
-
-    UINT t_codepage;
-    t_codepage = GetConsoleOutputCP();
-    
-    int t_needed;
-    t_needed = WideCharToMultiByte(t_codepage,
-                                   WC_COMPOSITECHECK | WC_NO_BEST_FIT_CHARS,
-                                   OXTStringGetCharPtr(p_string),
-                                   -1,
-                                   NULL,
-                                   0,
-                                   NULL,
-                                   NULL);
-    
-    OXTAutoArray<char> t_bytes;
-    if (!t_bytes . New(t_needed))
-        return false;
-    
-    if (WideCharToMultiByte(t_codepage,
-                            WC_COMPOSITECHECK | WC_NO_BEST_FIT_CHARS,
-                            OXTStringGetCharPtr(p_string),
-                            -1,
-                            t_bytes . Ptr(),
-                            t_needed,
-                            NULL,
-                            NULL) == 0)
-        return false;
-    
-    uindex_t t_size;
-    char *t_ptr;
-    t_bytes . Take(t_ptr, t_size);
-    
-    r_system_string = t_ptr;
-    
-    // Account for the fact that array size includes the NUL byte.
-    r_byte_count = t_size - 1;
-    
-    return true;
-}
-#else
-bool OXTStringConvertToSysString(OXTStringRef p_string, char *& r_system_string, size_t& r_byte_count)
-{
-	__OXTAssertIsString(p_string);
-
-    uindex_t t_byte_count;
-    if (!OXTStringConvertToUTF8(p_string, r_system_string, t_byte_count))
-        return false;
-    r_byte_count = t_byte_count;
-    return true;
-}
-
-bool
-OXTStringCreateWithSysString(const char *p_sys_string,
-                            OXTStringRef & r_string)
-{
-	/* Fast path for empty string */
-	if (nil == p_sys_string || 0 == *p_sys_string)
-	{
-		r_string = OXTValueRetain(kOXTEmptyString);
-		return true;
-	}
-
-	/* Count the number of chars */
-	size_t t_byte_count;
-	for (t_byte_count = 0; p_sys_string[t_byte_count] != '\0'; ++t_byte_count);
-
-	return OXTStringCreateWithBytes((const byte_t *) p_sys_string,
-	                               t_byte_count,
-	                               kOXTStringEncodingUTF8,
-	                               false, /* is_external_rep */
-	                               r_string);
-}
-#endif
 
 bool
 OXTStringCreateWithPascalString(const unsigned char* p_pascal_string, OXTStringRef& r_string)
@@ -7786,18 +7415,21 @@ static bool __OXTStringMakeImmutable(__OXTString *self)
 {
     // Shrink the char buffer to be just long enough for the characters plus
     // an implicit NUL.
-    if (OXTStringIsNative(self))
+    size_t t_size = size_t(self -> char_count) + 1;
+    bool t_is_native = OXTStringIsNative(self);
+    if (!(t_is_native ? OXTMemoryReallocate(self -> native_chars, t_size, self -> native_chars)
+                      : OXTMemoryReallocate(self -> chars, t_size * sizeof(unichar_t), self -> chars)))
     {
-        if (!OXTMemoryResizeArray(self -> char_count + 1, self -> native_chars, self -> char_count))
+        // (A block with room in it does as it is)
+        if (self -> capacity == 0)
             return false;
-    }
-    else
-    {
-        if (!OXTMemoryResizeArray(self -> char_count + 1, self -> chars, self -> char_count))
-            return false;
+        OXTErrorReset();
     }
     
-    self -> char_count -= 1;
+    if (t_is_native)
+        self -> native_chars[self -> char_count] = '\0';
+    else
+        self -> chars[self -> char_count] = '\0';
     // (OXT-Beyond: no room is left. A copy made native or Unicode kept the
     // number, and gave it to the text that took its block over)
     self -> capacity = 0;

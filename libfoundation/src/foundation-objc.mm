@@ -1348,20 +1348,6 @@ NSString *OXTStringConvertToAutoreleasedNSString(OXTStringRef p_string_ref)
 	return [((NSString *)t_string) autorelease];
 }
 
-NSString *OXTNameConvertToAutoreleasedNSString(OXTNameRef p_name_ref)
-{
-	CFStringRef t_string;
-	/* UNCHECKED */ OXTStringConvertToCFStringRef(OXTNameGetString(p_name_ref), t_string);
-	return [((NSString *)t_string) autorelease];
-}
-
-NSData *OXTDataConvertToAutoreleasedNSData(OXTDataRef p_data_ref)
-{
-	CFDataRef t_data;
-	/* UNCHECKED */ OXTDataConvertToCFDataRef(p_data_ref, t_data);
-	return [((NSData *)t_data) autorelease];
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTCFAutorelease(const void *p_object)

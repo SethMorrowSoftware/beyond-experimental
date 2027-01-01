@@ -46,6 +46,23 @@
 			'test/test_values_compared.cpp',
             'test/test_system-file.cpp',
             'test/test_system-library.cpp',
+			'test/test_without_memory.cpp',
+		],
+
+		'conditions':
+		[
+			[
+				# The linker of Linux can send the calls of malloc to the test, which then
+				# lets one of them fail (test/test_without_memory.cpp). Elsewhere the test is empty
+				'OS == "linux"',
+				{
+					'module_test_defines': [ 'OXT_TEST_WITHOUT_MEMORY', ],
+					'module_test_ldflags':
+					[
+						'-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free',
+					],
+				},
+			],
 		],
 	},
 
@@ -118,16 +135,25 @@
 				'src/foundation-custom.cpp',
 				'src/foundation-data.cpp',
 				'src/foundation-debug.cpp',
+				'src/foundation-debug-android.cpp',
+				'src/foundation-debug-mac.cpp',
+				'src/foundation-debug-posix.cpp',
+				'src/foundation-debug-w32.cpp',
 				'src/foundation-error.cpp',
 				'src/foundation-filters.cpp',
 				'src/foundation-foreign.cpp',
 				'src/foundation-java.cpp',
 				'src/foundation-java-private.cpp',
+				'src/foundation-java-machine.h',
 				'src/foundation-java-private.h',
 				'src/foundation-handler.cpp',
+				'src/foundation-handler-ffi.cpp',
+				'src/foundation-handler-js.cpp',
+				'src/foundation-handler-private.h',
 				'src/foundation-list.cpp',
 				'src/foundation-locale.cpp',
 				'src/foundation-math.cpp',
+				'src/foundation-memory.cpp',
 				'src/foundation-name.cpp',
 				'src/foundation-number.cpp',
 				'src/foundation-pickle.cpp',
@@ -146,7 +172,10 @@
 				'src/foundation-objc.mm',
 				'src/foundation-ffi-js.cpp',
 				'src/system-commandline.cpp',
-				'src/system-error.cpp',
+				'src/system-commandline-posix.cpp',
+				'src/system-commandline-w32.cpp',
+				'src/system-error-posix.cpp',
+				'src/system-error-w32.cpp',
 				'src/system-file.cpp',
 				'src/system-file-posix.cpp',
 				'src/system-file-w32.cpp',
@@ -160,7 +189,13 @@
                 'src/system-library-linux.hpp',
                 'src/system-library-w32.hpp',
 				'src/system-random.cpp',
+				'src/system-random-mac.cpp',
+				'src/system-random-posix.cpp',
+				'src/system-random-w32.cpp',
 				'src/system-stream.cpp',
+				'src/system-string-linux.cpp',
+				'src/system-string-utf8.cpp',
+				'src/system-string-w32.cpp',
 				'src/system-info.cpp',
 				
 				'<(SHARED_INTERMEDIATE_DIR)/src/icudata-minimal.cpp',
@@ -223,34 +258,6 @@
                         ],
                     },
                 ],
-                [
-                    'OS != "mac"',
-                    {
-                        'sources/':
-                        [
-                            ['exclude', '.*-mac\\.cpp$'],
-                        ],
-                    },
-                ],
-                [
-                    'OS != "linux"',
-                    {
-                        'sources/':
-                        [
-                            ['exclude', '.*-linux\\.cpp$'],
-                        ],
-                    },
-                ],
-                [
-                    'OS != "android"',
-                    {
-                        'sources/':
-                        [
-                            ['exclude', '.*-android\\.cpp$'],
-                        ],
-                    }
-                ],
-                
                 # Set java-related defines and includes
                 [
 					'host_os == "mac" and OS != "emscripten"',
@@ -267,6 +274,10 @@
 						'sources':
 						[
 							'<(INTERMEDIATE_DIR)/src/libfoundationjvm.stubs.cpp',
+							'src/foundation-java-android.cpp',
+							'src/foundation-java-jvm.cpp',
+							'src/foundation-java-jvm-linux.cpp',
+							'src/foundation-java-jvm-mac.cpp',
 						],
 					},
 				],
@@ -285,6 +296,10 @@
 						'sources':
 						[
 							'<(INTERMEDIATE_DIR)/src/libfoundationjvm.stubs.cpp',
+							'src/foundation-java-android.cpp',
+							'src/foundation-java-jvm.cpp',
+							'src/foundation-java-jvm-linux.cpp',
+							'src/foundation-java-jvm-mac.cpp',
 						],
 					},
                 ],
@@ -312,6 +327,71 @@
 						'sources!':
 						[
 							'src/foundation-ffi-js.cpp',
+							'src/foundation-handler-js.cpp',
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/foundation-handler-ffi.cpp',
+						],
+					},
+				],
+				# (By the computer that the library is for: the build's own tools
+				# have another one than the engine of a phone or a web page)
+				[
+					'toolset_os != "mac"',
+					{
+						'sources/':
+						[
+							['exclude', '.*-mac\\.cpp$'],
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/foundation-debug-posix.cpp',
+							'src/system-random-posix.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os != "linux"',
+					{
+						'sources/':
+						[
+							['exclude', '.*-linux\\.cpp$'],
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/system-string-utf8.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os != "android"',
+					{
+						'sources/':
+						[
+							['exclude', '.*-android\\.cpp$'],
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/foundation-debug-posix.cpp',
+							'src/foundation-java-jvm.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os == "win"',
+					{
+						'sources!':
+						[
+							'src/system-string-utf8.cpp',
 						],
 					},
 				],

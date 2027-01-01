@@ -51,6 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 #include "scriptpt.h"
 #include "newobj.h"
+#include "nomemory.h"
 #include "callstack.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1303,6 +1304,15 @@ void OXTExecContext::LegacyThrow(Exec_errors p_error, uint32_t p_hint)
 	m_stat = ES_ERROR;
 }
 
+Exec_stat OXTNoMemoryDoTell(OXTExecContext& ctxt, Exec_stat p_stat)
+{
+	if (!OXTNoMemoryIsToBeTold(p_stat))
+		return p_stat;
+
+	ctxt . LegacyThrow(EE_NO_MEMORY);
+	return ES_ERROR;
+}
+
 bool OXTExecContext::EnsureObjectsAreThere(const std::vector<OXTObjectHandle>& p_objects, Exec_errors p_error)
 {
 	for (const OXTObjectHandle& t_object : p_objects)
@@ -1532,7 +1542,7 @@ void OXTExecContext::doscript(OXTExecContext &ctxt, OXTStringRef p_script, uinte
     while (statements != NULL)
     {
         statements->exec_ctxt(ctxt2);
-        stat = ctxt2 . GetExecStat();
+        stat = OXTNoMemoryAfterStatement(ctxt2, ctxt2 . GetExecStat());
         if (stat == ES_ERROR)
         {
             deletestatements(statements);
@@ -1757,9 +1767,9 @@ void OXTExecTypeConvertNumbers(OXTExecContext& ctxt, OXTExecValueType p_from_typ
         double t_from = *(double*)p_from_value;
         
         if (p_to_type == kOXTExecValueTypeInt)
-            *(integer_t*)p_to_value = (integer_t)(t_from < 0.0 ? t_from - 0.5 : t_from + 0.5);
+            *(integer_t*)p_to_value = OXTRealToInteger<integer_t>(t_from < 0.0 ? t_from - 0.5 : t_from + 0.5);
         else if (p_to_type == kOXTExecValueTypeUInt)
-            *(uinteger_t*)p_to_value = (uinteger_t)(t_from < 0.0 ? 0 : t_from + 0.5);
+            *(uinteger_t*)p_to_value = OXTRealToInteger<uinteger_t>(t_from < 0.0 ? 0 : t_from + 0.5);
         else if (p_to_type == kOXTExecValueTypeFloat)
             *(float*)p_to_value = (float)t_from;
         else
@@ -1798,9 +1808,9 @@ void OXTExecTypeConvertNumbers(OXTExecContext& ctxt, OXTExecValueType p_from_typ
         if (p_to_type == kOXTExecValueTypeDouble)
             *(double*)p_to_value = (double)t_from;
         else if (p_to_type == kOXTExecValueTypeInt)
-            *(integer_t*)p_to_value = (integer_t)(t_from < 0.0 ? t_from - 0.5 : t_from + 0.5);
+            *(integer_t*)p_to_value = OXTRealToInteger<integer_t>(t_from < 0.0 ? t_from - 0.5 : t_from + 0.5);
         else if (p_to_type == kOXTExecValueTypeUInt)
-            *(uinteger_t*)p_to_value = (uinteger_t)(t_from < 0.0 ? 0 : t_from + 0.5);
+            *(uinteger_t*)p_to_value = OXTRealToInteger<uinteger_t>(t_from < 0.0 ? 0 : t_from + 0.5);
         else
             ctxt . Throw();
     }
@@ -1821,10 +1831,10 @@ void OXTExecTypeConvertStringToNumber(OXTExecContext &ctxt, OXTStringRef p_from,
             *(double*) r_to_value = t_real_value;
             break;
         case kOXTExecValueTypeInt:
-            *(integer_t*) r_to_value = (integer_t)t_real_value;
+            *(integer_t*) r_to_value = OXTRealToInteger<integer_t>(t_real_value);
             break;
         case kOXTExecValueTypeUInt:
-            *(uinteger_t*) r_to_value = (uinteger_t)t_real_value;
+            *(uinteger_t*) r_to_value = OXTRealToInteger<uinteger_t>(t_real_value);
             break;
         case kOXTExecValueTypeFloat:
             *(float*) r_to_value = (float)t_real_value;

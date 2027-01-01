@@ -33,7 +33,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "processtable.h"
 #include "osspec.h"
 #if defined(_MACOSX)
-#include "macicon.h"
 #endif
 
 #include "securemode.h"
@@ -43,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "uidc.h"
 #include "oxterror.h"
+#include "textwriter.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -651,45 +651,7 @@ void OXTFilesEvalSetResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStr
 		return;
 	}
 
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 	ctxt.Throw();
-}
-
-void OXTFilesEvalMacSetIcon(OXTExecContext& ctxt, OXTStringRef p_icon_path, OXTStringRef p_file_path, OXTStringRef& r_value)
-{
-	if (!OXTSecureModeCanAccessDisk())
-	{
-		ctxt.LegacyThrow(EE_DISK_NOPERM);
-		return;
-	}
-	
-#ifdef _MACOSX
-	OXTAutoStringRef t_error;
-	if (OXTS_macseticon(p_icon_path, p_file_path, &t_error))
-	{
-		if (*t_error != nil)
-			ctxt.SetTheResultToValue(*t_error);
-		else
-			ctxt.SetTheResultToEmpty();
-		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-		return;
-	}
-	
-	// OXTS_macseticon failed - report the error
-	if (*t_error != nil)
-		ctxt.SetTheResultToValue(*t_error);
-	else
-		ctxt.SetTheResultToCString("macSetIcon failed");
-	
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-	ctxt.Throw();
-#else
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-	ctxt.SetTheResultToCString("macSetIcon is only supported on macOS");
-#endif
-#else /* OXT-TOM: Windows */
-	ctxt.Throw();
-#endif /* OXT-TOM */
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -837,8 +799,7 @@ void OXTFilesExecLaunchUrl(OXTExecContext& ctxt, OXTStringRef p_url)
     {
         // MW-2008-04-02: [[ Bug 6306 ]] Make sure we escape invalid URL characters to save
         //   the user having to do so.
-        OXTAutoStringRef t_mutable_string;
-        /* UNCHECKED */ OXTStringCreateMutable(0, &t_mutable_string);
+        OXTTextWriter t_escaped;
         uindex_t t_index = 0;
         while (t_index != OXTStringGetLength((p_url)))
         {
@@ -851,15 +812,18 @@ void OXTFilesExecLaunchUrl(OXTExecContext& ctxt, OXTStringRef p_url)
             // MW-2008-06-12: [[ Bug 6446 ]] We must not escape '#' because this breaks URL
             //   anchors.
             if (t_char < 128 && (isalnum(t_char) || strchr("$-_.+!*'%(),;/?:@&=#", t_char) != NULL))
-                /* UNCHECKED */ OXTStringAppendNativeChar(*t_mutable_string, t_char);
+                t_escaped . AppendNativeChars(&t_char, 1);
             else
-                OXTStringAppendFormat(*t_mutable_string, "%%%02X", t_char);
-            //t_new_ep . appendstringf("%%%02X", t_char);
+                t_escaped . AppendFormat("%%%02X", t_char);
 
             t_index += 1;
         }
 
-        t_new_url = *t_mutable_string;
+        if (!t_escaped . Finish(&t_new_url))
+        {
+            ctxt . Throw();
+            return;
+        }
     }
     else
         t_new_url = p_url;
@@ -1388,7 +1352,8 @@ void OXTFilesExecPerformReadFixedFor(OXTExecContext& ctxt, IO_handle p_stream, i
 			uint4 *u4ptr = (uint4 *)t_current.Chars();
 			for (uint4 i = 0 ; t_success && i < p_count ; i++)
 			{
-				t_num_chars = sprintf(buffer, "%d", u4ptr[i]);
+				// OXT-Beyond: (as it is. Above 2147483647 it came out below zero)
+				t_num_chars = sprintf(buffer, "%u", u4ptr[i]);
 				if (i != 0)
 					t_success && OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
@@ -1860,7 +1825,7 @@ void OXTFilesExecPerformReadUnicodeFor(OXTExecContext& ctxt, IO_handle p_stream,
     }
 
     if (p_unit_type < FU_CHARACTER
-            || p_unit_type > FU_CODEPOINT)
+            || p_unit_type > FU_CODEUNIT)
     {
         r_stat = IO_ERROR;
         return;
@@ -1887,7 +1852,12 @@ void OXTFilesExecPerformReadUnicodeFor(OXTExecContext& ctxt, IO_handle p_stream,
 
         // Update the position of the last char boundary
         t_last_char_boundary = t_new_boundary;
-        ++t_progress;
+
+        // OXT-Beyond: (one of UTF-8 or UTF-32 that is two codeunits comes at once)
+        if (p_unit_type == FU_CODEUNIT)
+            t_progress = t_new_boundary;
+        else
+            ++t_progress;
     }
 
     // OXT-Beyond: where a char ends is seen when the next one has begun. That one
@@ -2571,17 +2541,15 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 	default:
 		{
             r_stat = IO_NORMAL;
-			while (len)
+			// OXT-Beyond: the numbers of a list, one after the other. (The list was
+			//   taken for one number, so writing it was an error.)
+			while (r_stat == IO_NORMAL && t_data_pos < len)
 			{
-				uindex_t t_start_pos;
-				t_start_pos = t_data_pos;
-				if (!OXTStringFirstIndexOfChar(p_data, ',', 0, kOXTCompareExact, len))
-				{
-					t_data_pos += len;
-					len = 0;
-				}
+				uindex_t t_end_pos;
+				if (!OXTStringFirstIndexOfChar(p_data, ',', t_data_pos, kOXTCompareExact, t_end_pos))
+					t_end_pos = len;
 				OXTAutoStringRef s;
-				/* UNCHECKED */ OXTStringCopySubstring(p_data, OXTRangeMakeMinMax(t_start_pos, t_data_pos), &s); 
+				/* UNCHECKED */ OXTStringCopySubstring(p_data, OXTRangeMakeMinMax(t_data_pos, t_end_pos), &s); 
 				real8 n;
 				if (!OXTTypeConvertStringToReal(*s, n))
 				{
@@ -2589,17 +2557,17 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 					r_stat = IO_ERROR;
 					break;
 				}
-				t_data_pos++;
+				t_data_pos = t_end_pos + 1;
 				switch (p_unit_type)
 				{
 				case FU_INT1:
-					r_stat = IO_write_int1((int1)n, p_stream);
+					r_stat = IO_write_int1(OXTRealToInteger<int1>(n), p_stream);
 					break;
 				case FU_INT2:
-					r_stat = IO_write_int2((int2)n, p_stream);
+					r_stat = IO_write_int2(OXTRealToInteger<int2>(n), p_stream);
 					break;
 				case FU_INT4:
-					r_stat = IO_write_int4((int4)n, p_stream);
+					r_stat = IO_write_int4(OXTRealToInteger<int4>(n), p_stream);
 					break;
 				case FU_INT8:
 					if (n < 0)
@@ -2607,7 +2575,7 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 					else
 						r_stat = IO_write_int4(0, p_stream);
 					if (r_stat == IO_NORMAL)
-						r_stat = IO_write_int4((int4)n, p_stream);
+						r_stat = IO_write_int4(OXTRealToInteger<int4>(n), p_stream);
 					break;
 				case FU_REAL4:
 					r_stat = IO_write_real4((real4)n, p_stream);
@@ -2616,18 +2584,18 @@ void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStri
 					r_stat = IO_write_real8(n, p_stream);
 					break;
 				case FU_UINT1:
-					r_stat = IO_write_uint1((uint1)n, p_stream);
+					r_stat = IO_write_uint1(OXTRealToInteger<uint1>(n), p_stream);
 					break;
 				case FU_UINT2:
-					r_stat = IO_write_uint2((uint2)n, p_stream);
+					r_stat = IO_write_uint2(OXTRealToInteger<uint2>(n), p_stream);
 					break;
 				case FU_UINT4:
-					r_stat = IO_write_uint4((uint4)n, p_stream);
+					r_stat = IO_write_uint4(OXTRealToInteger<uint4>(n), p_stream);
 					break;
 				case FU_UINT8:
 					r_stat = IO_write_uint4(0, p_stream);
 					if (r_stat == IO_NORMAL)
-						r_stat = IO_write_uint4((uint4)n, p_stream);
+						r_stat = IO_write_uint4(OXTRealToInteger<uint4>(n), p_stream);
 					break;
 				default:
                     r_stat = IO_ERROR;

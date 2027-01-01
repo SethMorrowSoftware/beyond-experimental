@@ -84,13 +84,13 @@ CODE = ('.cpp', '.c', '.mm', '.m', '.h')
 # A platform's own files, by the names the engine gives them
 PLATFORM_FILES = (
     ('windows', re.compile(r'^(w32|dskw32|sysw32|srvwindows|syswin|windows-theme'
-                           r'|mode_(?:development|installer|standalone)_w32|native-layer-win32|deploy_windows)')),
+                           r'|mode_(?:development|installer|standalone)_w32|deploy_windows|.*-win32\.)')),
     ('mac', re.compile(r'^(osx|mac-|dskmac|macicon|sysosx|syscf'
-                       r'|mode_installer_osx|native-layer-mac|coretext|cgimageutil'
-                       r'|tilecachecg)')),
+                       r'|mode_installer_osx|coretext|cgimageutil'
+                       r'|tilecachecg|.*-mac\.)')),
     ('linux', re.compile(r'^(lnx|dsklnx|syslnx|linux-theme|mode_installer_lnx'
-                         r'|native-layer-x11)')),
-    ('android', re.compile(r'^(mblandroid|native-layer-android|android)')),
+                         r'|.*-x11\.)')),
+    ('android', re.compile(r'^(mblandroid|android|.*-android\.)')),
     ('ios', re.compile(r'^(mbliphone|native-layer-ios)')),
     ('web', re.compile(r'^(em-|module-emscripten)')),
 )
@@ -116,7 +116,7 @@ LANGUAGE = re.compile(
     r'|syntaxfactory|express|operator|operatorchain|literal'
     r'|variable|param|oxterror|callstack|engine-settings|clipboard-keys'
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|scriptobject'
-    r'|executionerrors|parseerrors'
+    r'|executionerrors|parseerrors|nomemory'
     r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
     r'|colornames|rgb|valuefuncs|funcsm|urlresult'
     r'|numbertext|nativechars|filepath|hooks|foundation-legacy'
