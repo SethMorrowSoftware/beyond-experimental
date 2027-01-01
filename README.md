@@ -5985,8 +5985,8 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 - In the web engine (HTML5 standalones, the Stack Player and the web
   IDE) SodiumXT, Box2Dxt, CoinXT, DataChannelXT (over the browser's
   WebRTC), box3dxt, render3dxt, audioxt, xlsxt, gamepadxt (the
-  browser's Gamepad API), webpxt, barcodext and midixt (the browser's
-  Web MIDI) are linked in. TorrentXT and enetxt need sockets a page
+  browser's Gamepad API), webpxt, barcodext, midixt (the browser's
+  Web MIDI) and spellxt are linked in. TorrentXT and enetxt need sockets a page
   cannot open, and a call to them throws an error a script can catch;
   none of the other native libraries is linked in; OnionXT's script runs
   but cannot reach a tor daemon, while mqttxt uses the browser's own
