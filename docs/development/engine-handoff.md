@@ -199,6 +199,9 @@ test. `_internal` is a command for the IDE.
   between `/*` and `*/`, as an operator.
 * A 64-bit Mac engine with a stack in it gets a section that is said to be too long.
 * A keyword style without bold shows as `the textStyle` "undefined,italic".
+* A text that was put together and has a fraction (`put "2" & ".7" into tN`) counts as the
+  rounded number once it was used as a place: after `get char 1 to tN of tText`, `tN + 1` is
+  4, and not 3.7 (`OXTExecTypeConvertStringToNumber` in `exec.cpp` keeps the integer).
 
 ## How a step is done
 
