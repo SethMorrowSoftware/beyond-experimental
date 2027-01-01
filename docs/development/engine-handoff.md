@@ -129,6 +129,13 @@ other part. The number is that of the script tests and the IDE's tests together,
 ["What the tests run"](../../BUILDING.md#what-the-tests-run) says. With the C++ tests counted too it is
 81.7%. The databases and the windows of a web page get their tests with the stages.
 
+### Beside the stages: repairs of the canvas, pictures and paint tools
+
+The tests for 85% of the lines showed faults that LiveCode had too. Those of the canvas, the
+paint tools, images and HyperCard pictures are repaired, each with a test. Two things stay
+as they are, and the dictionary says so: subpaths count from 0, and a gradient's ramp whose
+stops are out of order is let through. Stacks and widgets may rely on both.
+
 ## What stays as it is, on purpose
 
 * **Old behavior that stacks rely on.** Six old faults change what scripts get when they
