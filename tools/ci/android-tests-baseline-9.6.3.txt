@@ -541,6 +541,7 @@ lcs: core/files/file-names: TestNamesRoundTrip  # 9.6.3 reads the UTF-8 of the f
 lcs: core/files/numbers-by-type: TestReadCodeunits  # 9.6.3 reads no codeunits from a file that is open for text; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/files/numbers-by-type: TestReadLargeNumbers  # 9.6.3 gives a uInt4 above 2147483647 as a number below zero; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/files/numbers-by-type: TestWriteAList  # 9.6.3 does not write a list of numbers; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/files/numbers-in-files: TestTimeToWaitFor  # 9.6.3 loses a character that it has read ahead of a file with an encoding, when the read has a time to wait; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/process-list: TestCloseEndedProcessesNameAsBefore  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesOffAgain  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesProperty  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
