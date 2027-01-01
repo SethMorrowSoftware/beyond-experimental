@@ -59,8 +59,10 @@ names, because it has those commits in it or changes the same lines.
 | A | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
 | A | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | Its checks |
 | A | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
-| A | Not open yet | Tests of files, commands and picture formats | Its checks |
-| A | Not open yet, one or more each | Faults that the new tests found: older ones, the canvas and painting, menus and the keyboard, RTF and server pages | Their checks, and 96 or 91 where they stand on it |
+| A | [102](https://github.com/oxt-beyond/beyond-experimental-dev/pull/102) | Tests of wrong and failing statements, visual effects, numbers in files, ports and secure sockets | Its checks |
+| A | [101](https://github.com/oxt-beyond/beyond-experimental-dev/pull/101) | Crashes and memory faults that the tests found: externals, widgets, apps for the Mac and Windows | 96, whose commits it has |
+| A | [98](https://github.com/oxt-beyond/beyond-experimental-dev/pull/98), [99](https://github.com/oxt-beyond/beyond-experimental-dev/pull/99) | Other faults that the tests found: RTF, HTML and server pages (98); the canvas, the paint tools, images and HyperCard pictures (99) | Their checks |
+| A | Not open yet | The same for menus, scrollbars and the keyboard | Its checks, and 96 where its tests stand on it |
 | A | [97](https://github.com/oxt-beyond/beyond-experimental-dev/pull/97) | What a script gets when Windows has no VBScript: tests and words, no code | Its checks |
 | A | [100](https://github.com/oxt-beyond/beyond-experimental-dev/pull/100) | GTK 3: a window that a user made smaller follows at once | Its checks |
 | A | Not open yet | How fast the engine is beside Experimental 4 | Its checks |
