@@ -360,8 +360,8 @@ OXTNameRef OXTScriptPoint::gettoken_nameref(void)
         if (m_text_value != nil)
             t_string_token = m_text_value;
         else
-        /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kOXTStringEncodingUTF16, false, &t_string_token);
-		/* UNCHECKED */ OXTNameCreate(*t_string_token, token_nameref);
+            /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kOXTStringEncodingUTF16, false, &t_string_token);
+        /* UNCHECKED */ OXTNameCreate(*t_string_token, token_nameref);
     }
 	return token_nameref;
 }
