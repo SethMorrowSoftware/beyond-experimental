@@ -26,6 +26,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <vmr9.h>
 #include <dvdmedia.h>
 
+// Windows has a macro of this name, and the players have a method
+#undef GetCurrentTime
+
 #include "globals.h"
 #include "stack.h"
 #include "osspec.h"
@@ -391,7 +394,7 @@ bool OXTWin32DSPlayer::HandleTimer()
 				m_last_marker--;
 
 			index_t t_index = 0;
-			while (t_index < m_callback_markers.count && m_callback_markers.ptr[t_index] <= t_current)
+			while ((uindex_t)t_index < m_callback_markers.count && m_callback_markers.ptr[t_index] <= t_current)
 				t_index++;
 
 			if (t_index - 1 > m_last_marker)
@@ -1129,7 +1132,6 @@ bool OXTWin32DSPlayer::RepaintMFVideo(void)
 
 bool OXTWin32DSPlayer::StartTimer()
 {
-	UINT t_elapse;
 	return 0 != SetTimer(m_event_window, kOXTDSTimerID, kOXTDSTimerInterval, nil);
 }
 

@@ -27,6 +27,7 @@
 #include <foundation-auto.h>
 
 #include <stdlib.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <sys/stat.h>
 
@@ -82,7 +83,7 @@ void OutputWriteN(const char *p_left, intptr_t p_number, const char *p_right)
     if (s_output == NULL)
         return;
     
-    fprintf(s_output, "%s%ld%s", p_left, p_number, p_right);
+    fprintf(s_output, "%s%" PRIdPTR "%s", p_left, p_number, p_right);
 }
 
 void OutputEnd(void)

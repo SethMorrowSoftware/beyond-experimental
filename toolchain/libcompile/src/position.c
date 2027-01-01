@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -381,7 +385,7 @@ int GetFileWithIndex(intptr_t p_index, FileRef *r_file)
     FileRef t_file;
 
 	for(t_file = s_files; t_file != NULL; t_file = t_file -> next)
-        if (t_file -> index == p_index)
+        if ((intptr_t)t_file -> index == p_index)
         {
             *r_file = t_file;
             return 1;

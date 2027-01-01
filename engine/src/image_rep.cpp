@@ -222,7 +222,6 @@ bool OXTLoadableImageRep::EnsureFrames()
 		return false;
 	
 	bool t_success;
-	t_success = true;
 	
 	OXTBitmapFrame *t_frames;
 	t_frames = nil;
@@ -314,7 +313,6 @@ bool convert_to_mcbitmapframes(OXTGImageFrame *p_frames, uint32_t *p_frame_durat
 		return false;
 	
 	bool t_success;
-	t_success = true;
 	
 	OXTBitmapFrame *t_frames;
 	t_frames = nil;
@@ -653,7 +651,7 @@ bool OXTPixelDataImageRep::LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &
 	if (t_success)
 	{
 		uint32_t t_pixel_count;
-		t_pixel_count = OXTMin(OXTDataGetLength(m_pixel_data) / sizeof(uint32_t), m_pixel_width * m_pixel_height);
+		t_pixel_count = OXTMin(OXTDataGetLength(m_pixel_data) / (uint32_t)sizeof(uint32_t), m_pixel_width * m_pixel_height);
 		
 //		uint32_t t_pixel_width;
 //		t_pixel_width = (t_pixel_count + m_pixel_height - 1) / m_pixel_height; // rounding up to nearest pixel
@@ -903,7 +901,6 @@ bool OXTImageRepGetResampled(uint32_t p_width, uint32_t p_height, bool p_flip_ho
 bool OXTImageRepGetPixelRep(OXTDataRef p_pixel_data, uint32_t p_width, uint32_t p_height, OXTGPixelFormat p_format, bool p_premultiplied, OXTImageRep *&r_rep)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTPixelDataImageRep *t_rep;
 	t_rep = new (nothrow) OXTPixelDataImageRep(p_pixel_data, p_width, p_height, p_format, p_premultiplied);

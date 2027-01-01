@@ -1424,19 +1424,6 @@ void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_captio
 	r_text = OXTValueRetain(p_reason);
 }
 
-// The standalone mode causes a relaunch message.
-bool OXTModeHandleRelaunch(OXTStringRef &r_id)
-{
-#ifdef _WINDOWS
-	bool t_do_relaunch;
-    t_do_relaunch = OXTDefaultStackGet() -> handlesmessage(OXTM_relaunch) == True;
-    /* UNCHECKED */ OXTStringCopy(OXTNameGetString(OXTDefaultStackGet() -> getname()), r_id);
-    return t_do_relaunch;
-#else
-	return false;
-#endif
-}
-
 OXTStatement *OXTModeNewCommand(int2 which)
 {
 	return NULL;
@@ -1529,7 +1516,7 @@ static void *OXTExecutableFindSection(const char *p_name)
 	// that the 'VirtualAddress' field is relative to ImageBase - hence the
 	// adjustment.
 	for(uint32_t i = 0; i < t_nt_headers -> FileHeader . NumberOfSections; i++)
-		if (memcmp(t_sections[i] . Name, p_name, OXTU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, strlen(p_name))) == 0)
+		if (memcmp(t_sections[i] . Name, p_name, OXTU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, OXTCStringLength(p_name))) == 0)
 			return (void *)(t_sections[i] . VirtualAddress + t_nt_headers -> OptionalHeader . ImageBase);
 
 	// We didn't find the section - oh dear.
@@ -1554,7 +1541,7 @@ static void *OXTExecutableFindSection(const char *p_name)
 			const segment_command_64 *t_segment;
 			t_segment = reinterpret_cast<const segment_command_64 *>(t_command);
 			
-			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(16, strlen(p_name) + 1)))
+			if (OXTMemoryEqual(t_segment -> segname, p_name, OXTMin(size_t(16), strlen(p_name) + 1)))
 			{
 				const section_64 *t_section;
                 t_section =  reinterpret_cast<const section_64 *>(t_segment + 1);

@@ -774,8 +774,8 @@ OXTScriptExecuteContext::InvokeForeign(OXTScriptInstanceRef p_instance,
             OXTHandlerTypeInfoGetParameterCount(t_signature);
     
 	// Check the parameter count.
-    if ((!t_is_variadic && t_fixed_arg_count != p_argument_regs.size()) ||
-        (t_is_variadic && t_fixed_arg_count > p_argument_regs.size()))
+    if ((!t_is_variadic && t_fixed_arg_count != (uindex_t)p_argument_regs.size()) ||
+        (t_is_variadic && t_fixed_arg_count > (uindex_t)p_argument_regs.size()))
     {
         ThrowWrongNumberOfArguments(p_instance,
                                     p_handler_def,
@@ -812,7 +812,7 @@ OXTScriptExecuteContext::InvokeForeign(OXTScriptInstanceRef p_instance,
     // If variadic, process the non-fixed arguments.
     if (t_is_variadic)
     {
-        for(uindex_t i = t_fixed_arg_count; i < p_argument_regs.size(); i++)
+        for(uindex_t i = t_fixed_arg_count; i < (uindex_t)p_argument_regs.size(); i++)
         {
             if (!InvokeForeignVarArgument(t_invocation,
                                           p_instance,

@@ -420,7 +420,36 @@ uint2 OXTAndroidSystem::UMask(uint2 p_mask)
 
 bool OXTAndroidSystem::GetTemporaryFileName(OXTStringRef &r_tmp_name)
 {
-	return OXTStringCreateWithCString(tmpnam(NULL), r_tmp_name);
+	// The folder for such files is the one that Android gives the app in
+	// TMPDIR, which the C library's tmpnam() uses too, or the app's cache.
+	OXTAutoStringRef t_folder;
+	const char *t_tmpdir;
+	t_tmpdir = getenv("TMPDIR");
+	if (t_tmpdir != nil && *t_tmpdir != '\0')
+		/* UNCHECKED */ OXTStringCreateWithSysString(t_tmpdir, &t_folder);
+	else
+		OXTAndroidEngineCall("getSpecialFolderPath", "xx", &(&t_folder), OXTSTR("temporary"));
+
+	// A file is made and deleted again, so the name is one that nothing has
+	OXTAutoStringRef t_template;
+	OXTAutoStringRefAsSysString t_sys_template;
+	if (*t_folder != nil &&
+		OXTStringFormat(&t_template, "%@/tmpnam.XXXXXXXXXX", *t_folder) &&
+		t_sys_template.Lock(*t_template))
+	{
+		OXTAutoCustomPointer<char, OXTCStringFree> t_name;
+		int t_file;
+		if (OXTCStringClone(*t_sys_template, &t_name) &&
+			(t_file = mkstemp(*t_name)) != -1)
+		{
+			close(t_file);
+			unlink(*t_name);
+			return OXTStringCreateWithSysString(*t_name, r_tmp_name);
+		}
+	}
+
+	r_tmp_name = OXTValueRetain(kOXTEmptyString);
+	return false;
 }
 
 extern bool OXTAndroidCheckRuntimePermission(OXTStringRef p_permission);

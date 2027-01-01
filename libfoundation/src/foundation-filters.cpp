@@ -604,7 +604,7 @@ bool OXTFiltersUrlEncode(OXTStringRef p_source, OXTStringRef& r_result)
     char_t *dptr = buffer . Chars();
     while (l--)
     {
-        if (dptr - buffer . Chars() + 7 > size)
+        if ((uindex_t)(dptr - buffer . Chars()) + 7 > size)
         {
             uint32_t newsize = size + size / 4 + 7;
             uint32_t offset = dptr - buffer . Chars();

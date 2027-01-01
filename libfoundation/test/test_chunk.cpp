@@ -301,7 +301,9 @@ TEST(chunk, among_and_where)
                                 ChunkOffset(*t_needle_string, t_skip, nullptr, false)) << "after " << t_skip;
     }
     if (t_end - t_first >= 1000)
+    {
         EXPECT_GT(t_found, (t_end - t_first) / 10);
+    }
 }
 
 TEST(chunk, among_with_a_delimiter_in_it)

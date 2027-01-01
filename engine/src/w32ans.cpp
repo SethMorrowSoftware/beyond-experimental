@@ -899,7 +899,7 @@ int OXTA_folder(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_init
 
 		size_t t_length;
 		/* UNCHECKED */ StringCchLengthW(t_buffer.Ptr(), t_buffer.Size(), &t_length);
-		/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), t_length, s_last_folder);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), (uindex_t)t_length, s_last_folder);
 
 		OXTAutoStringRef t_std_path;
 		/* UNCHECKED */ OXTS_pathfromnative(s_last_folder, &t_std_path);

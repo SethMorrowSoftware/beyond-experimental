@@ -450,7 +450,6 @@ typedef struct _IMAGE_OPTIONAL_HEADER_32 {
 typedef IMAGE_OPTIONAL_HEADER32             IMAGE_OPTIONAL_HEADER;
 typedef PIMAGE_OPTIONAL_HEADER32            PIMAGE_OPTIONAL_HEADER;
 */
-#define IMAGE_NT_OPTIONAL_HDR_MAGIC         IMAGE_NT_OPTIONAL_HDR32_MAGIC
 
 
 typedef struct _IMAGE_NT_HEADERS {
@@ -524,7 +523,6 @@ typedef struct _IMAGE_OPTIONAL_HEADER_64 {
 typedef IMAGE_OPTIONAL_HEADER64             IMAGE_OPTIONAL_HEADER;
 typedef PIMAGE_OPTIONAL_HEADER64            PIMAGE_OPTIONAL_HEADER;
 */
-#define IMAGE_NT_OPTIONAL_HDR_MAGIC         IMAGE_NT_OPTIONAL_HDR64_MAGIC
 
 
 typedef struct _IMAGE_NT_HEADERS_64 {
@@ -621,12 +619,12 @@ static inline void swap_uint16s(uint16_t *x, uint32_t n)
 #endif
 }
 
+#ifdef __BIG_ENDIAN__
 static inline void swap_uint32(uint32_t& x)
 {
-#ifdef __BIG_ENDIAN__
 	x = ((x >> 24) & 0xff) | ((x >> 8) & 0xff00) | ((x & 0xff00) << 8) | ((x & 0xff) << 24);
-#endif
 }
+#endif
 
 // Now, in theory (for byte-swapping at least) DWORD == long == uint32. However
 // reference parameters need to be of the exact same base type (even if there
@@ -1137,7 +1135,7 @@ static void OXTWindowsVersionInfoMeasure(OXTWindowsVersionInfo *self, uint32_t& 
 
 	x_size += sizeof(WORD) * 3;
 
-	x_size += sizeof(WORD) * (strlen(self -> key) + 1);
+	x_size += sizeof(WORD) * (OXTCStringLength(self -> key) + 1);
 
 	if (self -> value != NULL)
 	{
@@ -1977,7 +1975,7 @@ Exec_stat OXTDeployToWindows(const OXTDeployParameters& p_params)
 
 	// Next use the project size to compute the updated header values we need.
 	uint32_t t_optional_header_size, t_optional_header_offset, t_section_headers_offset;
-	uint32_t t_resource_section_old_address, t_resource_section_address;
+	uint32_t t_resource_section_address;
 	uint32_t t_resource_section_offset, t_resource_section_old_offset;
 	if (t_success)
 	{
@@ -1985,18 +1983,15 @@ Exec_stat OXTDeployToWindows(const OXTDeployParameters& p_params)
 		t_optional_header_offset = t_dos_header . e_lfanew + FIELD_OFFSET(typename DeployPlatformTrait::IMAGE_NT_HEADERS, OptionalHeader);
 		t_section_headers_offset = t_optional_header_offset + t_nt_header . FileHeader . SizeOfOptionalHeader;
 
-		uint32_t t_payload_section_size, t_payload_section_delta;
+		uint32_t t_payload_section_size;
 		t_payload_section_size = (t_payload_size + 4095) & ~4095;
-		t_payload_section_delta = t_payload_section == nil ? 0 : t_payload_section_size - t_payload_section -> SizeOfRawData;
 
-		uint32_t t_project_section_size, t_project_section_delta;
+		uint32_t t_project_section_size;
 		t_project_section_size = (t_project_size + 4095) & ~4095;
-        t_project_section_delta = t_project_section == nil ? 0 : t_project_section_size - t_project_section -> SizeOfRawData;
 
 		uint32_t t_resource_section_size;
 		t_resource_section_size = OXTWindowsResourcesMeasure(t_resources);
 		t_resource_section_old_offset = t_resource_section -> PointerToRawData;
-		t_resource_section_old_address = t_resource_section -> VirtualAddress;
 
 		// Resize the payload section (if present)
 		if (t_payload_section != nil)

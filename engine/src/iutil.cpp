@@ -228,16 +228,13 @@ void OXTImage::cutimage()
 
 bool OXTImage::copyimage()
 {
-	bool t_success = true;
-	
 	OXTAutoDataRef t_image_data;
 	
 	if (isediting())
 	{
 		OXTImageBitmap *t_bitmap = nil;
-		t_success = static_cast<OXTMutableImageRep*>(m_rep)->copy_selection(t_bitmap);
-		if (t_success)
-			t_success = OXTImageCreateClipboardData(t_bitmap, &t_image_data);
+		if (static_cast<OXTMutableImageRep*>(m_rep)->copy_selection(t_bitmap))
+			/* UNCHECKED */ OXTImageCreateClipboardData(t_bitmap, &t_image_data);
 		OXTImageFreeBitmap(t_bitmap);
 	}
 	else
@@ -689,8 +686,8 @@ OXTCursorRef OXTImage::createcursor()
 	}
 
 	// IM-2013-11-11: [[ RefactorGraphics ]] Check if image has alpha before dithering
-	bool t_has_mask, t_has_alpha;
-	t_has_mask = OXTImageBitmapHasTransparency(t_cursor_bitmap, t_has_alpha);
+	bool t_has_alpha;
+	OXTImageBitmapHasTransparency(t_cursor_bitmap, t_has_alpha);
 
 	// If the alpha mask is present, and cursors cannot have alpha then dither
 	// the mask down.
@@ -831,7 +828,7 @@ void OXTImage::setframe(int32_t p_newframe)
 
 	if (p_newframe < 0)
 		p_newframe = 0;
-	else if (p_newframe >= t_framecount)
+	else if ((uindex_t)p_newframe >= t_framecount)
 		p_newframe = t_framecount - 1;
 
 	if (p_newframe == currentframe)
@@ -859,7 +856,7 @@ void OXTImage::advanceframe()
 
 	int32_t t_newframe = currentframe + (((state & CS_REVERSE) == 0) ? 1 : -1);
 
-	if (t_newframe < 0 || t_newframe >= t_framecount)
+	if (t_newframe < 0 || (uindex_t)t_newframe >= t_framecount)
 	{
 		if (irepeatcount > 0)
 			irepeatcount--;

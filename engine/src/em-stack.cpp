@@ -186,7 +186,6 @@ void OXTStack::view_device_updatewindow(OXTRegionRef p_region)
 
 	OXTGRegionIntersectRect(t_region, OXTRectangleToOXTGIntegerRectangle(t_canvas_rect));
 
-	OXTGIntegerRectangle t_rect = OXTGRegionGetBounds(t_region);
 	OXTEmscriptenSyncCanvasSize(t_window, t_canvas_rect.width, t_canvas_rect.height);
 
 	// IM-2014-01-30: [[ HiDPI ]] Ensure stack backing scale is set

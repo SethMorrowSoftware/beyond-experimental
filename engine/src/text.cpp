@@ -44,7 +44,7 @@ void OXTTextRunnify(const unichar_t *p_input, uint4 p_input_length, char_t *p_ou
 		t_start = t_index;
 
 		uint4 t_codepoint;
-		t_codepoint = OXTUnicodeCodepointAdvance((const unichar_t*)p_input, p_input_length, t_index);
+		OXTUnicodeCodepointAdvance((const unichar_t*)p_input, p_input_length, t_index);
 
 		while(t_index < t_length)
 		{

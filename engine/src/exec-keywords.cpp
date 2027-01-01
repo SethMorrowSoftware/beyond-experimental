@@ -902,6 +902,7 @@ void OXTKeywordsExecTry(OXTExecContext& ctxt, OXTStatement *trystatements, OXTSt
                     t_pending_error . Hold();
                     stat = ES_ERROR;
                 }
+                [[fallthrough]];
             default:
                 if (state == TS_FINALLY)
                 {

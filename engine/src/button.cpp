@@ -970,6 +970,7 @@ Boolean OXTButton::mfocus(int2 x, int2 y)
 				// an associated field to contain items, so should break here to avoid crash.
 				if ((OXTThemeGetLook() != LF_WIN95) || !OXTNameIsEmpty(menuname))
 					break;
+				[[fallthrough]];
 			case WM_COMBO:
 				// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
 				if (state & CS_MFOCUSED && OXTNameIsEmpty(menuname))
@@ -2418,7 +2419,7 @@ void OXTButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uin
 	else
 	{
 		uint1 leftmmargin,rightmmargin,topmmargin,bottommmargin;
-		uint1 leftmitemmargin = (uint1)leftmargin,rightmitemmargin = (uint1)rightmargin;
+		uint1 leftmitemmargin,rightmitemmargin;
 		uint1  dividerpadding;
 		uint4  menuitempadding = 0;
 		uint1 dividersize;
@@ -2913,8 +2914,6 @@ void OXTButton::openmenu(Boolean grab)
 		{
 			setmenuhistoryprop(t_chosen_option);
 			
-			uindex_t t_offset = 0;
-            uindex_t t_new_offset = 0;
 			bool t_success = true;
 			
 			OXTAutoProperListRef t_options;

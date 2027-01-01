@@ -87,89 +87,89 @@ protected:
 	static OXTPropertyInfo kProperties[];
 	static OXTObjectPropertyTable kPropertyTable;
 
-    virtual OXTPlatformControlType getcontroltype();
-    virtual OXTPlatformControlPart getcontrolsubpart();
+    virtual OXTPlatformControlType getcontroltype() override;
+    virtual OXTPlatformControlPart getcontrolsubpart() override;
 
 public:
 	OXTCard();
 	OXTCard(const OXTCard &cref);
 	// virtual functions from OXTObject
 	virtual ~OXTCard();
-	virtual Chunk_term gettype() const;
-	virtual const char *gettypestring();
+	virtual Chunk_term gettype() const override;
+	virtual const char *gettypestring() override;
 
-	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const override { return &kPropertyTable; }
 
-	virtual bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
-	virtual bool visit_self(OXTObjectVisitor *p_visitor);
-	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
+	virtual bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor) override;
+	virtual bool visit_self(OXTObjectVisitor *p_visitor) override;
+	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor) override;
 
-	virtual void open();
-	virtual void close();
-	virtual void kfocus();
-	virtual Boolean kfocusnext(Boolean top);
-	virtual Boolean kfocusprev(Boolean bottom);
-	virtual void kunfocus();
-	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
-	virtual Boolean kup(OXTStringRef p_string, KeySym key);
-	virtual Boolean mfocus(int2 x, int2 y);
-	virtual void mfocustake(OXTControl *target);
+	virtual void open() override;
+	virtual void close() override;
+	virtual void kfocus() override;
+	virtual Boolean kfocusnext(Boolean top) override;
+	virtual Boolean kfocusprev(Boolean bottom) override;
+	virtual void kunfocus() override;
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key) override;
+	virtual Boolean kup(OXTStringRef p_string, KeySym key) override;
+	virtual Boolean mfocus(int2 x, int2 y) override;
+	virtual void mfocustake(OXTControl *target) override;
 	// The pointer has hold of the groups that a control is in, and so of the control
 	void holdmfocus(OXTControl *p_control);
-	virtual void munfocus();
-	virtual void mdrag(void);
-	virtual Boolean mdown(uint2 which);
-	virtual Boolean mup(uint2 which, bool p_release);
-	virtual Boolean doubledown(uint2 which);
-	virtual Boolean doubleup(uint2 which);
-	virtual void timer(OXTNameRef mptr, OXTParameter *params);
+	virtual void munfocus() override;
+	virtual void mdrag(void) override;
+	virtual Boolean mdown(uint2 which) override;
+	virtual Boolean mup(uint2 which, bool p_release) override;
+	virtual Boolean doubledown(uint2 which) override;
+	virtual Boolean doubleup(uint2 which) override;
+	virtual void timer(OXTNameRef mptr, OXTParameter *params) override;
 
-	virtual Boolean del(bool p_check_flag);
-	virtual void paste(void);
+	virtual Boolean del(bool p_check_flag) override;
+	virtual void paste(void) override;
 
-	virtual Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *pass_from);
+	virtual Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *pass_from) override;
 	// OXT-Beyond: HyperCard's dynamic path within a stack whose
 	//   hyperTalkCompatible is true (OXTStack::handle): this card, the card a
 	//   handler went to, and those of its backgrounds that the message has
 	//   not been through on p_static_card, the card it came up from (nil for
 	//   a message sent to the stack itself)
 	Exec_stat handledynamic(Handler_type, OXTNameRef, OXTParameter *, OXTCard *p_static_card);
-	virtual void recompute();
+	virtual void recompute() override;
 	
-    virtual void toolchanged(Tool p_new_tool);
+    virtual void toolchanged(Tool p_new_tool) override;
 	
-	virtual void OnAttach();
-	virtual void OnDetach();
+	virtual void OnAttach() override;
+	virtual void OnDetach() override;
     
-	virtual void OnViewTransformChanged();
+	virtual void OnViewTransformChanged() override;
 	
 	// MW-2011-09-20: [[ Collision ]] Compute shape of card.
-	virtual bool lockshape(OXTObjectShape& r_shape);
-	virtual void unlockshape(OXTObjectShape& shape);
+	virtual bool lockshape(OXTObjectShape& r_shape) override;
+	virtual void unlockshape(OXTObjectShape& shape) override;
 
 	// MW-2012-02-14: [[ FontRefs ]] Recompute the font inheritence hierarchy.
-	virtual bool recomputefonts(OXTFontRef parent_font, bool force);
+	virtual bool recomputefonts(OXTFontRef parent_font, bool force) override;
 
 	// MW-2012-06-08: [[ Relayer ]] Move a control to before target.
-	virtual void relayercontrol(OXTControl *p_source, OXTControl *p_target);
-	virtual void relayercontrol_remove(OXTControl *control);
-	virtual void relayercontrol_insert(OXTControl *control, OXTControl *target);
+	virtual void relayercontrol(OXTControl *p_source, OXTControl *p_target) override;
+	virtual void relayercontrol_remove(OXTControl *control) override;
+	virtual void relayercontrol_insert(OXTControl *control, OXTControl *target) override;
 
-	virtual void geometrychanged(const OXTRectangle &p_rect);
+	virtual void geometrychanged(const OXTRectangle &p_rect) override;
 
-    virtual void scheduledelete(bool p_is_child);
+    virtual void scheduledelete(bool p_is_child) override;
     
-    virtual bool isdeletable(bool p_check_flag);
+    virtual bool isdeletable(bool p_check_flag) override;
     
     void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated);
 
 	OXTObject *hittest(int32_t x, int32_t y);
 	
 	// OXTCard functions
-	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
-	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat load(IO_handle stream, uint32_t version) override;
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length) override;
+	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version) override;
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version) override;
 
 	IO_stat saveobjects(IO_handle stream, uint4 p_part, uint32_t p_version) override;
 	IO_stat loadobjects(IO_handle stream, uint32_t version) override;
@@ -184,7 +184,7 @@ public:
 	void clonedata(OXTCard *source);
 	void replacedata(OXTStack *source);
 	Exec_stat relayer(OXTControl *optr, uint2 newlayer);
-	virtual void drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect);
+	virtual void drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect) override;
 	// Put a control that is on top of the card, as its deletion was undone, back where it
 	// was: in that layer, and in the group that it was in or in none
 	void restorecontrol(OXTControl *p_control, uint2 p_layer, uint4 p_group);
@@ -206,8 +206,8 @@ public:
 	void resize(uint2 width, uint2 height);
 	OXTImage *createimage();
 	Boolean removecontrol(OXTControl *cptr, Boolean needredraw, Boolean cf);
-	virtual void takecontrol(OXTControl *p_control);
-	virtual bool dropcontrol(OXTControl *p_control);
+	virtual void takecontrol(OXTControl *p_control) override;
+	virtual bool dropcontrol(OXTControl *p_control) override;
 	void clearfocus(OXTObjptr *oldptr, OXTObjptr *newptr);
 	void erasefocus(OXTObject *p_object);
 	OXTObjptr *newcontrol(OXTControl *cptr, Boolean needredraw);
@@ -378,38 +378,38 @@ public:
 	void GetFormattedRect(OXTExecContext& ctxt, OXTRectangle& r_rect);
 	void GetDefaultButton(OXTExecContext& ctxt, OXTStringRef& r_button);
     
-	virtual void SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
-	virtual void SetForePattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBackPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetTopPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-    virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height);
-    virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef font);
-    virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size);
-    virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
-    virtual void SetTheme(OXTExecContext& ctxt, intenum_t p_theme);
-    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
-    virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width);
-    virtual void Set3D(OXTExecContext& ctxt, bool setting);
+	virtual void SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel) override;
+	virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color) override;
+	virtual void SetForePattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetBackPattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetTopPattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+	virtual void SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pattern) override;
+    virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height) override;
+    virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef font) override;
+    virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size) override;
+    virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style) override;
+    virtual void SetTheme(OXTExecContext& ctxt, intenum_t p_theme) override;
+    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting) override;
+    virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width) override;
+    virtual void Set3D(OXTExecContext& ctxt, bool setting) override;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

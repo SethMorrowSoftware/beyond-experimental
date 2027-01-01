@@ -92,6 +92,14 @@ OXT_PICKLE_BEGIN_RECORD(PickledPart)
 	OXT_PICKLE_ARRAY_OF_UINDEX(numbers, number_count)
 OXT_PICKLE_END_RECORD()
 
+// The shapes have fields of their own and inherit one, as a script's definitions
+// do. offsetof() of those works in every compiler, and the standard leaves it to
+// each (libscript/src/script-module.cpp says the same)
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winvalid-offsetof"
+#endif
+
 OXT_PICKLE_BEGIN_RECORD(PickledText)
 	OXT_PICKLE_STRINGREF(text)
 OXT_PICKLE_END_RECORD()
@@ -99,6 +107,10 @@ OXT_PICKLE_END_RECORD()
 OXT_PICKLE_BEGIN_RECORD(PickledParts)
 	OXT_PICKLE_ARRAY_OF_RECORD(PickledPart, parts, part_count)
 OXT_PICKLE_END_RECORD()
+
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 OXT_PICKLE_BEGIN_VARIANT(PickledShape, kind)
 	OXT_PICKLE_VARIANT_CASE(kPickledShapeKindText, PickledText)

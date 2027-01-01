@@ -24,6 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "parsedef.h"
 #include "exec.h"
+#include "util.h"
 
 #include "mblandroidjava.h"
 
@@ -407,8 +408,36 @@ void OXTJavaFinalize(JNIEnv *env)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar_t *p_buffer, uint32_t p_buffer_length);
-uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, char *p_buffer, uint32_t p_buffer_length);
+uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar_t *p_buffer, uint32_t p_buffer_length)
+{
+	uint32_t t_to_write = OXTU_min(p_string_length, p_buffer_length);
+	if (p_buffer != nil)
+		// (A char has a sign on x86, and a byte of 128 or more has none)
+		for (uint32_t i = 0; i < t_to_write; i++)
+			p_buffer[i] = (uint8_t)p_string[i];
+	else
+		t_to_write = p_string_length;
+
+	return t_to_write;
+}
+
+uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, char *p_buffer, uint32_t p_buffer_length)
+{
+	uint32_t t_to_write = OXTU_min(p_string_length, p_buffer_length);
+	if (p_buffer != nil)
+		for (uint32_t i = 0; i < t_to_write; i++)
+		{
+			if (p_string[i] & 0xFF00)
+				p_buffer[i] = '?';
+			else
+				p_buffer[i] = (char) p_string[i];
+		}
+	else
+		// (How much room it takes: this said none, and uniDecode with "ANSI" gave nothing)
+		t_to_write = p_string_length;
+
+	return t_to_write;
+}
 
 static bool native_to_unicode(const char *p_native, uint32_t p_length, unichar_t *&r_unicode)
 {
@@ -588,7 +617,6 @@ bool OXTJavaStringToNative(JNIEnv *env, jstring p_java_string, char *&r_native)
     uint32_t t_unicode_length = 0;
     
     char *t_native = nil;
-    uint32_t t_length = 0;
     
     if (p_java_string != nil)
         t_unicode_string = env -> GetStringChars(p_java_string, NULL);
@@ -831,7 +859,7 @@ bool OXTJavaFreeMap(JNIEnv *env, jobject p_map)
 
 bool OXTJavaMapPutObjectToObject(JNIEnv *env, jobject p_map, jobject p_key, jobject p_value)
 {
-    jstring t_res = (jstring) env->CallObjectMethod(p_map, s_hash_map_put, p_key, p_value);
+    env->CallObjectMethod(p_map, s_hash_map_put, p_key, p_value);
     // TODO: check for exceptions
     return true;
 }
@@ -1736,7 +1764,7 @@ bool OXTJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_ar
                     t_object = true;
                     break;
 				case kOXTJavaTypeFloat:
-					t_value . f = va_arg(p_args, float);
+					t_value . f = (float)va_arg(p_args, double);
 					t_delete = false;
 					break;
 				case kOXTJavaTypeDouble:
@@ -1755,6 +1783,8 @@ bool OXTJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_ar
 
                     break;
                 }
+                default:
+                    break;
             }
             if (p_global_refs && t_object)
             {

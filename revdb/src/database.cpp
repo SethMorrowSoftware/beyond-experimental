@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "dbdriver.h"
 #ifdef MACOS
 #include <ctype.h>
@@ -35,7 +39,7 @@ char *longtostring(long inValue)
 
 void DBList::add(DBObject *newdbnode) {dblist.push_back(newdbnode);}
 
-int DBList::getsize() {return dblist.size();}
+int DBList::getsize() {return (int)dblist.size();}
 
 void DBList::clear() 
 {

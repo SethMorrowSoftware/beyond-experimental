@@ -526,12 +526,12 @@ void OXTStack::view_render(OXTGContextRef p_target, OXTRectangle p_rect)
 	// scale & position stack redraw rect
 	// update stack region
 	// IM-2014-01-16: [[ StackScale ]] Transform redraw rect to stack coords in all cases
-		OXTRectangle t_update_rect;
-		t_update_rect = OXTRectangleGetTransformedBounds(p_rect, OXTGAffineTransformInvert(m_view_transform));
-		
-		OXTGContextSave(p_target);
-		OXTGContextConcatCTM(p_target, m_view_transform);
-		
+	OXTRectangle t_update_rect;
+	t_update_rect = OXTRectangleGetTransformedBounds(p_rect, OXTGAffineTransformInvert(m_view_transform));
+	
+	OXTGContextSave(p_target);
+	OXTGContextConcatCTM(p_target, m_view_transform);
+	
 	if (view_getfullscreen())
 	{
 		

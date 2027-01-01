@@ -422,7 +422,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_Scroller
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollChanged(JNIEnv *env, jobject object, jint left, jint top)
 {
     OXTAndroidControl *t_control = nil;
-    char *t_url = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))
     {
@@ -442,7 +441,6 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doS
 {
     OXTLog("scrollViewBeginDrag");
     OXTAndroidControl *t_control = nil;
-    char *t_url = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))
         t_control->PostNotifyEvent(OXTM_scroller_begin_drag);
@@ -453,7 +451,6 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doS
 {
     OXTLog("scrollViewEndDrag");
     OXTAndroidControl *t_control = nil;
-    char *t_url = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))
         t_control->PostNotifyEvent(OXTM_scroller_end_drag);

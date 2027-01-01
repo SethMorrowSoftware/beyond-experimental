@@ -688,7 +688,7 @@ EXPECTED = {
         'code com/runrev/android/OpenGLView.start:()V':
             'start() calls startGLES(1), whose code is start()\'s with one branch added: for 1 it makes the '
             'same context, OpenGL ES 1 asked for with no attributes, which this engine draws in; startGLES(3) '
-            'makes the OpenGL ES 3 context an engine built from this tree asks for (mblandroiddc.cpp)',
+            'makes the OpenGL ES 3 context an engine built from this tree asks for (mblandroidopengl.cpp)',
     },
     # oxt-runtimes-0.2.7-rc.6.18b's Runtime/Android/Classes, built here
     # (android_java.py build) from commit b970cad06, the first asset with
@@ -2018,7 +2018,7 @@ def check_named(named, classes, looked_for=()):
 # its source says, startGLES(kOXTAndroidOpenGLESVersion)
 GLES_LIBRARIES = {'libGLESv1_CM.so': 1, 'libGLESv2.so': 2, 'libGLESv3.so': 3}
 GLES_CLASS = 'com/runrev/android/OpenGLView'
-GLES_SOURCE = 'engine/src/mblandroiddc.cpp'
+GLES_SOURCE = 'engine/src/mblandroidopengl.cpp'
 GLES_WITH_VERSION = 'startGLES'
 EGL_CONTEXT_CLIENT_VERSION = 0x3098
 

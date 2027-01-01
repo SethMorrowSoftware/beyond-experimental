@@ -206,7 +206,6 @@ bool OXTListAppendFormat(OXTListRef self, const char *p_format, ...)
 	OXTAssert(nil != p_format);
 
 	bool t_success;
-	t_success = true;
 
 	OXTStringRef t_string;
 	t_string = nil;

@@ -42,13 +42,13 @@ TEST(name, index_equal_string)
             int64_t t_full_index = s_test_indicies[i] + j;
             index_t t_index = (index_t)t_full_index;
             char_t t_index_str[32];
-            sprintf((char *)t_index_str, "%lld", t_full_index);
+            sprintf((char *)t_index_str, "%lld", (long long)t_full_index);
             
             // fprintf(stderr, "%lld, %d\n", t_full_index, t_index);
             
             OXTNewAutoNameRef t_index_name, t_string_name;
             ASSERT_TRUE(OXTNameCreateWithIndex(t_index, &t_index_name));
-            ASSERT_TRUE(OXTNameCreateWithNativeChars(t_index_str, strlen((char *)t_index_str), &t_string_name));
+            ASSERT_TRUE(OXTNameCreateWithNativeChars(t_index_str, (uindex_t)strlen((char *)t_index_str), &t_string_name));
             // fprintf(stderr, "%s, %s\n", OXTStringGetCString(OXTNameGetString(*t_index_name)), OXTStringGetCString(OXTNameGetString(*t_string_name)));
             ASSERT_EQ(*t_index_name, *t_string_name);
         }
@@ -110,7 +110,7 @@ TEST(name, distinct_string)
     OXTNewAutoNameRef t_names[s_test_name_count];
     for(size_t i = 0; i < s_test_name_count; i++)
     {
-        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
+        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], (uindex_t)strlen(s_test_names[i]), &t_names[i]));
         for(size_t j = 0; j < i; j++)
             ASSERT_NE(*t_names[i], *t_names[j]);
     }
@@ -132,7 +132,7 @@ TEST(name, equal_string)
     OXTNewAutoNameRef t_names[s_test_name_count];
     for(size_t i = 0; i < s_test_name_count; i++)
     {
-        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
+        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], (uindex_t)strlen(s_test_names[i]), &t_names[i]));
     }
     for(size_t i = 0; i < s_test_name_count / 2; i++)
     {
@@ -156,7 +156,7 @@ TEST(name, equiv_string)
     OXTNewAutoNameRef t_names[s_test_name_count];
     for(size_t i = 0; i < s_test_name_count; i++)
     {
-        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
+        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], (uindex_t)strlen(s_test_names[i]), &t_names[i]));
     }
     for(size_t i = 0; i < s_test_name_count / 2; i++)
     {

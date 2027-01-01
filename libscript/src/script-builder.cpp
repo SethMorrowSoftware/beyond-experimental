@@ -1540,7 +1540,7 @@ void OXTScriptEndHandlerInModule(OXTScriptModuleBuilderRef self)
         
         __emit_position(self, t_pos_address_offset + t_address, self -> instructions[i] . file, self -> instructions[i] . line);
         
-        __emit_bytecode_byte(self, (uint8_t)(t_op | (OXTMin(t_arity, kOXTScriptBytecodeOpArityMax) << kOXTScriptBytecodeOpArityShift)));
+        __emit_bytecode_byte(self, (uint8_t)(t_op | (OXTMin(t_arity, (uindex_t)kOXTScriptBytecodeOpArityMax) << kOXTScriptBytecodeOpArityShift)));
         
         if (t_arity >= kOXTScriptBytecodeOpArityMax)
             __emit_bytecode_byte(self, uint8_t(t_arity - kOXTScriptBytecodeOpArityMax));

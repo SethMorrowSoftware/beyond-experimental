@@ -195,7 +195,7 @@ bool OXTChunkGetExtentsByExpressionInRange(bool p_strict, bool p_boundary_start,
         
         // If the range extends beyond the number of chunks, the end index is out of range unless we are
         // looking for an end boundary, in which case it can exceed the end index by 1.
-        if (p_first + t_chunk_count > t_count + 1 || (!p_boundary_end && p_first + t_chunk_count == t_count + 1))
+        if ((uinteger_t)(p_first + t_chunk_count) > t_count + 1 || (!p_boundary_end && (uinteger_t)(p_first + t_chunk_count) == t_count + 1))
             return false;
     }
     

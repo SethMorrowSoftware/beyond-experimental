@@ -1119,6 +1119,7 @@ Parse_stat OXTProperty::parse(OXTScriptPoint &sp, Boolean the)
 			}
 			break;
 		}
+		[[fallthrough]];
 	case P_BRUSH_COLOR:
 	case P_DONT_USE_QT:
 	case P_BRUSH_BACK_COLOR:
@@ -1172,6 +1173,7 @@ Parse_stat OXTProperty::parse(OXTScriptPoint &sp, Boolean the)
 			}
 		}
 		sp.backup();
+		[[fallthrough]];
 	default:
         if (sp.next(type) == PS_NORMAL)
         {
@@ -1601,7 +1603,7 @@ void OXTProperty::eval_global_property_ctxt(OXTExecContext& ctxt, OXTExecValue& 
 
 void OXTProperty::eval_object_property_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
-	Properties t_prop;
+	Properties t_prop = P_UNDEFINED;
 	OXTNewAutoNameRef t_prop_name, t_index_name;
     
     bool t_success;
@@ -1697,7 +1699,6 @@ void OXTProperty::set_object_property(OXTExecContext& ctxt, OXTExecValue p_value
         return;
 	
     bool t_success;
-    t_success = true;
     
 	if (t_prop == P_CUSTOM)
 	{

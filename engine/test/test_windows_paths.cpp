@@ -42,7 +42,7 @@ static std::string Text(OXTStringRef p_string)
 static OXTStringRef Path(const std::string& p_path)
 {
 	OXTStringRef t_path = nil;
-	/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_path.data(), p_path.size(),
+	/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)p_path.data(), (uindex_t)p_path.size(),
 			kOXTStringEncodingUTF8, false, t_path);
 	return t_path;
 }

@@ -166,7 +166,7 @@ bool OXTScreenDC::transformimagecolors(OXTColorTransformRef p_transform, OXTImag
 	if (!OXTuselcms)
 		return false;
 
-	for(int32_t i = 0; i < p_image -> height; i++)
+	for(uint32_t i = 0; i < p_image -> height; i++)
 	{
 		void *t_scanline;
 		t_scanline = (uint8_t*)p_image -> data + i * p_image -> stride;

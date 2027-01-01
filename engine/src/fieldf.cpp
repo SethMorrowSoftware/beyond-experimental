@@ -1094,7 +1094,6 @@ void OXTField::centerfound()
 	removecursor();
 	findex_t fstart = foundoffset;
 	findex_t fend = foundoffset + foundlength;
-	fstart = foundoffset;
 	OXTParagraph *foundpgptr = indextoparagraph(paragraphs, fstart, fend);
 	fstart += (fend - fstart) >> 1;
 	coord_t x, smally;

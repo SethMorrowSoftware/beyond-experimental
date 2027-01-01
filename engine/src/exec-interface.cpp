@@ -3207,7 +3207,7 @@ void OXTInterfaceExecClone(OXTExecContext& ctxt, OXTObject *p_target, OXTStringR
 				/* UNCHECKED */ ctxt.ConvertToString(*t_short_name, &t_short_name_str);
 				OXTAutoStringRef t_new_name;
 				OXTStringMutableCopy(*t_short_name_str, &t_new_name);
-				OXTStringPrependNativeChars(*t_new_name, (const char_t *)OXTcopystring, strlen(OXTcopystring));
+				OXTStringPrependNativeChars(*t_new_name, (const char_t *)OXTcopystring, OXTCStringLength(OXTcopystring));
 				t_object->setstringprop(ctxt, 0, P_NAME, False, *t_new_name);
 			}
 			OXTDefaultStackSet((OXTStack *)t_object);
@@ -3249,6 +3249,7 @@ void OXTInterfaceExecClone(OXTExecContext& ctxt, OXTObject *p_target, OXTStringR
 			t_object = nil;
 			break;
 		}
+		[[fallthrough]];
 	case CT_BUTTON:
 	case CT_FIELD:
 	case CT_IMAGE:
@@ -3866,7 +3867,7 @@ void OXTInterfaceExportBitmap(OXTExecContext &ctxt, OXTImageBitmap *p_bitmap, in
         t_success = false;
     
     if (t_success)
-        t_autobuffer.Give((char_t*)t_buffer, t_size);
+        t_autobuffer.Give((char_t*)t_buffer, (uindex_t)t_size);
 
     if (t_success)
         t_success = t_autobuffer.CreateDataAndRelease(r_data);
@@ -4333,14 +4334,11 @@ void OXTInterfaceExecGo(OXTExecContext& ctxt, OXTCard *p_card, OXTStringRef p_wi
 	OXTStack *oldstack = NULL;
 	if (p_window != nil || p_this_stack)
 	{
-		Window w = NULL;
 		if (p_this_stack)
-		{
 			oldstack = OXTDefaultStackGet();
-			w = oldstack->getwindow();
-		}
 		else
 		{
+			Window w = NULL;
 			uint4 win;
             // SN-2015-01-07: [[ iOS-64bit ]] Update to uinttowindow
             if (OXTU_stoui4(p_window, win) && OXTscreen->uinttowindow(win, w))

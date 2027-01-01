@@ -798,7 +798,7 @@ static bool configureSerialPort(int sRefNum)
     /* UNCHECKED */ OXTStringSplit(OXTFilesFileSettings() . serial_control, OXTSTR(" "), nil, kOXTCompareExact, &t_settings);
     uindex_t nsettings = OXTArrayGetCount(*t_settings);
     
-    for (int i = 0 ; i < nsettings ; i++)
+    for (uindex_t i = 0 ; i < nsettings ; i++)
     {
         // Note: 't_settings' is an array of strings
         OXTValueRef t_settingval = nil;
@@ -976,26 +976,7 @@ static void parseSerialControlStr(OXTStringRef set, struct termios *theTermios);
 static UnicodeToTextInfo unicodeconvertors[32];
 static TextToUnicodeInfo texttounicodeinfo;
 static TextToUnicodeInfo *texttounicodeconvertor = NULL;
-static UnicodeToTextInfo utf8totextinfo;
-static TextToUnicodeInfo texttoutf8info;
 
-///////////////////////////////////////////////////////////////////////////////
-
-static void init_utf8_converters(void)
-{
-	if (texttoutf8info != nil)
-		return;
-	
-	memset(unicodeconvertors, 0, sizeof(unicodeconvertors));
-	UnicodeMapping ucmapping;
-	ucmapping.unicodeEncoding = CreateTextEncoding(kTextEncodingUnicodeDefault,
-												   kTextEncodingDefaultVariant,
-												   kUnicodeUTF8Format);
-	ucmapping.otherEncoding = kTextEncodingMacRoman;
-	ucmapping.mappingVersion = -1;
-	CreateTextToUnicodeInfo(&ucmapping, &texttoutf8info);
-	CreateUnicodeToTextInfo(&ucmapping, &utf8totextinfo);
-}
 ///////////////////////////////////////////////////////////////////////////////
 
 /********************************************************************/
@@ -1292,9 +1273,7 @@ static OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref)
 
 void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
 {
-	OSErr t_err;
 	CloseResFile(p_ref);
-	t_err = ResError();
 }
 
 bool OXTS_mac_openresourcefile_with_path(OXTStringRef p_path, SInt8 p_permissions, bool p_create, ResFileRefNum& r_fileref_num, OXTStringRef& r_error)
@@ -1944,7 +1923,7 @@ struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMac
                 errno = ResError();
                 t_success = false;
             }
-            for (uindex_t i = 1; t_success && i <= typeCount; i++)
+            for (short i = 1; t_success && i <= typeCount; i++)
             {
                 Get1IndType(&type, i);
                 if (ResError() != noErr || type == 0)
@@ -2651,9 +2630,6 @@ static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolde
     if (t_os_status != noErr)
         return false;
     
-    uint4 t_entry_count;
-    t_entry_count = 0;
-    
     ItemCount t_max_objects, t_actual_objects;
     t_max_objects = CATALOG_MAX_ENTRIES;
     t_actual_objects = 0;
@@ -2702,11 +2678,9 @@ static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolde
             t_permissions = (FSPermissionInfo *)&(t_catalog_infos[t_i] . permissions);
             
             uint32_t t_creator;
-            uint32_t t_type;
             char t_filetype[9];
             
             t_creator = 0;
-            t_type = 0;
             
             if (!t_is_entry_folder)
             {
@@ -2838,9 +2812,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         
         OXTMacReadOSVersion();
 		
-        init_utf8_converters();
-        //
-        
         OXTAutoStringRef dptr; // Check to see if this can ever happen anymore - if not, remove
         if (!GetCurrentFolder(&dptr))
 			dptr = kOXTEmptyString;
@@ -2899,8 +2870,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
                 DisposeUnicodeToTextInfo(&unicodeconvertors[i]);
         if (texttounicodeconvertor)
             DisposeTextToUnicodeInfo(texttounicodeconvertor);
-        DisposeTextToUnicodeInfo(&texttoutf8info);
-        DisposeUnicodeToTextInfo(&utf8totextinfo);
         
         for (i = 0; i< osancomponents; i++)
         {
@@ -3405,8 +3374,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         if (!OXTListCreateMutable('\n', &t_list))
             return false;
         
-        uint2 portCount = 0;
-        
         bool t_success = true;
         if (SerialPortIterator != 0)
         {
@@ -3442,7 +3409,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
                     t_success = OXTListAppend(*t_list, *t_result_string);
                 
                 IOObjectRelease(thePort);
-                portCount++;
             }
             IOObjectRelease(SerialPortIterator);
         }
@@ -3555,7 +3521,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
             if (!GetCurrentFolder(&t_folder))
 				t_folder = kOXTEmptyString;
             
-            OXTAutoStringRef t_resolved;
             if (!OXTStringMutableCopy(*t_folder, &t_fullpath) ||
                 !OXTStringAppendChar(*t_fullpath, '/') ||
                 !OXTStringAppend(*t_fullpath, *t_tilde_path))
@@ -3879,7 +3844,7 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         {
 //            (const char *s, uint4 len, char *d, uint4 destbufferlength, uint4 &destlen, uint1 charset)
             // MW-2012-06-14: [[ Bug ]] If used for charset 0 before any other, causes a crash.
-            static int oldcharset = -1;
+            static uint32_t oldcharset = UINT32_MAX;
             if (!p_buffer_length)
             {
                 return p_string_length << 1;

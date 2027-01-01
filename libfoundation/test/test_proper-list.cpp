@@ -29,13 +29,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 TEST(properlist, createwithforeignvalues_bridgable)
 {
-    float t_floats[] = { 1.1, 2.1, 3.1, 5, 10 };
+    float t_floats[] = { 1.1f, 2.1f, 3.1f, 5, 10 };
     size_t t_float_count = sizeof(t_floats) / sizeof(t_floats[0]);
     
     OXTAutoProperListRef t_float_list;
     ASSERT_TRUE(OXTProperListCreateWithForeignValues(kOXTFloatTypeInfo, OXTMakeSpan(t_floats), &t_float_list));
     ASSERT_EQ(OXTProperListGetLength(*t_float_list), t_float_count);
-    for(size_t i = 0; i < t_float_count; i++)
+    for(uindex_t i = 0; i < t_float_count; i++)
     {
         OXTValueRef t_element = OXTProperListFetchElementAtIndex(*t_float_list, i);
         ASSERT_EQ(OXTValueGetTypeInfo(t_element), kOXTNumberTypeInfo);
@@ -48,14 +48,14 @@ TEST(properlist, createwithforeignvalues_bridgable)
 
 TEST(properlist, createwithforeignvalues_unbridgable)
 {
-    float t_floats[] = { 1.1, 2.1, 3.1, 5, 10 };
+    float t_floats[] = { 1.1f, 2.1f, 3.1f, 5, 10 };
     void *t_pointers[] = { nullptr, &t_floats[1], nullptr, &t_floats[2] };
     size_t t_pointer_count = sizeof(t_pointers) / sizeof(t_pointers[0]);
     
     OXTAutoProperListRef t_pointer_list;
     ASSERT_TRUE(OXTProperListCreateWithForeignValues(kOXTPointerTypeInfo, OXTMakeSpan(t_pointers), &t_pointer_list));
     ASSERT_EQ(OXTProperListGetLength(*t_pointer_list), t_pointer_count);
-    for(size_t i = 0; i < t_pointer_count; i++)
+    for(uindex_t i = 0; i < t_pointer_count; i++)
     {
         OXTValueRef t_element = OXTProperListFetchElementAtIndex(*t_pointer_list, i);
         ASSERT_EQ(OXTValueGetTypeInfo(t_element), kOXTPointerTypeInfo);

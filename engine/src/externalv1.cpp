@@ -1359,7 +1359,7 @@ OXTExternalError OXTExternalContextEvaluate(const char *p_expression, unsigned i
 {
     OXTAutoStringRef t_expr;
     // SN-2014-07-01: [[ ExternalsApiV6 ]] p_expression now evaluated as UTF-8
-	if (!OXTStringCreateWithBytes((byte_t*)p_expression, strlen(p_expression), kOXTStringEncodingUTF8, false, &t_expr))
+	if (!OXTStringCreateWithBytes((byte_t*)p_expression, OXTCStringLength(p_expression), kOXTStringEncodingUTF8, false, &t_expr))
 		return kOXTExternalErrorOutOfMemory;
 	
 	OXTExecContext *t_caller = OXTScriptCaller::Get();
@@ -1388,7 +1388,7 @@ OXTExternalError OXTExternalContextExecute(const char *p_commands, unsigned int 
 {
 	OXTAutoStringRef t_expr;
     // SN-2014-07-01: [[ ExternalsApiV6 ]] p_commands now evaluated as UTF-8
-	if (!OXTStringCreateWithBytes((byte_t*)p_commands, strlen(p_commands), kOXTStringEncodingUTF8, false, &t_expr))
+	if (!OXTStringCreateWithBytes((byte_t*)p_commands, OXTCStringLength(p_commands), kOXTStringEncodingUTF8, false, &t_expr))
 		return kOXTExternalErrorOutOfMemory;
 	
 	OXTExecContext *t_caller = OXTScriptCaller::Get();
@@ -1565,7 +1565,7 @@ static OXTExternalError OXTExternalVariableStore(OXTExternalVariableRef var, OXT
     {
         OXTAutoStringRef t_stringref;
         
-        if (!OXTStringCreateWithBytes(*(byte_t**)p_value, strlen(*(char**)p_value), kOXTStringEncodingUTF8, false, &t_stringref))
+        if (!OXTStringCreateWithBytes(*(byte_t**)p_value, OXTCStringLength(*(char**)p_value), kOXTStringEncodingUTF8, false, &t_stringref))
             return kOXTExternalErrorOutOfMemory;
         
         return var -> SetString(*t_stringref);
@@ -1972,7 +1972,7 @@ static OXTExternalError OXTExternalVariableAppend(OXTExternalVariableRef var, OX
     {
         OXTAutoStringRef t_stringref;
         
-        if (!OXTStringCreateWithBytes(*(byte_t**)p_value, strlen(*(char**)p_value), kOXTStringEncodingUTF8, false, &t_stringref))
+        if (!OXTStringCreateWithBytes(*(byte_t**)p_value, OXTCStringLength(*(char**)p_value), kOXTStringEncodingUTF8, false, &t_stringref))
             return kOXTExternalErrorOutOfMemory;
         
         return var -> AppendString(p_options, *t_stringref);
@@ -2183,7 +2183,7 @@ static OXTExternalError OXTExternalVariableIterateKeys(OXTExternalVariableRef va
             case kOXTExternalValueOptionAsString:
                 if (!OXTStringConvertToCString(t_key_as_string, t_key_as_cstring))
                     return kOXTExternalErrorOutOfMemory;
-                *(OXTString *)p_key = OXTString(t_key_as_cstring, strlen(t_key_as_cstring));
+                *(OXTString *)p_key = OXTString(t_key_as_cstring, OXTCStringLength(t_key_as_cstring));
                 return kOXTExternalErrorNone;
                 
             case kOXTExternalValueOptionAsCString:
@@ -2251,7 +2251,7 @@ static OXTExternalError OXTExternalVariableRemoveKey(OXTExternalVariableRef var,
         return kOXTExternalErrorInvalidValueType;
     
     OXTAutoStringRef t_key_as_string;
-    if (!OXTStringCreateWithBytes(*(byte_t**)p_key, strlen(*(char**)p_key), t_encoding, false, &t_key_as_string)
+    if (!OXTStringCreateWithBytes(*(byte_t**)p_key, OXTCStringLength(*(char**)p_key), t_encoding, false, &t_key_as_string)
             || !OXTNameCreate(*t_key_as_string, &t_name))
         return kOXTExternalErrorOutOfMemory;
     
@@ -2313,7 +2313,7 @@ static OXTExternalError OXTExternalVariableLookupKey(OXTExternalVariableRef var,
         return kOXTExternalErrorInvalidValueType;
 
     OXTAutoStringRef t_key_as_string;
-    if (!OXTStringCreateWithBytes(*(byte_t**)p_key, strlen(*(char**)p_key), t_encoding, false, &t_key_as_string)
+    if (!OXTStringCreateWithBytes(*(byte_t**)p_key, OXTCStringLength(*(char**)p_key), t_encoding, false, &t_key_as_string)
             || !OXTNameCreate(*t_key_as_string, &t_name))
         return kOXTExternalErrorOutOfMemory;
     
@@ -2360,7 +2360,7 @@ static OXTExternalError OXTExternalObjectResolve(const char *p_long_id, OXTExter
 	// MW-2014-01-22: [[ CompatV1 ]] Convert the long id to a stringref.
     // SN-2014-07-01: [[ ExternalsApiV6 ]] p_long_id now UTF8-encoded
 	OXTAutoStringRef t_long_id_ref;
-	if (!OXTStringCreateWithBytes((byte_t*)p_long_id, strlen(p_long_id), kOXTStringEncodingUTF8, false, &t_long_id_ref))
+	if (!OXTStringCreateWithBytes((byte_t*)p_long_id, OXTCStringLength(p_long_id), kOXTStringEncodingUTF8, false, &t_long_id_ref))
 		return kOXTExternalErrorOutOfMemory;
 	
 	// Create a script point with the value are setting the property to
@@ -2486,7 +2486,7 @@ static OXTExternalError OXTExternalObjectDispatch(OXTExternalObjectRef p_object,
 	t_message_as_name = nil;
 	if (t_error == kOXTExternalErrorNone)
         // SN-2014-07-01: [[ ExternalsApiV6 ]] p_message is now UTF8-encoded
-		if (!OXTStringCreateWithBytes((byte_t*)p_message, strlen(p_message), kOXTStringEncodingUTF8, false, &t_message_as_string)
+		if (!OXTStringCreateWithBytes((byte_t*)p_message, OXTCStringLength(p_message), kOXTStringEncodingUTF8, false, &t_message_as_string)
                 || !OXTNameCreate(*t_message_as_string, t_message_as_name))
 			t_error = kOXTExternalErrorOutOfMemory;
 
@@ -2568,9 +2568,9 @@ static OXTExternalError OXTExternalObjectSet(OXTExternalObjectRef p_object, unsi
     
     OXTAutoStringRef t_name;
     OXTAutoStringRef t_key;
-    if (!OXTStringCreateWithBytes((byte_t*)p_name, strlen(p_name), kOXTStringEncodingUTF8, false, &t_name))
+    if (!OXTStringCreateWithBytes((byte_t*)p_name, OXTCStringLength(p_name), kOXTStringEncodingUTF8, false, &t_name))
         return kOXTExternalErrorOutOfMemory;
-    if (p_key != nil && OXTStringCreateWithBytes((byte_t*)p_key, strlen(p_key), kOXTStringEncodingUTF8, false, &t_key))
+    if (p_key != nil && OXTStringCreateWithBytes((byte_t*)p_key, OXTCStringLength(p_key), kOXTStringEncodingUTF8, false, &t_key))
         return kOXTExternalErrorOutOfMemory;
 	
 	Properties t_prop;
@@ -2649,9 +2649,9 @@ static OXTExternalError OXTExternalObjectGet(OXTExternalObjectRef p_object, unsi
     
     OXTAutoStringRef t_name;
     OXTAutoStringRef t_key;
-    if (!OXTStringCreateWithBytes((byte_t*)p_name, strlen(p_name), kOXTStringEncodingUTF8, false, &t_name))
+    if (!OXTStringCreateWithBytes((byte_t*)p_name, OXTCStringLength(p_name), kOXTStringEncodingUTF8, false, &t_name))
         return kOXTExternalErrorOutOfMemory;
-    if (p_key != nil && OXTStringCreateWithBytes((byte_t*)p_key, strlen(p_key), kOXTStringEncodingUTF8, false, &t_key))
+    if (p_key != nil && OXTStringCreateWithBytes((byte_t*)p_key, OXTCStringLength(p_key), kOXTStringEncodingUTF8, false, &t_key))
         return kOXTExternalErrorOutOfMemory;
 	
 	Properties t_prop;

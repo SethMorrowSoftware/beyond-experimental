@@ -174,7 +174,7 @@ class XMLDocumentList
 		VXMLDocList::iterator theIterator;
 		for (theIterator = doclist.begin(); theIterator != doclist.end(); theIterator++){
 			CXMLDocument *curobject = (CXMLDocument *)(*theIterator);
-			if (curobject->GetID() == fid){
+			if (curobject->GetID() == (unsigned int)fid){
 				delete curobject;
 				doclist.erase(theIterator);
 				return True;
@@ -188,13 +188,13 @@ class XMLDocumentList
 		VXMLDocList::iterator theIterator;
 		for (theIterator = doclist.begin(); theIterator != doclist.end(); theIterator++){
 			CXMLDocument *curobject = (CXMLDocument *)(*theIterator);
-			if (curobject->GetID() == fid)
+			if (curobject->GetID() == (unsigned int)fid)
 				return curobject;
 		}		
 		return NULL;
 	}
 	//return size of list
-	int getsize() {return doclist.size();}
+	int getsize() {return (int)doclist.size();}
 	//add xml document to list
 	void add(CXMLDocument *newxmldoc) {doclist.push_back(newxmldoc);}
 	protected:
@@ -262,10 +262,10 @@ void CB_startElement(const char *name, const char **attributes)
 	if (attributes) {
 		const char **cur;
 		for(cur = attributes; cur && *cur; cur++) {
-			util_concatstring((char *)*cur, strlen(*cur), buffer, buflen , bufsize);
+			util_concatstring((char *)*cur, (int)strlen(*cur), buffer, buflen , bufsize);
 			util_concatstring(",", 1 ,buffer, buflen , bufsize);
 			cur++;
-			util_concatstring((char *)*cur, strlen(*cur), buffer, buflen , bufsize);
+			util_concatstring((char *)*cur, (int)strlen(*cur), buffer, buflen , bufsize);
 			util_concatstring("\n", 1 ,buffer, buflen , bufsize);
 		}
 	}
@@ -437,13 +437,13 @@ static char *revxml_path_for_libxml(const char *p_path)
 static int computehash(char *keystr)
 {
 	unsigned int value = 0;
-	int length = strlen(keystr);
+	int length = (int)strlen(keystr);
 	const char *sptr = keystr;
 	while (length--){
 		value += tolower(*sptr++);
 		value = value * 3;
 	}
-	return value & 96000 -1;
+	return value & (96000 - 1);
 }
 #else
 extern int computehash(char *keystr);
@@ -540,7 +540,7 @@ void XML_Init(char *args[], int nargs, char **retstring,
 	strlwr(buffer);
 	
 	_strrev(buffer);
-	int keylen = strlen(buffer);
+	int keylen = (int)strlen(buffer);
 	if (simpleparse(keylen,5,40) == True || littlecheat == True)
 	{*retstring = istrdup("FALSE"); free(buffer);return;}
 	for (count=0;count<keylen;count++) 
@@ -550,18 +550,19 @@ void XML_Init(char *args[], int nargs, char **retstring,
 			return;
 		}
 		else buffer[count] = lencode[buffer[count]-97];
-		passkey = computehash(buffer);
-		free(buffer);
-		if (atoi(args[1]) == passkey || REVXMLinited == True) {
-			*retstring = istrdup("TRUE");
-			REVXMLinited = True;
-		}
-		else {
-			*retstring = istrdup("FALSE");
-			littlecheat = True;
-		}
+	passkey = computehash(buffer);
+	free(buffer);
+	if (atoi(args[1]) == passkey || REVXMLinited == True) {
+		*retstring = istrdup("TRUE");
+		REVXMLinited = True;
 	}
-	else *error = True; *retstring = (char *)calloc(1, 1);
+	else {
+		*retstring = istrdup("FALSE");
+		littlecheat = True;
+	}
+	}
+	else *error = True;
+	*retstring = (char *)calloc(1, 1);
 }
 
 //------------------------------------DOCUMENT CALLBACKS--------------------------------------
@@ -598,7 +599,7 @@ void XML_NewDocument(char *args[], int nargs, char **retstring,
 			sendmessages = util_strnicmp(args[3],"TRUE",4) == 0;
 		CXMLDocument::allowcallbacks = sendmessages;
 		CXMLDocument::buildtree = buildtree;
-		if (newdoc->Read(args[0],strlen(args[0]),wellformed)){
+		if (newdoc->Read(args[0],(unsigned long)strlen(args[0]),wellformed)){
 			if (CXMLDocument::buildtree){
 				doclist.add(newdoc);
 				unsigned int docid = newdoc->GetID();
@@ -663,7 +664,7 @@ void XML_AddDTD(char *args[], int nargs, char **retstring,
             CXMLDocument *tdoc = doclist.find(docid);
             if (!tdoc)
                 result = istrdup(xmlerrors[XMLERR_BADDOCID]);
-            else  if (!tdoc->AddDTD(args[1], strlen(args[1]))) {
+            else  if (!tdoc->AddDTD(args[1], (unsigned long)strlen(args[1]))) {
                 result = (char *)malloc(1024);
                 sprintf(result,"%s\n%s",xmlerrors[XMLERR_BADDTD],tdoc->GetError());
             }
@@ -693,7 +694,7 @@ void XML_ValidateDTD(char *args[], int nargs, char **retstring,
 			CXMLDocument *tdoc = doclist.find(docid);
 			if (!tdoc)
 					result = istrdup(xmlerrors[XMLERR_BADDOCID]);
-			else  if (!tdoc->ValidateDTD(args[1], strlen(args[1]))) {
+			else  if (!tdoc->ValidateDTD(args[1], (unsigned long)strlen(args[1]))) {
 					result = (char *)malloc(1024);
 					sprintf(result,"%s\n%s",xmlerrors[XMLERR_BADDTD],tdoc->GetError());
 			}
@@ -930,7 +931,7 @@ void XML_Documents(char *args[], int nargs, char **retstring,
 			char idbuffer[INTSTRSIZE];
 			sprintf(idbuffer,"%d",tdoc->GetID());
 			strcat(result,idbuffer);
-			if (++numdocs != vdoclist->size())
+			if (++numdocs != (int)vdoclist->size())
 				strcat(result,"\n");
 		}
 	}
@@ -1377,7 +1378,7 @@ void XML_AddXML(char *args[], int nargs, char **retstring,
 				//   (only SAX messages), the parse made no root element to copy.
 				Bool t_buildtree = CXMLDocument::buildtree;
 				CXMLDocument::buildtree = True;
-				Bool t_parsed = tnewdoc.Read(args[2],strlen(args[2]),False);
+				Bool t_parsed = tnewdoc.Read(args[2],(unsigned long)strlen(args[2]),False);
 				CXMLDocument::buildtree = t_buildtree;
 				if (!t_parsed)
                 {
@@ -1909,7 +1910,7 @@ void XML_Children(char *args[], int nargs, char **retstring,
 				int itemseplen,bufsize = 0,buflen = 0;
 				Bool bracketflag = False;
 				itemsep = args[2];
-				itemseplen = strlen(itemsep);
+				itemseplen = (int)strlen(itemsep);
 				if (*args[3])
 					childfilter = args[3];
 				bracketflag = util_strnicmp(args[4],"TRUE",4) == 0;
@@ -1923,10 +1924,10 @@ void XML_Children(char *args[], int nargs, char **retstring,
 				{
 						CXMLElement *curelement = tenum.GetElement();
 						if (!curelement->IsTextNode())
-							util_concatstring(curelement->GetName(), strlen(curelement->GetName()), result, buflen , bufsize);
+							util_concatstring(curelement->GetName(), (int)strlen(curelement->GetName()), result, buflen , bufsize);
 						if (bracketflag) {
 							sprintf(subscriptbuf,"[%d]",curelement->GetIndex());
-							util_concatstring(subscriptbuf, strlen(subscriptbuf),
+							util_concatstring(subscriptbuf, (int)strlen(subscriptbuf),
 								result, buflen , bufsize);
 						}
 						util_concatstring(itemsep, itemseplen,result, buflen , bufsize);
@@ -1980,9 +1981,9 @@ void XML_Tree(char *args[], int nargs, char **retstring,
 				char *itemsep,*padsep;
 				Bool bracketflag = False;
 				itemsep = args[2];
-				itemseplen = strlen(itemsep);
+				itemseplen = (int)strlen(itemsep);
 				padsep = args[3];
-				padseplen = strlen(padsep);
+				padseplen = (int)strlen(padsep);
 				bracketflag = util_strnicmp(args[4],"TRUE",4) == 0;
 				maxdepth = atoi(args[5]);
 				char subscriptbuf[INTSTRSIZE + 2];
@@ -2002,14 +2003,14 @@ void XML_Tree(char *args[], int nargs, char **retstring,
 						int npad = tenum.GetDepth();
 						for (i = 0; i < npad; i++)
 							util_concatstring(padsep, padseplen, result, buflen, bufsize);
-						util_concatstring(curelement->GetName(), strlen(curelement->GetName()), 
+						util_concatstring(curelement->GetName(), (int)strlen(curelement->GetName()), 
 							result, buflen , bufsize);
 
 						
 
 						if (bracketflag) {
 							sprintf(subscriptbuf,"[%d]", curelement->GetIndex());
-							util_concatstring(subscriptbuf, strlen(subscriptbuf),
+							util_concatstring(subscriptbuf, (int)strlen(subscriptbuf),
 								result, buflen , bufsize);
 						}
 						util_concatstring(itemsep, itemseplen, result, buflen, bufsize);
@@ -2072,9 +2073,9 @@ void XML_ListOfChildText(char *args[], int nargs, char **retstring,
 				int itemseplen, maxdepth, lineseplen, bufsize = 0,buflen = 0;
 				char *itemsep,*linesep;
 				itemsep = args[2];
-				itemseplen = strlen(itemsep);
+				itemseplen = (int)strlen(itemsep);
 				linesep = args[3];
-				lineseplen = strlen(linesep);
+				lineseplen = (int)strlen(linesep);
 				
 				// OK-2007-01-10 : Added ability to return paths of children
 				pathType t_path_type;
@@ -2098,15 +2099,15 @@ void XML_ListOfChildText(char *args[], int nargs, char **retstring,
 
 						// OK-2007-01-10 : Added ability to return full paths of children
 						if (t_path_type == pathTypeNameOnly)
-							util_concatstring(curelement -> GetName(), strlen(curelement -> GetName()), result, buflen, bufsize);
+							util_concatstring(curelement -> GetName(), (int)strlen(curelement -> GetName()), result, buflen, bufsize);
 						else if (t_path_type == pathTypeNameWithCount)
 						{
-							util_concatstring(curelement -> GetName(), strlen(curelement -> GetName()), result, buflen, bufsize);
+							util_concatstring(curelement -> GetName(), (int)strlen(curelement -> GetName()), result, buflen, bufsize);
 							sprintf(subscriptbuf,"[%d]",curelement -> GetIndex());
-							util_concatstring(subscriptbuf, strlen(subscriptbuf), result, buflen , bufsize);
+							util_concatstring(subscriptbuf, (int)strlen(subscriptbuf), result, buflen , bufsize);
 						}
 						else if (t_path_type == pathTypeFull)
-							util_concatstring(curelement -> GetPath(), strlen(curelement -> GetPath()), result, buflen, bufsize);
+							util_concatstring(curelement -> GetPath(), (int)strlen(curelement -> GetPath()), result, buflen, bufsize);
 						else if (t_path_type == pathTypeRelative)
 						{
 							char *t_full_path;
@@ -2115,14 +2116,14 @@ void XML_ListOfChildText(char *args[], int nargs, char **retstring,
 							char *t_relative_path;
 							t_relative_path = t_full_path + strlen(telement . GetPath()) + 1;
 
-							util_concatstring(t_relative_path, strlen(t_relative_path), result, buflen, bufsize);
+							util_concatstring(t_relative_path, (int)strlen(t_relative_path), result, buflen, bufsize);
 						}
 
 						util_concatstring(itemsep, itemseplen, result, buflen , bufsize);
 						char *tcontent = curelement->GetContent(True);
 
 						if (tcontent)
-							util_concatstring(tcontent,  strlen(tcontent), result, buflen , bufsize);
+							util_concatstring(tcontent,  (int)strlen(tcontent), result, buflen , bufsize);
 
 						util_concatstring(linesep, lineseplen, result, buflen, bufsize);
 						
@@ -2286,16 +2287,16 @@ void XML_ListOfAttributes(char *args[], int nargs, char **retstring,
 				int itemseplen, lineseplen, bufsize = 0,buflen = 0;
 				char *itemsep,*linesep;
 				itemsep = args[2];
-				itemseplen = strlen(itemsep);
+				itemseplen = (int)strlen(itemsep);
 				linesep = args[3];
-				lineseplen = strlen(linesep);
+				lineseplen = (int)strlen(linesep);
 				CXMLAttribute tattribute;
 				if (telement.GetFirstAttribute(&tattribute))
 					do {
-						util_concatstring(tattribute.GetName(), strlen(tattribute.GetName()), 
+						util_concatstring(tattribute.GetName(), (int)strlen(tattribute.GetName()), 
 							result, buflen , bufsize);
 						util_concatstring(itemsep, itemseplen,result, buflen , bufsize);
-						util_concatstring(tattribute.GetContent(),  strlen(tattribute.GetContent()),
+						util_concatstring(tattribute.GetContent(),  (int)strlen(tattribute.GetContent()),
 							result, buflen , bufsize);
 						util_concatstring(linesep, lineseplen, result, buflen, bufsize);
 					} while (tattribute.GoNext());
@@ -2309,9 +2310,9 @@ void XML_ListOfAttributes(char *args[], int nargs, char **retstring,
 
 				if (t_namespace != NULL && t_namespace -> href != NULL)
 				{
-					util_concatstring("xmlns", strlen("xmlns"), result, buflen, bufsize);
+					util_concatstring("xmlns", (int)strlen("xmlns"), result, buflen, bufsize);
 					util_concatstring(itemsep, itemseplen,result, buflen , bufsize);
-					util_concatstring((char *)t_namespace -> href, strlen((char *)t_namespace -> href) + 1, result, buflen, bufsize);
+					util_concatstring((char *)t_namespace -> href, (int)strlen((char *)t_namespace -> href) + 1, result, buflen, bufsize);
 				}
 
 
@@ -2363,7 +2364,7 @@ void XML_ListByAttributeValue(char *args[], int nargs, char **retstring,
 				if (*args[3])
 					attname = args[3];
 				itemsep = args[4];
-				itemseplen = strlen(itemsep);
+				itemseplen = (int)strlen(itemsep);
 				maxdepth = atoi(args[5]);
 				CXMLElementEnumerator tenum(&telement,maxdepth);
 				while (tenum.Next(childfilter))
@@ -2374,7 +2375,7 @@ void XML_ListByAttributeValue(char *args[], int nargs, char **retstring,
                             tenum.GetElement()->GetAttributeValue(attname, True);
 
 						if (attributevalue){
-							util_concatstring(attributevalue, strlen(attributevalue), 
+							util_concatstring(attributevalue, (int)strlen(attributevalue), 
 							result, buflen , bufsize);
                             free(attributevalue);
 						}
@@ -2459,9 +2460,9 @@ void XML_FindElementByAttributeValue(char *args[], int nargs, char **retstring, 
 						int t_comparison_result;
 
 						if (t_case_sensitive)
-							t_comparison_result = util_strncmp(attvalue, tvalue, strlen(tvalue));
+							t_comparison_result = util_strncmp(attvalue, tvalue, (int)strlen(tvalue));
 						else
-							t_comparison_result = util_strnicmp(attvalue, tvalue, strlen(tvalue));
+							t_comparison_result = util_strnicmp(attvalue, tvalue, (int)strlen(tvalue));
                         
                         free(tvalue);
                         
@@ -2502,8 +2503,6 @@ static int
 xpathBufferCat(xmlBufferPtr pBuf, const xmlChar *pStr, char *pCharDelimiter) {
 	if (pBuf == NULL)
 		return(-1);
-	if (pBuf->alloc == XML_BUFFER_ALLOC_IMMUTABLE)
-		return -1;
 	if (pStr == NULL)
 		return -1;
 	xmlBufferAdd(pBuf, pStr, -1);

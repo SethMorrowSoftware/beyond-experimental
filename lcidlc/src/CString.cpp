@@ -157,7 +157,7 @@ uint32_t OXTCStringLength(const char *p_string)
 {
 	if (p_string == nil)
 		return 0;
-	return strlen(p_string);
+	return (uint32_t)strlen(p_string);
 }
 
 bool OXTCStringEqual(const char *p_left, const char *p_right)
@@ -195,7 +195,7 @@ bool OXTCStringBeginsWith(const char *p_string, const char *p_prefix)
 
 bool OXTCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
 {
-	return strlen(p_string) >= strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
+	return (uindex_t)strlen(p_string) >= (uindex_t)strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, (uindex_t)strlen(p_prefix));
 }
 
 bool OXTCStringEndsWith(const char *p_string, const char *p_suffix)
@@ -656,36 +656,6 @@ bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t 
 bool OXTCStringContains(const char *p_haystack, const char *p_needle)
 {
 	return strstr(p_haystack, p_needle) != nil;
-}
-
-bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
-{
-	uint32_t t_length;
-	t_length = 0;
-	for(uint32_t i = 0; i < p_element_count; i++)
-		t_length += OXTCStringLength(p_elements[i]) + 1;
-	
-	char *t_string;
-	if (!OXTMemoryNewArray(t_length, t_string))
-		return false;
-	
-	char *t_ptr;
-	t_ptr = t_string;
-	for(uint32_t i = 0; i < p_element_count; i++)
-	{
-		if (i > 0)
-			*t_ptr++ = p_separator;
-		
-		uint32_t t_element_length;
-		t_element_length = OXTCStringLength(p_elements[i]);
-		OXTMemoryCopy(t_ptr, p_elements[i], t_element_length);
-		t_ptr += t_element_length;
-	}
-	*t_ptr = '\0';
-	
-	r_string = t_string;
-    
-	return true;
 }
 
 bool OXTCStringIsEmpty(const char *p_string)

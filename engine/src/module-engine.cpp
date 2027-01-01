@@ -359,9 +359,7 @@ void OXTEngineDoPostToObjectWithArguments(OXTStringRef p_message, OXTObject *p_o
     
     OXTExecContext ctxt(OXTDefaultStackGet(), nil, nil);
     OXTParameter *t_params;
-    OXTValueRef t_result;
     t_params = nil;
-    t_result = nil;
     
     if (!OXTEngineConvertToScriptParameters(ctxt, p_arguments, t_params))
         return;
@@ -553,7 +551,7 @@ extern "C" OXT_DLLEXPORT_DEF void OXTEngineExecLog(OXTValueRef p_message)
 	OXTAutoStringRefAsSysString t_sys_string;
 	t_sys_string . Lock(*t_message_desc);
 
-	OXTS_write(*t_sys_string, 1, t_sys_string . Size(), IO_stderr);
+	OXTS_write(*t_sys_string, 1, (uint4)t_sys_string . Size(), IO_stderr);
 	OXTS_write("\n", 1, 1, IO_stderr);
 
 	OXTS_flush(IO_stderr);
@@ -598,7 +596,7 @@ extern "C" OXT_DLLEXPORT_DEF void OXTEngineExecLogWithValues(OXTStringRef p_mess
                     OXTAutoStringRef t_value_as_string;
                     if (!OXTValueCopyDescription(OXTProperListFetchElementAtIndex(p_values, t_value_index), &t_value_as_string))
                     {
-                        if (!OXTStringAppendNativeChars(*t_formatted_message, (const char_t *)"<unknown>", strlen("<unknown>")))
+                        if (!OXTStringAppendNativeChars(*t_formatted_message, (const char_t *)"<unknown>", OXTCStringLength("<unknown>")))
                             return;
                     }
                     else
@@ -611,7 +609,7 @@ extern "C" OXT_DLLEXPORT_DEF void OXTEngineExecLogWithValues(OXTStringRef p_mess
                 }
                 else
                 {
-                    if (!OXTStringAppendNativeChars(*t_formatted_message, (const char_t *)"<overflow>", strlen("<overflow>")))
+                    if (!OXTStringAppendNativeChars(*t_formatted_message, (const char_t *)"<overflow>", OXTCStringLength("<overflow>")))
                         return;
                 }
                 

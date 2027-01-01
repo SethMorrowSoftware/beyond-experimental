@@ -581,7 +581,7 @@ void OXTSocket::readsome()
 				char *t = inet_ntoa(addr.sin_addr);
 				OXTAutoStringRef n;
 				OXTNewAutoNameRef t_name;
-				/* UNCHECKED */ OXTStringCreateMutable(strlen(t) + U2L, &n);
+				/* UNCHECKED */ OXTStringCreateMutable(OXTCStringLength(t) + U2L, &n);
 				/* UNCHECKED */ OXTStringAppendFormat(*n, "%s:%d", t, OXTSwapInt16NetworkToHost(addr.sin_port));
 				/* UNCHECKED */ OXTNameCreate(*n, &t_name);
 				uindex_t index;

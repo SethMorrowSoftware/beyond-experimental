@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <windows.h>
 #include <cstring>
 #include <revolution/support.h>
@@ -34,7 +38,7 @@ char *string_from_utf16(const unsigned short *p_utf16_string, int p_utf16_length
 char *string_to_utf8(const char *p_native_path)
 {
 	int t_length;
-	t_length = strlen(p_native_path) + 1;
+	t_length = (int)strlen(p_native_path) + 1;
 
 	WCHAR *t_utf16_path;
 	t_utf16_path = (WCHAR *)malloc(sizeof(WCHAR) * t_length);

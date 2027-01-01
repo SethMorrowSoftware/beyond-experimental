@@ -75,7 +75,7 @@ protected:
 	static OXTNameRef Name(const char *p_name)
 	{
 		OXTNameRef t_name = nullptr;
-		EXPECT_TRUE(OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), t_name));
+		EXPECT_TRUE(OXTNameCreateWithNativeChars((const char_t *)p_name, OXTCStringLength(p_name), t_name));
 		return t_name;
 	}
 
@@ -204,7 +204,9 @@ TEST_F(socket_list, numbers)
 		OXTSocket *t_socket = Socket(m_a);
 		t_numbers[i] = t_socket->number;
 		if (i > 0)
+		{
 			EXPECT_GT(t_numbers[i], t_numbers[i - 1]);
+		}
 		ASSERT_TRUE(OXTsockets.Add(t_socket));
 		EXPECT_EQ(t_socket->number, t_numbers[i]);
 	}

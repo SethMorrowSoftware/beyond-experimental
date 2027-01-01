@@ -69,14 +69,11 @@ bool OXTFiltersUrlEncode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r
     {
         if (!OXTStringConvertToUTF8(p_source, t_chars, l))
             return false;
-
-        size = l + 1;
     }
     else
     {
         if (!OXTStringConvertToNative(p_source, (char_t*&)t_chars, l))
             return false;
-        size = strlen(t_chars);
     }
 
     // AL-2015-02-13: [[ Bug 14602 ]] Use copy of t_chars ptr for iteration so it can be freed properly.
@@ -85,7 +82,6 @@ bool OXTFiltersUrlEncode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r
     size += size / 4;
 
     bool t_success;
-    t_success = true;
     
 	OXTAutoNativeCharArray buffer;
     t_success = buffer . New(size);

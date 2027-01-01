@@ -4,8 +4,8 @@ This page is for whoever goes on with this work, whether they were part of it or
 It says what the goal is, what is done, what is open and in which order it is merged, and
 what comes next. Everything here is in OXT-Beyond Experimental only.
 
-**Each pull request of this work brings this page up to date.** Last done: 31 December
-2026.
+**Each pull request of this work brings this page up to date.** Last done: 1 January
+2027.
 
 Read these beside it:
 
@@ -22,16 +22,16 @@ Read these beside it:
 ## The goal
 
 The engine is modernized when the last column is true and a check keeps it true. The
-numbers are those of 31 December 2026.
+numbers are those of 1 January 2027.
 
 | What | Then | Finished |
 | --- | --- | --- |
 | Variables that all of the engine shares | None (there were 306) | Done, `engine_map.py` holds it |
 | Headers that include each other in circles | None | Done, `engine_map.py` holds it |
 | Language and compilers | C++17 everywhere, Visual Studio 2022 | Done |
-| Layers: a file needs only what is below it | 406 of the 452 files on Linux, and Android is not checked | Checked on every system (`engine_links.py`); the rest stands above on purpose |
-| Compiler warnings in our own code | 304 (Mac) to 697 (Android) | 0, and a new one stops a change (`compiler_warnings.py`) |
-| A tool that searches the code for faults | None runs | One runs on every change, with no open finding |
+| Layers: a file needs only what is below it | 407 of the 453 files on Linux, and about nine of ten on every other system; the rest stands above on purpose | Done, `engine_links.py` holds it in the build of every system |
+| Compiler warnings in our own code | None (there were 304 on the Mac and up to 697 on Android) | Done, `compiler_warnings.py` stops a new one |
+| A tool that searches the code for faults | One runs on every change; 236 findings are left | One runs on every change, with no open finding |
 | A stack's window, written into the stack itself | 161 functions, 62 of them empty | One window class with a version for each system |
 | Shared files with code for one system in between | 144 files, about 550 places | Only where a written reason says so |
 | Calls whose failure is not looked at (`UNCHECKED`) | 1,852 | 0 |
@@ -50,38 +50,60 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 
 ## What is open now, and in which order it goes in
 
-| Order | Pull request | What it is | Waits for |
+Since 1 January 2027 many parts are worked on at the same time. A pull request in group A
+goes in as soon as all its checks are green. One in B, C or D waits for what its last column
+names, because it has those commits in it or changes the same lines.
+
+| Group | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
-| 1 | [79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79) | The engine's files, the Mac's classes and the engine's `rev` words get OXT names | Its checks |
-| 2 | [82](https://github.com/oxt-beyond/beyond-experimental-dev/pull/82) | The script language is a library with a test program of its own. This page | 79, which is merged into it already |
-| 3 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | 79 and 82 |
-| 4 | Not open yet: branch `claude/project-thread-hkkb1r` | Stage 1, first part: compiler warnings, and the faults that they showed | 82 |
+| A | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
+| A | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | Its checks |
+| A | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
+| A | Not open yet | Tests of files, commands and picture formats | Its checks |
+| A | Not open yet, one or more each | Faults that the new tests found: older ones, the canvas and painting, menus and the keyboard, RTF and server pages | Their checks, and 96 or 91 where they stand on it |
+| A | Not open yet | What a script gets when Windows has no VBScript; how fast the engine is beside Experimental 4 | Their checks |
+| B | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed. It has 85 and 95 in it | Its checks |
+| B | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3 | 91 |
+| B | Not open yet | Stage 3: memory and failures. One for the engine, one for the files that talk to the system, one for printing, players, externals and the builders | 91 |
+| B | Not open yet | The fault finder's results outside `engine/`, and a run of everything under the sanitizer for undefined behavior | 91 |
+| C | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 91 |
+| C | Written, not open yet | Stage 2: the window of a stack, what was there twice, code for one system in shared files, and what nothing uses | 91, and 90 if that is green in time |
+| D | Not open yet | Stage 5: the longest functions | Stage 2 |
+| D | Nobody has begun | The fault finder's results in `engine/` | Stage 2 |
+| Not decided | Prepared, not to be merged without a decision | GTK 3 as Linux's default | The decision, and releases |
+
+The pull requests that went in before these are 79 (the engine's files have OXT names)
+and 82 (the script language is a library).
 
 Merge with "Create a merge commit": `.git-blame-ignore-revs` names commits that only
 rename, and squashing would lose them.
 
 ## The stages
 
-They were agreed on 31 December 2026, all five and in this order. A test build that people
-try with their own stacks comes after stages 1, 2 and 3, before the next one starts.
+They were agreed on 31 December 2026, all five and in this order. On 1 January 2027 it was
+agreed to go straight from one to the next without waiting for a release, and to do at the
+same time what does not touch the same files. Five parts run beside the main line: OpenSSL
+(stage 4), the Mac's and Java's old calls (stage 4), tests of what is not tested yet, memory
+and failures (stage 3, not in the files of stacks, buttons and windows), and the longest
+functions (stage 5, the same).
 The numbers of pull requests are guesses. The last eight steps took 4.5 hours each on
 average, from opened to merged.
 
-### 1. No warnings, and a fault finder (about 5 pull requests; begun)
+### 1. No warnings, and a fault finder (done with pull request 91)
 
-* **First part, being written.** The compilers count a tab as four spaces, which ends about
-  half of the warnings. What nothing uses goes. A `switch` case that runs on into the next
-  says so. What can be a fault is read, one by one.
-* **Second part:** numbers of another size or sign (`-Wsign-compare`, C4267, C4018 and
-  C4305, about 550). Each needs a look: a size that does not fit is a fault, the rest is
-  a cast.
-* **Then the list goes to 0** on every system, the list of accepted warnings is removed,
-  and a warning is an error.
-* **The fault finder** is Clang's static analyzer (`clang++ --analyze`). A trial on 40 of
-  884 files took 23 seconds. It gave 12 reports that need reading, in `clipboard.cpp`,
-  `exec-interface-object.cpp`, `graphic.cpp` and `rtf.cpp` among them, and 33 of values
-  that nobody reads. It should run as the warnings do: a list of what is accepted, which
-  only gets shorter.
+* **The simple kinds:** the compilers count a tab as four spaces, which ended about half of
+  the warnings. What nothing uses is gone. A `switch` case that runs on into the next says
+  so. What could be a fault was read, one by one, and five were.
+* **Numbers of another size or sign** (`-Wsign-compare`, C4267, C4018 and C4305, about 550),
+  and calls that the systems and libraries call old. Where a number can fail to fit, that is
+  repaired; the rest says that it converts.
+* **The lists of accepted warnings are empty** on every system, and a new warning stops a
+  build. What to do about one is at the top of `tools/ci/compiler_warnings.py`. (Java has its
+  own compiler, which still marks five calls of `new Integer()` and `new Long()` as old.)
+* **The fault finder** is Clang's static analyzer. A job of "Build (Linux)" runs it over
+  every file of ours. Everything that it found was read, and about 30 faults are repaired.
+  The rest is a list that only gets shorter: mostly ways that need a computer without memory
+  (stage 3 ends those), or that something else in the engine rules out.
 
 ### 2. The stack window, and code that is there twice (about 10)
 
@@ -90,8 +112,8 @@ average, from opened to merged.
   (the web page has none, and Android only checks sizes), the class with Linux and the
   server, Windows, macOS, the web page and phones, and the places outside that ask for the
   window's handle. The stack keeps its functions and passes the question on, so the 92
-  places in 25 files need not change at once. **It is paused until the test build after
-  stage 1 has been tried.**
+  places in 25 files need not change at once. It is written for all five systems and is
+  tried on Linux and in the web page.
 * **Code that is there twice:** 18 files have a function once for macOS and once for the
   other systems, though both do the same but for a few lines. They get one.
 * **Code for one system in shared files** goes to that system's files.
@@ -106,6 +128,8 @@ average, from opened to merged.
 
 ### 4. Old system calls (about 3)
 
+* **OpenSSL's old calls** (`RSA_*` in `oxtssl.cpp` and `deploy_sign.cpp`) give way to those
+  of OpenSSL 3, with tests of old keys first (pull request 94).
 * **The Mac's old calls and Android's: done.** Where a new call gives the same answer, it
   has the old one's place. The Mac's are in `dskmacfiles.cpp` and `dskmacprograms.mm`, and
   `test_mac_files.cpp` and `test_mac_programs.cpp` ask both on every build. What has no
@@ -148,6 +172,26 @@ the least, so it is the stage to drop if something more useful comes up.
 * **One library for each layer above the script language.** A test of the objects would
   carry two fifths of the engine or more, so it would hardly stand alone.
 
+## Older faults that are known, and not repaired yet
+
+The tests of what was not tested before found these. Each gets a repair of its own, with a
+test. `_internal` is a command for the IDE.
+
+* Externals of the first kind (`externalv1.cpp`): setting a property of an object, and
+  numbers that are written in hexadecimal or octal.
+* The canvas: `the instructions of` and `subpath` of a path that has arcs, the order of the
+  stops of a gradient, SVG paths with S or T, and the error text of some wrong values.
+* Server pages: a form with text before its first part, a name such as `list[]` after one
+  without a value, and `throw` inside a page.
+* RTF: lists of the older kind, the space beside a border, and the metadata of a line.
+* Pictures of HyperCard stacks: erasing over a pattern, inverted modes in colour, and a
+  picture that is cut off in its first shape.
+* `_internal filter controls ... where name begins with` never finds anything.
+* The script editor colours the letter after a minus, and the first one after a comment
+  between `/*` and `*/`, as an operator.
+* A 64-bit Mac engine with a stack in it gets a section that is said to be too long.
+* A keyword style without bold shows as `the textStyle` "undefined,italic".
+
 ## How a step is done
 
 1. The part gets its tests first, and they pass on the engine as it is.
@@ -170,6 +214,9 @@ Do as much as possible on one's own computer before.
   MinGW with stand-ins for the systems' headers. The rest shows in the first round.
 * **The C++ tests run in random order** in one check. A test must not count on what an
   earlier one left behind. The seed is in the log.
+* **Android's layers can be measured without Google's compiler.** `engine_links.py` reads the
+  objects of any compiler: Clang makes them on a Linux machine, with stand-ins for Android's
+  headers. A name that is used and defined nowhere shows there too, as a link would say it.
 * **The log of a job on the Mac leaves the warnings out.** They are in a file that the job
   uploads.
 * **`build-windows.yml`, `build-macos.yml` and `web-ide.yml` can be started by hand** for a

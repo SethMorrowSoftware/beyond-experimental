@@ -397,7 +397,9 @@ struct OXTMarkText
 struct OXTMarkTheme
 {
 	OXTThemeDrawType type;
-	uint8_t info[0];
+
+	// The info stands after it (OXTMetaContext::new_mark)
+	void *GetInfo(void) { return this + 1; }
 };
 
 // MW-2009-06-14: [[ Bitmap Effects ]] Added reference to any effects that may

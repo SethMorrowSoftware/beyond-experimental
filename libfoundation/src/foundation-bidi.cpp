@@ -748,7 +748,7 @@ bool OXTBidiResolveTextDirection(OXTStringRef p_string, intenum_t p_base_level, 
             {
                 t_overflow_embedding = 0;
                 while (t_stack[t_depth].isolate == false)
-                    t_current_level = t_stack[--t_depth].level;
+                    --t_depth;
                 t_current_level = t_stack[--t_depth].level;
                 // OXT-Beyond: the isolate this PDI closed is no longer valid
                 // (X6a). Kept at its old count, the next PDI after a closed

@@ -946,7 +946,7 @@ void OXTPrintingGetPrintDeviceOutput(OXTExecContext& ctxt, OXTPrintingPrintDevic
 	if (t_output_type == PRINTER_OUTPUT_FILE)
 	{
         // SN-2014-12-22: [[ Bug 14278 ]] Output location now stored as a UTF-8 string.
-		if (!OXTStringCreateWithBytes((byte_t*)OXTPrintingGetPrinter() -> GetDeviceOutputLocation(), strlen(OXTPrintingGetPrinter()->GetDeviceOutputLocation()), kOXTStringEncodingUTF8, false, r_output . location))
+		if (!OXTStringCreateWithBytes((byte_t*)OXTPrintingGetPrinter() -> GetDeviceOutputLocation(), OXTCStringLength(OXTPrintingGetPrinter()->GetDeviceOutputLocation()), kOXTStringEncodingUTF8, false, r_output . location))
 		{
 			ctxt . Throw();
 			return;
@@ -1205,7 +1205,7 @@ void OXTPrintingGetPrintCommand(OXTExecContext& ctxt, OXTStringRef &r_command)
 {	
 	if (OXTPrintingGetPrinter() -> GetDeviceCommand() == NULL)
 		r_command = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-	else if (!OXTStringCreateWithBytes((const byte_t *)OXTPrintingGetPrinter() -> GetDeviceCommand(), strlen(OXTPrintingGetPrinter() -> GetDeviceCommand()), kOXTStringEncodingUTF8, false, r_command))
+	else if (!OXTStringCreateWithBytes((const byte_t *)OXTPrintingGetPrinter() -> GetDeviceCommand(), OXTCStringLength(OXTPrintingGetPrinter() -> GetDeviceCommand()), kOXTStringEncodingUTF8, false, r_command))
 		ctxt . Throw();
 }
 

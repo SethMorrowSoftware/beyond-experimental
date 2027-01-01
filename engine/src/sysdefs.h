@@ -86,8 +86,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #elif defined(_ANDROID_MOBILE)
 
 #define OXTSSL
-#define __ISO_8859_1__
-#define __LF__
 #define PLATFORM_STRING "android"
 
 #define FEATURE_PLATFORM_URL 1
@@ -191,7 +189,7 @@ typedef class OXTPlatformWindow *OXTPlatformWindowRef;
 typedef class OXTPlatformSurface *OXTPlatformSurfaceRef;
 typedef class OXTPlatformCursor *OXTPlatformCursorRef;
 typedef class OXTPlatformPasteboard *OXTPlatformPasteboardRef;
-typedef class OXTPlatformMenu *OXTPlatformMenuRef;
+typedef struct OXTPlatformMenu *OXTPlatformMenuRef;
 typedef class OXTPlatformPlayer *OXTPlatformPlayerRef;
 
 typedef void *OXTColorTransformRef;

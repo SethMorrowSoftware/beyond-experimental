@@ -175,7 +175,9 @@ static void expect_same_everywhere(const OXTObjectPropertyTable *p_table, const 
 				}
 	// The tables are not empty of matches: the test asks something real
 	if (p_table -> size > 0)
+	{
 		EXPECT_GT(t_found, 0) << p_name;
+	}
 }
 
 TEST(property_lookup, same_entry_as_the_walk)

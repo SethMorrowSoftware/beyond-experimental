@@ -401,6 +401,7 @@ jobs:
           key: ${{ steps.keys.outputs.libraries }}
 
       - name: Build the engine and the externals
+        id: build
         timeout-minutes: 120
         run: tools/ci/build-android.sh "$ARCH" android-runtime 2>&1 | tee "$RUNNER_TEMP/build-output.log"
 
@@ -428,6 +429,13 @@ jobs:
       - name: No new compiler warnings
         if: matrix.arch == 'arm64'
         run: python3 tools/ci/compiler_warnings.py check --system android --log "$RUNNER_TEMP/build-output.log"
+
+      # Two seconds
+      - name: What the engine's files need of each other
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.arch == 'arm64' }}
+        run: >
+          python3 tools/ci/engine_links.py check --build build-android-"$ARCH"/livecode
+          --nm "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
 
       - name: Upload the build logs
         if: failure()
@@ -628,7 +636,7 @@ jobs:
       # Here only, as 9.6.3's engine hangs there: the density changed while
       # the probe's script waits (--density-in-wait, a tap's mouseUp), where
       # the engine, let go on as the activity is destroyed, yields to
-      # Android's thread again (doDestroy in engine/src/mblandroiddc.cpp),
+      # Android's thread again (doDestroy in engine/src/mblandroidstart.cpp),
       # and the wait must end then rather than hold that thread (at most
       # HELD_LIMIT s, by the events buffer)
       - name: Run the probes on Android 13

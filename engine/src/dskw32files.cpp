@@ -528,7 +528,7 @@ bool OXTWindowsFiles::MoveToTrash(OXTStringRef p_native_path)
 		return false;
 
 	// SHFileOperationW takes a list of paths that ends with two NULs
-	size_t t_length = wcslen(*t_path_wstr);
+	uindex_t t_length = (uindex_t)wcslen(*t_path_wstr);
 	OXTAutoArray<WCHAR> t_from;
 	if (!t_from.New(t_length + 2))
 		return false;
@@ -555,11 +555,11 @@ bool OXTWindowsFiles::RevealInFileManager(OXTStringRef p_native_path)
 		return false;
 
 	// The shell wants backslashes
-	size_t t_length = wcslen(*t_path_wstr);
+	uindex_t t_length = (uindex_t)wcslen(*t_path_wstr);
 	OXTAutoArray<WCHAR> t_path;
 	if (!t_path.New(t_length + 1))
 		return false;
-	for (size_t i = 0; i < t_length; i++)
+	for (uindex_t i = 0; i < t_length; i++)
 		t_path[i] = (*t_path_wstr)[i] == L'/' ? L'\\' : (*t_path_wstr)[i];
 	t_path[t_length] = L'\0';
 
@@ -690,7 +690,7 @@ Boolean OXTWindowsFiles::ResolveAlias(OXTStringRef p_target, OXTStringRef& r_des
 					size_t t_path_len;
 					/* UNCHECKED */ StringCchLengthW(t_buffer.Ptr(), t_buffer.Size(), &t_path_len);
 
-					/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), t_path_len, &t_retrieved_path);
+					/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), (uindex_t)t_path_len, &t_retrieved_path);
                 }
             }
             ppf->Release();
@@ -817,7 +817,7 @@ Boolean OXTWindowsFiles::GetStandardFolder(OXTNameRef p_type, OXTStringRef& r_fo
 				return false;
 
 			// Path was successfully retrieved
-			if (t_wasfound && !OXTStringCreateWithChars(t_buffer.Ptr(), t_pathlen, &t_native_path))
+			if (t_wasfound && !OXTStringCreateWithChars(t_buffer.Ptr(), (uindex_t)t_pathlen, &t_native_path))
 				return false;
         }
     }
@@ -1168,7 +1168,7 @@ bool OXTWindowsFiles::GetTemporaryFileName(OXTStringRef& r_tmp_name)
 
     const char *t_ptr = strrchr(*t_fname, '\\');
     if (t_ptr == nil)
-        t_length = strlen(*t_fname);
+        t_length = OXTCStringLength(*t_fname);
     else
         t_length = t_ptr - *t_fname;
 
@@ -1259,7 +1259,7 @@ bool OXTWindowsFiles::ListFolderEntries(OXTStringRef p_folder, OXTSystemListFold
 
 		OXTStringRef t_unicode_name;
 
-        if (data.cFileName && OXTStringCreateWithChars(data.cFileName, wcslen(data.cFileName), t_unicode_name))
+        if (data.cFileName && OXTStringCreateWithChars(data.cFileName, (uindex_t)wcslen(data.cFileName), t_unicode_name))
 			t_entry.name = t_unicode_name;		// OXTStringRef is now in use to handle the unicode chars
 		else
             t_entry.name = kOXTEmptyString;

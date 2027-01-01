@@ -298,7 +298,7 @@ void hostname_resolve_notify_callback(void *p_context)
 
 			while (t_node != NULL && t_continue)
 			{
-				t_continue = t_info->m_callback(t_info->m_context, true, t_node->ai_next == NULL, t_node->ai_addr, t_node->ai_addrlen);
+				t_continue = t_info->m_callback(t_info->m_context, true, t_node->ai_next == NULL, t_node->ai_addr, (int)t_node->ai_addrlen);
 				t_node = t_node->ai_next;
 			}
 		}

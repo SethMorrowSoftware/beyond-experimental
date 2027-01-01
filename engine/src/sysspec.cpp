@@ -1381,7 +1381,7 @@ IO_stat OXTS_sync(IO_handle p_stream)
 
 Boolean OXTS_eof(IO_handle p_stream)
 {
-	return (p_stream -> Tell() == p_stream ->  GetFileSize());
+	return ((uint64_t)p_stream -> Tell() == p_stream ->  GetFileSize());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

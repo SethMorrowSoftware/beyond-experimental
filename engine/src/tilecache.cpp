@@ -329,7 +329,7 @@ static inline int32_t OXTTileCacheTileFloor(OXTTileCacheRef self, int32_t z)
 		return z / self -> tile_size;
 
 	// If negative, take the positive ceiling and negate.
-	return -(((-z) + self -> tile_size - 1) / self -> tile_size);
+	return -(((-z) + (int32_t)self -> tile_size - 1) / (int32_t)self -> tile_size);
 }
 
 // This computes the index of the nearest tile boundary greater than z. We have
@@ -341,7 +341,7 @@ static inline int32_t OXTTileCacheTileCeiling(OXTTileCacheRef self, int32_t z)
 		return (z + self -> tile_size - 1) / self -> tile_size;
 
 	// If negative, we take the positive floor and negate.
-	return -((-z) / self -> tile_size);
+	return -((-z) / (int32_t)self -> tile_size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -852,7 +852,6 @@ static void OXTTileCacheFlushTile(OXTTileCacheRef self, uint32_t p_index, bool p
 		t_cell = OXTTileCacheGetSceneryCell(self, t_tile -> x, t_tile -> y);
 
 		uint32_t t_index;
-		t_index = 0;
 		for(t_index = 0; t_index < t_cell -> tile_count; t_index++)
 			if (t_cell -> tiles[t_index] == p_index)
 				break;
@@ -990,7 +989,7 @@ static void OXTTileCacheFillTile(OXTTileCacheRef self, uint32_t p_index, OXTImag
 		t_tile -> alpha = t_or_bits >> 24;
 
 		// IM-2013-08-23: [[ RefactorGraphics ]] Use OXTGPixelUnpackNative to fix color swap issues
-		t_tile -> data = (void *)t_or_bits;
+		t_tile -> data = (void *)(uintptr_t)t_or_bits;
 	}
 	else if (OXTTileCacheEnsureTile(self))
 	{
@@ -1295,7 +1294,6 @@ static bool OXTTileCacheInsertSprite(OXTTileCacheRef self, OXTTileCacheRenderCal
 {
 	// Look for the first unused sprite.
 	uint32_t t_id;
-	t_id = 0;
 	for(t_id = 0; t_id < self -> sprite_count; t_id++)
 	{
 		if (self -> sprites[t_id] . renderer . callback == nil)
@@ -2167,19 +2165,6 @@ static void OXTTileCacheSyncLayers(OXTTileCacheRef self)
 //
 //  DISPLAY LIST MANAGEMENT
 //
-
-static void OXTTileCacheDestroyDisplayList(OXTTileCacheRef self)
-{
-	OXTMemoryDeallocate(self -> display_list);
-	self -> display_list = nil;
-	self -> display_list_frontier = 0;
-	self -> display_list_capacity = 0;
-}
-
-static void OXTTileCacheResetDisplayList(OXTTileCacheRef self)
-{
-	self -> display_list_frontier = 0;
-}
 
 static bool OXTTileCacheEnsureDisplayList(OXTTileCacheRef self, uint32_t p_amount)
 {

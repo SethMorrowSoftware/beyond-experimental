@@ -129,7 +129,7 @@ bool OXTGImageGetRaster(OXTGImageRef p_image, OXTGRaster &r_raster)
 	r_raster.width = t_image->bitmap->width();
 	r_raster.height = t_image->bitmap->height();
 	r_raster.pixels = t_image->bitmap->getPixels();
-	r_raster.stride =t_image->bitmap->rowBytes();
+	r_raster.stride = (uint32_t)t_image->bitmap->rowBytes();
 
 	t_image->bitmap->unlockPixels();
 	

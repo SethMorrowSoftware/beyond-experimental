@@ -67,9 +67,9 @@ bool OXTImageCompress(OXTImageBitmap *p_bitmap, bool p_dither, OXTImageCompresse
 {
 	bool t_success = true;
 
-	bool t_mask, t_alpha;
+	bool t_alpha;
 
-	t_mask = OXTImageBitmapHasTransparency(p_bitmap, t_alpha);
+	OXTImageBitmapHasTransparency(p_bitmap, t_alpha);
 
 	// OXT-Beyond: the paintCompression "none" (EX_RAW) holds changed pixels
 	//   uncompressed (OXTImage::setbitmap); when they are compressed after all,

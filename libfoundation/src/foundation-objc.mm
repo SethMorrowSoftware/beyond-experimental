@@ -838,8 +838,12 @@ static OXTHandlerRef _fetch_handler_for_selector(SEL p_selector, OXTArrayRef p_m
         NSUInteger t_arg_size, t_arg_align;
         NSGetSizeAndAlignment(t_arg_type, &t_arg_size, &t_arg_align);
         
-        char t_raw_value[t_arg_size];
-        [anInvocation getArgument:t_raw_value atIndex:t_arg_index];
+        OXTAutoArray<char> t_raw_value;
+        if (!t_raw_value.New(uindex_t(t_arg_size)))
+        {
+            return;
+        }
+        [anInvocation getArgument:t_raw_value.Ptr() atIndex:t_arg_index];
         
         char t_typecode = t_arg_type[0];
         // Special-case signed char / bool conversion to handle BOOL type
@@ -851,7 +855,7 @@ static OXTHandlerRef _fetch_handler_for_selector(SEL p_selector, OXTArrayRef p_m
         }
         
         OXTAutoValueRef t_arg_value;
-        if (!_convert_type(t_typecode, t_raw_value, &t_arg_value))
+        if (!_convert_type(t_typecode, t_raw_value.Ptr(), &t_arg_value))
         {
             return;
         }

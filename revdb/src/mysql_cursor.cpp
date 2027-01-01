@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*DBCURSOR_MYSQL - CUSROR OBJECT FOR MYSQL DATABASES CHILD OF DBCURSOR
 Attributes:
 mysql_res - result set structure for MYSQL database
@@ -206,7 +210,7 @@ Bool DBCursor_MYSQL::getFieldsInformation()
 {
 	MYSQL_FIELD *field_prop;
 	fields = new (nothrow) DBField *[fieldCount];
-	for (unsigned int i=0; i< fieldCount; i++)
+	for (int i=0; i< fieldCount; i++)
 	{
 		DBField *tfield = new (nothrow) DBField();
 		fields[i] = tfield;

@@ -90,7 +90,6 @@ static NSRect RectToNSRect(NSWindow *p_window, Rect p_rect)
 - (void)dealloc;
 
 - (void)setBrowser: (TAltBrowser *)inBrowser;
-- (HIObjectRef)hiobject;
 - (void)webView:(WebView *)sender runJavaScriptAlertPanelWithMessage:(NSString *)message;
 @end
 
@@ -179,7 +178,7 @@ static NSRect RectToNSRect(NSWindow *p_window, Rect p_rect)
 	}
 	
 	id myDocument = [[NSDocumentController sharedDocumentController] openUntitledDocumentOfType:@"DocumentType" display:YES];
-    [[[myDocument webView] mainFrame] loadRequest:request];
+    [[(WebView *)[myDocument webView] mainFrame] loadRequest:request];
     return (WebView*)[myDocument webView];
 }
 
@@ -246,7 +245,7 @@ static NSRect RectToNSRect(NSWindow *p_window, Rect p_rect)
 		t_element = [elementInformation objectForKey: @"WebElementDOMNode"];
 		
 		if ([t_element nodeType] == DOM_TEXT_NODE)
-			t_element = [t_element parentNode];
+			t_element = (DOMHTMLElement *)[t_element parentNode];
 			
 		if (t_element != NULL && [t_element nodeType] == DOM_ELEMENT_NODE && t_element != m_previous_element)
 		{
@@ -425,9 +424,9 @@ void TAltBrowser::init(uintptr_t p_window)
 	m_web_adapter = [[WebBrowserAdapter alloc] init];
 	
 	[m_web_adapter setBrowser: this];
-	[m_web_browser setPolicyDelegate: m_web_adapter];
-	[m_web_browser setFrameLoadDelegate: m_web_adapter];
-	[m_web_browser setUIDelegate: m_web_adapter];
+	[m_web_browser setPolicyDelegate: (id<WebPolicyDelegate>)m_web_adapter];
+	[m_web_browser setFrameLoadDelegate: (id<WebFrameLoadDelegate>)m_web_adapter];
+	[m_web_browser setUIDelegate: (id<WebUIDelegate>)m_web_adapter];
 	
 	[m_web_browser setHidden: false];
 	

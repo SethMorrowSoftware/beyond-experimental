@@ -484,8 +484,7 @@ void OXTPlatformScriptEnvironment::Run(OXTStringRef p_script, OXTStringRef &r_re
 	
 	if (t_success)
 	{
-		JSValueRef t_eval;
-		t_eval = JSEvaluateScript(t_runtime, t_js_script, NULL, NULL, 0, NULL);
+		JSEvaluateScript(t_runtime, t_js_script, NULL, NULL, 0, NULL);
 	}
 	
 	if (t_js_script != NULL)

@@ -108,7 +108,7 @@ public:
         t_effects . has_inner_shadow = true;
 		
         OXTGShadowEffect t_inner_shadow;
-        t_inner_shadow . color = OXTGColorMakeRGBA(0.0f, 0.0f, 0.0f, 56.0 / 255.0);
+        t_inner_shadow . color = OXTGColorMakeRGBA(0.0f, 0.0f, 0.0f, OXTGFloat(56.0 / 255.0));
         t_inner_shadow . blend_mode = kOXTGBlendModeClear;
         t_inner_shadow . size = 0;
         t_inner_shadow . spread = 0;
@@ -141,7 +141,7 @@ public:
         
         OXTGContextSetShouldAntialias(p_gcontext, true);
         
-        OXTGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
+        OXTGContextSetFillRGBAColor(p_gcontext, OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), 1.0f); // GRAY
         OXTGRectangle t_shadow_rect = OXTRectangleToOXTGRectangle(t_shadow);
         
         OXTGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, OXTGSizeMake(10, 10));
@@ -449,7 +449,7 @@ public:
         t_effects . has_inner_shadow = true;
 
         OXTGShadowEffect t_inner_shadow;
-        t_inner_shadow . color = OXTGColorMakeRGBA(0.0f, 0.0f, 0.0f, 56.0 / 255.0);
+        t_inner_shadow . color = OXTGColorMakeRGBA(0.0f, 0.0f, 0.0f, OXTGFloat(56.0 / 255.0));
         t_inner_shadow . blend_mode = kOXTGBlendModeClear;
         t_inner_shadow . size = 0;
         t_inner_shadow . spread = 0;
@@ -482,7 +482,7 @@ public:
         
         OXTGContextSetShouldAntialias(p_gcontext, true);
         
-        OXTGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
+        OXTGContextSetFillRGBAColor(p_gcontext, OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), 1.0f); // GRAY
         OXTGRectangle t_shadow_rect = OXTRectangleToOXTGRectangle(t_shadow);
         
         OXTGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, OXTGSizeMake(10, 10));

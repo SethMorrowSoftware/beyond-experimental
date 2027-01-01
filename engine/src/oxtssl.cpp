@@ -73,7 +73,7 @@ extern "C" void finalise_weak_link_ssl(void);
 
 static Boolean cryptinited = False;
 
-#ifdef OXTSSL
+#if defined(OXTSSL) && (defined(TARGET_PLATFORM_MACOS_X) || defined(_WIN32))
 // IM-2014-07-28: [[ Bug 12822 ]] OS-specified root certificates
 static STACK_OF(X509) *s_ssl_system_root_certs;
 // IM-2014-07-28: [[ Bug 12822 ]] OS-specified CRLs
@@ -127,9 +127,6 @@ Boolean InitSSLCrypt()
 #endif
 
 		cryptinited = True;
-		
-		s_ssl_system_root_certs = nil;
-		s_ssl_system_crls = nil;
 #endif
 
 	}
@@ -279,7 +276,7 @@ bool load_pem_key(const char *p_data, uint32_t p_length, RSA_KEYTYPE p_type, con
 	if (t_success)
 		/* UNCHECKED */ OXTStringCreateWithNativeCharsAndRelease((char_t *) t_message_out, t_message_out_length, r_message_out);
 	else
-		/* UNCHECKED */ OXTStringCreateWithNativeCharsAndRelease((char_t *) t_result, strlen(t_result), r_result);
+		/* UNCHECKED */ OXTStringCreateWithNativeCharsAndRelease((char_t *) t_result, OXTCStringLength(t_result), r_result);
 	return t_success;
 }
 
@@ -341,7 +338,7 @@ bool OXTCrypt_rsa_op(bool p_encrypt, RSA_KEYTYPE p_key_type, const char *p_messa
 				t_rsa_func = RSA_private_decrypt;
 			else
 				t_rsa_func = RSA_public_decrypt;
-			if (p_message_in_length != t_rsa_size)
+			if (p_message_in_length != (uint32_t)t_rsa_size)
 			{
 				t_success = false;
 				OXTCStringClone("error: invalid message size", r_result);
@@ -448,7 +445,7 @@ bool OXTCrypt_rsa_op(bool p_encrypt, bool p_is_public, OXTStringRef p_message_in
 			{
 				const char *t_ssl_error = ERR_reason_error_string(t_err);
 				OXTCStringAppendFormat(t_result, " (SSL error: %s)", t_ssl_error);
-				/* UNCHECKED */ OXTStringCreateWithNativeCharsAndRelease((char_t *) t_result, strlen(t_result), r_result);
+				/* UNCHECKED */ OXTStringCreateWithNativeCharsAndRelease((char_t *) t_result, OXTCStringLength(t_result), r_result);
 			}
 		}
 		return false;

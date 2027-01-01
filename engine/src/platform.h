@@ -588,7 +588,7 @@ bool OXTPlatformUnloadFont(OXTStringRef p_path, bool globally, OXTPlatformLoaded
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class OXTPlatformColorTransform *OXTPlatformColorTransformRef;
+typedef struct OXTPlatformColorTransform *OXTPlatformColorTransformRef;
 
 void OXTPlatformCreateColorTransform(const OXTColorSpaceInfo& info, OXTPlatformColorTransformRef& r_transform);
 void OXTPlatformReleaseColorTransform(OXTPlatformColorTransformRef transform);
@@ -606,7 +606,7 @@ void OXTPlatformWindowMaskRelease(OXTPlatformWindowMaskRef mask);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class OXTPlatformMenu *OXTPlatformMenuRef;
+typedef struct OXTPlatformMenu *OXTPlatformMenuRef;
 
 enum OXTPlatformMenuItemProperty
 {
@@ -1134,7 +1134,7 @@ void OXTPlatformFindPlayerHotSpotWithId(OXTPlatformPlayerRef player, uint32_t id
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct OXTPlatformScriptEnvironment *OXTPlatformScriptEnvironmentRef;
+typedef class OXTPlatformScriptEnvironment *OXTPlatformScriptEnvironmentRef;
 
 typedef char *(*OXTPlatformScriptEnvironmentCallback)(const char * const *arguments, uindex_t argument_count);
 

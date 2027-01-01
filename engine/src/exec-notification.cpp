@@ -93,15 +93,13 @@ void OXTNotificationGetDetails(OXTExecContext& ctxt, int32_t p_id, OXTArrayRef& 
 
 void OXTNotificationExecCancelLocalNotification(OXTExecContext& ctxt, int32_t p_id)
 {
-    bool t_success;
-    t_success = OXTSystemCancelLocalNotification (p_id);
+    /* UNCHECKED */ OXTSystemCancelLocalNotification (p_id);
     ctxt.SetTheResultToEmpty();
 }
 
 void OXTNotificationExecCancelAllLocalNotifications(OXTExecContext& ctxt)
 {
-    bool t_success;
-    t_success = OXTSystemCancelAllLocalNotifications ();
+    /* UNCHECKED */ OXTSystemCancelAllLocalNotifications ();
     ctxt.SetTheResultToEmpty();
 }
 
@@ -118,7 +116,6 @@ void OXTNotificationGetNotificationBadgeValue(OXTExecContext& ctxt)
 
 void OXTNotificationSetNotificationBadgeValue(OXTExecContext& ctxt, uint32_t p_badge_value)
 {
-    bool t_success;
-    t_success = OXTSystemSetNotificationBadgeValue (p_badge_value);
+    /* UNCHECKED */ OXTSystemSetNotificationBadgeValue (p_badge_value);
     ctxt.SetTheResultToEmpty();
 }

@@ -352,7 +352,7 @@ one says nothing (`tools/ci/tls_errors_check.py`). Fixed are:
 | Part | Where | What was done |
 | --- | --- | --- |
 | What other threads have for the engine to do | `notificationqueue.cpp`; the engine's own queue is in `notify.cpp` | Written anew. It is the same on every platform, and knows nothing of the engine. |
-| Waking the engine | `wakeup.h`; `dskunxwait.cpp`, `dskw32wait.cpp`, `mac-core.mm`, `mblandroiddc.cpp` | One function, which each platform has. It was spread over the queue and every wait. |
+| Waking the engine | `wakeup.h`; `dskunxwait.cpp`, `dskw32wait.cpp`, `mac-core.mm`, `mblandroidthreads.cpp` | One function, which each platform has. It was spread over the queue and every wait. |
 | Sleeping | `dskunxwait.cpp` for Linux, and for macOS without windows; `dskw32wait.cpp` for Windows without windows | Moved out of `dsklnx.cpp`, `dskmac.cpp` and `dskw32.cpp`. What Linux and macOS do alike is written once. |
 
 **The tests** are C++ ones for the most part (`test_notification_queue.cpp`,
@@ -1587,7 +1587,7 @@ platform adapters (Windows, macOS, Linux, Android, web)
 **How far it is from there.** `engine_links.py` reads the object files of a build and
 says which file uses which function or variable of which other. Most of the engine was one
 knot at first: files that each needed all the others, by way of others. There is no such
-knot any more. The 452 source files of the Linux engine stand in layers, and each needs
+knot any more. The 453 source files of the Linux engine stand in layers, and each needs
 only what is below it:
 
 * the script language, files, programs, sockets, sound, the clock, X11's screen, clipboard
@@ -1598,13 +1598,14 @@ only what is below it:
 * stacks with their windows;
 * widgets;
 * the dispatcher (`dispatch.cpp`), which passes on to the stacks what happens to their
-  windows, and what reads and writes a stack file (`stackfile.cpp`);
+  windows, what reads and writes a stack file (`stackfile.cpp`), and what hands out the
+  events that wait in the engine's queue (`eventdispatch.cpp`);
 * the chunks (`chunk.cpp`), which find what a script names, and the commands that work on
   what they find (`exec-interface.cpp`, `exec-interface2.cpp`);
-* the event queue, the statements and functions of the script language, the interfaces for
-  externals, the start of the engine and printing.
+* the statements and functions of the script language, the interfaces for externals, the
+  start of the engine and printing.
 
-406 files need neither the dispatcher nor the chunks. Within a layer files still need each
+407 files need neither the dispatcher nor the chunks. Within a layer files still need each
 other: the largest such group is that of the script language, with 34 files, then come
 fields with 24, X11 with 15, stacks with 13, and buttons, groups and cards with 11. The
 rest of this section says how each part came free of the knot, and what it asks for now.

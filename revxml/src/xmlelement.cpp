@@ -545,7 +545,7 @@ Bool CXMLElement::GoChild(char *ename, bool p_inc_text) //go to next child
 			if (!telement)
 				return False;
 			element = telement;
-			if (ename && util_strnicmp((char *)element->name,ename, strlen(ename)) != 0)
+			if (ename && util_strnicmp((char *)element->name,ename, (int)strlen(ename)) != 0)
 					return GoNext(ename);
 			return True;
 	}
@@ -578,7 +578,7 @@ Bool CXMLElement::GoNext(char *ename, bool p_inc_text) //go to next child
 	while (!match && telement->next)
 	{
 		if (telement->next->type == XML_ELEMENT_NODE 
-			&& (!ename || util_strnicmp((char *)telement->next->name,ename,strlen(ename)) == 0))
+			&& (!ename || util_strnicmp((char *)telement->next->name,ename,(int)strlen(ename)) == 0))
 			match = True;
 		else if (p_inc_text && ename == NULL &&(telement->next->type == XML_TEXT_NODE || telement->next->type == XML_CDATA_SECTION_NODE))
 			match = True;
@@ -601,7 +601,7 @@ Bool CXMLElement::GoPrev(char *ename, bool p_inc_text)
 	while (!match && telement->prev)
 	{
 		if (telement->prev->type == XML_ELEMENT_NODE 
-			&& (!ename || util_strnicmp((char *)telement->prev->name,ename,strlen(ename)) == 0))
+			&& (!ename || util_strnicmp((char *)telement->prev->name,ename,(int)strlen(ename)) == 0))
 			match = True;
 		else if (p_inc_text && ename == NULL &&(telement->prev->type == XML_TEXT_NODE || telement->prev->type == XML_CDATA_SECTION_NODE))
 			match = True;
@@ -699,7 +699,7 @@ int CXMLElement::AttributeCount(char *attributename)
 	if (GetFirstAttribute(&tattribute)){
 		do {
 			if (!attributename || 
-				util_strnicmp(tattribute.GetName(),attributename,strlen(attributename)) == 0)
+				util_strnicmp(tattribute.GetName(),attributename,(int)strlen(attributename)) == 0)
 				attributecount++;
 		} while (tattribute.GoNext());
 	}
@@ -738,7 +738,7 @@ Bool CXMLElement::SetAttribute(char *attname,char *tdata)
 		else
 		{
 			// No namespace exists, so we just create one.
-			t_namespace = xmlNewNs(element, (xmlChar *)tdata, NULL);
+			xmlNewNs(element, (xmlChar *)tdata, NULL);
 		}
 
 		return True;
@@ -832,7 +832,7 @@ char *CXMLElement::GetAttributeValue(char *attname, Bool isbuffered)
 		{
 			do 
 			{
-				if (!attname || util_strnicmp(tattribute.GetName(), attname, strlen(attname)) == 0)
+				if (!attname || util_strnicmp(tattribute.GetName(), attname, (int)strlen(attname)) == 0)
                 // AL-2015-09-02: [[ Bug 15848 ]] if isbuffered is true, returned string is freed by the caller
 					return strdup(tattribute.GetContent());
 			} while (tattribute.GoNext());
@@ -874,6 +874,6 @@ Bool CXMLElementEnumerator::Next(char *childname, bool p_inc_text)
 				res = element.GoNext(NULL, p_inc_text);
 		}
 	} while (childname && 
-		res && util_strnicmp(element.GetName(), childname, strlen(childname)) != 0);  
+		res && util_strnicmp(element.GetName(), childname, (int)strlen(childname)) != 0);  
 	return res;
 }

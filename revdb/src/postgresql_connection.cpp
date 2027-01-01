@@ -229,6 +229,10 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer &p_output)
 	QueryMetadata *t_query_metadata;
 	t_query_metadata = (QueryMetadata *)p_context;
 
+	// There are only as many values as were given. (A number too large for an int can be negative here)
+	if (p_placeholder < 1 || p_placeholder > t_query_metadata -> argument_count)
+		return false;
+
 	DBString t_parameter_value;
 	t_parameter_value = t_query_metadata -> arguments[p_placeholder - 1];
 
@@ -256,14 +260,14 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer &p_output)
 		}
 	}
 
-	p_output . ensure(t_escaped_string_length + 2);
+	p_output . ensure((int)t_escaped_string_length + 2);
 	memcpy(p_output . getFrontier(), "'", 1);
 	p_output . advance(1);
 
 	if (t_escaped_string != NULL)
 	{
 		memcpy(p_output . getFrontier(), t_escaped_string, t_escaped_string_length);
-		p_output . advance(t_escaped_string_length);
+		p_output . advance((int)t_escaped_string_length);
 	}
 
 	memcpy(p_output . getFrontier(), "'", 1);
@@ -283,19 +287,10 @@ PGresult *DBConnection_POSTGRESQL::ExecuteQuery(char *p_query, DBString *p_argum
 		return NULL;
 
 	unsigned int t_query_length;
-	t_query_length = strlen(p_query);
+	t_query_length = (unsigned int)strlen(p_query);
 
 	char *t_parsed_query;
 	t_parsed_query = p_query;
-
-	int *t_placeholders;
-	t_placeholders = NULL;
-
-	int t_placeholder_count;
-	t_placeholder_count = 0;
-
-	bool t_success;
-	t_success = true;
 
 	if (p_argument_count != 0)
 	{
@@ -306,13 +301,13 @@ PGresult *DBConnection_POSTGRESQL::ExecuteQuery(char *p_query, DBString *p_argum
 
 		DBBuffer t_query_buffer(t_query_length + 1);
 
-		t_success = processQuery(p_query, t_query_buffer, queryCallback, &t_query_metadata);
+		// (A placeholder that has no value is left out, which the server gives an error for)
+		processQuery(p_query, t_query_buffer, queryCallback, &t_query_metadata);
 
 		t_query_buffer . ensure(1);
 		*t_query_buffer . getFrontier() = '\0';
 		t_query_buffer . advance(1);
 
-		t_query_length = t_query_buffer . getSize();
 		t_parsed_query = t_query_buffer . grab();
 	}
 
@@ -465,7 +460,7 @@ void DBConnection_POSTGRESQL::getTables(char *buffer, int *bufsize)
                 {
                     unsigned int colsize;
                     char *coldata = newcursor->getFieldDataBinary(1,colsize);
-                    colsize = strlen(coldata);
+                    colsize = (unsigned int)strlen(coldata);
                     m_internal_buffer->append(coldata, colsize);
                     m_internal_buffer->append('\n');
                     buffersize += colsize + 1;

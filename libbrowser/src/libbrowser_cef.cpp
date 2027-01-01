@@ -87,7 +87,7 @@ bool OXTCefListToBrowserList(CefRefPtr<CefListValue> p_list, OXTBrowserListRef &
 	t_size = p_list->GetSize();
 	
 	if (t_success)
-		t_success = OXTBrowserListCreate(t_list, t_size);
+		t_success = OXTBrowserListCreate(t_list, (uint32_t)t_size);
 	
 	for (uint32_t i = 0; t_success && i < t_size; i++)
 	{
@@ -156,7 +156,7 @@ bool OXTCefDictionaryToBrowserDictionary(CefRefPtr<CefDictionaryValue> p_dict, O
 		t_success = p_dict->GetKeys(t_key_list);
 	
 	if (t_success)
-		t_success = OXTBrowserDictionaryCreate(t_dict, t_key_list.size());
+		t_success = OXTBrowserDictionaryCreate(t_dict, (uint32_t)t_key_list.size());
 	
 	for (CefDictionaryValue::KeyList::iterator i = t_key_list.begin(); t_success && i < t_key_list.end(); i++)
 	{
@@ -428,7 +428,6 @@ static bool get_link_size(const char *p_path, uint32_t &r_size)
 static bool get_link_path(const char *p_link, char *&r_path)
 {
     bool t_success;
-    t_success = true;
     
     char *t_buffer;
     t_buffer = nil;
@@ -1195,9 +1194,9 @@ public:
 		if (nil == m_owner)
 			return true;
 
-		CefWindowInfo(t_window_info);
+		CefWindowInfo t_window_info;
 		t_window_info.SetAsWindowless(p_browser->GetHost()->GetWindowHandle());
-		p_window_info = t_window_info;
+		p_window_info = static_cast<const cef_window_info_t&>(t_window_info);
 		return false;
 
 	}
@@ -1461,7 +1460,7 @@ public:
 			m_owner->SyncJavaScriptHandlers();
 		
 		CefString t_url, t_error;
-		CefLoadHandler::ErrorCode t_error_code;
+		CefLoadHandler::ErrorCode t_error_code = ERR_NONE;
 		
 		bool t_is_error;
 		t_is_error = FetchLoadErrorFrame(p_frame->GetIdentifier(), t_url, t_error, t_error_code);
@@ -1509,7 +1508,7 @@ public:
 			return;
 		
 		CefString t_url, t_error;
-		CefLoadHandler::ErrorCode t_error_code;
+		CefLoadHandler::ErrorCode t_error_code = ERR_NONE;
 		
 		bool t_is_error;
 		t_is_error = RemoveLoadErrorFrame(p_frame->GetIdentifier(), t_url, t_error, t_error_code);
@@ -1658,7 +1657,7 @@ void OXTCefMenuFilterItems(CefRefPtr<CefMenuModel> p_menu)
 
 	cef_menu_item_type_t t_prev_type = MENUITEMTYPE_NONE;
 
-	uindex_t t_item_count = p_menu->GetCount();
+	uindex_t t_item_count = (uindex_t)p_menu->GetCount();
 	uindex_t t_index = 0;
 	while (t_index < t_item_count)
 	{
@@ -1908,7 +1907,6 @@ bool OXTCefBrowserBase::GetMessageResult(CefProcessId p_target, CefRefPtr<CefPro
 bool OXTCefBrowserBase::GetMessageResultString(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, CefString &r_result)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<OXTCefMessageResult> t_result;
 	
@@ -1924,7 +1922,6 @@ bool OXTCefBrowserBase::GetMessageResultString(CefProcessId p_target, CefRefPtr<
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefRefPtr<OXTCefMessageResult> &r_result)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_EXECUTE_SCRIPT);
@@ -1948,7 +1945,6 @@ bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefRefPtr<OXTC
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_value)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<OXTCefMessageResult> t_result;
 	
@@ -1963,7 +1959,6 @@ bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_v
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, int &r_value)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<OXTCefMessageResult> t_result;
 	
@@ -2118,7 +2113,6 @@ bool OXTCefBrowserBase::GetOverflowHidden(OXTCefScrollbarDirection p_direction)
 {
 	// property available through JavaScript
 	bool t_success;
-	t_success = true;
 	
 	CefString t_value;
 	
@@ -2137,7 +2131,6 @@ void OXTCefBrowserBase::SetOverflowHidden(OXTCefScrollbarDirection p_direction, 
 	// property available through JavaScript
 	
 	bool t_success;
-	t_success = true;
 	
 	char *t_overflow_script;
 	t_overflow_script = nil;
@@ -2273,7 +2266,6 @@ void OXTCefBrowserBase::SetAllowUserInteraction(bool p_value)
 bool OXTCefBrowserBase::EvaluateJavaScript(const char *p_script, char *&r_result)
 {
 	bool t_success;
-	t_success = true;
 
 	CefString t_script;
 	t_success = OXTCefStringFromUtf8String(p_script, t_script);
@@ -2572,23 +2564,11 @@ bool OXTCefBrowserBase::GetStringProperty(OXTBrowserProperty p_property, char *&
 
 bool OXTCefBrowserBase::SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value)
 {
-	switch (p_property)
-	{
-		default:
-			break;
-	}
-	
 	return true;
 }
 
 bool OXTCefBrowserBase::GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value)
 {
-	switch (p_property)
-	{
-		default:
-			break;
-	}
-	
 	return true;
 }
 

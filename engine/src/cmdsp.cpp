@@ -367,7 +367,6 @@ void OXTPrint::exec_ctxt(OXTExecContext &ctxt)
             return;
 
 		bool t_initially_closed;
-		t_initially_closed = false;
 		if (initial_state != nil)
 		{
             OXTAutoStringRef t_state;

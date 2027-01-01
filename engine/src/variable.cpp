@@ -185,7 +185,6 @@ bool OXTVariable::encode(void *&r_buffer, uindex_t& r_size)
         return false;
 
     IO_stat t_stat;
-    t_stat = IO_NORMAL;
 
     if (value . type == kOXTExecValueTypeArrayRef)
     {
@@ -239,7 +238,7 @@ bool OXTVariable::encode(void *&r_buffer, uindex_t& r_size)
         if (t_stat == IO_NORMAL)
         {
             r_buffer = t_buffer;
-            r_size = t_length;
+            r_size = (uindex_t)t_length;
         }
         else
             delete t_buffer;
@@ -258,7 +257,6 @@ bool OXTVariable::decode(void *p_buffer, uindex_t p_size)
         return false;
 
     IO_stat t_stat;
-    t_stat = IO_NORMAL;
 
     uint8_t t_type;
     t_stat = IO_read_uint1((uint1*)&t_type, t_stream);
@@ -1247,14 +1245,19 @@ OXTContainer::~OXTContainer(void)
     {
     case 6:
         OXTValueRelease(m_short_path[5]);
+        [[fallthrough]];
     case 5:
         OXTValueRelease(m_short_path[4]);
+        [[fallthrough]];
     case 4:
         OXTValueRelease(m_short_path[3]);
+        [[fallthrough]];
     case 3:
         OXTValueRelease(m_short_path[2]);
+        [[fallthrough]];
     case 2:
         OXTValueRelease(m_short_path[1]);
+        [[fallthrough]];
     case 1:
         OXTValueRelease(m_short_path[0]);
     case 0:
@@ -1593,12 +1596,14 @@ Parse_stat OXTVarref::parsearray(OXTScriptPoint &sp)
 			;
 		else if (dimensions == 255 || sp.parseexp(False, True, &t_new_dimension) != PS_NORMAL)
 		{
+			delete t_new_dimension;
 			sp.adderror(PE_VARIABLE_BADINDEX);
 			return PS_ERROR;
 		}
 
 		if (sp.next(type) != PS_NORMAL || type != ST_RB)
 		{
+			delete t_new_dimension;
 			sp.adderror(PE_VARIABLE_NORBRACE);
 			return PS_ERROR;
 		}

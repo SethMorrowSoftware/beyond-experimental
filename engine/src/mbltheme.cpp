@@ -21,6 +21,7 @@
 #include "prefix.h"
 
 #include "context.h"
+#include "oxttheme.h"
 
 #include "graphics.h"
 
@@ -29,6 +30,13 @@
 bool OXTThemeDraw(OXTGContextRef p_context, OXTThemeDrawType p_type, OXTThemeDrawInfo *p_info_ptr)
 {
 	return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+OXTTheme *OXTThemeCreateNative(void)
+{
+	return nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

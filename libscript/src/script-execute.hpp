@@ -755,7 +755,7 @@ OXTScriptExecuteContext::PushFrame(OXTScriptInstanceRef p_instance,
                               p_handler_def);
     
     // Check the parameter count.
-    if (OXTHandlerTypeInfoGetParameterCount(t_signature) != p_argument_regs.size())
+    if (OXTHandlerTypeInfoGetParameterCount(t_signature) != (uindex_t)p_argument_regs.size())
     {
         ThrowWrongNumberOfArguments(p_instance,
                                     p_handler_def,
@@ -1047,7 +1047,7 @@ OXTScriptExecuteContext::Enter(OXTScriptInstanceRef p_instance,
 								  p_handler_def);
 	
 	// Check the parameter count.
-	if (OXTHandlerTypeInfoGetParameterCount(t_signature) != p_arguments.size())
+	if (OXTHandlerTypeInfoGetParameterCount(t_signature) != (uindex_t)p_arguments.size())
 	{
 		ThrowWrongNumberOfArguments(p_instance,
 									p_handler_def,

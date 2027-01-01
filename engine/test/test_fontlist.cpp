@@ -302,7 +302,7 @@ TEST_F(fontlist, the_name_ends_before_a_comma)
 	for (const auto& t_case : k_names)
 	{
 		OXTNewAutoNameRef t_asked;
-		ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)t_case . asked, strlen(t_case . asked), &t_asked));
+		ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)t_case . asked, OXTCStringLength(t_case . asked), &t_asked));
 		OXTAutoStringRef t_name;
 		ASSERT_TRUE(OXTFontNameWithoutEncoding(*t_asked, &t_name));
 		EXPECT_EQ(text(*t_name), t_case . name) << t_case . asked;

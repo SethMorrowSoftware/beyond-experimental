@@ -989,9 +989,7 @@ Boolean OXTLinuxFiles::ChangePermissions(OXTStringRef p_path, uint2 p_mask)
 {
     OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
-    if (chmod(*t_path_sys, p_mask) != 0)
-        return IO_ERROR;
-    return IO_NORMAL;
+    return chmod(*t_path_sys, p_mask) == 0;
 }
 
 uint2 OXTLinuxFiles::UMask(uint2 p_mask)

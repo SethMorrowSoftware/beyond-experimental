@@ -190,6 +190,9 @@ class ObjectsOfOtherSystems(unittest.TestCase):
                     f.write(data)
             for name in ('windows', 'mac', 'linux', 'web'):
                 self.assertEqual(engine_links.system_of({'a': paths[name]}), name)
+            # Android's are like Linux's, but for a file that Linux does not have
+            self.assertEqual(engine_links.system_of({'a': paths['linux'], engine_links.ANDROID: paths['linux']}), 'android')
+            self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', engine_links.ANDROID)))
             self.assertEqual(engine_links.system_of({'a': paths['windows'], 'b': paths['windows big']}), 'windows')
             for wrong in ({'a': paths['mac'], 'b': paths['windows']}, {'a': paths['none']}, {}):
                 with self.assertRaises(engine_links.LinksError):
@@ -329,8 +332,14 @@ class TheBaseline(unittest.TestCase):
         result = engine_links.make(files(a='b', b='a', c='', m=''))
         self.assertEqual(engine_links.updated(baseline, 'linux', result),
                          {'ground': ['c', 'm'], 'above': ['a', 'b'], 'groups': [['a', 'b']], 'windows': ['w']})
+        baseline['groups'] = [['a', 'b', 'x']]
         self.assertEqual(engine_links.updated(baseline, 'mac', result),
-                         {'ground': ['c', 'gone'], 'windows': ['w'], 'mac': ['m']})
+                         {'ground': ['c', 'gone'], 'windows': ['w'], 'mac': ['m'], 'groups': [['a', 'b', 'x']]})
+        # The Mac's own group goes in the list too, and only the Mac's build changes it
+        baseline = {'ground': ['c'], 'groups': [['a', 'b']], 'together': {'windows': [['v', 'w']]}}
+        result = engine_links.make(files(a='b', b='a', c='m', m='c'))
+        self.assertEqual(engine_links.updated(baseline, 'mac', result),
+                         dict(baseline, mac=['m'], together={'windows': [['v', 'w']], 'mac': [['c', 'm']]}))
         # What stands on Linux only stays in its own list, for as long as it stands there
         baseline = {'ground': ['c'], 'linux': ['l', 'gone']}
         result = engine_links.make(files(a='b', b='a', c='', l='', m=''))
@@ -376,12 +385,28 @@ class TheBaseline(unittest.TestCase):
                          [(['a', 'b', 'c', 'new1'], [('a', 'new1', ['new1']), ('c', 'a', ['a']),
                                                     ('new1', 'c', ['c'])])])
 
+    def test_files_that_need_each_other_on_another_system(self):
+        baseline = {'ground': ['a', 'b', 'c'], 'mac': ['m', 'n'], 'above': [], 'groups': [['a', 'b']],
+                    'together': {'mac': [['b', 'm']]}}
+
+        def joined(system, **wanted):
+            return [group for group, _ in engine_links.joined(engine_links.make(files(**wanted)), baseline, system)]
+        # As on Linux, and as it was on the Mac
+        self.assertEqual(joined('mac', a='b', b='a'), [])
+        self.assertEqual(joined('mac', a='', b='m', m='b'), [])
+        # The Mac's file ties two of Linux's together, or one of its own with them
+        self.assertEqual(joined('mac', b='m', c='b', m='c'), [['b', 'c', 'm']])
+        self.assertEqual(joined('mac', a='n', n='a'), [['a', 'n']])
+        # What the list has for the Mac says nothing of Windows
+        self.assertEqual(joined('windows', b='w', c='b', w='c'), [['b', 'c', 'w']])
+
     def test_the_baseline_has_files_of_the_engine(self):
         with open(engine_links.BASELINE) as f:
             baseline = json.load(f)
         baseline.pop('next', None)
         groups = baseline.pop('groups')
-        self.assertEqual(sorted(baseline), ['above', 'ground', 'mac', 'web', 'windows'])
+        together = baseline.pop('together')
+        self.assertEqual(sorted(baseline), ['above', 'android', 'ground', 'mac', 'web', 'windows'])
         self.assertGreater(len(baseline['ground']), 350)
         for system, ground in baseline.items():
             self.assertEqual(ground, sorted(set(ground)), system)
@@ -393,6 +418,14 @@ class TheBaseline(unittest.TestCase):
         grouped = [name for group in groups for name in group]
         self.assertEqual(len(grouped), len(set(grouped)))
         self.assertEqual(set(grouped) - set(baseline['ground']) - set(baseline['above']), set())
+        for system, its in together.items():
+            grouped = [name for group in its for name in group]
+            self.assertEqual(len(grouped), len(set(grouped)), system)
+            for name in grouped:
+                self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', name)),
+                                '%s is gone: take it from engine-links-baseline.json' % name)
+            # What is a part of one of Linux's groups needs no place here
+            self.assertEqual([group for group in its if engine_links.within(group, groups)], [], system)
 
     def test_what_an_object_is_made_of_stands_in_layers(self):
         # Each of these needs those before it, and none after it, however the
@@ -475,11 +508,13 @@ class TheBaseline(unittest.TestCase):
             self.assertEqual(len(checks), 1, workflow)
             self.assertGreater(order.index(checks[0]), order.index('Build'), workflow)
 
-    def test_the_windows_mac_and_web_builds_check_it(self):
+    def test_the_builds_of_the_other_systems_check_it(self):
         for workflow, build, before, after in (
                 ('build-windows.yml', 'build-win-x86_64/livecode', 'Build (make.cmd)', 'C++ unit tests'),
                 ('build-macos.yml', '_cache/mac', 'Build', 'C++ unit tests'),
-                ('web.yml', 'build-emscripten/livecode', 'Build the web runtime', 'Save the runtime to the cache')):
+                ('web.yml', 'build-emscripten/livecode', 'Build the web runtime', 'Save the runtime to the cache'),
+                ('android-engine.yml', 'build-android-"$ARCH"/livecode', 'Build the engine and the externals',
+                 'Upload the build logs')):
             with open(os.path.join(engine_links.REPO, '.github', 'workflows', workflow), encoding='utf-8') as f:
                 jobs = yaml.safe_load(f)['jobs']
             found = [[step.get('name') for step in job['steps']] for job in jobs.values()

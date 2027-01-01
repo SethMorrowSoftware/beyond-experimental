@@ -1228,8 +1228,17 @@ static xmlParserErrors revxml_load_url(void *p_context, const char *p_url, const
 	t_input = NULL;
 	t_code = xmlNewInputFromUrl(p_url, p_flags, &t_input);
 	*r_input = t_input;
+	// Whether the document has an encoding by now, which only libxml2's own
+	//   record of its bytes tells; it has no call for it
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
 	if (t_code != XML_ERR_OK || t_input == NULL || t_input->buf == NULL || t_input->buf->encoder != NULL)
 		return t_code;
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 	xmlParserInputGrow(t_input, 4000);
 	revxml_head(t_input->base, (size_t)(t_input->end - t_input->base), t_parse->url_head);
 	if (t_parse->url_head->kind == kRevXMLHeadUnsupported)

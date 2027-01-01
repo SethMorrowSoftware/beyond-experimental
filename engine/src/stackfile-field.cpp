@@ -404,7 +404,7 @@ IO_stat OXTCdata::load(IO_handle stream, OXTObject *parent, uint32_t version)
 	{
 		uint1 set;
 		stat = IO_read_uint1(&set, stream);
-		data = reinterpret_cast<void *>(set ? 1 : 0);
+		data = reinterpret_cast<void *>(uintptr_t(set ? 1 : 0));
 		return checkloadstat(stat);
 	}
 	else
@@ -634,13 +634,13 @@ IO_stat OXTParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 
                     // SN-2014-10-31: [[ Bug 13881 ]] Ensure that the block hasn't been corrupted.
                     //  (leads to a potential crash, in case the corrupted stack ends up to be valid).
-                    if (index > t_length)
+                    if ((uint32_t)index > t_length)
                         return checkloadstat(IO_ERROR);
                     
                     // Some stacks seem to be saved with invalid blocks that
                     // exceed the length of the paragraph character data
                     // SN-2014-09-29: [[ Bug 13552 ]] Clamp the length appropriately
-                    if (len + index > t_length)
+                    if ((uint32_t)(len + index) > t_length)
                     {
                         // MW-2014-09-29: [[ Bug 13552 ]] Make sure we only recalculate if the length
                         //   is not 0.
@@ -1149,7 +1149,6 @@ uint32_t OXTParagraph::measureattrs(uint32_t p_version)
 		return 0;
 
 	uint32_t t_size;
-	t_size = 0;
 	
 	// The flags field.
 	t_size = 2;
@@ -1634,7 +1633,6 @@ uint32_t OXTBlock::measureattrs(uint32_t p_version)
 		return 0;
 
 	uint32_t t_size;
-	t_size = 0;
 	
 	// The flags field.
 	t_size = 4;

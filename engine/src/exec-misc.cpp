@@ -313,27 +313,6 @@ void OXTMiscGetIsVoiceOverRunning(OXTExecContext& ctxt, bool& r_is_vo_running)
 
 //////////////////////////////////////////////////////////////////////
 
-static bool is_png_data(OXTStringRef p_data)
-{
-    OXTAutoStringRef t_format;
-    OXTStringCreateWithCString("\211PNG", &t_format);
-	return OXTStringGetLength(p_data) > 4 && OXTStringSubstringContains(p_data, OXTRangeMake(0, 4), *t_format, kOXTStringOptionCompareExact);
-}
-
-static bool is_gif_data(OXTStringRef p_data)
-{
-    OXTAutoStringRef t_format;
-    OXTStringCreateWithCString("GIF8", &t_format);
-	return OXTStringGetLength(p_data) > 4 && OXTStringSubstringContains(p_data, OXTRangeMake(0, 4), *t_format, kOXTStringOptionCompareExact);
-}
-
-static bool is_jpeg_data(OXTStringRef p_data)
-{
-    OXTAutoStringRef t_format;
-    OXTStringCreateWithCString("\xff\xd8", &t_format);
-	return OXTStringGetLength(p_data) > 2 && OXTStringSubstringContains(p_data, OXTRangeMake(0, 2), *t_format, kOXTStringOptionCompareExact);
-}
-
 void OXTMiscExecExportImageToAlbum(OXTExecContext& ctxt, OXTStringRef p_data_or_id, OXTStringRef p_file_name)
 {
     bool t_is_raw_data = false;

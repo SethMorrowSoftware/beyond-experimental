@@ -184,6 +184,17 @@ on TestEncodeBraces
    TestAssert "a value that begins with a brace", ArrayToJSON(tA) is q("{'k':'}not JSON'}")
    put "}[1,2]" into tA["k"]
    TestAssert "mergJSONEncode reads it as JSON", mergJSONEncode("tA") is q("{'k':[1,2]}")
+
+   -- and says what is wrong with it when it is none (the text of this error was
+   -- whatever was in memory)
+   local tError
+   put "}not JSON" into tA["k"]
+   try
+      get mergJSONEncode("tA")
+   catch tError
+   end try
+   TestDiagnostic tError
+   TestAssert "mergJSONEncode says what is wrong", tError contains "could not decode JSON in array element: invalid token"
 end TestEncodeBraces
 
 on TestEncodeUnicode

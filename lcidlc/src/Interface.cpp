@@ -273,7 +273,7 @@ bool InterfaceBegin(InterfaceRef self, Position p_where, NameRef p_name)
 	else
 		t_unqualified_name = NameGetCString(p_name);
 	
-	if (!NameCreateWithNativeChars(t_unqualified_name, strlen(t_unqualified_name), self -> name))
+	if (!NameCreateWithNativeChars(t_unqualified_name, (uindex_t)strlen(t_unqualified_name), self -> name))
 		return false;
 	
 	self -> where = p_where;

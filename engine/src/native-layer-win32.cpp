@@ -180,7 +180,7 @@ bool OXTNativeLayerWin32::doPaint(OXTGContextRef p_context)
 		// Process the bits to handle the alpha channel
 		uint32_t *t_argb;
 		t_argb = reinterpret_cast<uint32_t*>(t_bits);
-		for (size_t i = 0; i < t_bitmap.bmWidth*t_bitmap.bmHeight; i++)
+		for (LONG i = 0; i < t_bitmap.bmWidth*t_bitmap.bmHeight; i++)
 		{
 			// Set to fully-opaque (kOXTGRasterFormat_xRGB doesn't seem to work...)
 			t_argb[i] |= 0xFF000000;

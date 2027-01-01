@@ -349,6 +349,7 @@ void OXTButton::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bo
 			}
 			if (menumode != WM_CASCADE || !(flags & F_AUTO_ARM))
 				break;
+			[[fallthrough]];
 		case F_CHECK:
 		case F_RADIO:
 		case F_RECTANGLE:
@@ -544,11 +545,10 @@ void OXTButton::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bo
 			/* UNCHECKED */ OXTStringSplit(t_label, OXTSTR("\n"), nil, kOXTCompareExact, &lines);
 			uindex_t nlines = OXTArrayGetCount(*lines);
 			
-            coord_t fascent, fdescent, fleading, fxheight;
+            coord_t fascent, fdescent, fleading;
             fascent = OXTFontGetAscent(m_font);
             fdescent = OXTFontGetDescent(m_font);
             fleading = OXTFontGetLeading(m_font);
-            fxheight = OXTFontGetXHeight(m_font);
 
 			coord_t fheight;
             fheight = fascent + fdescent + fleading;

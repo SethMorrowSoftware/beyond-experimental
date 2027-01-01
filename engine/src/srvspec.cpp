@@ -116,11 +116,12 @@ static bool url_build_header_list(const char *p_list, curl_slist*& r_headers)
 static size_t url_write_callback(void *p_buffer, size_t p_size, size_t p_count, void *p_context)
 {
 	OXTAutoStringRef t_string;
-	/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_buffer, p_size * p_count, &t_string);
+	/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_buffer, (uindex_t)(p_size * p_count), &t_string);
 	OXTUrlResultAppend(*t_string);
 	return p_count;
 }
 
+#if defined(_LINUX) || defined(_WIN32)
 // IM-2014-07-28: [[ Bug 12822 ]] Setup CURL ssl certificates using shared loading function.
 static CURLcode _set_ssl_certificates_callback(CURL *p_curl, void *p_ssl_ctx, void *p_context)
 {
@@ -128,6 +129,7 @@ static CURLcode _set_ssl_certificates_callback(CURL *p_curl, void *p_ssl_ctx, vo
 	
 	return CURLE_OK;
 }
+#endif
 
 static void url_execute(OXTStringRef p_url, OXTUrlExecuteCallback p_callback, void *p_state, OXTStringRef& r_error)
 {

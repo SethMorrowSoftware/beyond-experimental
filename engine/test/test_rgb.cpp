@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "gtest/gtest.h"
 
 #include "prefix.h"
@@ -32,8 +36,8 @@ static char to_lower(char p_char)
 static compare_t string_caseless_compare(const char *left, const char *right)
 {
 	uindex_t t_left_length, t_right_length;
-	t_left_length = strlen(left);
-	t_right_length = strlen(right);
+	t_left_length = OXTCStringLength(left);
+	t_right_length = OXTCStringLength(right);
 	
 	for(;;)
 	{

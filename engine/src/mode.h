@@ -114,11 +114,13 @@ void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_captio
 bool OXTModeCanSetObjectScript(uint4 obj_id);
 
 // This hook is used to work out the parameters for the 'relaunch'
-// feature.
+// feature, which only Windows has.
 //
 // This hook is called by send_relaunch (dispatch.cpp)
 //
+#ifdef FEATURE_RELAUNCH_SUPPORT
 bool OXTModeHandleRelaunch(OXTStringRef & r_id);
+#endif
 
 // This hook is used to determine if a 'HOME' stack can be loaded.
 //

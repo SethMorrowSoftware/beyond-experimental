@@ -321,7 +321,7 @@ static void OXTS_do_launch(OXTStringRef p_document)
 	// MW-2011-02-01: [[ Bug 9332 ]] Adjust the 'show' hint to normal to see if that makes
 	//   things always appear on top...
 	int t_result;
-	t_result = (int)ShellExecuteW(NULL, L"open", *t_document_wstr, NULL, NULL, SW_SHOWNORMAL);
+	t_result = (int)(INT_PTR)ShellExecuteW(NULL, L"open", *t_document_wstr, NULL, NULL, SW_SHOWNORMAL);
 
 	if (t_result < 32)
 	{
@@ -374,13 +374,13 @@ struct OXTWindowsSystemService: public OXTWindowsRegistry
 		{
 			size_t t_length;
 			if (SUCCEEDED(StringCchLengthW(t_buffer, 256, &t_length)))
-				return OXTStringCreateWithChars(t_buffer, t_length, r_result);
+				return OXTStringCreateWithChars(t_buffer, (uindex_t)t_length, r_result);
 		}
         
         size_t t_length;
 		return mciGetErrorStringW(t_error_code, t_buffer, 255) &&
 			SUCCEEDED(StringCchLengthW(t_buffer, 256, &t_length)) &&
-			OXTStringCreateWithChars(t_buffer, t_length, r_result);
+			OXTStringCreateWithChars(t_buffer, (uindex_t)t_length, r_result);
     }
 };
 
@@ -711,7 +711,7 @@ struct OXTWindowsDesktop: public OXTWindowsProcesses, public OXTWindowsSystemSer
 				if (ProgIDFromCLSID(t_cls_uuid, &t_prog_id) == S_OK)
 				{
 					OXTAutoStringRef t_string;
-					t_success = OXTStringCreateWithChars(t_prog_id, wcslen(t_prog_id), &t_string) && OXTListAppend(*t_list, *t_string);
+					t_success = OXTStringCreateWithChars(t_prog_id, (uindex_t)wcslen(t_prog_id), &t_string) && OXTListAppend(*t_list, *t_string);
 
 					CoTaskMemFree(t_prog_id);
 				}

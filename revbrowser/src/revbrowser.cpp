@@ -283,7 +283,6 @@ bool OXTCStringQuote(const char *p_string, char *&r_quoted)
 			t_run_start = p_string;
 
 			uint32_t t_run_length;
-			t_run_length = 0;
 
 			while (*p_string != '\0' && !is_escape_char(*p_string))
 				p_string++;
@@ -1410,7 +1409,7 @@ void revBrowserGetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 
 	BrowserProperty whichprop = BROWSERPROP_UNDEFINED;
 
-	for (int i = 0; i < sizeof(browserProperties) / sizeof(BrowserProp); i++)
+	for (size_t i = 0; i < sizeof(browserProperties) / sizeof(BrowserProp); i++)
 	{
 		if (strcasecmp(args[0], browserProperties[i].str) == 0)
 		{
@@ -1642,7 +1641,7 @@ void revBrowserSetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 	if (nargs >= 2)
 	{
 		BrowserProperty whichprop  = BROWSERPROP_UNDEFINED;
-		int proplen = strlen(args[0]);
+		int proplen = (int)strlen(args[0]);
 		for (i = 0; i < numelements; i++)
 		{
 			if (strncasecmp(args[0], browserProperties[i].str,proplen) == 0 )

@@ -109,7 +109,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 	
 	for (i = 0; i < argc; i++)
 		OXTValueRelease(t_new_argv[i]);
-	for (i = 0; i < t_envp_count; i++)
+	for (i = 0; i < (int)t_envp_count; i++)
 		OXTValueRelease(t_new_envp[i]);    
 	
 	OXTMemoryDeleteArray(t_new_argv);

@@ -52,7 +52,6 @@ extern "C"
 #include <sys/fcntl.h>
 
 extern int lstat(const char *path, struct stat *sb);
-#define	S_ISLNK(m)	((m & 0170000) == 0120000)
 
 #include <sys/stat.h>
 #include <sys/utsname.h>

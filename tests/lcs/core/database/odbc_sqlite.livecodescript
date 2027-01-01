@@ -163,6 +163,26 @@ on TestStatements
    TestAssert "the tables are listed", revDatabaseTableNames(sID) is "oxt"
 end TestStatements
 
+on TestPlaceholders
+   -- (A number that no value has gives an empty text with this driver, and :0
+   -- is left out. 4294967295 is -1 for the driver, which looked it up in the
+   -- memory before the values)
+   local tText, tOther
+   openAndFill empty
+   put "one" into tText
+   put "two" into tOther
+   revExecuteSQL sID, "INSERT INTO oxt (id, name, note) VALUES (4, :2, :1)", "tText", "tOther"
+   TestAssert "the values in the order the query names them", \
+         revDataFromQuery(tab, "|", sID, "SELECT name, note FROM oxt WHERE id = 4") is "two" & tab & "one"
+   revExecuteSQL sID, "INSERT INTO oxt (id, name, note) VALUES (5, :3, :4294967295)", "tText", "tOther"
+   TestAssert "a number no value has is an empty text", \
+         revDataFromQuery(tab, "|", sID, "SELECT id, name, length(name), note, length(note) FROM oxt WHERE id = 5") is \
+         "5" & tab & tab & "0" & tab & tab & "0"
+   revExecuteSQL sID, "INSERT INTO oxt (id, name) VALUES (6, :0)", "tText", "tOther"
+   TestAssert "nothing is stored for :0", \
+         revDataFromQuery(tab, "|", sID, "SELECT count(*) FROM oxt WHERE id = 6") is 0
+end TestPlaceholders
+
 on TestDataFromQuery
    local tData
    openAndFill empty

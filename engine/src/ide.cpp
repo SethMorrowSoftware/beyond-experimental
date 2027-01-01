@@ -290,7 +290,6 @@ bool OXTIdeScriptAction::eval_target(OXTExecContext &ctxt, OXTChunk *p_target, O
 bool OXTIdeScriptAction::eval_target_range(OXTExecContext& ctxt, OXTExpression *p_start, OXTExpression *p_end, OXTChunk *p_target, int4& r_start, int4& r_end, OXTField*& r_target)
 {
     bool t_success;
-    t_success = true;
 
     int4 t_start = 0;
     int4 t_end = 0;
@@ -766,10 +765,10 @@ static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_
 			case ST_MIN:
 			{
 				uindex_t t_new_index = x_index;
-				if (type_table[(t_char = next_valid_char(p_text, t_new_index))] == ST_MIN)
+				if (type_table[next_valid_char(p_text, t_new_index)] == ST_MIN)
 				{
 					r_class = COLOURIZE_CLASS_SINGLE_COMMENT;
-					while(t_new_index < p_length && type_table[(t_char = next_valid_char(p_text, t_new_index))] != ST_EOL)
+					while(t_new_index < p_length && type_table[next_valid_char(p_text, t_new_index)] != ST_EOL)
 						;
 		
 					x_index = t_new_index;
@@ -781,7 +780,7 @@ static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_
 
 			case ST_COM:
 				r_class = COLOURIZE_CLASS_SINGLE_COMMENT;
-				while(x_index < p_length && type_table[(t_char = next_valid_char(p_text, x_index))] != ST_EOL)
+				while(x_index < p_length && type_table[next_valid_char(p_text, x_index)] != ST_EOL)
 					;
 				
 				return true;
@@ -792,7 +791,7 @@ static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_
 				if (t_char == '/' && next_valid_char(p_text, t_new_index) == '/')
 				{
 					r_class = COLOURIZE_CLASS_SINGLE_COMMENT;
-					while(t_new_index < p_length && type_table[(t_char = next_valid_char(p_text, t_new_index))] != ST_EOL)
+					while(t_new_index < p_length && type_table[next_valid_char(p_text, t_new_index)] != ST_EOL)
 						;
 
 					x_index = t_new_index;
@@ -800,7 +799,7 @@ static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_
 				}
 				
 				t_new_index = x_index;
-				if (t_char == '/' && (t_char = next_valid_char(p_text, t_new_index)) == '*')
+				if (t_char == '/' && next_valid_char(p_text, t_new_index) == '*')
 				{
 					// As we only need to return the nesting difference, we start the nesting off at 0
 					uint4 t_nesting;
@@ -827,7 +826,7 @@ static bool match_comment(const unsigned char *p_text, uint4 p_length, uint4 &x_
 						t_char = next_valid_char(p_text, x_index);
 					}
 					if (t_nesting != 0 && x_index < p_length)
-						t_char = next_valid_char(p_text, x_index);
+						next_valid_char(p_text, x_index);
 
 					r_nesting_delta = t_nesting;
 
@@ -1154,7 +1153,7 @@ static bool match_comment_stringref(OXTStringRef p_string, uint4 &x_index, OXTCo
 				}
 				
 				t_new_index = x_index;
-				if (t_char == '/' && (t_char = next_valid_unichar(p_string, t_new_index)) == '*')
+				if (t_char == '/' && next_valid_unichar(p_string, t_new_index) == '*')
 				{
 					// As we only need to return the nesting difference, we start the nesting off at 0
 					uint4 t_nesting;
@@ -1181,7 +1180,7 @@ static bool match_comment_stringref(OXTStringRef p_string, uint4 &x_index, OXTCo
 						t_char = next_valid_unichar(p_string, x_index);
 					}
 					if (t_nesting != 0 && x_index < t_length)
-						t_char = next_valid_unichar(p_string, x_index);
+						next_valid_unichar(p_string, x_index);
                     
 					r_nesting_delta = t_nesting;
                     
@@ -1676,10 +1675,8 @@ static void TokenizeField(OXTField *p_field, OXTIdeState *p_state, Chunk_term p_
 	t_old_nesting = t_new_nesting = t_state -> GetCommentNesting(t_first_line);
 
 	OXTParagraph *t_paragraph;
-	t_paragraph = t_first_paragraph;
 
 	uint4 t_line;
-	t_line = t_first_line;
 	
 	// MW-2013-10-24: [[ FasterField ]] We calculate the initial height of all the affected
 	//   paragraphs.
@@ -1987,7 +1984,6 @@ static void strip_paragraph(void *p_context, OXTColourizeClass p_class, uint4 p_
 void OXTIdeScriptStrip::exec_ctxt(OXTExecContext& ctxt)
 {
     bool t_success;
-    t_success = true;
 
     int4 t_start;
     int4 t_end;
@@ -2651,7 +2647,7 @@ struct OXTIdeFilterControlsVisitor: public OXTObjectVisitor
                     t_left_value = kOXTFalse;
                 break;
             case kOXTIdeFilterPropertyType:
-                OXTStringCreateWithNativeChars((char_t*)p_object -> gettypestring(), strlen(p_object -> gettypestring()), (OXTStringRef&)&t_left_value);
+                OXTStringCreateWithNativeChars((char_t*)p_object -> gettypestring(), OXTCStringLength(p_object -> gettypestring()), (OXTStringRef&)&t_left_value);
                 break;
 			case kOXTIdeFilterPropertyNone:
 				break;

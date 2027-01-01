@@ -715,7 +715,7 @@ void OXTImage::GetImageData(OXTExecContext& ctxt, OXTDataRef& r_data)
     }
 	if (t_success)
     {
-        t_success = t_buffer.CreateDataAndRelease(r_data);
+        /* UNCHECKED */ t_buffer.CreateDataAndRelease(r_data);
         return;
     }
     
@@ -872,7 +872,7 @@ void OXTImage::GetTransparencyData(OXTExecContext &ctxt, bool p_flatten, OXTData
 	
 	if (t_success)
     {
-        t_success = t_buffer.CreateDataAndRelease(r_data);
+        /* UNCHECKED */ t_buffer.CreateDataAndRelease(r_data);
         return;
     }
     

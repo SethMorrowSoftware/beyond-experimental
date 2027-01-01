@@ -74,7 +74,7 @@ static wchar_t *utf8tow(const char *p_utf8)
 	t_utf16 = new (nothrow) wchar_t[strlen(p_utf8) + 1];
 
 	int t_length;
-	t_length = MultiByteToWideChar(CP_UTF8, 0, p_utf8, strlen(p_utf8), t_utf16, strlen(p_utf8));
+	t_length = MultiByteToWideChar(CP_UTF8, 0, p_utf8, (int)strlen(p_utf8), t_utf16, (int)strlen(p_utf8));
 	t_utf16[t_length] = 0;
 
 	return t_utf16;
@@ -87,7 +87,7 @@ static wchar_t *nativetow(const char *p_native)
 	t_utf16 = new (nothrow) wchar_t[strlen(p_native) + 1];
 
 	int t_length;
-	t_length = MultiByteToWideChar(1252, MB_PRECOMPOSED, p_native, strlen(p_native), t_utf16, strlen(p_native));
+	t_length = MultiByteToWideChar(1252, MB_PRECOMPOSED, p_native, (int)strlen(p_native), t_utf16, (int)strlen(p_native));
 	t_utf16[t_length] = 0;
 
 	return t_utf16;
@@ -102,8 +102,6 @@ INarrator::~INarrator(void)
 //   Initialises instance variables
 WindowsSAPI5Narrator::WindowsSAPI5Narrator(void)
 {
-	strcpy(m_strLastError,"");
-	
 	bInited = FALSE;
 	isspeaking = FALSE;
 
@@ -128,8 +126,6 @@ bool WindowsSAPI5Narrator::Initialize(void)
 	if(IsInited())
 		return true;
 
-	Error(L"");	
-	
 	//sapi init
 	HRESULT hr = S_OK;		
 
@@ -264,7 +260,7 @@ bool WindowsSAPI5Narrator::SpeakToFile(const char* p_string, const char* p_file)
 	else
 	{
 		int t_length;
-		t_length = strlen(p_string);
+		t_length = (int)strlen(p_string);
 		szWTextString = new (nothrow) WCHAR[ t_length + 1 ];
 
 		wcscpy( szWTextString, A2W(p_string));

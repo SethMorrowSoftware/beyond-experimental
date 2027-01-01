@@ -321,7 +321,7 @@ bool OXTU_stor8(OXTStringRef p_string, real8 &r_d, bool p_convert_octals)
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stor8(OXTString(*t_cstring, strlen(*t_cstring)), r_d, p_convert_octals);
+	return True == OXTU_stor8(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d, p_convert_octals);
 }
 
 Boolean OXTU_stor8(const OXTString &s, real8 &d, Boolean convertoctals)
@@ -411,7 +411,7 @@ real8 OXTU_strtor8(const char *&r_str, uint4 &r_len, int1 p_delim, Boolean &r_do
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoi2(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoi2(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d);
 }
 
 Boolean OXTU_stoi2(const OXTString &s, int2 &d)
@@ -429,7 +429,7 @@ Boolean OXTU_stoi2(const OXTString &s, int2 &d)
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoui2(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoui2(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d);
 }
 
 Boolean OXTU_stoui2(const OXTString &s, uint2 &d)
@@ -461,7 +461,7 @@ Boolean OXTU_stoi2x2(const OXTString &s, int2 &d1, int2 &d2)
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoi2x2(OXTString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2);
+	return True == OXTU_stoi2x2(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d1, r_d2);
 }
 
 Boolean OXTU_stoi2x4(const OXTString &s, int2 &d1, int2 &d2, int2 &d3, int2 &d4)
@@ -482,14 +482,14 @@ Boolean OXTU_stoi2x4(const OXTString &s, int2 &d1, int2 &d2, int2 &d3, int2 &d4)
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoi2x4(OXTString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
+	return True == OXTU_stoi2x4(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
 }
 
 /* WRAPPER */ bool OXTU_stoi4x4(OXTStringRef p_string, int32_t& r_d1, int32_t& r_d2, int32_t& r_d3, int32_t& r_d4)
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoi4x4(OXTString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
+	return True == OXTU_stoi4x4(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
 }
 
 Boolean OXTU_stoi4x4(const OXTString &s, int32_t &d1, int32_t &d2, int32_t &d3, int32_t &d4)
@@ -516,7 +516,7 @@ Boolean OXTU_stoi4x4(const OXTString &s, int32_t &d1, int32_t &d2, int32_t &d3, 
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoi4(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoi4(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d);
 }
 
 Boolean OXTU_stoi4(const OXTString &s, int4 &d)
@@ -533,7 +533,7 @@ Boolean OXTU_stoi4(const OXTString &s, int4 &d)
 {
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == OXTU_stoui4(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoui4(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), r_d);
 }
 
 Boolean OXTU_stoui4(const OXTString &s, uint4 &d)
@@ -571,7 +571,7 @@ bool OXTU_stoui4x2(OXTStringRef p_string, uint4 &r_d1, uint4 &r_d2)
     
     OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	t_success = True == OXTU_stob(OXTString(*t_cstring, strlen(*t_cstring)), t_condition);
+	t_success = True == OXTU_stob(OXTString(*t_cstring, OXTCStringLength(*t_cstring)), t_condition);
     
 	if (t_success)
 	{
@@ -705,8 +705,8 @@ static_assert(sizeof(nametable) / sizeof(nametable[0]) == CT_LAST_CONTROL - CT_S
 // Whether p_text begins with p_word and has its first quote, at p_quote, after it
 static bool begins_with_word(OXTStringRef p_text, uindex_t p_quote, const char *p_word)
 {
-	size_t t_length;
-	t_length = strlen(p_word);
+	uindex_t t_length;
+	t_length = OXTCStringLength(p_word);
 	return p_quote >= t_length
 	        && OXTStringSubstringIsEqualTo(p_text, OXTRangeMake(0, t_length), OXTSTR(p_word), kOXTCompareCaseless);
 }
@@ -719,7 +719,7 @@ bool OXTU_matchname(OXTNameRef test, Chunk_term type, OXTNameRef name)
 	if (OXTNameIsEqualToCaseless(name, test))
 		return true;
 
-	OXTAssert(type - CT_STACK < (sizeof(nametable) / sizeof(nametable[0])));
+	OXTAssert((size_t)(type - CT_STACK) < (sizeof(nametable) / sizeof(nametable[0])));
 	
     bool match = false;
 
@@ -770,7 +770,6 @@ bool OXTU_roundrect(OXTPoint *&r_points, uindex_t &r_point_count,
 	
 	uint2 origin_horiz, origin_vert;
 	int2 arc, arclength;
-    arc = 0;
     arclength = 0;
 	origin_horiz = tr.x + rr_width;
 	origin_vert = tr.y + rr_height;
@@ -1758,7 +1757,7 @@ void OXTDictionary::Pickle(void*& r_buffer, uint4& r_length)
 	
 	char *t_buffer_ptr;
 	t_buffer_ptr = t_buffer;
-	((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork('QDCT');
+	((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork(OXTFourCharCode("QDCT"));
 	((uint4 *)t_buffer_ptr)[1] = OXTSwapInt32HostToNetwork(t_size);
 	((uint4 *)t_buffer_ptr)[2] = 0;
 	t_buffer_ptr += 12;
@@ -1768,7 +1767,7 @@ void OXTDictionary::Pickle(void*& r_buffer, uint4& r_length)
 		((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork(t_node -> key);
 		((uint4 *)t_buffer_ptr)[1] = OXTSwapInt32HostToNetwork(t_node -> length);
 		memcpy(t_buffer_ptr + 8, t_node -> buffer, t_node -> length);
-		t_buffer_ptr += 8 + (t_node -> length + 3) & ~3;
+		t_buffer_ptr += 8 + ((t_node -> length + 3) & ~3);
 	}
 
 	((uint4 *)t_buffer)[2] = OXTSwapInt32HostToNetwork(Checksum(t_buffer + 12, t_size - 12));
@@ -1794,7 +1793,7 @@ bool OXTDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 	uint4 t_checksum;
 	t_checksum = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[2]);
 
-	if (t_header != 'QDCT')
+	if (t_header != OXTFourCharCode("QDCT"))
 		return false;
 
 	if (t_size != p_length)
@@ -1866,21 +1865,6 @@ uint32_t OXTDictionary::Checksum(const void *p_data, uint32_t p_length)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-static bool
-OXTU_path_is_absolute(OXTStringRef p_path)
-{
-#ifdef __WINDOWS__
-    if ((OXTStringGetLength(p_path) > 1 && OXTStringGetCharAtIndex(p_path, 1) == ':') ||
-        (OXTStringGetLength(p_path) > 2 && OXTStringGetCharAtIndex(p_path, 0) == '/' && OXTStringGetCharAtIndex(p_path, 1) == '/'))
-    {
-        return true;
-    }
-#endif
-    
-    return OXTStringGetCharAtIndex(p_path,
-                                  0) == '/';
-}
 
 static void
 OXTU_path_compute_split_unix(OXTStringRef p_path,

@@ -52,6 +52,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "debug.h"
 #include "eventqueue.h"
 #include "uidc.h"
+#include "hooks.h"
+#include "param.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -80,10 +82,14 @@ static void create_var(uint4 p_v)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OXTTheme *OXTThemeCreateNative(void)
+// The commands and functions that only phones have (mblhandlers.cpp)
+extern bool OXTIsPlatformMessage(OXTNameRef name);
+extern bool OXTHandlePlatformMessage(OXTNameRef name, OXTParameter *parameters, Exec_stat& r_result);
+static OXTHookGlobalHandlersDescriptor s_global_handlers_desc =
 {
-	return nil;
-}
+    OXTIsPlatformMessage,
+    OXTHandlePlatformMessage,
+};
 
 static bool
 X_initialize_mccmd(const X_init_options& p_options)
@@ -127,6 +133,8 @@ bool X_init(const X_init_options& p_options)
 	////	
 	
 	OXTS_init();
+
+    OXTHookRegister(kOXTHookGlobalHandlers, &s_global_handlers_desc);
 	
     X_initialize_mccmd(p_options);
     
@@ -157,7 +165,7 @@ bool X_init(const X_init_options& p_options)
         return false;
     
 	// Create the $<n> variables.
-	for(uint32_t i = 2; i < argc; ++i)
+	for(int i = 2; i < argc; ++i)
 		if (argv[i] != nil)
 			create_var(argv[i]);
 	create_var(nvars);

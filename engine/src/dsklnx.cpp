@@ -344,6 +344,7 @@ static bool ask_to_end(void)
             OXTEngineQuit();
             return false;
         }
+        [[fallthrough]];
     default:
         return true;
     }

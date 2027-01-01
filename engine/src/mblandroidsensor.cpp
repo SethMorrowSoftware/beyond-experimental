@@ -342,6 +342,8 @@ double OXTSystemGetSensorDispatchThreshold(OXTSensorType p_sensor)
             return 0.04; // 0.01 iPad, 0.04 iPhone 3G
         case kOXTSensorTypeRotationRate:
             return 0.05;
+        default:
+            break;
     }
     return 0.0;
 }

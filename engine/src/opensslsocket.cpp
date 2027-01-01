@@ -55,8 +55,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "oxtssl.h"
 
+// (Android has its own check of a certificate)
+#if !defined(TARGET_SUBPLATFORM_ANDROID)
 static long post_connection_check(SSL *ssl, char *host, bool p_is_client = false);
 static int verify_callback(int ok, X509_STORE_CTX *store);
+#endif
 
 Boolean OXTSocket::sslinited = False;
 
@@ -406,6 +409,9 @@ Boolean OXTSocket::sslconnect()
 }
 
 
+// The system checks a certificate on Android, and OpenSSL with these elsewhere.
+#if !defined(TARGET_SUBPLATFORM_ANDROID)
+
 // MW-2005-02-17: Temporary routines for matching the identity of an SSL
 //  certificate.
 static bool ssl_match_component(const char *p_pattern_start, const char *p_pattern_end, const char *p_string_start, const char *p_string_end)
@@ -566,6 +572,8 @@ static long post_connection_check(SSL *ssl, char *host, bool p_is_client)
 	return t_ok ? SSL_get_verify_result(ssl) : X509_V_ERR_APPLICATION_VERIFICATION;
 }
 
+#endif // !TARGET_SUBPLATFORM_ANDROID
+
 Boolean OXTSocket::sslaccept()
 {
 	if (!initsslcontext())
@@ -676,6 +684,7 @@ void OXTSocket::sslclose()
 // Keeps what is wrong with a certificate for the script of the socket that it was
 // sent to. A connection "without verification" takes it, so there it is no error:
 // it was told as the reason when such a connection failed later.
+#if !defined(TARGET_SUBPLATFORM_ANDROID)
 static int verify_callback(int ok, X509_STORE_CTX *store)
 {
 	char data[256];
@@ -708,6 +717,7 @@ static int verify_callback(int ok, X509_STORE_CTX *store)
 
 	return ok;
 }
+#endif
 
 #endif
 

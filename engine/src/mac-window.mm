@@ -101,9 +101,6 @@ static bool s_lock_responder_change = false;
 	if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return NO;
     
-    NSResponder *t_previous;
-	t_previous = [self firstResponder];
-    
 	if (![super makeFirstResponder: p_responder])
 		return NO;
 	
@@ -118,7 +115,7 @@ static bool s_lock_responder_change = false;
 		{
 			if ([t_view respondsToSelector:@selector(com_runrev_livecode_nativeViewId)])
 			{
-				[(OXTWindowDelegate *)[self delegate] viewFocusSwitched: (uintptr_t)[t_view com_runrev_livecode_nativeViewId]];
+				[(OXTWindowDelegate *)[self delegate] viewFocusSwitched: [t_view com_runrev_livecode_nativeViewId]];
 				return YES;
 			}
 			
@@ -214,9 +211,6 @@ static bool s_lock_responder_change = false;
 	if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return NO;
     
-    NSResponder *t_previous;
-	t_previous = [self firstResponder];
-
 	if (![super makeFirstResponder: p_responder])
 		return NO;
 	
@@ -231,7 +225,7 @@ static bool s_lock_responder_change = false;
 		{
 			if ([t_view respondsToSelector:@selector(com_runrev_livecode_nativeViewId)])
 			{
-				[(OXTWindowDelegate *)[self delegate] viewFocusSwitched: (uintptr_t)[t_view com_runrev_livecode_nativeViewId]];
+				[(OXTWindowDelegate *)[self delegate] viewFocusSwitched: [t_view com_runrev_livecode_nativeViewId]];
 				return YES;
 			}
 			
@@ -303,7 +297,7 @@ static bool s_lock_responder_change = false;
                      NSWindow *targetWindowForEvent = [incomingEvent window];
                      
                      if (![targetWindowForEvent respondsToSelector: @selector(isPopupWindow)] ||
-                         ![targetWindowForEvent isPopupWindow])
+                         ![(OXTPanel *)targetWindowForEvent isPopupWindow])
                      {
                          if (targetWindowForEvent != t_window)
 						 {
@@ -1531,7 +1525,7 @@ void OXTMacPlatformWindow::DoShow(void)
 		OXTMacPlatformBeginModalSession(this);
 	else if (m_style == kOXTPlatformWindowStylePopUp)
     {
-        [m_window_handle popupAndMonitor];
+        [m_panel_handle popupAndMonitor];
     }
 	else
 	{
@@ -1598,7 +1592,7 @@ void OXTMacPlatformWindow::DoHide(void)
 	}
     else if (m_style == kOXTPlatformWindowStylePopUp)
     {
-        [m_window_handle popupWindowClosed: nil];
+        [m_panel_handle popupWindowClosed: nil];
         [m_window_handle orderOut: nil];
     }
 	else
@@ -1993,7 +1987,7 @@ static NSView *OXTMacPlatformFindView(OXTPlatformWindowRef p_window, uint32_t p_
 			NSView *t_view;
 			t_view = (NSView *)[t_subviews objectAtIndex: i];
 			if ([t_view respondsToSelector:@selector(com_runrev_livecode_nativeViewId)])
-				if ((uintptr_t)[t_view com_runrev_livecode_nativeViewId] == p_id)
+				if ([t_view com_runrev_livecode_nativeViewId] == p_id)
 					return t_view;
 		}
 	}

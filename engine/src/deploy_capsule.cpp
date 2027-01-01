@@ -190,7 +190,7 @@ bool OXTDeployCapsuleDefineString(OXTDeployCapsuleRef self, OXTCapsuleSectionTyp
 {
     OXTAutoStringRefAsCString t_auto_cstring;
     /* UNCHECKED */ t_auto_cstring . Lock(p_string);
-    return OXTDeployCapsuleDefine(self, p_type, *t_auto_cstring, strlen(*t_auto_cstring) + 1);
+    return OXTDeployCapsuleDefine(self, p_type, *t_auto_cstring, OXTCStringLength(*t_auto_cstring) + 1);
 }
 
 bool OXTDeployCapsuleDefineFromFile(OXTDeployCapsuleRef self, OXTCapsuleSectionType p_type, OXTDeployFileRef p_file)

@@ -609,7 +609,7 @@ OXTPrinterResult OXTWindowsPrinter::DoBeginPrint(OXTStringRef p_document_name, O
     OXTAutoStringRef t_output_file_stringref;
 	if (GetDeviceOutputLocation() != NULL)
 	{
-		/* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)GetDeviceOutputLocation(), strlen(GetDeviceOutputLocation()), kOXTStringEncodingUTF8, false, &t_output_file_stringref);
+		/* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)GetDeviceOutputLocation(), OXTCStringLength(GetDeviceOutputLocation()), kOXTStringEncodingUTF8, false, &t_output_file_stringref);
 		/* UNCHECKED */ t_output_file . Lock(*t_output_file_stringref);
 	}
 	else
@@ -925,7 +925,7 @@ void OXTWindowsPrinter::StoreDialogData(HGLOBAL p_devmode_handle, HGLOBAL p_devn
 			{
 				const char *t_location;
 				t_location = GetDeviceOutputType() == PRINTER_OUTPUT_FILE ? GetDeviceOutputLocation() : NULL;
-				if (t_location == NULL || !OXTStringCreateWithBytes((const byte_t *)t_location, strlen(t_location), kOXTStringEncodingUTF8, false, &t_output_file))
+				if (t_location == NULL || !OXTStringCreateWithBytes((const byte_t *)t_location, OXTCStringLength(t_location), kOXTStringEncodingUTF8, false, &t_output_file))
 					t_output_file = kOXTEmptyString;
 			}
 
@@ -990,13 +990,13 @@ static DEVMODEW *WindowsCopyDevModeOfSettings(const OXTString& p_settings)
 	DEVMODEW t_wide;
 	memset(&t_wide, 0, sizeof(DEVMODEW));
 	memcpy(&t_wide, t_bytes, OXTU_min(t_length, (uint32_t)sizeof(DEVMODEW)));
-	if (t_wide . dmSize >= offsetof(DEVMODEW, dmFields) + sizeof(DWORD) && t_wide . dmSize + t_wide . dmDriverExtra <= t_length)
+	if (t_wide . dmSize >= offsetof(DEVMODEW, dmFields) + sizeof(DWORD) && (uint32_t)(t_wide . dmSize + t_wide . dmDriverExtra) <= t_length)
 		return (DEVMODEW *)memdup(t_bytes, t_wide . dmSize + t_wide . dmDriverExtra);
 
 	DEVMODEA t_narrow;
 	memset(&t_narrow, 0, sizeof(DEVMODEA));
 	memcpy(&t_narrow, t_bytes, OXTU_min(t_length, (uint32_t)sizeof(DEVMODEA)));
-	if (t_narrow . dmSize < offsetof(DEVMODEA, dmFields) + sizeof(DWORD) || t_narrow . dmSize + t_narrow . dmDriverExtra > t_length)
+	if (t_narrow . dmSize < offsetof(DEVMODEA, dmFields) + sizeof(DWORD) || (uint32_t)(t_narrow . dmSize + t_narrow . dmDriverExtra) > t_length)
 		return NULL;
 
 	// (in a shorter one, of an older Windows, what the driver has added comes sooner)

@@ -877,7 +877,7 @@ IO_stat OXTObject::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, u
             t_stat = p_stream.WriteStringRefNew(*t_theme_type_string, p_version >= kOXTStackFileFormatVersion_7_0);
     }
 
-	return IO_NORMAL;
+	return t_stat;
 }
 
 IO_stat OXTObject::extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length)
@@ -1591,7 +1591,6 @@ IO_stat OXTObject::savearraypropsets_legacy(OXTObjectOutputStream& p_stream)
 	// Start the prop index at one - this is because the first custom property set
 	// is the no-name one and it is always created.
 	OXTObjectPropertySet *t_prop;
-	t_prop = props;
 	uint32_t t_prop_index;
 	t_prop_index = 1;
 

@@ -158,7 +158,9 @@ TEST(clip_sound, loudness_is_read_back_as_it_was_set)
 		// (a system can keep it as another kind of number)
 		for (int t_beside = -2; t_beside <= 2; t_beside++)
 			if (t_volume + t_beside >= 0 && t_volume + t_beside <= 0xFFFF)
+			{
 				EXPECT_EQ(t_loudness, OXTClipSoundGetLoudness((uint2)(t_volume + t_beside))) << t_volume + t_beside;
+			}
 	}
 }
 

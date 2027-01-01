@@ -777,7 +777,6 @@ void OXTIdeDeploy::exec_ctxt(OXTExecContext& ctxt)
     bool t_soft_error;
     t_soft_error = false;
     bool t_has_error;
-    t_has_error = false;
     
     // Clear the result as we return an error there
 	ctxt . SetTheResultToEmpty();

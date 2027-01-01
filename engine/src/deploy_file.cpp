@@ -124,7 +124,6 @@ void OXTDeployByteSwapRecord(bool p_to_network, const char *f, void *p, uint32_t
 bool OXTDeployFileOpen(OXTStringRef p_path, intenum_t p_mode, OXTDeployFileRef& r_file)
 {
 	bool t_success;
-	t_success = true;
 	
 	if (OXTStringIsEmpty(p_path))
 		return false;

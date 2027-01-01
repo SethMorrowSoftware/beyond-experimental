@@ -105,9 +105,6 @@ bool OXTTileCacheCoreGraphicsCompositor_AllocateTile(void *p_context, int32_t p_
 
 void OXTTileCacheCoreGraphicsCompositor_DeallocateTile(void *p_context, void *p_tile)
 {
-	OXTTileCacheCoreGraphicsCompositorContext *self;
-	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
-	
 	CGImageRelease((CGImageRef)p_tile);
 }
 
@@ -129,9 +126,6 @@ bool OXTTileCacheCoreGraphicsCompositor_BeginFrame(void *p_context, OXTStackSurf
 
 bool OXTTileCacheCoreGraphicsCompositor_EndFrame(void *p_context, OXTStackSurface *p_surface)
 {
-	OXTTileCacheCoreGraphicsCompositorContext *self;
-	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
-	
 	p_surface -> UnlockTarget();
 	
 	return true;

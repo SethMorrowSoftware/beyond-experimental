@@ -118,6 +118,27 @@ on TestCastAndJSON
          "{" & quote & "a" & quote & ":0.1," & quote & "b" & quote & ":0.333333333333333}"
 end TestCastAndJSON
 
+-- A column that the row does not have. revDatabaseColumnIsNull took a number
+-- below 0 as any other, and the engine ended at what lay in memory there
+on TestColumnsThatAreNotThere
+   local tCursor, tColumn, tValue
+   put revQueryDatabase(sDatabaseID, "SELECT NULL AS n, 'x' AS x") into tCursor
+   TestAssert "the cursor opens", tCursor is an integer
+   TestAssert "the first column is NULL", revDatabaseColumnIsNull(tCursor, 1)
+   TestAssert "the second is not", not revDatabaseColumnIsNull(tCursor, 2)
+   TestAssert "column 0 is the first one", revDatabaseColumnIsNull(tCursor, 0)
+   repeat for each item tColumn in "-1,-2,-1000,3,99"
+      TestAssert "column" && tColumn && "is not NULL", not revDatabaseColumnIsNull(tCursor, tColumn)
+   end repeat
+   repeat for each item tColumn in "-1,-2,-1000,0,3,99"
+      put "as it was" into tValue
+      put revDatabaseColumnNumbered(tCursor, tColumn) into tValue
+      TestDiagnostic "column" && tColumn & ":" && tValue
+      TestAssert "column" && tColumn && "has no value", tValue is empty or tValue begins with "revdberr"
+   end repeat
+   revCloseCursor tCursor
+end TestColumnsThatAreNotThere
+
 on TestCursorValues
    -- A cursor (revQueryDatabase) reads values through another path of
    -- the driver (sqlitedataset), which must agree with revDataFromQuery.
@@ -178,3 +199,22 @@ on TestTextOfAVariable
    TestDiagnostic "bytes:" && the number of bytes of tBytes
    TestAssert "the text and no more", tBytes is tWanted
 end TestTextOfAVariable
+
+on TestPlaceholdersWithoutAValue
+   -- :1 is the first value. A placeholder whose number no value has is left
+   -- out of the query. (The last number is -1 for the driver, which looked it
+   -- up in the memory before the values)
+   local tText, tOther, tResult
+   put "one" into tText
+   put "two" into tOther
+   revExecuteSQL sDatabaseID, "INSERT INTO oxt_values (id, t) VALUES (:2, :1)", "tText", "tOther"
+   TestAssert "the values in the order the query names them", the result is 1
+   TestAssert "are stored", __Query("SELECT id, t FROM oxt_values WHERE t = 'one'") is "two" & tab & "one"
+   repeat for each item tNumber in "0,3,99,4294967295"
+      revExecuteSQL sDatabaseID, "INSERT INTO oxt_values (id, t) VALUES (99, :" & tNumber & ")", "tText", "tOther"
+      put the result into tResult
+      TestDiagnostic ":" & tNumber && "->" && tResult
+      TestAssert "no value has the number :" & tNumber, tResult is not empty and tResult is not an integer
+      TestAssert "and nothing is stored for :" & tNumber, __Query("SELECT count(*) FROM oxt_values WHERE id = 99") is 0
+   end repeat
+end TestPlaceholdersWithoutAValue

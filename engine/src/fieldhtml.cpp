@@ -1061,7 +1061,7 @@ static bool import_html_lookup_tag(const char *p_start, const char *p_end, impor
 {
 	for(uint32_t i = 0; i < sizeof(s_import_html_tag_strings) / sizeof(s_import_html_tag_strings[0]); i++)
 		if (OXTCStringEqualSubstringCaseless(s_import_html_tag_strings[i] . tag, p_start, p_end - p_start) &&
-			OXTCStringLength(s_import_html_tag_strings[i] . tag) == p_end - p_start)
+			OXTCStringLength(s_import_html_tag_strings[i] . tag) == (uint32_t)(p_end - p_start))
 		{
 			r_tag = s_import_html_tag_strings[i] . type;
 			return true;
@@ -1081,7 +1081,7 @@ static bool import_html_lookup_attr(const char *p_start, const char *p_end, impo
 {
 	for(uint32_t i = 0; i < sizeof(s_import_html_attr_strings) / sizeof(s_import_html_attr_strings[0]); i++)
 		if (OXTCStringEqualSubstringCaseless(s_import_html_attr_strings[i] . attr, p_start, p_end - p_start) &&
-			OXTCStringLength(s_import_html_attr_strings[i] . attr) == p_end - p_start)
+			OXTCStringLength(s_import_html_attr_strings[i] . attr) == (uint32_t)(p_end - p_start))
 		{
 			r_attr = s_import_html_attr_strings[i] . type;
 			return true;
@@ -1158,7 +1158,7 @@ static bool import_html_parse_entity(const char *& x_ptr, const char *p_limit, u
 		{
 			// MW-2012-03-10: [[ Bug ]] Compare entities case-sensitively.
 			if (OXTCStringEqualSubstring(s_import_html_entities[i] . entity, t_start_ptr, t_end_ptr - t_start_ptr) &&
-				OXTCStringLength(s_import_html_entities[i] . entity) == (t_end_ptr - t_start_ptr))
+				OXTCStringLength(s_import_html_entities[i] . entity) == (uint32_t)(t_end_ptr - t_start_ptr))
 			{
 				r_codepoint = s_import_html_entities[i] . codepoint;
 				return true;

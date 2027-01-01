@@ -133,7 +133,7 @@ uint32_t OXTCStringLength(const char *p_string)
 {
 	if (p_string == nil)
 		return 0;
-	return strlen(p_string);
+	return (uint32_t)strlen(p_string);
 }
 
 bool OXTCStringEqual(const char *p_left, const char *p_right)
@@ -910,7 +910,7 @@ bool OXTArrayIsNumericSequence(OXTArrayRef self, int32_t &r_start_index)
     ctxt . maximum = INDEX_MIN;
     
     if (OXTArrayApply(self, get_array_extent, &ctxt) &&
-            (ctxt . maximum - ctxt . minimum + 1) == OXTArrayGetCount(self))
+            (uindex_t)(ctxt . maximum - ctxt . minimum + 1) == OXTArrayGetCount(self))
     {
         r_start_index = ctxt . minimum;
         return true;
@@ -989,14 +989,14 @@ bool OXTListAppendInteger(OXTListRef self, integer_t p_value)
 {
 	char_t t_buffer[16];
 	sprintf((char *)t_buffer, "%d", p_value);
-	return OXTListAppendNativeChars(self, t_buffer, strlen((char *)t_buffer));
+	return OXTListAppendNativeChars(self, t_buffer, OXTCStringLength((char *)t_buffer));
 }
 
 bool OXTListAppendUnsignedInteger(OXTListRef self, uinteger_t p_value)
 {
 	char_t t_buffer[16];
 	sprintf((char *)t_buffer, "%u", p_value);
-	return OXTListAppendNativeChars(self, t_buffer, strlen((char *)t_buffer));
+	return OXTListAppendNativeChars(self, t_buffer, OXTCStringLength((char *)t_buffer));
 }
 
 ////////////////////////////////////////////////////////////////////////////////

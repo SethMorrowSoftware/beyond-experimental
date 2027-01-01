@@ -86,23 +86,23 @@ struct Part
 
 	bool Copy(OXTDataRef& r_data) const
 	{
-		return OXTDataCreateWithBytes(bytes, length, r_data);
+		return OXTDataCreateWithBytes(bytes, (uindex_t)length, r_data);
 	}
 
 	bool CopyAsString(OXTStringRef& r_string) const
 	{
-		return OXTStringCreateWithBytes(bytes, length, kOXTStringEncodingUTF8, false, r_string);
+		return OXTStringCreateWithBytes(bytes, (uindex_t)length, kOXTStringEncodingUTF8, false, r_string);
 	}
 };
 
 bool Append(OXTDataRef x_data, const Part& p_part)
 {
-	return p_part.length <= UINDEX_MAX && OXTDataAppendBytes(x_data, p_part.bytes, p_part.length);
+	return p_part.length <= UINDEX_MAX && OXTDataAppendBytes(x_data, p_part.bytes, (uindex_t)p_part.length);
 }
 
 bool Append(OXTDataRef x_data, const char *p_text)
 {
-	return OXTDataAppendBytes(x_data, (const byte_t *)p_text, strlen(p_text));
+	return OXTDataAppendBytes(x_data, (const byte_t *)p_text, OXTCStringLength(p_text));
 }
 
 void WriteNumber(byte_t *p_to, uint32_t p_number, size_t p_size = 4)
@@ -194,7 +194,7 @@ int HexDigit(byte_t p_char)
 bool DecodeURI(const Part& p_uri, OXTDataRef& r_bytes)
 {
 	OXTAutoByteArray t_bytes;
-	if (!t_bytes.New(p_uri.length + 1))
+	if (!t_bytes.New((uindex_t)p_uri.length + 1))
 		return false;
 	byte_t *t_to = t_bytes.Bytes();
 	for (size_t i = 0; i < p_uri.length; i++)
@@ -358,7 +358,7 @@ bool OXTClipboardFilesFromDropFiles(OXTDataRef p_data, OXTStringRef& r_files)
 			break;
 
 		OXTAutoStringRef t_file;
-		if (!OXTStringCreateWithBytes(t_paths.bytes, t_length, t_is_utf16 ? kOXTStringEncodingUTF16LE : kOXTStringEncodingNative, false, &t_file)
+		if (!OXTStringCreateWithBytes(t_paths.bytes, (uindex_t)t_length, t_is_utf16 ? kOXTStringEncodingUTF16LE : kOXTStringEncodingNative, false, &t_file)
 			|| !OXTListAppend(*t_files, *t_file))
 			return false;
 		t_paths = t_paths.From(t_length + t_unit);
@@ -376,10 +376,10 @@ bool OXTClipboardHTMLToWindows(OXTDataRef p_html, OXTDataRef& r_data)
 	static const char kBefore[] = "<html><body><!--StartFragment -->";
 	static const char kAfter[] = "<!--EndFragment --></body></html>";
 
-	uint32_t t_start = strlen(kHeader) + 4 * (10 - strlen("%010u"));
-	uint32_t t_start_fragment = t_start + strlen(kBefore);
+	uint32_t t_start = OXTCStringLength(kHeader) + 4 * (10 - OXTCStringLength("%010u"));
+	uint32_t t_start_fragment = t_start + OXTCStringLength(kBefore);
 	uint32_t t_end_fragment = t_start_fragment + OXTDataGetLength(p_html);
-	uint32_t t_end = t_end_fragment + strlen(kAfter);
+	uint32_t t_end = t_end_fragment + OXTCStringLength(kAfter);
 
 	char t_header[sizeof(kHeader) + 4 * 10];
 	snprintf(t_header, sizeof(t_header), kHeader, t_start, t_end, t_start_fragment, t_end_fragment);
@@ -560,8 +560,8 @@ bool OXTClipboardBitmapToBMP(OXTDataRef p_data, OXTDataRef& r_bmp)
 		t_pixels = t_pixels.From(12);
 
 	byte_t t_header[kFileHeaderSize] = { 'B', 'M' };
-	WriteNumber(t_header + 2, kFileHeaderSize + t_header_size + t_pixels.length);
-	WriteNumber(t_header + kFileHeaderPixels, kFileHeaderSize + t_header_size + t_table_size);
+	WriteNumber(t_header + 2, (uint32_t)(kFileHeaderSize + t_header_size + t_pixels.length));
+	WriteNumber(t_header + kFileHeaderPixels, (uint32_t)(kFileHeaderSize + t_header_size + t_table_size));
 
 	OXTAutoDataRef t_bmp;
 	return OXTDataCreateMutable(0, &t_bmp)

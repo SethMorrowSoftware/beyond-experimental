@@ -88,7 +88,7 @@ protected:
 			EXPECT_TRUE(OXTOpenStacksHas(p_stacks[i])) << i;
 			EXPECT_EQ(p_stacks[i], OXTOpenStacksGetAll()[i] . Get()) << i;
 		}
-		EXPECT_EQ(nullptr, OXTOpenStacksGet(p_stacks . size()));
+		EXPECT_EQ(nullptr, OXTOpenStacksGet((uindex_t)p_stacks . size()));
 	}
 };
 

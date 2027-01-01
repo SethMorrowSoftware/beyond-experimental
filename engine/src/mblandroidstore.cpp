@@ -578,6 +578,8 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doConfirmNotificationRespo
                     break;
                 case kOXTPurchaseStateCancelled:
                     break;
+                default:
+                    break;
             }
             OXTPurchaseRelease(t_purchase);
         }

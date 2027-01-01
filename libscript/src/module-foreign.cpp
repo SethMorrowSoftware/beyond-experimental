@@ -93,8 +93,8 @@ static bool __cstring_copy(const OXTForeignTypeDescriptor*, void *from, void *to
 
     const char *t_old_string = *(char **) from;
     
-    size_t t_length;
-    t_length = strlen(t_old_string) + 1;
+    uindex_t t_length;
+    t_length = (uindex_t)strlen(t_old_string) + 1;
     
     char *t_new_string;
     if (!OXTMemoryNewArray(t_length, t_new_string))
@@ -179,8 +179,8 @@ __wstring_copy (const OXTForeignTypeDescriptor*,
 	const unichar_t *t_old_string = *(unichar_t **) from;
 
 	/* Allocate enough space for string + trailing nul */
-	size_t t_length;
-	t_length = sizeof (unichar_t) * (1 + __wstring_len (t_old_string));
+	uindex_t t_length;
+	t_length = (uindex_t)(sizeof (unichar_t) * (1 + __wstring_len (t_old_string)));
 
 	unichar_t *t_new_string;
 	if (!OXTMemoryNewArray (t_length, t_new_string))
@@ -280,9 +280,9 @@ __utf8string_import (const OXTForeignTypeDescriptor*,
 	t_utf8string = *(char **) contents;
 
 	if (release)
-		return OXTStringCreateWithBytesAndRelease((byte_t*)t_utf8string, t_utf8string?strlen(t_utf8string):0, kOXTStringEncodingUTF8, false, (OXTStringRef&)r_value);
+		return OXTStringCreateWithBytesAndRelease((byte_t*)t_utf8string, t_utf8string?(uindex_t)strlen(t_utf8string):0, kOXTStringEncodingUTF8, false, (OXTStringRef&)r_value);
 	else
-		return OXTStringCreateWithBytes((byte_t*)t_utf8string, t_utf8string?strlen(t_utf8string):0, kOXTStringEncodingUTF8, false, (OXTStringRef&)r_value);
+		return OXTStringCreateWithBytes((byte_t*)t_utf8string, t_utf8string?(uindex_t)strlen(t_utf8string):0, kOXTStringEncodingUTF8, false, (OXTStringRef&)r_value);
 }
 
 static bool

@@ -67,6 +67,12 @@ protected:
 		delete t_step;
 	}
 
+	// One that is told, as the queue keeps it
+	static OXTNotificationQueue::Function as_function(void (*p_function)(void *, int))
+	{
+		return reinterpret_cast<OXTNotificationQueue::Function>(reinterpret_cast<void (*)(void)>(p_function));
+	}
+
 	static void run_always(void *p_step, int p_dropped)
 	{
 		Step *t_step = static_cast<Step *>(p_step);
@@ -100,7 +106,7 @@ protected:
 
 	bool add_always(const char *p_name, bool p_safe = false)
 	{
-		return m_queue.Add(reinterpret_cast<OXTNotificationQueue::Function>(run_always), step(p_name), false, p_safe, true);
+		return m_queue.Add(as_function(run_always), step(p_name), false, p_safe, true);
 	}
 
 	// Waits on another thread, until p_name has been added there
@@ -284,7 +290,7 @@ TEST_F(notification_queue, the_main_thread_does_not_wait_for_itself)
 	add("a");
 	EXPECT_TRUE(m_queue.Add(run, step("now"), true, false, false));
 	EXPECT_EQ(m_log, "now ");
-	EXPECT_TRUE(m_queue.Add(reinterpret_cast<OXTNotificationQueue::Function>(run_always), step("now2"), true, false, true));
+	EXPECT_TRUE(m_queue.Add(as_function(run_always), step("now2"), true, false, true));
 	EXPECT_EQ(m_log, "now now2 ");
 
 	// It may not be the time for a safe one, and there will be none
@@ -319,7 +325,7 @@ TEST_F(notification_queue, a_closed_one_takes_nothing)
 	m_queue.Close();
 	s_wakes = 0;
 	Step t_step{this, "never"};
-	OXTNotificationQueue::Function t_always = reinterpret_cast<OXTNotificationQueue::Function>(run_always);
+	OXTNotificationQueue::Function t_always = as_function(run_always);
 	EXPECT_FALSE(m_queue.Add(run, &t_step, false, false, false));
 	EXPECT_FALSE(m_queue.Add(run, &t_step, false, true, false));
 	EXPECT_FALSE(m_queue.Add(t_always, &t_step, false, false, true));

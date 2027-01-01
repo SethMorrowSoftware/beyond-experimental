@@ -1361,8 +1361,8 @@ class Gles(unittest.TestCase):
                           'makes OpenGL ES 2 contexts'])
         # and a source this check cannot read
         self.assertEqual(aj.check_gles(classes, {'x86': ['libGLESv3.so']}, 0)[0],
-                         ['x86: engine/src/mblandroiddc.cpp asks OpenGLView for an OpenGL ES version this check '
-                          'cannot read'])
+                         ['x86: engine/src/mblandroidopengl.cpp asks OpenGLView for an OpenGL ES version this '
+                          'check cannot read'])
 
     def test_the_config_can_make_the_context(self):
         """The view's source: for OpenGL ES 1, the config LiveCode's Java
@@ -1396,8 +1396,8 @@ class Gles(unittest.TestCase):
         classes = self.classes(None)
         self.assertEqual(aj.check_gles(classes, {'x86': ['libGLESv1_CM.so']}, 3)[0], [])
         self.assertEqual(aj.check_gles(classes, {'x86': ['libGLESv3.so']}, 3)[0],
-                         ['x86: the engine calls OpenGLView.startGLES(3) (engine/src/mblandroiddc.cpp), which the '
-                          'jar does not have'])
+                         ['x86: the engine calls OpenGLView.startGLES(3) (engine/src/mblandroidopengl.cpp), which '
+                          'the jar does not have'])
 
     def test_the_source_reader(self):
         call = ('static const jint kOXTAndroidOpenGLESVersion = 3;\n'
@@ -2300,18 +2300,20 @@ class OneSystem(unittest.TestCase):
         # Android, the wake-up is scheduled first and the bitmap invalidated
         # after; and only the bitmap's drawing fills the dirty region, whose
         # updatewindow then yields with a wake-up due at once
-        native = read('engine', 'src', 'mblandroiddc.cpp')
-        to_engine = re.search(r'(?s)static void co_yield_to_engine\(void\)\n{\n(.*?)\n}\n', native).group(1)
+        native = read('engine', 'src', 'mblandroidthreads.cpp')
+        drawing = read('engine', 'src', 'mblandroidstack.cpp')
+        to_engine = re.search(r'(?s)\nvoid co_yield_to_engine\(void\)\n{\n(.*?)\n}\n', native).group(1)
         self.assertLess(to_engine.index('CallVoidMethod(s_android_view, s_schedule_wakeup_method,'),
-                        to_engine.index('OXTAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);'))
-        self.assertEqual(native.count('OXTAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);'), 1)
+                        to_engine.index('invalidate_region(s_android_bitmap_dirty_region);'))
+        self.assertEqual(native.count('invalidate_region(s_android_bitmap_dirty_region);'), 1)
         self.assertEqual(len(re.findall(r'OXTGRegionAdd\w+\(s_android_bitmap_dirty_region,', native)), 2)
+        self.assertEqual(len(re.findall(r'OXTAndroidViewRe\w+Changed\(', drawing)), 2)
         update = re.search(r'(?s)void OXTStack::view_device_updatewindow\(OXTRegionRef p_region\)\n{\n(.*?)\n}\n',
-                           native).group(1)
+                           drawing).group(1)
         bitmap = update.split('\n\telse\n')[0]
-        self.assertIn('if (s_updatewindow_callback != nil || !s_android_opengl_enabled)', bitmap)
+        self.assertIn('if (s_updatewindow_callback != nil || !OXTAndroidOpenGLIsOn())', bitmap)
         self.assertTrue(bitmap.rstrip().endswith('co_yield_to_android_and_wait(0.0, true);\n\t}'), bitmap[-200:])
-        self.assertEqual(native.count('co_yield_to_android_and_wait(0.0, true);'), 1)
+        self.assertEqual(drawing.count('co_yield_to_android_and_wait(0.0, true);'), 1)
         # finishDrawing runs the wake-up that is scheduled while it is one
         # the engine asked for as it drew, as the handler runs it
         finish = re.search(r'(?s)public void finishDrawing\(\)\n    {\n(.*?)\n    }\n', engine).group(1)
@@ -2394,7 +2396,7 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(engine.count('m_wake_broken = false;'), 1)
         # the engine asks through it where the Classes have it, and as
         # before where they do not (an older Classes with this engine)
-        native = read('engine', 'src', 'mblandroiddc.cpp')
+        native = read('engine', 'src', 'mblandroidthreads.cpp')
         self.assertIn('s_break_wait_method = env -> GetMethodID(env -> GetObjectClass(view), "breakWait", "(Z)V");\n'
                       '\tif (s_break_wait_method == 0)\n\t\tenv -> ExceptionClear();\n', native)
         wait = re.search(r'(?s)void OXTAndroidBreakWait\(void\)\n{\n(.*?)\n}\n', native).group(1)
@@ -2661,7 +2663,7 @@ class OneSystem(unittest.TestCase):
             'getWindowVisibleDisplayFrame(t_workrect); '
             'LiveCodeActivity.keepToPart(t_workrect); '
             'return t_workrect;').split())
-        native = read('engine', 'src', 'mblandroiddc.cpp')
+        native = read('engine', 'src', 'mblandroidscreens.cpp')
         self.assertIn('"getEffectiveWorkareaAsString"', native)
         # and the screenRect of a stack drawn edge to edge is the whole of
         # its window, so that the uncovered area lies inside it (the
@@ -2896,7 +2898,7 @@ class OneSystem(unittest.TestCase):
         kernel = read('engine', 'kernel.gyp')
         self.assertIn("'-lGLESv3',", kernel)
         self.assertNotIn("'-lGLESv1_CM',", kernel)
-        self.assertNotIn('"start", "()V"', read('engine', 'src', 'mblandroiddc.cpp'))
+        self.assertNotIn('"start", "()V"', read('engine', 'src', 'mblandroidopengl.cpp'))
         import json
         assets = json.loads(read('tools', 'oxt', 'external-assets.json'))
         runtimes = [a for a in assets['assets'] if a['id'].startswith('oxt-runtimes-')]

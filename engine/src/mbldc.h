@@ -46,7 +46,7 @@ struct OXTMobileBitmap
 };
 
 class OXTWindowStack;
-class OXTActiveTouch;
+struct OXTActiveTouch;
 
 class OXTScreenDC: public OXTUIDC
 {
@@ -168,9 +168,6 @@ public:
 	
 	//
 
-	OXTPrinter *createprinter(void);
-	//
-
 	bool setselection(OXTPasteboard *p_pasteboard);
 
 	//
@@ -213,7 +210,8 @@ public:
 	// Called by common implementation when the current window should take focus.
 	void do_take_focus(void);
 	
-	void do_fit_window(bool immediate_resize, bool post_message);
+	// The window takes the place that the view has now. Its stack gets the new size with an event
+	void do_fit_window(void);
 	
 	// MW-2012-03-05: [[ ViewStack ]] Platform specific method for changing the visible
 	//   stack in the app's view.

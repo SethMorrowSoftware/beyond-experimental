@@ -189,7 +189,7 @@ __OXTSFileGetContents (OXTStringRef p_native_path,
 		uint32_t t_bytes_request;
 		DWORD t_bytes_read;
 
-		t_bytes_request = OXTMin ((t_file_size - t_total_read), UINT32_MAX);
+		t_bytes_request = (uint32_t)OXTMin ((t_file_size - t_total_read), UINT32_MAX);
 
 		if (!ReadFile (t_handle, t_buffer + t_total_read,
 		               t_bytes_request, &t_bytes_read, NULL))

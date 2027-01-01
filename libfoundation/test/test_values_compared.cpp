@@ -240,7 +240,9 @@ private:
 			bool t_same = Kind::same(*t_one.plain, *t_other.plain);
 			EXPECT_EQ(t_same, OXTValueIsEqualTo(t_one.value, t_other.value));
 			if (t_same)
+			{
 				EXPECT_EQ(OXTValueHash(t_one.value), OXTValueHash(t_other.value));
+			}
 		}
 	}
 	
@@ -342,7 +344,7 @@ struct DataKind
 		{
 			// The bytes are the data's own then
 			byte_t *t_copy;
-			ASSERT_TRUE(OXTMemoryNewArray(uindex_t(OXTMax<size_t>(t_bytes.size(), 1)), t_copy));
+			ASSERT_TRUE(OXTMemoryNewArray(uindex_t(OXTMax<size_t>(t_bytes.size(), 1U)), t_copy));
 			OXTMemoryCopy(t_copy, t_bytes.data(), t_bytes.size());
 			ASSERT_TRUE(OXTDataCreateWithBytesAndRelease(t_copy, uindex_t(t_bytes.size()), r_value));
 			r_plain = t_bytes;
@@ -499,10 +501,14 @@ struct DataKind
 		uindex_t t_first = 0, t_last = 0;
 		EXPECT_EQ(t_plain_first != std::string::npos, OXTDataFirstIndexOf(p_value, *t_copied, t_range, t_first));
 		if (t_plain_first != std::string::npos)
+		{
 			EXPECT_EQ(t_plain_first, t_first);
+		}
 		EXPECT_EQ(t_plain_last != std::string::npos, OXTDataLastIndexOf(p_value, *t_copied, t_range, t_last));
 		if (t_plain_last != std::string::npos)
+		{
 			EXPECT_EQ(t_plain_last, t_last);
+		}
 		
 		OXTAutoDataRef t_both;
 		ASSERT_TRUE(OXTDataCreateWithData(&t_both, p_value, p_other));
@@ -1400,7 +1406,9 @@ struct TreeKind
 		OXTValueTypeCode t_type = kOXTValueTypeCodeNull;
 		EXPECT_EQ(t_types.size() <= 1, OXTProperListIsHomogeneous(p_list, t_type));
 		if (t_types.size() == 1)
+		{
 			EXPECT_EQ(*t_types.begin(), t_type);
+		}
 		EXPECT_EQ(t_types.empty() || (t_types.size() == 1 && t_types.count(kOXTValueTypeCodeString) != 0), OXTProperListIsListOfType(p_list, kOXTValueTypeCodeString));
 		
 		// As an array and back

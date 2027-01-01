@@ -77,7 +77,6 @@ Bool DBConnection_MYSQL::connect(char **args, int numargs)
 		t_port = atoi(t_port_string);
 
 	int t_use_ssl;
-	t_use_ssl = 0;
 
 	if (t_use_ssl_string != NULL && (strlen(t_use_ssl_string) != 0))
 		if (strcasecmp(t_use_ssl_string, "true") == 0)
@@ -355,7 +354,7 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer &p_output)
 	QueryMetadata *t_query_metadata;
 	t_query_metadata = (QueryMetadata *)p_context;
 
-	if (p_placeholder > t_query_metadata -> argument_count)
+	if (p_placeholder < 1 || p_placeholder > t_query_metadata -> argument_count)
 	{
 		// This means that the user has specified more placeholders in their query than they have provided variable names
 		// to bind with, an error is the result
@@ -392,16 +391,10 @@ bool DBConnection_MYSQL::ExecuteQuery(char *p_query, DBString *p_arguments, int 
 		return false;
 	
 	unsigned int t_query_length;
-	t_query_length = strlen(p_query);
+	t_query_length = (unsigned int)strlen(p_query);
 	
 	char *t_parsed_query;
 	t_parsed_query = p_query;
-
-	int *t_placeholders;
-	t_placeholders = NULL;
-
-	int t_placeholder_count;
-	t_placeholder_count = 0;
 
 	bool t_success;
 	t_success = true;
@@ -420,12 +413,8 @@ bool DBConnection_MYSQL::ExecuteQuery(char *p_query, DBString *p_arguments, int 
 		t_parsed_query = t_query_buffer . grab();
 	}
 
-	int t_error_code;
 	if (t_success)
-	{
-		if ((t_error_code = mysql_real_query(getMySQL(), t_parsed_query, t_query_length)))
-			t_success = false;
-	}
+		t_success = mysql_real_query(getMySQL(), t_parsed_query, t_query_length) == 0;
 
 	if (p_argument_count != 0)
 		free(t_parsed_query);
@@ -506,7 +495,7 @@ void DBConnection_MYSQL::getTables(char *buffer, int *bufsize)
                 while (True){
                     unsigned int colsize;
                     char *coldata = newcursor->getFieldDataBinary(1,colsize);
-                    colsize = strlen(coldata);
+                    colsize = (unsigned int)strlen(coldata);
                     m_internal_buffer->append(coldata, colsize);
                     m_internal_buffer->append('\n');
                     buffersize += colsize + 1;

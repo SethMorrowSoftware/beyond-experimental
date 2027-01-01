@@ -686,7 +686,6 @@ void OXTGDIMetaContext::domark(OXTMark *p_mark)
 			int32_t t_src_x = p_mark->image.dx - p_mark->image.sx;
 			int32_t t_src_y = p_mark->image.dy - p_mark->image.sy;
 
-			DWORD t_err;
 			if (p_mark->image.descriptor.image != nil)
 			{
 				/* UNCHECKED */ OXTGImageSplitHBITMAPWithMask(t_src_dc, p_mark->image.descriptor.image, t_src_bitmap, t_src_mask);

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ///////////////////////////////////////////////////////////////////////////////
 //
 //  Abstract interfaces exported by revDB
@@ -249,10 +253,10 @@ class DBString
 {
 public:
 	DBString(void);
-	DBString(char *somechar);
-	DBString(char *somechar, int tlength, Bool tbinary);
-	void Set(char *somechar);
-	void Set(char *somechar, int tlength, Bool tbinary);
+	DBString(const char *somechar);
+	DBString(const char *somechar, int tlength, Bool tbinary);
+	void Set(const char *somechar);
+	void Set(const char *somechar, int tlength, Bool tbinary);
 
 	const char *sptr;
 	int length;
@@ -266,23 +270,23 @@ inline DBString::DBString(void)
 	isbinary = False;
 }
 
-inline DBString::DBString(char *p_string)
+inline DBString::DBString(const char *p_string)
 {
 	Set(p_string);
 }
 
-inline DBString::DBString(char *p_string, int p_length, Bool p_binary)
+inline DBString::DBString(const char *p_string, int p_length, Bool p_binary)
 {
 	Set(p_string, p_length, p_binary);
 }
 
-inline void DBString::Set(char *p_string)
+inline void DBString::Set(const char *p_string)
 {
 	sptr = p_string;
-	length = strlen(p_string);
+	length = (int)strlen(p_string);
 }
 
-inline void DBString::Set(char *p_string, int p_length, Bool p_binary)
+inline void DBString::Set(const char *p_string, int p_length, Bool p_binary)
 {
 	sptr = p_string;
 	length = p_length;

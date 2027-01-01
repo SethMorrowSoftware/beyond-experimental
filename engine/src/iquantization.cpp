@@ -204,13 +204,11 @@ bool OXTImageQuantizeImageBitmap(OXTImageBitmap *p_bitmap, OXTColor *p_colors, u
 		}
 		else
 		{
-			bool reverse = false;
 			int32_t t_direction = 1;
 			if (y & 1)
 			{
 				t_src_row += width - 1;
 				t_dst_row += width - 1;
-				reverse = true;
 				t_direction = -1;
 				t_error_index = (width - 1) * 3;
 			}
@@ -287,14 +285,12 @@ bool OXTImageDitherAlphaInPlace(OXTImageBitmap *p_bitmap)
 		uint32_t width = p_bitmap->width;
 		uint32_t t_error_index = 0;
 
-		bool reverse = false;
 		int32_t t_direction = 1;
 
 		if (y & 1)
 		{
 			t_src_row += width - 1;
 
-			reverse = true;
 			t_direction = -1;
 
 			t_error_index = (width - 1);

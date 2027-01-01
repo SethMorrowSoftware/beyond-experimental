@@ -437,7 +437,7 @@ static bool hc_string(const char *p_macroman, uindex_t p_length, OXTStringRef &r
 
 static bool hc_string(const char *p_macroman, OXTStringRef &r_string)
 {
-	return hc_string(p_macroman, strlen(p_macroman), r_string);
+	return hc_string(p_macroman, OXTCStringLength(p_macroman), r_string);
 }
 
 static void hc_setname(OXTObject *p_object, const char *p_macroman)
@@ -945,7 +945,7 @@ OXTCdata *OXTHctext::buildf(OXTHcstak *hcsptr, OXTField *parent)
 		eptr = strchr(sptr, '\n');
 		if (eptr != NULL)
 			*eptr++ = '\0';
-		uint2 length = strlen(sptr);
+		uint4 length = OXTCStringLength(sptr);
 		OXTParagraph *pgptr = new (nothrow) OXTParagraph;
 		pgptr->setparent(parent);
 		OXTAutoStringRef t_string;
@@ -1287,6 +1287,7 @@ OXTControl *OXTHcbutton::build(OXTHcstak *hcsptr, OXTStack *sptr)
 		break;
 	case HC_BSTYLE_DEFAULT:
 		bptr->flags |= F_DEFAULT;
+		[[fallthrough]];
 	case HC_BSTYLE_STANDARD:
 		bptr->flags |= F_STANDARD | F_SHOW_BORDER | F_OPAQUE
 		               | F_3D | F_HILITE_BOTH | F_ARM_BORDER;
@@ -1675,9 +1676,8 @@ OXTControl *OXTHcbmap::build()
 		return nil;
 	}
 
-	uint32_t t_bytes, t_stride;
+	uint32_t t_stride;
 	t_stride = OXTHCBitmapStride(rect.width);
-	t_bytes = t_stride * rect.height;
 
 	OXTImageCompressedBitmap *t_compressed = nil;
 	// set first plane to opaque black
@@ -3257,7 +3257,7 @@ static bool hc_read_file(OXTStringRef p_path, uint1 *&r_data, uint4 &r_size)
 	if (t_success)
 	{
 		t_data = new (nothrow) uint1[(size_t)t_size];
-		t_success = t_data != NULL && IO_read(t_data, (size_t)t_size, t_stream) == IO_NORMAL;
+		t_success = t_data != NULL && IO_read(t_data, (uint4)t_size, t_stream) == IO_NORMAL;
 	}
 	OXTS_close(t_stream);
 	if (!t_success)
@@ -3890,7 +3890,7 @@ OXTStack *OXTHcstak::build()
 	OXTStack *sptr = OXTTemplatesGetStack()->clone();
 	// clone() sends newStack, and a handler that refers to a card of the new
 	// stack (the IDE's do) makes the template card on a stack that has none
-	// (OXTStack::getchildbyordinal and the others). Take any such card off
+	// (OXTStack::getchildbyid and the others). Take any such card off
 	// now, so that HyperCard's first card is the stack's first card; it is
 	// deleted once the stack has its own cards.
 	OXTCard *t_made_cards = sptr->cards;
@@ -4250,7 +4250,7 @@ OXTStack *OXTHcstak::build()
 		if ((s_hc_instruments & (1u << t_instrument)) == 0)
 			continue;
 		OXTNewAutoNameRef t_clip_name;
-		if (!OXTNameCreateWithNativeChars((const char_t *)OXTHcInstrumentName(t_instrument), strlen(OXTHcInstrumentName(t_instrument)), &t_clip_name) ||
+		if (!OXTNameCreateWithNativeChars((const char_t *)OXTHcInstrumentName(t_instrument), OXTCStringLength(OXTHcInstrumentName(t_instrument)), &t_clip_name) ||
 		    sptr->getobjname(CT_AUDIO_CLIP, *t_clip_name) != NULL)
 			continue;
 		int16_t *t_clip_samples;

@@ -281,7 +281,9 @@ extern void OXTJavaDetachCurrentThread();
 #endif
 
 static JNIEnv *s_env;
+#if defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_MACOS_X)
 static JavaVM *s_jvm;
+#endif
 
 /* The OXTJavaAutoLocalRef class should be used to hold a local-ref which is
  * transient. */
@@ -481,28 +483,28 @@ static bool initialise_weak_link_jvm()
 
 #endif
 
+// (On Android the engine runs in a virtual machine that is there already)
+#if defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_MACOS_X)
+
 static void init_jvm_args(JavaVMInitArgs *x_args)
 {
-#if defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_MACOS_X)
     JNI_GetDefaultJavaVMInitArgs(x_args);
-#endif
 }
 
 static bool create_jvm(JavaVMInitArgs *p_args)
 {
-    int ret = 0;
-#if defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_MACOS_X)
-    ret = JNI_CreateJavaVM(&s_jvm, (void **)&s_env, p_args);
+    int ret = JNI_CreateJavaVM(&s_jvm, (void **)&s_env, p_args);
     if (ret != 0)
     {
         OXTAutoStringRef t_failure;
         if (OXTStringFormat(&t_failure, "Java loaded from %@, but its virtual machine did not start (JNI_CreateJavaVM returned %d)", s_jvm_library != nullptr ? s_jvm_library : kOXTEmptyString, ret))
             jvm_failure_set(*t_failure);
     }
-#endif
     
     return ret == 0;
 }
+
+#endif
 
 OXTStringRef OXTJavaPrivateInitialiseFailure()
 {

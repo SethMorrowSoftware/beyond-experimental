@@ -1025,7 +1025,7 @@ void OXTButton::GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width)
                 {
                     OXTValueRef line = nil;
                     OXTArrayFetchValueAtIndex(*lines, i + 1, line);
-                    OXTStringRef const string_line = static_cast<OXTStringRef const>(line);
+                    OXTStringRef const string_line = static_cast<OXTStringRef>(line);
                     
                     int32_t string_line_length = OXTFontMeasureText(m_font, string_line, getstack() -> getdevicetransform());
                     

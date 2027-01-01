@@ -732,7 +732,6 @@ bool OXTD_convert_from_datetime(OXTExecContext &ctxt, OXTDateTime p_datetime, Co
 bool OXTD_convert(OXTExecContext &ctxt, OXTValueRef p_input, Convert_form p_primary_from, Convert_form p_secondary_from, Convert_form p_primary_to, Convert_form p_secondary_to, OXTStringRef &r_converted)
 {
 	bool t_success;
-	t_success = true;
 
 	// MM-2012-03-01: [[ BUG 10006]] Primaries and secondaries mixed up
 	OXTDateTime t_datetime;

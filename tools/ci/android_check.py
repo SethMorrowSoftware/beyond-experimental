@@ -3591,7 +3591,7 @@ def starts_again_for_density_in_wait(args, adb, a, pid, names):
     waits. A tap on the probe: its mouseUp turns the screen WAIT_COLOR and
     waits PROBE_WAIT seconds with messages, and the density is changed once
     that colour is seen. As Android destroys the activity, the engine, let
-    go on to finish (doDestroy in engine/src/mblandroiddc.cpp), yields to
+    go on to finish (doDestroy in engine/src/mblandroidstart.cpp), yields to
     Android's thread again inside the wait: before, that thread then went
     on to join the engine thread, which was waiting for its turn, and the
     app hung there for good (on Android 16 in run 42416576870, where the

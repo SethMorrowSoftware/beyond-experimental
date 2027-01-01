@@ -1236,6 +1236,7 @@ template<typename T> bool OXTDeployToMacOSXMainBody(const OXTDeployParameters& p
 	// Next check that the executable is in a form we can work with
 	typename T::segment_command *t_linkedit_segment, *t_project_segment, *t_payload_segment, *t_misc_segment;
 	uint32_t t_linkedit_index, t_project_index, t_payload_index, t_misc_index;
+	t_linkedit_index = t_project_index = t_payload_index = t_misc_index = 0;
 	t_linkedit_segment = t_project_segment = t_payload_segment = t_misc_segment = NULL;
 	if (t_success)
 		for(uint32_t i = 0; i < t_header . ncmds; i++)
@@ -1342,7 +1343,7 @@ template<typename T> bool OXTDeployToMacOSXMainBody(const OXTDeployParameters& p
 	}
     
 	// Now we update the relevant pieces of the header and command table.
-	typename T::field t_old_linkedit_offset, t_old_project_offset, t_old_payload_offset;
+	typename T::field t_old_linkedit_offset, t_old_project_offset;
 	if (t_success)
 	{
         // MW-2014-10-02: [[ Bug 13536 ]] Use macro to align to required alignment.
@@ -1356,7 +1357,6 @@ template<typename T> bool OXTDeployToMacOSXMainBody(const OXTDeployParameters& p
 		{
             // MW-2014-10-02: [[ Bug 13536 ]] Use macro to align to required alignment.
 			t_payload_size = MACHO_ALIGN(t_payload_size);
-			t_old_payload_offset = t_payload_segment -> fileoff;
 			t_payload_segment -> filesize = t_payload_size;
 			t_payload_segment -> vmsize = t_payload_size;
 			((typename T::section *)(t_payload_segment + 1))[0] . size = t_payload_size;
@@ -2004,7 +2004,7 @@ static bool OXTDeployToMacOSXFat(const OXTDeployParameters& p_params, bool p_emb
 		}
 	}
 	
-	return true;
+	return t_success;
 }
 
 // This method verifies that the given engine is for Mac. It checks the CPU is
@@ -2438,6 +2438,7 @@ static bool diet_strip_symbols(OXTDeployDietContext& context, bool p_big_endian,
 		t_success = OXTDeployToMacOSXReadHeader(p_big_endian, p_input, p_input_offset, t_header, t_commands);
 
 	uint32_t t_command_count;
+	t_command_count = 0;
 	if (t_success)
 		t_command_count = t_header . ncmds;
 

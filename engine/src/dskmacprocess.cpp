@@ -348,7 +348,7 @@ static bool startprocess_write_cstring_to_fd(int fd, char *string)
 {
 	if (!startprocess_write_uint32_to_fd(fd, strlen(string) + 1))
 		return false;
-	if (write(fd, string, strlen(string) + 1) != strlen(string) + 1)
+	if (write(fd, string, strlen(string) + 1) != (ssize_t)(strlen(string) + 1))
 		return false;
 	return true;
 }
@@ -505,9 +505,10 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 	t_stream = nil;
 	if (t_status == noErr)
 	{
+		char t_slave[] = "-elevated-slave";
 		char *t_arguments[] =
 		{
-			"-elevated-slave",
+			t_slave,
 			nil
 		};
 		

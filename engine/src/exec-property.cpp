@@ -1678,7 +1678,7 @@ void OXTExecStoreProperty(OXTExecContext& ctxt, const OXTPropertyInfo *prop, voi
         case kOXTPropertyTypeItemsOfString:
         {
             OXTAutoStringRef t_input;
-            OXTStringRef *t_value;
+            OXTStringRef *t_value = nil;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;

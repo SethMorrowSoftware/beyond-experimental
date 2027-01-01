@@ -267,7 +267,6 @@ static void __exec_closure(ffi_cif *cif, void *ret, void **args, void *user_data
     OXTValueRef t_value_result;
     OXTValueRef t_value_args[16];
     uindex_t t_arg_index;
-    t_arg_index = 0;
     t_value_result = nil;
     for(t_arg_index = 0; t_arg_index < t_arity; t_arg_index++)
     {

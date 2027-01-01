@@ -261,7 +261,6 @@ bool OXTNumberParseOffsetPartial(OXTStringRef p_string, uindex_t offset, uindex_
 static bool __OXTNumberParseNativeString(const char *p_string, uindex_t p_length, bool p_full_string, bool p_integer_only, uindex_t &r_length_used, OXTNumberRef &r_number)
 {
     bool t_success;
-    t_success = true;
     
     OXTNumberRef t_number;
     t_number = nil;
@@ -373,7 +372,6 @@ static bool __OXTNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_ch
     OXTUnicodeCharsMapToNative(p_chars, p_char_count, (char_t *)t_native_chars, t_native_char_count, '?');
     
     bool t_success;
-    t_success = false;
     
     uindex_t t_length_used;
     t_length_used = 0;

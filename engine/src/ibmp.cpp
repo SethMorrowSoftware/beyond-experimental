@@ -2388,7 +2388,7 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	if (t_success)
 		t_success = t_width >= 0 && t_height >= 0 && t_color_count >= 0 && t_chars_per_pixel >= 0;
 
-	for (uindex_t i = 0; t_success && i < t_color_count; i++)
+	for (uindex_t i = 0; t_success && i < (uindex_t)t_color_count; i++)
 	{
 		/* OXT-Beyond: the tables grow as the colours are read. They were made
 		 * for all that the values line said, and cleared: 16 GB for two
@@ -2461,7 +2461,7 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 	bool t_success = true;
 
 	uindex_t t_width = 0, t_height = 0;
-	uindex_t t_format = 1, t_chars_per_pixel = 1;
+	uindex_t t_chars_per_pixel = 1;
 	uint32_t *t_colors = nil;
 	uint32_t *t_color_chars = nil;
 	uindex_t t_color_count = 0;
@@ -2509,7 +2509,7 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 						break;
 
 					case kOXTDefineFormat:
-						t_format = t_value;
+						// (version 1 is the only one)
 						break;
 
 					case kOXTDefineNColors:
@@ -2826,8 +2826,6 @@ bool OXTXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32
 	IO_handle stream;
 	stream = GetStream();
 	
-	uint32_t t_width, t_height;
-	
 	uint2 i;
 	uint4 *fourptr = (uint4 *)&m_fh;
 	for (i = 0 ; i < (uint2)(sizeof(m_fh) >> 2) ; i++)
@@ -2837,8 +2835,6 @@ bool OXTXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32
 	if (m_fh.file_version != 7 || m_fh.ncolors > 256 || namesize > 256)
 		return false;
 
-	t_width = m_fh.pixmap_width;
-	t_height = m_fh.pixmap_height;
 	char *newname = nil;
 
 	if (t_success)

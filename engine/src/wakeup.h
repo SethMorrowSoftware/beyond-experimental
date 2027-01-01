@@ -26,7 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   Linux, and macOS without windows    a pipe           dskunxwait.cpp
 //   macOS with windows                  an event         mac-core.mm
 //   Windows                             an event object  dskw32wait.cpp
-//   Android                             a call of Java   mblandroiddc.cpp
+//   Android                             a call of Java   mblandroidthreads.cpp
 //
 // Whoever has something for the main thread puts it where that thread looks (the
 // queue of notifications, notify.h), and then calls OXTWakeUp.

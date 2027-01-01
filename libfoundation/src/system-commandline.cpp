@@ -131,16 +131,18 @@ __OXTSCommandLineStringCreate(const char *in, OXTStringRef &out)
 #if defined(__LINUX__)
 	return OXTStringCreateWithSysString (in, out);
 #else
-	return OXTStringCreateWithBytes ((const byte_t *)in, strlen(in), kOXTStringEncodingUTF8,
+	return OXTStringCreateWithBytes ((const byte_t *)in, (uindex_t)strlen(in), kOXTStringEncodingUTF8,
 	                                false, out);
 #endif
 }
 
+#if defined(__WINDOWS__)
 static inline bool
 __OXTSCommandLineStringCreate(const unichar_t *in, OXTStringRef &out)
 {
 	return OXTStringCreateWithWString (in, out);
 }
+#endif
 
 /* The bulk of the command-line capture code is identical for all
  * platforms: iterate over an array of nul-terminated strings and

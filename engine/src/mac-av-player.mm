@@ -516,12 +516,12 @@ void OXTAVFoundationPlayer::HandleCurrentTimeChanged(void)
     t_current_time = CMTimeToLCTime([m_player currentTime]);
     
     // PM-2014-10-28: [[ Bug 13773 ]] If the thumb is after the first marker and the user drags it before the first marker, then we have to reset m_last marker, so as to be dispatched
-    if (t_current_time < m_last_marker)
+    if ((uint32_t)t_current_time < m_last_marker)
         m_last_marker = -1;
     
     // PM-2014-08-12: [[ Bug 13156 ]] When clicked'n'hold the back button of the controller, t_current_time was negative after returning to the start of the video, and this was causing the last callback of the queue to be invoked after the first one. So make sure that t_current_time is valid.
     
-    if (t_current_time > CMTimeToLCTime(m_player.currentItem.asset.duration) || t_current_time < 0)
+    if ((uint32_t)t_current_time > CMTimeToLCTime(m_player.currentItem.asset.duration) || t_current_time < 0)
         return;
     
     if (m_marker_count > 0)
@@ -531,7 +531,7 @@ void OXTAVFoundationPlayer::HandleCurrentTimeChanged(void)
         // dispatch it.
         uindex_t t_index;
         for(t_index = 0; t_index < m_marker_count; t_index++)
-            if (m_markers[t_index] > t_current_time)
+            if (m_markers[t_index] > (uint32_t)t_current_time)
                 break;
         
         // t_index is now the first marker greater than the current time.

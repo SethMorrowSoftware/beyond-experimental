@@ -696,7 +696,7 @@ void add_dialog_filters(GtkWidget *dialog, OXTStringRef *p_types, uint4 p_type_c
 					gtk_file_filter_add_pattern(filter, filter_mask);
 
 					OXTCStringFree(filter_mask);
-					delete t_filter_mask;
+					free(t_filter_mask);
 				}
 			}
 			else

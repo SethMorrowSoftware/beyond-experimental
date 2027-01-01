@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*DBCURSOR_POSTGRESQL - CUSROR OBJECT FOR POSTGRESQL DATABASES CHILD OF DBCURSOR
 Attributes:
 POSTGRESQL_res - result set structure for POSTGRESQL database
@@ -183,7 +187,7 @@ Output: False on error*/
 Bool DBCursor_POSTGRESQL::getFieldsInformation()
 {
 	fields = new (nothrow) DBField *[fieldCount];
-	for (unsigned int i=0; i< fieldCount; i++) 
+	for (int i=0; i< fieldCount; i++) 
 	{
 		DBField *tfield = new (nothrow) DBField();
 		fields[i] = tfield;
@@ -345,7 +349,7 @@ Bool DBCursor_POSTGRESQL::getFieldsInformation()
 Output: False on error*/
 Bool DBCursor_POSTGRESQL::getRowData()
 {
-	for (unsigned int i=0; i<fieldCount; i++)
+	for (int i=0; i<fieldCount; i++)
 	{
 		fields[i] -> dataSize = PQgetlength(POSTGRESQL_res, recordNum, i); 
 		fields[i] -> isNull = PQgetisnull(POSTGRESQL_res, recordNum, i);

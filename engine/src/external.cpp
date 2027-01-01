@@ -177,7 +177,7 @@ bool OXTExternalHandlerList::AddHandler(void *state, Handler_type type, const ch
 
 	// Inter the name of the handler.
 	OXTNewAutoNameRef t_name;
-    if (!OXTNameCreateWithNativeChars((const char_t*)p_name_cstring, strlen(p_name_cstring), &t_name))
+    if (!OXTNameCreateWithNativeChars((const char_t*)p_name_cstring, OXTCStringLength(p_name_cstring), &t_name))
     {
         return false;
     }

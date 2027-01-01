@@ -215,7 +215,7 @@ uint4 OXTU_r8tos(char *&d, uint4 &s, real8 n,
 			memmove(d, d + 1, strlen(d));
 	}
 
-	return strlen(d);
+	return (uint4)strlen(d);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

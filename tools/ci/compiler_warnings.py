@@ -47,6 +47,9 @@ do (a new compiler with new warnings, say), "accepted" in the list is for it:
   "accepted": [{"system": "linux", "file": "engine/src/x.cpp",
                 "kind": "-Wsomething", "count": 1, "why": "..."}]
 
+What Clang's static analyzer finds (tools/ci/static_analysis.py) is held to the
+list in the same way, as the system "analyzer".
+
 Only the repository's own files count: not thirdparty/ and prebuilt/, not the
 headers of the compiler, and not what the build writes. A warning in a header
 counts once, however many files include it, and a line with two warnings of a
@@ -63,11 +66,16 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASELINE = os.path.join(REPO, 'tools', 'ci', 'compiler-warnings-baseline.json')
-SYSTEMS = ('linux', 'mac', 'windows', 'android', 'web')
+# (analyzer is no system: what tools/ci/static_analysis.py finds is held to the list as well)
+SYSTEMS = ('linux', 'mac', 'windows', 'android', 'web', 'analyzer')
 # Code of others, which is not for us to change
 NOT_OURS = ('thirdparty/', 'prebuilt/', 'libcpptest/googletest/')
-# "../../engine/src/x.cpp:12:3: warning: text [-Wkind]", of GCC and clang
-UNIX = re.compile(r'(?:^|[\s\'"])([^\s:\'"]+\.\w+):(\d+)(?::\d+)?: warning: (.*?)\s*\[(-W[^\]\s]+)\]')
+# "../../engine/src/x.cpp:12:3: warning: text [-Wkind]", of GCC and clang, and
+# "[core.NullDereference]" and the like, of clang's static analyzer
+UNIX = re.compile(r'(?:^|[\s\'"])([^\s:\'"]+\.\w+):(\d+)(?::\d+)?: warning: (.*?)\s*\[(-W[^\]\s]+|[a-z]\w*(?:\.\w+)+(?=\]$))\]')
+# "../../engine/src/x.cpp:12:3: warning: text": GCC has a few without a name.
+# (javac writes its own like this, and the "Android Java layer" workflow is for those)
+UNNAMED = re.compile(r'(?:^|[\s\'"])([^\s:\'"]+\.(?!java:)\w+):(\d+)(?::\d+)?: warning: (.*)$')
 # "12>D:\a\...\engine\src\x.cpp(12,3): warning C1234: text [project]", of MSVC
 MSVC = re.compile(r'(?:\d+>)?\s*([^\s(][^(]*?\.\w+)\((\d+)(?:,\d+)?\)\s*: warning (C\d+): (.*?)(?:\s*\[[^\]]*\.vcxproj\])?$')
 # What a log that GitHub gives has before each line, and what colours it
@@ -113,11 +121,13 @@ def read(lines, files):
         m = UNIX.search(line)
         if m:
             path, number, text, kind = m.groups()
+        elif MSVC.search(line):
+            path, number, kind, text = MSVC.search(line).groups()
+        elif UNNAMED.search(line):
+            path, number, text = UNNAMED.search(line).groups()
+            kind = 'without a name'
         else:
-            m = MSVC.search(line)
-            if not m:
-                continue
-            path, number, kind, text = m.groups()
+            continue
         if path not in names:
             names[path] = own_name(path, files)
         if names[path]:

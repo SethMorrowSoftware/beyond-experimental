@@ -379,11 +379,11 @@ private:
 			OXTTypeInfoRef t_current_signature;
 			t_current_signature = t_current_instance -> module -> types[t_current_handler -> type] -> typeinfo;
 			
-			if (OXTHandlerTypeInfoGetParameterCount(t_current_signature) != p_arguments.size())
+			if (OXTHandlerTypeInfoGetParameterCount(t_current_signature) != (uindex_t)p_arguments.size())
 				continue;
 			
 			uindex_t t_current_score = 0;
-			for(uindex_t t_arg_idx = 0; t_arg_idx < p_arguments.size(); t_arg_idx++)
+			for(uindex_t t_arg_idx = 0; t_arg_idx < (uindex_t)p_arguments.size(); t_arg_idx++)
 			{
 				// We can't compare types of out arguments as they have no value
 				// (yet).
@@ -586,7 +586,7 @@ private:
 		OXTTypeInfoRef t_signature;
 		t_signature = OXTValueGetTypeInfo(p_handler);
 		
-		for(uindex_t t_arg_index = 0; t_arg_index < p_argument_regs.size(); t_arg_index++)
+		for(uindex_t t_arg_index = 0; t_arg_index < (uindex_t)p_argument_regs.size(); t_arg_index++)
 		{
 			// (An out parameter has no value yet)
 			if (t_arg_index < OXTHandlerTypeInfoGetParameterCount(t_signature) &&
@@ -612,7 +612,7 @@ private:
 			return;
 		}
 		
-		for(uindex_t t_arg_index = 0; t_arg_index < p_argument_regs.size(); t_arg_index++)
+		for(uindex_t t_arg_index = 0; t_arg_index < (uindex_t)p_argument_regs.size(); t_arg_index++)
 		{
 			if (OXTHandlerTypeInfoGetParameterMode(t_signature,
 												 t_arg_index) == kOXTHandlerTypeFieldModeIn)

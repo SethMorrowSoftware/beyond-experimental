@@ -214,7 +214,7 @@ bool OXTGDIDrawAlpha(uint32_t p_width, uint32_t p_height, OXTGDIDrawFunc p_draw,
 				uint32_t t_white_pixel = *t_white_ptr++;
 				uint32_t t_black_pixel = *t_black_ptr++;
 
-				uint8_t t_ar, t_ag, t_ab;
+				uint8_t t_ar;
 				t_ar = 255 - ((t_white_pixel >> 16) & 0xFF) + ((t_black_pixel >> 16) & 0xFF);
 				//t_ag = 255 - ((t_white_pixel >> 8) & 0xFF) + ((t_black_pixel >> 8) & 0xFF);
 				//t_ab = 255 - ((t_white_pixel >> 0) & 0xFF) + ((t_black_pixel >> 0) & 0xFF);

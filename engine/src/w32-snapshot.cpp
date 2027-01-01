@@ -215,7 +215,7 @@ OXTImageBitmap *OXTScreenDC::snapshot(OXTRectangle &r, uint4 window, OXTStringRe
 		else
 			t_area = logicaltoscreenrect(r);
 	}
-	else if (OXTWin32GetClientArea((HWND)window, t_client))
+	else if (OXTWin32GetClientArea((HWND)(uintptr_t)window, t_client))
 	{
 		if (r . x == -32768)
 			t_area = t_client;

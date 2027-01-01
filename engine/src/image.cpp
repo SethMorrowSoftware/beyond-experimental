@@ -818,7 +818,7 @@ Boolean OXTImage::maskrect(const OXTRectangle &srect)
 		t_height = OXTGImageGetHeight(t_frame.image);
 
 		uint32_t t_pixel = 0;
-		if (t_x >= 0 && t_y >= 0 && t_x < t_width && t_y < t_height)
+		if (t_x >= 0 && t_y >= 0 && (uint32_t)t_x < t_width && (uint32_t)t_y < t_height)
 			OXTGImageGetPixel(t_frame.image, t_x, t_y, t_pixel);
 
 		m_rep->UnlockImageFrame(currentframe, t_frame);
@@ -1489,7 +1489,6 @@ bool OXTImage::setrlebitmap(OXTImageBitmap *p_bitmap)
 bool OXTImage::lockbitmap(bool p_premultiplied, bool p_update_transform, const OXTGIntegerSize *p_size, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
-	t_success = true;
 	
 	if (p_update_transform)
 		apply_transform();
@@ -1669,7 +1668,6 @@ bool OXTImage::lockbitmap(bool p_premultiplied, bool p_update_transform, const O
 bool OXTImage::copybitmap(bool p_premultiplied, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTImageBitmap *t_bitmap;
 	t_bitmap = nil;

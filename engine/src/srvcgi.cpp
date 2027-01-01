@@ -748,14 +748,9 @@ static bool cgi_store_control_value(OXTVariable *p_variable, OXTNameRef p_raw_ke
 }
 
 
-static bool OXTConvertNativeFromUTF16(const uint16_t *p_chars, uint32_t p_char_count, uint8_t*& r_output, uint32_t& r_output_length);
-static bool OXTConvertNativeFromWindows1252(const uint8_t *p_chars, uint32_t p_char_count, uint8_t*& r_output, uint32_t& r_output_length);
-static bool OXTConvertNativeFromMacRoman(const uint8_t *p_chars, uint32_t p_char_count, uint8_t*& r_output, uint32_t& r_output_length);
-static bool OXTConvertNativeFromISO8859_1(const uint8_t *p_chars, uint32_t p_char_count, uint8_t*& r_output, uint32_t& r_output_length);
-
 static bool cgi_native_from_encoding(OXTSOutputTextEncoding p_encoding, OXTDataRef p_text, OXTStringRef &r_native_text)
 {
-    OXTStringEncoding t_encoding;
+    OXTStringEncoding t_encoding = kOXTStringEncodingNative;
 
 	if (kOXTSOutputTextEncodingNative == p_encoding)
 		t_encoding = kOXTStringEncodingNative;
@@ -1909,7 +1904,7 @@ static bool cgi_send_headers(void)
 		const char *t_header = OXTServerGetHeader(i);
 		if (strncasecmp("Content-Type:", t_header, 13) == 0)
 			t_sent_content = true;
-		if (OXTS_write(t_header, 1, strlen(t_header), IO_stdout) != IO_NORMAL)
+		if (OXTS_write(t_header, 1, OXTCStringLength(t_header), IO_stdout) != IO_NORMAL)
 			return false;
 		if (OXTS_write("\n", 1, 1, IO_stdout) != IO_NORMAL)
 			return false;
@@ -1934,7 +1929,7 @@ static bool cgi_send_headers(void)
 				break;
 		}
 		
-		if (OXTS_write(t_content_header, 1, strlen(t_content_header), IO_stdout) != IO_NORMAL)
+		if (OXTS_write(t_content_header, 1, OXTCStringLength(t_content_header), IO_stdout) != IO_NORMAL)
 			return false;
 	}
 	
@@ -2200,117 +2195,3 @@ bool OXTServerGetSessionIdFromCookie(OXTExecContext &ctxt, OXTStringRef &r_id)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool OXTConvertNativeFromWindows1252(const uint8_t *p_input, uint32_t p_input_length, uint8_t*& r_output, uint32_t& r_output_length)
-{
-	uint8_t *t_output;
-	if (!OXTMemoryAllocate(p_input_length, t_output))
-		return false;
-
-	for(uint32_t i = 0; i < p_input_length; i++)
-	{
-		unichar_t t_input_char;
-		t_input_char = OXTUnicodeMapFromNative_Windows1252(p_input[i]);
-		if (!OXTUnicodeMapToNative(&t_input_char, 1, t_output[i]))
-			t_output[i] = '?';
-	}
-
-	r_output = t_output;
-	r_output_length = p_input_length;
-
-	return true;
-}
-
-static bool OXTConvertNativeFromMacRoman(const uint8_t *p_input, uint32_t p_input_length, uint8_t*& r_output, uint32_t& r_output_length)
-{
-	uint8_t *t_output;
-	if (!OXTMemoryAllocate(p_input_length, t_output))
-		return false;
-
-	for(uint32_t i = 0; i < p_input_length; i++)
-	{
-		unichar_t t_input_char;
-		t_input_char = OXTUnicodeMapFromNative_MacRoman(p_input[i]);
-		if (!OXTUnicodeMapToNative(&t_input_char, 1, t_output[i]))
-			t_output[i] = '?';
-	}
-
-	r_output = t_output;
-	r_output_length = p_input_length;
-
-	return true;
-}
-
-static bool OXTConvertNativeFromISO8859_1(const uint8_t *p_input, uint32_t p_input_length, uint8_t*& r_output, uint32_t& r_output_length)
-{
-	uint8_t *t_output;
-	if (!OXTMemoryAllocate(p_input_length, t_output))
-		return false;
-
-	for(uint32_t i = 0; i < p_input_length; i++)
-	{
-		unichar_t t_input_char;
-		t_input_char = OXTUnicodeMapFromNative_MacRoman(p_input[i]);
-		if (!OXTUnicodeMapToNative(&t_input_char, 1, t_output[i]))
-			t_output[i] = '?';
-	}
-
-	r_output = t_output;
-	r_output_length = p_input_length;
-
-	return true;
-}
-
-static bool OXTConvertNativeFromUTF16(const uint16_t *p_chars, uint32_t p_char_count, uint8_t*& r_output, uint32_t& r_output_length)
-{
-	uint8_t *t_output;
-	uint32_t t_output_length;
-	if (!OXTMemoryAllocate(p_char_count, t_output))
-		return false;
-
-	uint32_t t_index;
-	t_index = 0;
-	t_output_length = 0;
-	while(t_index < p_char_count)
-	{
-		if (p_chars[t_index] < 128 && (t_index == p_char_count - 1 || p_chars[t_index + 1] < 128))
-		{
-			t_output[t_output_length++] = (char)p_chars[t_index];
-			t_index += 1;
-		}
-		else
-		{
-			uint32_t t_start;
-			t_start = t_index;
-			
-			uint32_t t_codepoint;
-			t_codepoint = OXTUnicodeCodepointAdvance((const unichar_t *)p_chars, p_char_count, t_index);
-			
-			while(t_index < p_char_count)
-			{
-				uint4 t_old_index;
-				t_old_index = t_index;
-				
-				t_codepoint = OXTUnicodeCodepointAdvance((const unichar_t *)p_chars, p_char_count, t_index);
-				
-				if (OXTUnicodeCodepointIsBase(t_codepoint))
-				{
-					t_index = t_old_index;
-					break;
-				}
-			}
-
-			uint8_t t_char;
-			if (!OXTUnicodeMapToNative((const unichar_t*)p_chars + t_start, t_index - t_start, t_char))
-				t_char = '?';
-			
-			t_output[t_output_length++] = t_char;
-		}
-	}
-
-	OXTMemoryReallocate(t_output, t_output_length, t_output);
-
-	r_output = t_output;
-	r_output_length = t_output_length;
-
-	return true;
-}

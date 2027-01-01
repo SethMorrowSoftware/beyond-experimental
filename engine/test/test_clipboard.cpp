@@ -78,7 +78,7 @@ std::string text_of(OXTDataRef p_data)
 OXTDataRef data_of(const std::string& p_text)
 {
 	OXTDataRef t_data = nil;
-	EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), t_data));
+	EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_text.data(), (uindex_t)p_text.size(), t_data));
 	return t_data;
 }
 
@@ -126,7 +126,7 @@ public:
 
 	uindex_t GetRepresentationCount() const override
 	{
-		return reps.size();
+		return (uindex_t)reps.size();
 	}
 
 	const TestRep *FetchRepresentationAtIndex(uindex_t p_index) const override
@@ -167,7 +167,7 @@ public:
 
 	uindex_t GetItemCount() const override
 	{
-		return items.size();
+		return (uindex_t)items.size();
 	}
 
 	const TestItem *GetItemAtIndex(uindex_t p_index) const override

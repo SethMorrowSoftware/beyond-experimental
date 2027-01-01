@@ -57,6 +57,9 @@
 					'-Wall',
 					'-Wextra',
 					'-Wno-unused-parameter',
+					# A tab is as wide as four spaces in this code, and not as eight.
+					# -Wmisleading-indentation asks this (nothing that is compiled does)
+					'-ftabstop=4',
 					'-Wno-ignored-attributes',
 
 					'-Werror=conversion-null',

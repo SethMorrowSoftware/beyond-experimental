@@ -868,7 +868,6 @@ void OXTExport::exec_ctxt(OXTExecContext &ctxt)
         return;
     
     bool t_success;
-    t_success = true;
     if (sformat == EX_SNAPSHOT)
     {
         OXTRectangle *t_rect_ptr;
@@ -1001,7 +1000,7 @@ void OXTExport::exec_clip(OXTExecContext &ctxt, OXTObject *p_object, OXTStringRe
 			ctxt . SetTheResultToStaticCString("export: the audioClip's samples can't be written as a sound file");
 			return;
 		}
-		bool t_made = OXTDataCreateWithBytesAndRelease((byte_t *)t_file, t_file_size, &t_data);
+		bool t_made = OXTDataCreateWithBytesAndRelease((byte_t *)t_file, (uindex_t)t_file_size, &t_data);
 		if (!t_made)
 		{
 			free(t_file);

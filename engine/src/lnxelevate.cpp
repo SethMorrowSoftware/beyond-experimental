@@ -191,7 +191,6 @@ static bool read_int32_from_fd(int fd, int32_t& r_value)
 bool OXTSystemOpenElevatedProcess(OXTStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd)
 {
 	bool t_success;
-	t_success = true;
 
 	// Convert the command string into the system encoding so that we can pass
 	// Unicode unscathed (hopefully)
@@ -397,13 +396,11 @@ int OXTSystemElevatedMain(int argc, char* argv[])
 		return -1;
 
 	// Swap the input fifo into stdin
-	close(0);
-	dup(t_input_fifo);
+	dup2(t_input_fifo, 0);
 	close(t_input_fifo);
 
 	// Swap the output fifo into stdout
-	close(1);
-	dup(t_output_fifo);
+	dup2(t_output_fifo, 1);
 	close(t_output_fifo);
 
 	// Here we are in the child, so we can send our pid along

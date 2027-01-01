@@ -89,7 +89,8 @@ void OXTU_fix_path(char *cstr)
 char *OXTS_getcurdir()
 {
   char *t_path = new (nothrow) char[PATH_MAX + 2];
-  getcwd(t_path, PATH_MAX);
+  if (t_path != NULL && getcwd(t_path, PATH_MAX) == NULL)
+    t_path[0] = '\0';
   return t_path;
 }
 
@@ -122,7 +123,10 @@ char *OXTS_resolvepath(const char *path)
     else
       pw = getpwnam(tpath + 1);
     if (pw == NULL)
+    {
+      free(tpath);
       return NULL;
+    }
     tildepath = static_cast<char*>(malloc(sizeof(*tildepath) *
                                           (strlen(pw->pw_dir) + strlen(tptr) + 2)));
     strcpy(tildepath, pw->pw_dir);

@@ -22,6 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <emscripten.h>
 #include <ffi.h>
 #include <stdlib.h>
+#include <alloca.h>
 #include <stdio.h>
 #include <assert.h>
 
@@ -150,7 +151,7 @@ ffi_call(ffi_cif *p_cif,
 	 * setValue(). */
 	const char *t_rvalue_type_ir = ffi_map_to_llvm_ir(p_cif->rtype);
 
-	const char *t_avalue_types_ir[p_cif->nargs + 1];
+	const char **t_avalue_types_ir = static_cast<const char **>(alloca((p_cif->nargs + 1) * sizeof(const char *)));
 	for (unsigned i = 0; i < p_cif->nargs; ++i)
 	{
 		t_avalue_types_ir[i] = ffi_map_to_llvm_ir(p_cif->arg_types[i]);

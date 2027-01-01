@@ -246,7 +246,7 @@ bool OXTParagraph::TextIsPunctuation(codepoint_t p_codepoint)
 bool OXTParagraph::TextFindNextParagraph(OXTStringRef p_string, findex_t p_after, findex_t &r_next)
 {
 	uindex_t t_length = OXTStringGetLength(p_string);
-	while (p_after < t_length)
+	while ((uindex_t)p_after < t_length)
 	{
 		codepoint_t t_char =
 			OXTStringGetCodepointAtIndex(p_string, p_after);
@@ -257,7 +257,7 @@ bool OXTParagraph::TextFindNextParagraph(OXTStringRef p_string, findex_t p_after
 		p_after += OXTUnicodeCodepointGetCodeunitLength(t_char);
 	}
 	
-	if (p_after == t_length)
+	if ((uindex_t)p_after == t_length)
 		return false;
 	
 	r_next = p_after + 1;
@@ -719,7 +719,6 @@ void OXTParagraph::split() //split paragraphs on return
 
 void OXTParagraph::split(findex_t p_position)
 {
-    OXTBlock *bptr = indextoblock(p_position, False);
 	findex_t skip = 0;
 	
     // Reinstate original check for the presence of '\n' after the split.
@@ -729,7 +728,7 @@ void OXTParagraph::split(findex_t p_position)
     // The 'm_text' field of a paragraph should never contain '\n' now so
     // whilst we leave this check in (to be on the safe side) it should never
     // trigger - hence the assert.
-    if (p_position < OXTStringGetLength(*m_text) && GetCodepointAtIndex(p_position) == '\n')
+    if ((uindex_t)p_position < OXTStringGetLength(*m_text) && GetCodepointAtIndex(p_position) == '\n')
     {
         OXTAssert(false);
         skip = IncrementIndex(p_position) - p_position;
@@ -755,7 +754,7 @@ void OXTParagraph::split(findex_t p_position)
 		/* UNCHECKED */ OXTStringCreateMutable(0, &pgptr->m_text);
 
 	// Trim the block containing the split so that it ends at the split point
-    bptr = indextoblock(p_position, False);
+    OXTBlock *bptr = indextoblock(p_position, False);
 	findex_t i, l;
 	bptr->GetRange(i, l);
 	
@@ -789,7 +788,7 @@ void OXTParagraph::split(findex_t p_position)
 	}
 
     // Set the focusedindex at the right position
-    if (focusedindex >= OXTStringGetLength(*m_text))
+    if ((uindex_t)focusedindex >= OXTStringGetLength(*m_text))
     {
         pgptr -> focusedindex = focusedindex - OXTStringGetLength(*m_text);
         focusedindex = 0;
@@ -959,7 +958,7 @@ OXTParagraph *OXTParagraph::copystring(findex_t si, findex_t ei)
 	// text outside of the range [si, ei). This preserves all attributes, etc
 	OXTParagraph *pgptr = new (nothrow) OXTParagraph(*this);
 	
-	if (ei != OXTStringGetLength(*m_text))
+	if ((uindex_t)ei != OXTStringGetLength(*m_text))
 	{
 		// Discard any text after the desired end index,
 		pgptr->focusedindex = ei;
@@ -1062,7 +1061,7 @@ Boolean OXTParagraph::finsertnew(OXTStringRef p_string)
 	uindex_t t_length;
 	t_length = OXTStringGetLength(p_string);
 	findex_t t_index = 0;
-	while(t_index < t_length)
+	while((uindex_t)t_index < t_length)
 	{
 		findex_t t_nextpara;
 		if (TextFindNextParagraph(p_string, t_index, t_nextpara))
@@ -1107,7 +1106,7 @@ Boolean OXTParagraph::finsertnew(OXTStringRef p_string)
 			// then set the line's width to 0 to force it to be redrawn
 			findex_t i, l;
 			t_line -> GetRange(i, l);
-			if (i < focusedindex + t_length && i + l >= focusedindex)
+			if ((uindex_t)i < focusedindex + t_length && i + l >= focusedindex)
 				t_line -> setwidth(0);
 			
 			t_line = t_line -> next();
@@ -1177,7 +1176,6 @@ int2 OXTParagraph::fdelete(Field_translations type, OXTParagraph *&undopgptr)
         startindex += t_delta;
         endindex += t_delta;
         originalindex += t_delta;
-        si += t_delta;
         ei += t_delta;
         
         // After all that has been done, we want to delete a single codepoint
@@ -1395,18 +1393,18 @@ uint1 OXTParagraph::fmovefocus(Field_translations type, bool p_force_logical)
 		break;
 	case FT_FORWARDCHAR:
         moving_forward = true;
-        if (focusedindex == t_length)
+        if ((uindex_t)focusedindex == t_length)
 			return FT_FORWARDCHAR;
 		focusedindex = NextChar(focusedindex);
 		break;
 	case FT_FORWARDWORD:
         moving_forward = true;
-        if (focusedindex == t_length)
+        if ((uindex_t)focusedindex == t_length)
 			return FT_FORWARDCHAR;
         focusedindex = NextChar(focusedindex);
 
         // TODO: is this necessary with the ICU break iterator?
-        while (focusedindex < t_length && TextIsWordBreak(GetCodepointAtIndex(focusedindex)))
+        while ((uindex_t)focusedindex < t_length && TextIsWordBreak(GetCodepointAtIndex(focusedindex)))
             focusedindex = NextChar(focusedindex);
             
         focusedindex = NextWord(focusedindex);
@@ -1439,20 +1437,20 @@ uint1 OXTParagraph::fmovefocus(Field_translations type, bool p_force_logical)
         }
 
         // Skip all the word delimiters in the beginning of the sentence
-        while (focusedindex < t_length && TextIsWordBreak(GetCodepointAtIndex(focusedindex)))
+        while ((uindex_t)focusedindex < t_length && TextIsWordBreak(GetCodepointAtIndex(focusedindex)))
             focusedindex = IncrementIndex(focusedindex);
 
 		if (focusedindex == oldfocused)
 			return FT_BOS;
 		break;
 	case FT_EOS:
-        if (focusedindex < t_length)
+        if ((uindex_t)focusedindex < t_length)
             focusedindex = IncrementIndex(focusedindex);
 
-        while (focusedindex < t_length && TextIsSentenceBreak(GetCodepointAtIndex(focusedindex)))
+        while ((uindex_t)focusedindex < t_length && TextIsSentenceBreak(GetCodepointAtIndex(focusedindex)))
             focusedindex = IncrementIndex(focusedindex);
 
-        while (focusedindex < t_length && !TextIsSentenceBreak(GetCodepointAtIndex(focusedindex)))
+        while ((uindex_t)focusedindex < t_length && !TextIsSentenceBreak(GetCodepointAtIndex(focusedindex)))
             focusedindex = IncrementIndex(focusedindex);
 
 		if (focusedindex == oldfocused)
@@ -1470,7 +1468,7 @@ uint1 OXTParagraph::fmovefocus(Field_translations type, bool p_force_logical)
         focusedindex = t_length;
 		break;
 	case FT_RIGHTPARA:
-        if (focusedindex == t_length)
+        if ((uindex_t)focusedindex == t_length)
 			return FT_RIGHTPARA;
         focusedindex = t_length;
 		break;
@@ -1782,10 +1780,6 @@ int2 OXTParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				bptr = indextoblock(focusedindex, False);
 				focusedindex = findwordbreakafter(bptr, focusedindex);
 
-				// If the last index is not pointing at a space, when we increment to ensure we
-				// get a non-empty selection.
-				bptr = indextoblock(focusedindex, False);
-					
 				endindex = focusedindex;
 
 				// MW-2008-08-26: [[ Bug 7023 ]] Make sure we never get an incorrect range.
@@ -1885,7 +1879,6 @@ void OXTParagraph::reverseselection()
 OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 {
 	Boolean isgroup = True;
-	Boolean found = False;
 	
 	// MW-2008-09-04: [[ Bug 7085 ]] Extending clicked links upwards should terminate
 	//   when we get to a block with different linkText.
@@ -1901,7 +1894,6 @@ OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 		// MW-2012-02-17: [[ SplitTextAttrs ]] Use the 'islink()' predicate rather than
 		//   checking directly.
 		isgroup = bptr -> islink() && bptr -> getlinktext() == t_link_text;
-		found |= isgroup;
 	}
 	if (!isgroup)
 		bptr = bptr->next();
@@ -1915,7 +1907,6 @@ OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 OXTBlock *OXTParagraph::extenddown(OXTBlock *bptr, findex_t &ei)
 {
 	Boolean isgroup = True;
-	Boolean found = False;
 	
 	// MW-2008-09-04: [[ Bug 7085 ]] Extending clicked links downwards should terminate
 	//   when we get to a block with different linkText.
@@ -1931,7 +1922,6 @@ OXTBlock *OXTParagraph::extenddown(OXTBlock *bptr, findex_t &ei)
 		// MW-2012-02-17: [[ SplitTextAttrs ]] Use the 'islink()' predicate rather than
 		//   checking directly.
 		isgroup = bptr -> islink() && bptr -> getlinktext() == t_link_text;
-		found |= isgroup;
 	}
 	if (!isgroup)
 		bptr = bptr->prev();
@@ -1953,7 +1943,7 @@ findex_t OXTParagraph::findwordbreakbefore(OXTBlock *p_block, findex_t p_index)
     t_break = OXTLocaleBreakIteratorBefore(t_breaker, p_index);
     OXTLocaleBreakIteratorRelease(t_breaker);
     
-    return (t_break == kOXTLocaleBreakIteratorDone) ? 0 : t_break;
+    return ((uindex_t)t_break == kOXTLocaleBreakIteratorDone) ? 0 : t_break;
 }
 
 findex_t OXTParagraph::findwordbreakafter(OXTBlock *p_block, findex_t p_index)
@@ -1968,7 +1958,7 @@ findex_t OXTParagraph::findwordbreakafter(OXTBlock *p_block, findex_t p_index)
     t_break = OXTLocaleBreakIteratorAfter(t_breaker, p_index);
     OXTLocaleBreakIteratorRelease(t_breaker);
     
-    return (t_break == kOXTLocaleBreakIteratorDone) ? OXTStringGetLength(*m_text) : t_break;
+    return ((uindex_t)t_break == kOXTLocaleBreakIteratorDone) ? OXTStringGetLength(*m_text) : t_break;
 }
 
 void OXTParagraph::sethilite(Boolean newstate)

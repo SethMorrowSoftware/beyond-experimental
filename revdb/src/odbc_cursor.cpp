@@ -54,20 +54,6 @@ typedef unsigned short uint2;
 int UTF8ToUnicode(const char * lpSrcStr, int cchSrc, uint2 * lpDestStr, int cchDest);
 int UnicodeToUTF8(uint2 *lpSrcStr, int cchSrc, char *lpDestStr, int cchDest);
 
-static char *unidecode(char *unistring, int tsize)
-{
-  int length = tsize >> 1;
-  char *sansiptr = new (nothrow) char[tsize];
-  char *ansiptr = sansiptr;
-  char *uniptr = unistring;  
-  while (length--)
-  {
-    *ansiptr++ = *++uniptr;
-    uniptr++;
-  }
-  *ansiptr++ = '\0';
-  return sansiptr;
-}
 /*Open - opens cursor and retrieves resultset from connection
 Output: False on error*/
 Bool DBCursor_ODBC::open(DBConnection *p_connection, SQLHSTMT p_statement, int p_rows)
@@ -308,7 +294,6 @@ Bool DBCursor_ODBC::prev()
 Output: False on error*/
 Bool DBCursor_ODBC::getFieldsInformation()
 {
-	int totalsize = 0;
 	SQLRETURN retcode;
 	SQLSMALLINT buflen;
 	SQLSMALLINT dbtype;
@@ -460,12 +445,11 @@ Bool DBCursor_ODBC::getFieldsInformation()
 		// OXT-Beyond: malloc, not new[]: getRowData grows the buffer with
 		//   realloc, and DBField's destructor frees it with free.
 		ofield -> data = (char *)malloc((size_t)ofield -> bufferSize + 2);
-		totalsize += ofield->maxlength;
 		ofield->freeBuffer = True;
 	}
 	
 	maxrows = 1;
-	SQLSetStmtOption(ODBC_res, SQL_ROWSET_SIZE, 1);
+	SQLSetStmtAttr(ODBC_res, SQL_ROWSET_SIZE, (SQLPOINTER)1, 0);
 	
 	return True;
 }
@@ -558,7 +542,7 @@ static void GetDataInPieces(SQLHSTMT p_statement, SQLUSMALLINT p_column, SQLSMAL
 
 		t_length += t_piece;
 	}
-	p_field -> dataSize = t_length;
+	p_field -> dataSize = (long)t_length;
 }
 
 /*getRowData - Retrieve the data from the current row.
@@ -658,7 +642,7 @@ Bool DBCursor_ODBC::getRowData()
                 memcpy(t_data, t_buffer, t_out_offset * sizeof(uint16_t));
                 free(t_buffer);
                 
-                ofield -> dataSize = t_out_offset * sizeof(uint16_t);
+                ofield -> dataSize = (long)(t_out_offset * sizeof(uint16_t));
             }
 		}
 	}
@@ -683,7 +667,7 @@ char *DBCursor_ODBC::getErrorMessage()
 char *DBCursor_ODBC::getFieldDataBinary(unsigned int fieldnum,unsigned int &fdlength)
 {
 	fieldnum--;
-	if (fieldnum >= fieldCount)
+	if (fieldnum >= (unsigned int)fieldCount)
 		return NULL;
 
 	DBField_ODBC *t_field;

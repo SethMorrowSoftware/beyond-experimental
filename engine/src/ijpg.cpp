@@ -239,13 +239,13 @@ static bool apply_exif_orientation(uint32_t p_orientation, OXTImageBitmap *p_bit
 	t_stride = p_bitmap -> stride / 4;
 	
 	if (t_flip_x)
-		for(int32_t y = 0; y < p_bitmap -> height; y++)
-			for(int32_t x = 0; x < p_bitmap -> width / 2; x++)
+		for(uint32_t y = 0; y < p_bitmap -> height; y++)
+			for(uint32_t x = 0; x < p_bitmap -> width / 2; x++)
 				swap(t_data[y * t_stride + x], t_data[y * t_stride + (p_bitmap -> width - x - 1)]);
 	
 	if (t_flip_y)
-		for(int32_t y = 0; y < p_bitmap -> height / 2; y++)
-			for(int32_t x = 0; x < p_bitmap -> width; x++)
+		for(uint32_t y = 0; y < p_bitmap -> height / 2; y++)
+			for(uint32_t x = 0; x < p_bitmap -> width; x++)
 				swap(t_data[y * t_stride + x], t_data[(p_bitmap -> height - y - 1) * t_stride + x]);
 	
 	if (!t_invert)
@@ -258,8 +258,8 @@ static bool apply_exif_orientation(uint32_t p_orientation, OXTImageBitmap *p_bit
 	
 	uint32_t t_new_stride;
 	t_new_stride = p_bitmap -> height;
-	for(int32_t y = 0; y < p_bitmap -> width; y++)
-		for(int32_t x = 0; x < p_bitmap -> height; x++)
+	for(uint32_t y = 0; y < p_bitmap -> width; y++)
+		for(uint32_t x = 0; x < p_bitmap -> height; x++)
 			t_new_data[y * t_new_stride + x] = t_data[x * t_stride + y];
 	
 	OXTMemoryDeallocate(p_bitmap -> data);
@@ -816,7 +816,7 @@ boolean destmgr_empty_output_buffer(j_compress_ptr p_jpeg_info)
 void destmgr_term_destination(j_compress_ptr p_jpeg_info)
 {
 	OXTJPEGDestManager *t_manager = (OXTJPEGDestManager*)p_jpeg_info->dest;
-	uindex_t t_data_count = JPEG_BUF_SIZE - t_manager->dest.free_in_buffer;
+	uindex_t t_data_count = (uindex_t)(JPEG_BUF_SIZE - t_manager->dest.free_in_buffer);
 	if (t_data_count > 0)
 	{
 		if (IO_write(t_manager->buffer,sizeof(uint1), t_data_count, t_manager->stream) != IO_NORMAL)
@@ -859,12 +859,14 @@ void OXTJPEGFreeDestManager(OXTJPEGDestManager *p_manager)
 
 bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
-	bool t_success = true;
+	// OXT-Beyond: a fault jumps back to the setjmp below, and only what is
+	// volatile is sure to be as it was then.
+	volatile bool t_success = true;
 
 	jpeg_compress_struct t_jpeg;
 	OXT_jpegerr t_err;
 
-	OXTJPEGDestManager *t_dest_mgr = nil;
+	OXTJPEGDestManager *t_new_dest_mgr = nil;
 	JSAMPROW t_row_buffer = nil;
 
 	OXTMemoryClear(&t_jpeg, sizeof(t_jpeg));
@@ -875,7 +877,9 @@ bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, I
 	// after it may have lost its value when a fault jumps back, and with it
 	// the memory to free.
 	if (t_success)
-		t_success = OXTJPEGCreateDestManager(p_stream, t_dest_mgr);
+		t_success = OXTJPEGCreateDestManager(p_stream, t_new_dest_mgr);
+
+	OXTJPEGDestManager *volatile t_dest_mgr = t_new_dest_mgr;
 
 	//Allocate array of pixel RGB values
 	if (t_success)

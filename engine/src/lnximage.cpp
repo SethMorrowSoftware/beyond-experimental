@@ -92,7 +92,6 @@ bool OXTX11BitmapToX11Pixmap(OXTBitmap *p_bitmap, Pixmap &r_pixmap)
 bool OXTPatternToX11Pixmap(OXTPatternRef p_pattern, Pixmap &r_pixmap)
 {
 	bool t_success;
-	t_success = true;
 	
 	uint32_t t_width, t_height;
 	t_success = OXTPatternGetGeometry(p_pattern, t_width, t_height);

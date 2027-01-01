@@ -7,6 +7,10 @@ https://github.com/benhoyt/inih
 
 */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /* MC_DLLEXPORT should be applied to declarations.  MC_DLLEXPORT_DEF
  * should be applied to definitions. */
 #ifdef _WIN32
@@ -46,16 +50,16 @@ extern "C" {
 
 /* Typedef for prototype of handler function. */
 #if INI_HANDLER_LINENO
-LIBRARY_DLLEXPORT_DEF typedef int (*ini_handler)(void* user, const char* section,
+typedef int (*ini_handler)(void* user, const char* section,
                            const char* name, const char* value,
                            int lineno);
 #else
-LIBRARY_DLLEXPORT_DEF typedef int (*ini_handler)(void* user, const char* section,
+typedef int (*ini_handler)(void* user, const char* section,
                            const char* name, const char* value);
 #endif
 
 /* Typedef for prototype of fgets-style reader function. */
-LIBRARY_DLLEXPORT_DEF typedef char* (*ini_reader)(char* str, int num, void* stream);
+typedef char* (*ini_reader)(char* str, int num, void* stream);
 
 /* Parse given INI-style file. May have [section]s, name=value pairs
    (whitespace stripped), and comments starting with ';' (semicolon). Section

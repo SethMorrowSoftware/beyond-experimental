@@ -103,7 +103,7 @@ Boolean OXTColorLookup(OXTStringRef s, OXTColor *color)
 	if (!t_cstring.Lock(s))
 		return false;
 
-    uint4 slength = strlen(*t_cstring);
+    uint4 slength = OXTCStringLength(*t_cstring);
     /* UNCHECKED */ OXTAutoPointer<char[]> startptr = new (nothrow) char[slength + 1];
 
     OXTU_lower(*startptr, *t_cstring);
@@ -175,7 +175,7 @@ Boolean OXTColorLookup(OXTStringRef s, OXTColor *color)
 	while (low < high)
 	{
 		uint2 mid = low + ((high - low) >> 1);
-		uint4 length = OXTU_min(slength, strlen(color_table[mid].token)) + 1;
+		uint4 length = OXTU_min(slength, OXTCStringLength(color_table[mid].token)) + 1;
 		if ((cond = OXTU_strncasecmp(sptr, color_table[mid].token, length)) < 0)
 			high = mid;
 		else
@@ -206,7 +206,7 @@ Boolean OXTColorParse(OXTStringRef s, OXTColor& color, OXTStringRef *cname)
 	if (!t_cstring.Lock(s))
 		return false;
 	const char *sptr = *t_cstring;
-    uint4 l = strlen(sptr);
+    uint4 l = OXTCStringLength(sptr);
 	
 	// check for numeric first argument
 	i1 = OXTU_strtol(sptr, l, ',', done);

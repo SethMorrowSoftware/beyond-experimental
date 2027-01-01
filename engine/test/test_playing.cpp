@@ -21,7 +21,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine_with_objects.h"
 
 #include "aclip.h"
+#include "card.h"
+#include "lockmessages.h"
 #include "player.h"
+#include "stack.h"
 
 // The clip that plays and the stack that hears of its end (aclip.h), and the players that
 // are ready to play (player.h). A script can delete each of them while it is in use.
@@ -47,6 +50,53 @@ TEST_F(playing, no_clip_plays_at_the_start)
 {
 	EXPECT_EQ(nullptr, OXTAudioClip::getplaying());
 	EXPECT_EQ(nullptr, OXTAudioClip::getmessagestack());
+}
+
+// The player of a video clip deletes itself when it stops, so also when its card closes
+// while it plays: nothing may be written to it then
+class clip_player : public OXTPlayer
+{
+public:
+	static constexpr size_t kSize = 65536;
+	static constexpr unsigned char kGone = 0xA5;
+	static unsigned char *s_gone;
+
+	static void *operator new(size_t p_size)
+	{
+		return p_size <= kSize ? ::operator new(kSize) : nullptr;
+	}
+
+	static void operator delete(void *p_memory)
+	{
+		memset(p_memory, kGone, kSize);
+		s_gone = static_cast<unsigned char *>(p_memory);
+	}
+};
+
+unsigned char *clip_player::s_gone = nullptr;
+
+TEST_F(playing, player_of_a_clip_is_left_alone_when_it_has_stopped)
+{
+	OXTMessagesLocked t_locked;
+	OXTStack *t_stack = make_stack();
+	OXTCard *t_card = make_card(t_stack, "a");
+	OXTPlayer *t_player = new clip_player;
+	t_player -> setparent(t_card);
+	t_player -> setfilename(OXTSTR("clip"), OXTSTR("no such file"), False);
+	EXPECT_TRUE(t_player -> isdisposable());
+	// (As it is while it plays. It is not opened first, which needs fonts)
+	t_player -> setstate(True, CS_PREPARED);
+	t_player -> close();
+
+	ASSERT_NE(nullptr, clip_player::s_gone);
+	size_t t_changed = 0;
+	for (size_t i = 0; i < clip_player::kSize; i++)
+		t_changed += clip_player::s_gone[i] != clip_player::kGone;
+	EXPECT_EQ(0u, t_changed);
+	::operator delete(clip_player::s_gone);
+	clip_player::s_gone = nullptr;
+	delete t_card;
+	delete t_stack;
 }
 
 TEST_F(playing, clip_that_is_deleted_plays_no_more)

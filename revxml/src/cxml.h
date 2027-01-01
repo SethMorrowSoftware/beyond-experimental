@@ -46,7 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define BUFSIZEINC 1024
 
-static char XMLNULLSTRING[] = "";
+[[maybe_unused]] static char XMLNULLSTRING[] = "";
 
 class CXMLElement;
 class CXMLAttribute;

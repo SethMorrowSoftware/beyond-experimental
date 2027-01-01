@@ -201,7 +201,7 @@ void OXTPlatformConfigureBackdrop(OXTPlatformWindowRef p_backdrop_window)
 	{
         // Restore key-eligibility on the outgoing backdrop window so it
         // behaves normally if it is ever repurposed.
-        NSWindow *t_old = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+        NSWindow<OXTKeyWindowChoice> *t_old = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
         [t_old setCanBecomeKeyWindow: YES];
 
 		OXTPlatformReleaseWindow(s_backdrop_window);
@@ -219,7 +219,7 @@ void OXTPlatformConfigureBackdrop(OXTPlatformWindowRef p_backdrop_window)
         // so menu items like "New Stack" silently do nothing.
         // This must be set before OXTPlatformShowWindow is called so that
         // makeKeyAndOrderFront: brings the window to front without making it key.
-        NSWindow *t_new = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+        NSWindow<OXTKeyWindowChoice> *t_new = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
         [t_new setCanBecomeKeyWindow: NO];
     }
 

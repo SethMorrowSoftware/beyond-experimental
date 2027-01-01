@@ -252,7 +252,7 @@ void OXTStringsMarkTextChunkInRange(OXTExecContext& ctxt, OXTStringRef p_string,
                     r_end += t_found_range . length;
                 // If we didn't, and this operation does not force additional delimiters, then include the previous delimiter in the mark.
                 // e.g. mark item 3 of a,b,c -> a,b(,c) so that delete item 3 of a,b,c -> a,b
-                else if (r_start > p_range . offset && !r_add)
+                else if ((uindex_t)r_start > p_range . offset && !r_add)
                     r_start -= t_found_range . length;
             }
         }
@@ -322,7 +322,7 @@ void OXTStringsMarkTextChunkInRange(OXTExecContext& ctxt, OXTStringRef p_string,
             {
 	            if (r_end >= 0 && (uindex_t) r_end < t_length)
                     r_end++;
-                else if (r_start > p_range . offset && !r_add)
+                else if ((uindex_t)r_start > p_range . offset && !r_add)
                     r_start--;
             }
         }
@@ -382,7 +382,7 @@ void OXTStringsMarkTextChunkInRange(OXTExecContext& ctxt, OXTStringRef p_string,
                 //  and word chunk range goes to the end of the string. 
 	            if (r_end >= 0 && (uindex_t) r_end == t_length)
                 {
-                    while (r_start > p_range . offset && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, r_start - 1)))
+                    while ((uindex_t)r_start > p_range . offset && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, r_start - 1)))
                         r_start--;
                 }
                 return;
@@ -527,7 +527,7 @@ void OXTStringsMarkTextChunkByRange(OXTExecContext& ctxt, Chunk_term p_chunk_typ
     OXTRange t_cu_range;
     t_cu_range = OXTRangeMakeMinMax(x_mark . start, x_mark . finish);
 
-    uinteger_t t_first, t_chunk_count;
+    uinteger_t t_first = 0, t_chunk_count = 0;
     OXTStringsGetExtentsByRangeInRange(ctxt, p_chunk_type, p_first, p_last, x_mark . text, &t_cu_range, t_first, t_chunk_count);
 
     int4 t_add;
@@ -547,7 +547,7 @@ void OXTStringsMarkTextChunkByOrdinal(OXTExecContext& ctxt, Chunk_term p_chunk_t
     OXTRange t_cu_range;
     t_cu_range = OXTRangeMakeMinMax(x_mark . start, x_mark . finish);
     
-    uinteger_t t_first, t_chunk_count;
+    uinteger_t t_first = 0, t_chunk_count = 0;
     OXTStringsGetExtentsByOrdinalInRange(ctxt, p_chunk_type, p_ordinal_type, x_mark . text, &t_cu_range, t_first, t_chunk_count);
     
     // SN-2014-12-15: [[ Bug 14211 ]] OXTStringsGetExtensByOrdinal may throw an error.
@@ -726,7 +726,7 @@ void OXTStringsMarkBytesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, i
         x_mark . text = OXTValueRetain(*t_data);
     }
     
-    uinteger_t t_first, t_chunk_count;
+    uinteger_t t_first = 0, t_chunk_count = 0;
     OXTStringsGetExtentsByRangeInRange(ctxt, CT_BYTE, p_first, p_last, x_mark . text, &t_cu_range, t_first, t_chunk_count);
     
     // adjust the byte indices
@@ -750,7 +750,7 @@ void OXTStringsMarkBytesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordin
         x_mark . text = OXTValueRetain(*t_data);
     }
     
-    uinteger_t t_first, t_chunk_count;
+    uinteger_t t_first = 0, t_chunk_count = 0;
     OXTStringsGetExtentsByOrdinalInRange(ctxt, CT_BYTE, p_ordinal_type, x_mark . text, &t_cu_range, t_first, t_chunk_count);
     
     // adjust the byte indices

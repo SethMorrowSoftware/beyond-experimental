@@ -453,7 +453,7 @@ static void IO_printf(IO_handle stream, const char *format, ...)
     
     OXTAutoStringRefAsSysString t_sys_string;
     t_sys_string . Lock(*t_string);
-	OXTS_write(*t_sys_string, 1, t_sys_string . Size(), stream);
+	OXTS_write(*t_sys_string, 1, (uint4)t_sys_string . Size(), stream);
 }
 
 static bool load_extension_callback(void *p_context, const OXTSystemFolderEntry *p_entry)
@@ -568,7 +568,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 	
 	for (int t_arg = 0; t_arg < argc; t_arg++)
 	{
-		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)argv[t_arg], strlen(argv[t_arg]), kOXTStringEncodingUTF8, false, t_new_argv[t_arg]);
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)argv[t_arg], OXTCStringLength(argv[t_arg]), kOXTStringEncodingUTF8, false, t_new_argv[t_arg]);
 	}
 	
 	OXTStringRef *t_new_envp = nil;
@@ -582,7 +582,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 		t_envp_count++;
 		uindex_t t_count = t_env;
 		/* UNCHECKED */ OXTMemoryResizeArray(t_env + 1, t_new_envp, t_count);
-		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)envp[t_env], strlen(envp[t_env]), kOXTStringEncodingUTF8, false, t_new_envp[t_env]);
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)envp[t_env], OXTCStringLength(envp[t_env]), kOXTStringEncodingUTF8, false, t_new_envp[t_env]);
 		t_env++;
 	}
 	

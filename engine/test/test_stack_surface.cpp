@@ -225,10 +225,10 @@ protected:
 		m_shape . width = 104;
 		m_shape . height = 54;
 		m_shape . stride = 108;
-		m_alpha . assign(108 * 54, 255);
+		m_alpha . assign(108 * 54, char(255));
 		for (int y = 0; y < 54; y++)
 			for (int x = 0; x < 102; x++)
-				m_alpha[y * 108 + x] = 128;
+				m_alpha[y * 108 + x] = char(128);
 		m_shape . data = m_alpha . data();
 
 		ASSERT_TRUE(m_surface . Lock());

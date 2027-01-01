@@ -272,7 +272,7 @@ void OXTDebugger::SetBreakpoints(OXTExecContext& ctxt, OXTStringRef p_input)
 				t_breakpoint.line = t_line;
 				t_breakpoint.info.Reset(*t_info);
 				OXTDebuggerGetState().breakpoints.push_back(t_breakpoint);
-				s_breakpoint_count = OXTDebuggerGetState().breakpoints.size();
+				s_breakpoint_count = (uindex_t)OXTDebuggerGetState().breakpoints.size();
 			}
 		}
 		t_last_offset = t_return_offset + 1;
@@ -353,7 +353,7 @@ void OXTDebugger::SetWatchedVariables(OXTExecContext& ctxt, OXTStringRef p_input
 				/* UNCHECKED */ OXTNameCreate(*t_vname, &t_watched.varname);
 				t_watched.expression.Reset(*t_express);
 				OXTDebuggerGetState().watched_variables.push_back(t_watched);
-				s_watch_count = OXTDebuggerGetState().watched_variables.size();
+				s_watch_count = (uindex_t)OXTDebuggerGetState().watched_variables.size();
 			}
 		}
 		t_last_offset = t_return_offset + 1;

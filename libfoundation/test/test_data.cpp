@@ -328,6 +328,8 @@ TEST(data, random_bytes_are_as_many_as_asked_for)
         EXPECT_FALSE(OXTDataIsMutable(*t_data));
         // (33 equal bytes come once in 2 to the 264th)
         if (t_count >= 33)
+        {
             EXPECT_FALSE(OXTDataIsEqualTo(*t_data, *t_other));
+        }
     }
 }

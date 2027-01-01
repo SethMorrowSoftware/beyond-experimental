@@ -722,7 +722,9 @@ TEST_F(LinuxWindowRequests, InSteps)
 	{
 		EXPECT_EQ(ask(200 + i, 150, 300, 200), "move") << i;
 		if (i > 5)
+		{
 			EXPECT_FALSE(is_news(200 + i - 5, 150, 300, 200)) << i;
+		}
 		EXPECT_EQ(again, "") << i;
 		EXPECT_TRUE(requests.is_waiting()) << i;
 		now += 0.001;

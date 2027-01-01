@@ -293,7 +293,9 @@ TEST_F(shell, gives_what_the_command_writes)
 		t_reads++;
 	}
 	if (!kWhileItReads.empty())
+	{
 		EXPECT_GE(t_reads, 1u);
+	}
 	// Then it waits for the end, for a while
 	for (; t_line < m_host.log.size(); t_line++)
 		EXPECT_EQ("wait", m_host.log[t_line]);

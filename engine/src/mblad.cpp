@@ -191,6 +191,8 @@ public:
                 case kOXTAdEventTypeClick:
                     t_object->message_with_valueref_args(OXTM_ad_clicked, m_target->GetName());
                     break;
+                default:
+                    break;
             }
         }
 	}
@@ -212,11 +214,11 @@ void OXTAdPostMessage(OXTAd *p_ad, OXTAdEventType p_type)
 ////////////////////////////////////////////////////////////////////////////////
 
 OXTAd::OXTAd(void) :
+  m_next(nil),
   m_references(1),
   m_id(++s_last_ad_id),
   m_name(OXTValueRetain(kOXTEmptyString)),
-  m_object(nil),
-  m_next(nil)
+  m_object(nil)
 {
 }
 

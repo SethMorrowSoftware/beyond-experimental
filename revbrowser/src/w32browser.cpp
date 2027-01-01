@@ -2007,7 +2007,7 @@ void CWebEvents::DocumentComplete(IDispatch *p_browser_dispatch, const BSTR p_ur
 CWebBrowserBase *InstantiateBrowser(int p_window_id)
 {
 	AtlAxWinInit();
-	return new CWebBrowser((HWND)p_window_id, FALSE);
+	return new CWebBrowser((HWND)(intptr_t)p_window_id, FALSE);
 }
 
 class CWebBrowserModule: public CAtlDllModuleT<CWebBrowserModule>

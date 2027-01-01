@@ -253,7 +253,7 @@ __OXTSStdioStreamRead (OXTStreamRef p_stream,
 	size_t t_total_read = 0;
 
 	if (t_success)
-		t_success = OXTMemoryNewArray (p_amount, t_buffer);
+		t_success = OXTMemoryNewArray ((uindex_t)p_amount, t_buffer);
 
 	errno = 0;
 	while (t_success)

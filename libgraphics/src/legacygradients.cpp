@@ -246,7 +246,7 @@ public:
             // for a pixel at the last stop was whatever followed the array:
             // there is one more stop here than the ramp has, the same as
             // its last, so that pixel is the last stop's colour.
-            size_t t_stop_count = t_ramp->GetLength();
+            uindex_t t_stop_count = t_ramp->GetLength();
             if (!OXTMemoryNewArray((t_stop_count != 0 ? t_stop_count : 1) + 1, m_ramp))
             {
                 return;

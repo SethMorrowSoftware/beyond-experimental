@@ -890,7 +890,6 @@ static bool __OXTCanvasColorDescribe(OXTValueRef p_value, OXTStringRef &r_desc)
 bool OXTCanvasColorCreate(const __OXTCanvasColorImpl &p_color, OXTCanvasColorRef &r_color)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTCanvasColorRef t_color;
 	t_color = nil;
@@ -1134,7 +1133,6 @@ static bool __OXTCanvasTransformDescribe(OXTValueRef p_value, OXTStringRef &r_de
 bool OXTCanvasTransformCreateWithOXTGAffineTransform(const OXTGAffineTransform &p_transform, OXTCanvasTransformRef &r_transform)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTCanvasTransformRef t_transform;
 	t_transform = nil;
@@ -1191,7 +1189,6 @@ bool OXTProperListToScale(OXTProperListRef p_list, OXTGPoint &r_scale)
 bool OXTProperListToSkew(OXTProperListRef p_list, OXTGPoint &r_skew)
 {
 	bool t_success;
-	t_success = true;
 	
 	real64_t t_skew[2];
 	
@@ -1208,7 +1205,6 @@ bool OXTProperListToSkew(OXTProperListRef p_list, OXTGPoint &r_skew)
 bool OXTProperListToTranslation(OXTProperListRef p_list, OXTGPoint &r_translation)
 {
 	bool t_success;
-	t_success = true;
 	
 	real64_t t_translation[2];
 	
@@ -1225,7 +1221,6 @@ bool OXTProperListToTranslation(OXTProperListRef p_list, OXTGPoint &r_translatio
 bool OXTProperListToTransform(OXTProperListRef p_list, OXTGAffineTransform &r_transform)
 {
 	bool t_success;
-	t_success = true;
 	
 	real64_t t_matrix[6];
 	
@@ -1357,9 +1352,6 @@ void OXTCanvasTransformGetMatrixAsList(OXTCanvasTransformRef p_transform, OXTPro
 OXT_DLLEXPORT_DEF
 void OXTCanvasTransformSetMatrixAsList(OXTProperListRef p_matrix, OXTCanvasTransformRef &x_transform)
 {
-	bool t_success;
-	t_success = true;
-	
 	OXTGAffineTransform t_transform;
 	if (!OXTProperListToTransform(p_matrix, t_transform))
 		return;
@@ -2394,7 +2386,7 @@ static hash_t __OXTCanvasGradientHash(OXTValueRef p_value)
 	__OXTCanvasGradientImpl *t_gradient;
 	t_gradient = OXTCanvasGradientGet((OXTCanvasGradientRef)p_value);
 	// TODO - ask Mark how to combine hash values
-	return OXTHashInteger(t_gradient->mirror | (t_gradient->wrap < 1)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
+	return OXTHashInteger((t_gradient->mirror ? 1 : 0) | (t_gradient->wrap ? 2 : 0)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
 }
 
 static bool __OXTCanvasGradientDescribe(OXTValueRef p_value, OXTStringRef &r_string)
@@ -4239,7 +4231,7 @@ void OXTCanvasEffectMakeWithPropertyArray(integer_t p_type, OXTArrayRef p_proper
 	}
 	
 	if (t_success)
-		t_success = OXTCanvasEffectCreate(t_effect, r_effect);
+		/* UNCHECKED */ OXTCanvasEffectCreate(t_effect, r_effect);
 }
 
 //////////
@@ -5818,7 +5810,7 @@ void OXTCanvasFillTextAligned(OXTStringRef p_text, integer_t p_halign, integer_t
 			t_x = t_rect . size . width - t_text_width;
 			break;
 		default:
-			OXTUnreachableReturn()
+			{ OXTUnreachable(); return; }
 	}
 	
 	int32_t t_y;
@@ -5834,7 +5826,7 @@ void OXTCanvasFillTextAligned(OXTStringRef p_text, integer_t p_halign, integer_t
 			t_y = t_rect . size . height - OXTFontGetDescent(t_font);
 			break;
 		default:
-			OXTUnreachableReturn()
+			{ OXTUnreachable(); return; }
 	}
 	
 	OXTCanvasApplyChanges(*OXTCanvasGet(p_canvas));
@@ -6721,7 +6713,7 @@ bool OXTSVGTryToParseRangeAsReal(const char *p_string, const OXTRange &p_range, 
 	real64_t t_real;
 	t_real = strtod(t_start, &t_end);
 	
-	if ((errno == ERANGE) || (r_out_range == nil && t_end - t_start != p_range.length) || t_end == (p_string + p_range.offset))
+	if ((errno == ERANGE) || (r_out_range == nil && (uindex_t)(t_end - t_start) != p_range.length) || t_end == (p_string + p_range.offset))
 		return false;
 	
 	r_real = t_real;
@@ -6737,9 +6729,6 @@ bool OXTSVGParseReal(const char *p_string, OXTRange &x_range, real64_t &r_real)
 	
 	if (!OXTSVGTryToParseRangeAsReal(p_string, x_range, &t_used, r_real))
 		return false;
-	
-	uindex_t t_next;
-	t_next = t_used.offset + t_used.length;
 	
 	x_range = OXTRangeSetMinimum(x_range, t_used.offset + t_used.length);
 	
@@ -6868,7 +6857,7 @@ bool OXTSVGParse(OXTStringRef p_string, OXTSVGParseCallback p_callback, void *p_
 	
 	// Compute the initial range of the string.
 	OXTRange t_range;
-	t_range = OXTRangeMake(0, strlen(*t_native_string));
+	t_range = OXTRangeMake(0, OXTCStringLength(*t_native_string));
 	
 	bool t_first_command;
 	t_first_command = true;

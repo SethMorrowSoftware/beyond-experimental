@@ -99,7 +99,6 @@ bool OXTCefV8ValueConvertToString(CefRefPtr<CefV8Context> p_context, CefRefPtr<C
 bool OXTCefHandleExecuteScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_script, CefRefPtr<CefV8Value> &r_return_value)
 {
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefFrame> t_frame;
 	t_frame = p_browser->GetMainFrame();
@@ -168,10 +167,10 @@ bool OXTCefListToV8List(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefListValu
 		case VTYPE_DICTIONARY:
 		case VTYPE_LIST:
 			/* TODO - IMPLEMENT */
-			t_success = false;
 			break;
 		case VTYPE_INVALID:
-			t_success = false;
+		default:
+			break;
 		}
 
 		t_success = t_v8 != NULL;
@@ -188,7 +187,6 @@ bool OXTCefListToV8List(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefListValu
 bool OXTCefHandleCallScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_function_name, CefRefPtr<CefListValue> p_args, CefString &r_return_value)
 {
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefFrame> t_frame;
 	t_frame = p_browser->GetMainFrame();
@@ -247,7 +245,6 @@ public:
 bool OXTCefHandleGetSelectedText(CefRefPtr<CefBrowser> p_browser, CefString &r_return_value)
 {
 	bool t_success;
-	t_success = true;
 
 	OXTGetSelectedTextDOMVisitor *t_dom_visitor;
 	t_dom_visitor = new (nothrow) OXTGetSelectedTextDOMVisitor();
@@ -287,7 +284,6 @@ public:
 bool OXTCefHandleGetTitle(CefRefPtr<CefBrowser> p_browser, CefString &r_return_value)
 {
 	bool t_success;
-	t_success = true;
 
 	OXTGetTitleDOMVisitor *t_dom_visitor;
 	t_dom_visitor = new (nothrow) OXTGetTitleDOMVisitor();
@@ -311,7 +307,6 @@ bool OXTCefHandleGetTitle(CefRefPtr<CefBrowser> p_browser, CefString &r_return_v
 bool OXTCefSendStringResult(CefRefPtr<CefBrowser> p_browser, bool p_success, const CefString &p_return_value)
 {
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_RESULT);
@@ -336,7 +331,6 @@ bool OXTCefSendStringResult(CefRefPtr<CefBrowser> p_browser, bool p_success, con
 bool OXTCefSendIntResult(CefRefPtr<CefBrowser> p_browser, bool p_success, int p_return_value)
 {
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_RESULT);
@@ -361,7 +355,6 @@ bool OXTCefSendIntResult(CefRefPtr<CefBrowser> p_browser, bool p_success, int p_
 bool OXTCefSendHandlerMessage(CefRefPtr<CefBrowser> p_browser, const CefString &p_handler, const CefV8ValueList &p_args)
 {
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_JS_HANDLER);
@@ -450,7 +443,6 @@ private:
 			return false;
 		
 		bool t_success;
-		t_success = true;
 		
 		CefRefPtr<CefV8Value> t_global;
 		t_global = p_context->GetGlobal();
@@ -488,7 +480,6 @@ private:
 	bool AddLiveCodeHandler(CefRefPtr<CefBrowser> p_browser, const CefString &p_name)
 	{
 		bool t_success;
-		t_success = true;
 		
 		bool t_entered;
 		t_entered = false;
@@ -529,7 +520,6 @@ private:
 	bool RemoveLiveCodeHandler(CefRefPtr<CefBrowser> p_browser, const CefString &p_name)
 	{
 		bool t_success;
-		t_success = true;
 		
 		bool t_entered;
 		t_entered = false;
@@ -632,8 +622,6 @@ public:
 		}
 		else if (t_message_name == OXT_CEFMSG_ENABLE_JS_HANDLER)
 		{
-			bool t_success;
-
 			CefString t_handler;
 			t_handler = p_message->GetArgumentList()->GetString(0);
 
@@ -641,11 +629,9 @@ public:
 			t_enable = p_message->GetArgumentList()->GetBool(1);
 
 			if (t_enable)
-				t_success = AddLiveCodeHandler(p_browser, t_handler);
+				/* UNCHECKED */ AddLiveCodeHandler(p_browser, t_handler);
 			else
-				t_success = RemoveLiveCodeHandler(p_browser, t_handler);
-
-			///* UNCHECKED */ OXTCefSendIntResult(p_browser, t_success, 0);
+				/* UNCHECKED */ RemoveLiveCodeHandler(p_browser, t_handler);
 
 			return true;
 		}

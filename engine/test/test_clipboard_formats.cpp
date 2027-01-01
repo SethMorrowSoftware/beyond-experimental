@@ -48,7 +48,7 @@ std::string bytes_of(OXTDataRef p_data)
 OXTDataRef data_of(const std::string& p_bytes)
 {
 	OXTDataRef t_data = nil;
-	EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_bytes.data(), p_bytes.size(), t_data));
+	EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_bytes.data(), (uindex_t)p_bytes.size(), t_data));
 	return t_data;
 }
 
@@ -62,7 +62,7 @@ std::string text_of(OXTStringRef p_string)
 OXTStringRef string_of(const std::string& p_text)
 {
 	OXTStringRef t_string = nil;
-	EXPECT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), kOXTStringEncodingUTF8, false, t_string));
+	EXPECT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_text.data(), (uindex_t)p_text.size(), kOXTStringEncodingUTF8, false, t_string));
 	return t_string;
 }
 
@@ -308,7 +308,7 @@ std::string bitmap(uint32_t p_header_size, uint32_t p_bits, uint32_t p_compressi
 
 std::string bmp(uint32_t p_pixels, const std::string& p_bitmap)
 {
-	return "BM" + number(14 + p_bitmap.size()) + number(0) + number(p_pixels) + p_bitmap;
+	return "BM" + number((uint32_t)(14 + p_bitmap.size())) + number(0) + number(p_pixels) + p_bitmap;
 }
 
 const std::string kTwoPixels = "\x01\x02\x03\xFF\x04\x05\x06\xFF";

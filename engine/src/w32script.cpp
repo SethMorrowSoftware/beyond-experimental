@@ -47,12 +47,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 BSTR ConvertUTF8ToBSTR(const char *p_string)
 {
 	unsigned int t_length;
-	t_length = UTF8ToUnicode(p_string, strlen(p_string), NULL, 0);
+	t_length = UTF8ToUnicode(p_string, OXTCStringLength(p_string), NULL, 0);
 
 	BSTR t_result;
 	t_result = SysAllocStringLen(NULL, t_length / 2);
 	if (t_result != NULL)
-		UTF8ToUnicode(p_string, strlen(p_string), (unsigned short *)t_result, t_length);
+		UTF8ToUnicode(p_string, OXTCStringLength(p_string), (unsigned short *)t_result, t_length);
 
 	return t_result;
 }
@@ -60,12 +60,12 @@ BSTR ConvertUTF8ToBSTR(const char *p_string)
 LPOLESTR ConvertUTF8ToOLESTR(const char *p_string)
 {
 	unsigned int t_length;
-	t_length = UTF8ToUnicode(p_string, strlen(p_string), NULL, 0);
+	t_length = UTF8ToUnicode(p_string, OXTCStringLength(p_string), NULL, 0);
 
 	LPOLESTR t_result;
 	t_result = new (nothrow) OLECHAR[t_length / 2 + 1];
 	if (t_result != NULL)
-		UTF8ToUnicode(p_string, strlen(p_string) + 1, (unsigned short *)t_result, t_length + 2);
+		UTF8ToUnicode(p_string, OXTCStringLength(p_string) + 1, (unsigned short *)t_result, t_length + 2);
 
 	return t_result;
 }

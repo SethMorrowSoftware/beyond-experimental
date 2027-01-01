@@ -815,10 +815,6 @@ Boolean OXTUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatc
                 t_msg.DeleteParameters();
             }
             
-            // A message has been removed from the queue, so don't increment the
-            // counter on this iteration.
-            i -= 1;
-            
             curtime = clocktime();
             
             t_handled = True;
