@@ -49,8 +49,9 @@ What works in it:
   has built in;
 - the xTalk Suite's SodiumXT, Box2Dxt (with the Box2Dxt Kit), CoinXT,
   DataChannelXT (over the browser's own WebRTC), box3dxt, render3dxt,
-  audioxt, xlsxt, gamepadxt, webpxt, barcodext and midixt (over the
-  browser's Web MIDI), whose native libraries the web engine links in,
+  audioxt, xlsxt, gamepadxt, webpxt, barcodext, midixt (over the
+  browser's Web MIDI) and spellxt, whose native libraries the web engine
+  links in,
   and NostrXT, a script over CoinXT and SodiumXT (experimental;
   BUILDING.md's "The xTalk Suite's libraries in the web IDE" says how).
   TorrentXT, ENetXT and OnionXT need sockets or a daemon a page cannot

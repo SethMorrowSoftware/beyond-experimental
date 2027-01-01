@@ -21,9 +21,9 @@ script "xTalk Suite Showcase"
 -- The same stack runs on a desktop where the extensions are installed.
 -- Where one is missing, its demo says so and the others go on.
 
-constant kDemos = "box2d,box3d,render3d,audio,midi,gamepad,datachannel,sodium,coin,barcode,webp,xlsx"
+constant kDemos = "box2d,box3d,render3d,audio,midi,gamepad,datachannel,sodium,coin,barcode,webp,xlsx,spell"
 -- the demos that keep what they have while the stage is made again
-constant kKeepsState = "audio,midi,gamepad,datachannel,sodium,coin,barcode,webp,xlsx"
+constant kKeepsState = "audio,midi,gamepad,datachannel,sodium,coin,barcode,webp,xlsx,spell"
 constant kMaxBodies = 36
 constant kPi = 3.14159265358979
 
@@ -33,7 +33,7 @@ constant kPi = 3.14159265358979
 -- id; and the frames drawn and when the count began, for the frame rate
 local sLibrary, sLook, sDemo, sCodeShown, sTickId, sFrames, sFramesSince, sFps
 -- each demo's own state
-local sB2, sB3, sR3, sAu, sMidi, sGp, sDc, sSx, sCx, sBc, sWp, sXl
+local sB2, sB3, sR3, sAu, sMidi, sGp, sDc, sSx, sCx, sBc, sWp, sXl, sSp
 
 on preOpenStack
    put empty into sDemo
@@ -144,6 +144,8 @@ function ssInfo pDemo
          return "WebPXT|WebP pictures|#EC4899|Wp|Quality -,Quality +,Lossless,Download||false|WebP pictures written and read, lossy and lossless, still and animated, on libwebp"
       case "xlsx"
          return "XlsXT|Excel files|#16A34A|Xl|Make .xlsx,Add a row,Download||false|Excel workbooks written with formats, formulas and charts, and read back, on libxlsxwriter and Expat"
+      case "spell"
+         return "SpellXT|Spell checking|#6366F1|Sp|Correct,Learn,Start over|Something to check|false|Misspelled words found as they are typed, and what each may have been, on Hunspell, the checker of LibreOffice and Firefox"
    end switch
    return empty
 end ssInfo
@@ -296,6 +298,20 @@ function ssCode pDemo
                "put xlReadOpen(tPath) into tReader" & return & \
                "get xlReadLoad(tReader, 1)" & return & \
                "put xlReadGrid(tReader, 1, 1, 1, 6, 3) into tTable"
+      case "spell"
+         return "-- a dictionary: its rules and its words" & return & \
+               "put spellOpen(tFolder & " & quote & "/en.aff" & quote & ", \" & return & \
+               "      tFolder & " & quote & "/en.dic" & quote & ") into tSpeller" & return & return & \
+               "-- the misspelled words of a field, marked" & return & \
+               "set the flaggedRanges of field " & quote & "Text" & quote & " to \" & return & \
+               "      spellCheckText(tSpeller, field " & quote & "Text" & quote & ")" & return & return & \
+               "-- one word, and what it may have been" & return & \
+               "if not spellCheck(tSpeller, tWord) then" & return & \
+               "   put spellSuggest(tSpeller, tWord) into tList" & return & \
+               "end if" & return & \
+               "get spellAddWord(tSpeller, " & quote & "xTalk" & quote & ")" & return & return & \
+               "-- where to get one of ninety dictionaries" & return & \
+               "put spellDictionaryURL(" & quote & "en" & quote & ", " & quote & "dic" & quote & ") into tAddress"
    end switch
    return empty
 end ssCode
@@ -329,9 +345,9 @@ command ssAfterLayout
       put ssVersion(sDemo) into tSub
    else
       put "xTalk Suite" into tTitle
-      put "Twelve extensions, running in your browser" into tSub
+      put "Thirteen extensions, running in your browser" into tSub
       if not ssOnWeb() then
-         put "Twelve extensions that also run in a browser" into tSub
+         put "Thirteen extensions that also run in a browser" into tSub
       end if
    end if
    set the text of field "Title" of me to tTitle
@@ -665,6 +681,9 @@ function ssVersion pDemo
             break
          case "xlsx"
             put xlLibraryVersion() into tText
+            break
+         case "spell"
+            put spellLibraryVersion() into tText
             break
       end switch
    catch tError
@@ -2834,3 +2853,214 @@ command ssAct_xlsx pNumber
          break
    end switch
 end ssAct_xlsx
+
+-- =====================================================================
+-- SpellXT: what is typed checked as it is typed, the words the dictionary
+-- does not have marked, and what each may have been. The extension brings
+-- no dictionary (a stack downloads the one it needs), and this stack
+-- fetches nothing, so the demo writes a small one of its own
+
+command ssOpen_spell
+   if sSp["speller"] is empty then
+      put ssSpOpen() into sSp["speller"]
+   end if
+   if field "Input" of me is empty then
+      set the text of field "Input" of me to ssSpSample()
+      set the visible of field "Input Hint" of me to false
+   end if
+   ssSpShow empty
+end ssOpen_spell
+
+command ssClose_spell
+   if sSp["speller"] is not empty then
+      spellClose sSp["speller"]
+   end if
+   put empty into sSp
+end ssClose_spell
+
+command ssInput_spell
+   ssSpShow empty
+end ssInput_spell
+
+private function ssSpSample
+   return "I beleive the quick brwon fox recieved a leter from my freind."
+end ssSpSample
+
+-- The demo's dictionary: common words, each with the letters of the
+-- endings it takes (ssSpRules)
+private function ssSpWords
+   local tWords
+   put "a I the an and or but if then else of to in on at by for with from up down out over under into onto " into tWords
+   put "off as is am are was were be been being it its he she they them his her hers their theirs you your " after tWords
+   put "yours we us our ours my mine me him this that these those there here who whom whose which what when " after tWords
+   put "where why how not no yes so too very just only also even still yet again ever never always often " after tWords
+   put "sometimes soon now today tomorrow yesterday can could will would shall should may might must do does " after tWords
+   put "did done doing have has had having all any both each every few many more most much some such one two " after tWords
+   put "three four five six seven eight nine ten first second/S third last next other/S another same own " after tWords
+   put "than because while until before after since about above across against along among around behind " after tWords
+   put "below beneath beside between beyond during except inside near/RT outside past through toward towards " after tWords
+   put "upon without don't can't won't isn't didn't doesn't I'm I've you're we're they're it's that's let's " after tWords
+   put "word/S letter/S text/S sentence/S book/SDG page/S line/SDG list/SDG stack/SDG card/S field/S " after tWords
+   put "button/S script/S computer/S program/S mouse mice key/S screen/S window/S picture/S color/SDG " after tWords
+   put "colour/SDG number/SDG name/SDG file/SDG folder/S message/S mistake/S dictionary/S language/S " after tWords
+   put "question/S answer/SDG idea/S thing/S people person/S man men woman women child children friend/SL " after tWords
+   put "family/S dog/S cat/S fox/S horse/S bird/S fish/S tree/S flower/S garden/S house/S home/S door/S " after tWords
+   put "room/S table/S chair/S street/S road/S town/S city/S country/S world/S school/S teacher/S student/S " after tWords
+   put "job/S office/S day/S week/SL month/SL year/SL hour/S minute/S morning/S evening/S night/S summer/S " after tWords
+   put "winter/S autumn/S time/S weather rain/SDG snow/SDG wind/S sun/S moon/S star/S sky/S sea/S river/S " after tWords
+   put "mountain/S island/S food/S bread water milk tea/S coffee/S apple/S cake/S dinner/S lunch/S " after tWords
+   put "breakfast/S music song/S game/S ball/S web internet browser/S email/S library/S address/SDG " after tWords
+   put "calendar/S government/S restaurant/S neighbor/S neighbour/S look/SDG call/SDG ask/SDG need/SDG " after tWords
+   put "want/SDG like/SDG love/SDG live/SDG move/SDG walk/SDG talk/SDG jump/SDG start/SDG open/SDG close/SDG " after tWords
+   put "help/SDG learn/SDG show/SDG turn/SDG use/SDG change/SDG receive/SDG believe/SDG achieve/SDG type/SDG " after tWords
+   put "check/SDG correct/SDGL add/SDG wait/SDG watch/SDG wash/SDG try/SDG carry/SDG study/SDG visit/SDG " after tWords
+   put "happen/SDG remember/SDG finish/SDG hope/SDG thank/SDG play/SDGR work/SDGR spell/SDGR paint/SDGR " after tWords
+   put "build/SGR built cook/SDG travel/S go goes went gone going come comes came coming get gets got " after tWords
+   put "getting make makes made making take takes took taken taking give gives gave given giving see sees " after tWords
+   put "saw seen seeing know knows knew known knowing think thinks thought thinking say says said saying " after tWords
+   put "tell tells told telling find finds found finding read reads reading write writes wrote written " after tWords
+   put "writing run runs ran running sit sits sat sitting put puts putting let lets eat eats ate eaten " after tWords
+   put "eating drink drinks drank drinking sleep sleeps slept sleeping buy buys bought buying bring brings " after tWords
+   put "brought bringing send sends sent sending speak speaks spoke spoken speaking hear hears heard hearing " after tWords
+   put "begin begins began begun beginning keep keeps kept keeping leave leaves left leaving meet meets met " after tWords
+   put "meeting stop stops stopped stopping occur occurs occurred good better best bad worse worst big " after tWords
+   put "bigger biggest small/RT great/RTL little old/RT new/RT young/RT long/RT short/RTL high/RTL low/RT " after tWords
+   put "quick/RTL slow/RTL fast/RT lazy lazily easy easily easier happy happily happier sad/L hard/RT " after tWords
+   put "soft/RTL light/SRTL dark/RT bright/RTL warm/RTL cold/RT hot red blue green yellow black white brown " after tWords
+   put "grey gray orange pink purple right/L wrong/L true truly false full empty ready sure/L free/L " after tWords
+   put "nice/RTL beautiful/L different/L important/L separate/L definite/L necessary interesting strange/RTL " after tWords
+   put "simple simply possible possibly real/L weird kind/RTL large/RT box/S hello please sorry welcome goodbye xTalk " after tWords
+   put "OpenXTalk HyperCard LiveCode Hunspell English " after tWords
+   return tWords
+end ssSpWords
+
+-- The endings: S for a plural (or "he walks"), D for the past, G for
+-- -ing, R and T for -er and -est, L for -ly. Then the letters a word is
+-- tried with, and the mix-ups that are tried first
+private function ssSpRules
+   local tRules
+   put "SET UTF-8" & return & "TRY esianrtolcdugmphbyfvkwzxjq'" & return into tRules
+   put "REP 4" & return & "REP ie ei" & return & "REP ei ie" & return & "REP f ph" & return & "REP a e" & return after tRules
+   put "SFX S Y 4" & return & "SFX S y ies [^aeiou]y" & return & "SFX S 0 s [aeiou]y" & return after tRules
+   put "SFX S 0 es [sxzh]" & return & "SFX S 0 s [^sxzhy]" & return after tRules
+   put "SFX D Y 4" & return & "SFX D 0 d e" & return & "SFX D y ied [^aeiou]y" & return after tRules
+   put "SFX D 0 ed [aeiou]y" & return & "SFX D 0 ed [^ey]" & return after tRules
+   put "SFX G Y 2" & return & "SFX G e ing e" & return & "SFX G 0 ing [^e]" & return after tRules
+   put "SFX R Y 2" & return & "SFX R 0 r e" & return & "SFX R 0 er [^e]" & return after tRules
+   put "SFX T Y 2" & return & "SFX T 0 st e" & return & "SFX T 0 est [^e]" & return after tRules
+   put "SFX L Y 1" & return & "SFX L 0 ly ." & return after tRules
+   return tRules
+end ssSpRules
+
+-- A dictionary is two files, its rules and its words (their number
+-- first); once it is open they are not needed any more
+private function ssSpOpen
+   local tPath, tWords, tSpeller, tError
+   put the temporary folder & "/suite-showcase" into tPath
+   put ssSpWords() into tWords
+   put the number of words of tWords into sSp["size"]
+   replace space with return in tWords
+   put textEncode(ssSpRules(), "UTF-8") into URL ("binfile:" & tPath & ".aff")
+   put textEncode(sSp["size"] & return & tWords, "UTF-8") into URL ("binfile:" & tPath & ".dic")
+   put spellOpen(tPath & ".aff", tPath & ".dic") into tSpeller
+   put spellLastError() into tError
+   delete file tPath & ".aff"
+   delete file tPath & ".dic"
+   if tSpeller is 0 then
+      throw "the dictionary did not open:" && tError
+   end if
+   return tSpeller
+end ssSpOpen
+
+-- The text with the words that are not in the dictionary marked, and
+-- under it what each may have been. pDone is what a button did
+private command ssSpShow pDone
+   local tText, tMarks, tMark, tHtml, tAt, tWord, tSeen, tStart, tLines, tTook
+   put field "Input" of me into tText
+   put the milliseconds into tStart
+   -- a line for each word: its first and its last char
+   put spellCheckText(sSp["speller"], tText) into tMarks
+   put 1 into tAt
+   put 0 into tLines
+   repeat for each line tMark in tMarks
+      put char (item 1 of tMark) to (item 2 of tMark) of tText into tWord
+      put ssHtml(char tAt to (item 1 of tMark - 1) of tText) after tHtml
+      put "<u><font color=" & quote & "#EF4444" & quote & ">" & ssHtml(tWord) & "</font></u>" after tHtml
+      put item 2 of tMark + 1 into tAt
+      -- (the stage has room for about five)
+      if tLines < 5 and tWord is not among the lines of tSeen then
+         put tWord & return after tSeen
+         add 1 to tLines
+      end if
+   end repeat
+   put "<p><font size=" & quote & "18" & quote & ">" & tHtml & ssHtml(char tAt to -1 of tText) & "</font></p><p></p>" into tHtml
+   repeat for each line tWord in tSeen
+      put ssSpMeant(tWord) after tHtml
+   end repeat
+   put the milliseconds - tStart into tTook
+   if tMarks is empty then
+      put "<p><b>Every word is in the dictionary.</b></p>" after tHtml
+   end if
+   ssPaper tHtml
+   if pDone is empty then
+      put "Checked in" && tTook && "ms:" && the number of lines of tMarks && "of" && the number of trueWords of tText && \
+            "words marked." into pDone
+   end if
+   ssOut pDone & return & "The dictionary is this demo's own, of" && sSp["size"] && "words and their endings. A stack downloads a real one."
+end ssSpShow
+
+private function ssSpMeant pWord
+   local tMeant
+   put line 1 to 4 of spellSuggest(sSp["speller"], pWord) into tMeant
+   if tMeant is empty then
+      put "no word like it" into tMeant
+   end if
+   replace return with ", " in tMeant
+   return "<p><b>" & ssHtml(pWord) & "</b>: <font color=" & quote & ssColor("accent") & quote & ">" & ssHtml(tMeant) & "</font></p>"
+end ssSpMeant
+
+command ssAct_spell pNumber
+   local tText, tMarks, tMark, tWord, tMeant, tDone, i
+   put field "Input" of me into tText
+   put spellCheckText(sSp["speller"], tText) into tMarks
+   switch pNumber
+      case 1
+         -- from the last to the first, so that the places of the others hold
+         repeat with i = the number of lines of tMarks down to 1
+            put line i of tMarks into tMark
+            put char (item 1 of tMark) to (item 2 of tMark) of tText into tWord
+            put line 1 of spellSuggest(sSp["speller"], tWord) into tMeant
+            if tMeant is not empty then
+               put tMeant into char (item 1 of tMark) to (item 2 of tMark) of tText
+               put ", " & tMeant before tDone
+            end if
+         end repeat
+         if tDone is empty then
+            put ", nothing" into tDone
+         end if
+         set the text of field "Input" of me to tText
+         set the visible of field "Input Hint" of me to tText is empty
+         ssSpShow "Corrected:" && char 3 to -1 of tDone & "."
+         break
+      case 2
+         repeat for each line tMark in tMarks
+            put char (item 1 of tMark) to (item 2 of tMark) of tText into tWord
+            if spellAddWord(sSp["speller"], tWord) then
+               put ", " & tWord after tDone
+            end if
+         end repeat
+         if tDone is empty then
+            put ", nothing new" into tDone
+         end if
+         ssSpShow "Learned:" && char 3 to -1 of tDone & "."
+         break
+      case 3
+         spellClose sSp["speller"]
+         put empty into sSp["speller"]
+         put ssSpOpen() into sSp["speller"]
+         set the text of field "Input" of me to ssSpSample()
+         set the visible of field "Input Hint" of me to false
+         ssSpShow empty
+         break
+   end switch
+end ssAct_spell

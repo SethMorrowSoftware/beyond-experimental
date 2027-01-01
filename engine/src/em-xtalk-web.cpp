@@ -41,6 +41,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * left out, and the same midi_* shim runs over the browser's Web MIDI
  * (the suite's midixt/src/midi_web.c), whose one JavaScript import only
  * reads and queues; what arrives waits in a queue that midiPoll drains.
+ * spellxt's (Hunspell) reads a dictionary's two files from the page's own
+ * file system, so a stack that downloads one writes it there first.
  * tools/web-ide/xtalk_web_libraries.py fetches the pinned
  * archives, makes every other symbol of each object local (so two members
  * that carry the same vendored code, trezor-crypto's in SodiumXT and
@@ -80,6 +82,7 @@ extern "C"
 	__attribute__((weak)) const OXTSLibraryStaticExport *webpxt_web_exports(void);
 	__attribute__((weak)) const OXTSLibraryStaticExport *barcodext_web_exports(void);
 	__attribute__((weak)) const OXTSLibraryStaticExport *midixt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *spellxt_web_exports(void);
 }
 
 /* The names are those the extensions load: their libraries' files without
@@ -98,6 +101,7 @@ static OXTSLibraryStaticInfo s_mc_xtalk_web_libraries[] =
 	{ nullptr, "webpxt", nullptr },
 	{ nullptr, "barcodext", nullptr },
 	{ nullptr, "midixt", nullptr },
+	{ nullptr, "spellxt", nullptr },
 };
 
 /* Registered before main(), as em-externals.cpp's are early in startup:
@@ -119,6 +123,7 @@ OXTEmscriptenRegisterXTalkWebLibraries(void)
 		webpxt_web_exports,
 		barcodext_web_exports,
 		midixt_web_exports,
+		spellxt_web_exports,
 	};
 
 	for (size_t i = 0; i < sizeof(t_exports) / sizeof(t_exports[0]); i++)

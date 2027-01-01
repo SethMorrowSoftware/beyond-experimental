@@ -103,7 +103,7 @@ the stack in the bare player: Play starts the page's core with its pattern,
 a pad clicked is in the pattern at once, and Stop stops it.
 
 Then the xTalk Suite Showcase (tools/ci/suite_showcase_check.py) in the
-bare player: on a desktop each of its twelve demos opens, names its
+bare player: on a desktop each of its thirteen demos opens, names its
 library's version and does what its buttons say; on a phone and a tablet
 the list, a demo, its code and Back each have the screen they should.
 
@@ -548,8 +548,8 @@ SAMPLES = [
      'files': ['xTalk Suite Showcase.oxtstack'], 'image': 'xTalk Suite Showcase.webp',
      'description': 'Every xTalk Suite extension that runs in a browser, each with a live demo and the '
                     'xTalk that drives it: 2D and 3D physics, a 3D renderer, sound, MIDI, game '
-                    'controllers, peer-to-peer data, encryption, wallet keys, barcodes, WebP pictures '
-                    'and Excel files. One stack, laid out for a phone, a tablet or a desktop.',
+                    'controllers, peer-to-peer data, encryption, wallet keys, barcodes, WebP pictures, '
+                    'Excel files and spelling. One stack, laid out for a phone, a tablet or a desktop.',
      'tags': ['Extensions', 'Phones', 'Touch', 'Responsive']},
     {'title': 'Tour', 'files': ['Tour.livecode'],
      'description': 'Cards, a widget, a palette window and a script error, caught and shown.',
@@ -1087,7 +1087,7 @@ def check(site, samples, work):
         beyond_beats_check.check_player(p, beats, url.replace('index.html', BARE + '/') + '?play=Beyond%20Beats',
                                         shots, expect, wait_for)
 
-        # The xTalk Suite Showcase: each of its twelve demos on a desktop,
+        # The xTalk Suite Showcase: each of its thirteen demos on a desktop,
         # and its layout on a phone and a tablet, in the same browser (one
         # of the demos plays notes)
         import suite_showcase_check
