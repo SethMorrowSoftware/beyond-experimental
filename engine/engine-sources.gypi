@@ -235,6 +235,7 @@
 			'src/mac-externalv1.cpp',
 			'src/externalv1.mm',
 			'src/macicon.mm',
+			'src/mac-seticon.cpp',
 			'src/funcs.cpp',
 			'src/oxtmessagedigest.cpp',
 			'src/newobj.cpp',

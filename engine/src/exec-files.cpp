@@ -33,7 +33,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "processtable.h"
 #include "osspec.h"
 #if defined(_MACOSX)
-#include "macicon.h"
 #endif
 
 #include "securemode.h"
@@ -651,45 +650,7 @@ void OXTFilesEvalSetResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStr
 		return;
 	}
 
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 	ctxt.Throw();
-}
-
-void OXTFilesEvalMacSetIcon(OXTExecContext& ctxt, OXTStringRef p_icon_path, OXTStringRef p_file_path, OXTStringRef& r_value)
-{
-	if (!OXTSecureModeCanAccessDisk())
-	{
-		ctxt.LegacyThrow(EE_DISK_NOPERM);
-		return;
-	}
-	
-#ifdef _MACOSX
-	OXTAutoStringRef t_error;
-	if (OXTS_macseticon(p_icon_path, p_file_path, &t_error))
-	{
-		if (*t_error != nil)
-			ctxt.SetTheResultToValue(*t_error);
-		else
-			ctxt.SetTheResultToEmpty();
-		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-		return;
-	}
-	
-	// OXTS_macseticon failed - report the error
-	if (*t_error != nil)
-		ctxt.SetTheResultToValue(*t_error);
-	else
-		ctxt.SetTheResultToCString("macSetIcon failed");
-	
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-	ctxt.Throw();
-#else
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-	ctxt.SetTheResultToCString("macSetIcon is only supported on macOS");
-#endif
-#else /* OXT-TOM: Windows */
-	ctxt.Throw();
-#endif /* OXT-TOM */
 }
 
 ////////////////////////////////////////////////////////////////////////////////
