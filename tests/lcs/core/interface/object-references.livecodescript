@@ -362,7 +362,6 @@ on TestObjectsWithAWordOfTheirOwn
          "the errorObject: does not compile" & return & \
          "the selectedObject: error 92 92" & return & \
          "the clickStack: error 92 92" & return & \
-         "the mouseStack: error 92 92" & return & \
          "the clickField: error 92 92" & return & \
          "the clickLine: error 92 92" & return & \
          "the clickText: error 92 92" & return & \
@@ -377,17 +376,26 @@ on TestObjectsWithAWordOfTheirOwn
          "the foundLine: error 92 92" & return & \
          "the foundText: error 92 92" & return & \
          "the foundChunk: error 92 92" & return & \
-         "the mouseControl: error 92 92" & return & \
-         "the mouseLine: error 92 92" & return & \
-         "the mouseText: error 92 92" & return & \
-         "the mouseChunk: error 92 92" & return & \
-         "the mouseCharChunk: error 92 92" & return & \
          "the focusedObject: card 'One'" & return & \
          "the dragSource: error 92 92" & return & \
          "the dragDestination: error 92 92" & return & \
          "the dropChunk: error 92 92" & return & \
          "card 1 of the clickField: error 92 92"
 end TestObjectsWithAWordOfTheirOwn
+
+on TestObjectsUnderTheMouse
+   -- (on a phone the mouse is where it was touched last, which can be in the tests' own window)
+   if the mouseStack is not empty then
+      TestSkip "what is under the mouse", "the mouse is in a window"
+      exit TestObjectsUnderTheMouse
+   end if
+   _AssertFinds "the mouseStack: error 92 92" & return & \
+         "the mouseControl: error 92 92" & return & \
+         "the mouseLine: error 92 92" & return & \
+         "the mouseText: error 92 92" & return & \
+         "the mouseChunk: error 92 92" & return & \
+         "the mouseCharChunk: error 92 92"
+end TestObjectsUnderTheMouse
 
 -- The places are worked out from the outside in, and what is around an error is not
 private command _AssertAsks pReference, pAsked, pFound
