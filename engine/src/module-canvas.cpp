@@ -2386,7 +2386,7 @@ static hash_t __OXTCanvasGradientHash(OXTValueRef p_value)
 	__OXTCanvasGradientImpl *t_gradient;
 	t_gradient = OXTCanvasGradientGet((OXTCanvasGradientRef)p_value);
 	// TODO - ask Mark how to combine hash values
-	return OXTHashInteger(t_gradient->mirror | (t_gradient->wrap << 1)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
+	return OXTHashInteger((t_gradient->mirror ? 1 : 0) | (t_gradient->wrap ? 2 : 0)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
 }
 
 static bool __OXTCanvasGradientDescribe(OXTValueRef p_value, OXTStringRef &r_string)
