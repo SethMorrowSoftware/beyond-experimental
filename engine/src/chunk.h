@@ -88,8 +88,6 @@ class OXTChunk : public OXTExpression
     // MW-2014-05-28: [[ Bug 11928 ]] This stops stale chunk information being used in OXTChunk::del.
     OXTCRef **m_own_parts;
 
-    class PartsInUse;
-
     void evalfirstnumber(OXTExecContext& ctxt);
 public:
 	OXTChunk *next;
@@ -117,6 +115,7 @@ public:
     
 	bool take_components(OXTChunk *tchunk);
 	void give_back_components(void);
+	void marktakencomponents(OXTExecContext& ctxt, bool p_force, bool p_whole_chunk, OXTMarkedText& x_mark);
 
     // getobj calls getoptionalobj and throws in case nothing is returned.
     bool getobj(OXTExecContext &ctxt, OXTObject *& objptr, uint4 &parid, Boolean recurse);

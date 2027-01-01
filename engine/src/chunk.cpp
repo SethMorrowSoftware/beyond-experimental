@@ -824,40 +824,32 @@ void OXTChunk::give_back_components(void)
 }
 
 // The numbers of parts are worked out by functions, which can run the same statement
-// with another text. So parts that were taken are out of its reach meanwhile.
-class OXTChunk::PartsInUse
+// with another text. So parts that were taken are in a chunk of their own meanwhile.
+OXT_NOT_DURING_CALLS void OXTChunk::marktakencomponents(OXTExecContext& ctxt, bool p_force, bool p_whole_chunk, OXTMarkedText& x_mark)
 {
-public:
-    PartsInUse(OXTChunk *p_chunk)
-        : m_chunk(p_chunk)
+    OXTChunk *t_taken = new (nothrow) OXTChunk(False);
+    if (t_taken == nil)
     {
-        for (int i = 0; i < kTextPartCount; i++)
-        {
-            m_parts[i] = p_chunk ->* kTextParts[i];
-            if (p_chunk -> m_own_parts != nil)
-                p_chunk ->* kTextParts[i] = p_chunk -> m_own_parts[i];
-        }
+        ctxt . LegacyThrow(EE_NO_MEMORY);
+        return;
     }
 
-    ~PartsInUse(void)
+    for (int i = 0; i < kTextPartCount; i++)
     {
-        if (m_chunk -> m_own_parts == nil)
-            return;
-
-        m_chunk -> give_back_components();
-        for (int i = 0; i < kTextPartCount; i++)
-            m_chunk ->* kTextParts[i] = m_parts[i];
+        t_taken ->* kTextParts[i] = this ->* kTextParts[i];
+        this ->* kTextParts[i] = m_own_parts[i];
     }
 
-    PartsInUse(const PartsInUse&) = delete;
-    PartsInUse& operator=(const PartsInUse&) = delete;
+    t_taken -> mark(ctxt, p_force, p_whole_chunk, x_mark);
 
-    // In the order of kTextParts
-    OXTCRef *m_parts[kTextPartCount];
-
-private:
-    OXTChunk *m_chunk;
-};
+    give_back_components();
+    for (OXTCRef *OXTChunk::* t_part : kTextParts)
+    {
+        this ->* t_part = t_taken ->* t_part;
+        t_taken ->* t_part = nil;
+    }
+    delete t_taken;
+}
 
 bool OXTChunk::getobj(OXTExecContext& ctxt, OXTObjectPtr& r_object, Boolean p_recurse)
 {
@@ -1725,11 +1717,12 @@ void OXTChunk::mark(OXTExecContext &ctxt, bool force, bool wholechunk, OXTMarked
     // SN-2014-09-03: [[ Bug 13314 ]] OXTMarkedText::changed updated to store the number of chars appended
     x_mark . changed = 0;
     bool t_further_chunks = false;
-
-    // OXT-Beyond: (these are in the order of kTextParts)
-    const PartsInUse t_parts(this);
-    const auto& [cline, paragraph, sentence, item, word, trueword, token,
-                 character, codepoint, codeunit, byte] = t_parts . m_parts;
+    
+    if (m_own_parts != nil)
+    {
+        marktakencomponents(ctxt, force, wholechunk, x_mark);
+        return;
+    }
     
     if (cline != nil)
     {
