@@ -37,11 +37,29 @@ private command _Handlers pFile, pHandlers
    insert the script of button "handlers" into back
 end _Handlers
 
+-- an app has a library of its own by one of these names, the one it was built with, which
+-- the engine would take for the file's. It has another name during the test
+constant kAside = "OXTLibraryAside"
+local sAside
+
+private command _SetAside pName
+   if there is a stack pName then
+      put the short name of stack pName into sAside
+      set the name of stack pName to kAside
+   end if
+end _SetAside
+
+private command _PutBack
+   if sAside is not empty then set the name of stack kAside to sAside
+   put empty into sAside
+end _PutBack
+
 on TestTeardown
    if there is a button "handlers" then
       remove the script of button "handlers" from back
       delete button "handlers"
    end if
+   _PutBack
 end TestTeardown
 
 -- the handlers of a script: a line "type name" for each
@@ -63,10 +81,12 @@ on TestTheLibraryOfAStandaloneHasTheOldNames
    lock messages
    repeat for each line tFile in _Libraries()
       put url ("file:" & tFile) into tScript
+      _SetAside char 2 to -2 of word 2 of line 1 of tScript
       put the short name of stack tFile into tName
       dispatch function "oxtSBStandaloneLibraryFile" to tHandlers with tName
       put the result into tCopyFile
       delete stack tName
+      _PutBack
       put url ("file:" & tCopyFile) into tCopy
 
       TestAssert tName & ": it has another name for its handlers", \

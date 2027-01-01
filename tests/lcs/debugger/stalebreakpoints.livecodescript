@@ -17,10 +17,15 @@ local sFound
 on TestSetup
    put there is a stack "revdebuggerlibrary" into sFound
    start using stack (TestGetIDERepositoryPath() & "/Toolset/libraries/revmetadatalibrary.livecodescript")
-   start using stack (TestGetIDERepositoryPath() & "/Toolset/libraries/revcommonlibrary.livecodescript")
    get the long id of stack (TestGetIDERepositoryPath() & "/Toolset/libraries/revdebuggerlibrary.livecodescript")
    create stack kStack
    set the defaultStack to kStack
+   -- (by its script: an app has a library of this name already, the one
+   -- it was built with, and the engine would take that for the file's)
+   create button "Common library"
+   set the script of button "Common library" of stack kStack to line 2 to -1 of \
+         url ("file:" & TestGetIDERepositoryPath() & "/Toolset/libraries/revcommonlibrary.livecodescript")
+   insert the script of button "Common library" of stack kStack into back
    create button "Kept"
    set the script of button "Kept" of stack kStack to "on mouseUp" & return & "beep" & return & "end mouseUp"
 end TestSetup
@@ -28,7 +33,10 @@ end TestSetup
 on TestTeardown
    set the breakpoints to empty
    set the watchedVariables to empty
-   if there is a stack kStack then delete stack kStack
+   if there is a stack kStack then
+      remove the script of button "Common library" of stack kStack from back
+      delete stack kStack
+   end if
    if there is a stack "revdebuggerlibrary" and not sFound then
       delete stack "revdebuggerlibrary"
    end if
