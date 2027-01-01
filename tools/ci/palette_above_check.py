@@ -30,7 +30,11 @@ KDE's window manager (KWin) hides a palette that is not transient for the
 window in use. The palettes were the newest stack's: they went away as an
 older one was clicked, and all the time once a script had made a hidden
 stack. So there, too, they are made the stack's in use, and with that KWin
-raises them itself.
+raises them itself. It raises the stack that a palette belongs to with the
+palette, too: so they are the stack's before its resumeStack is sent. A
+script that raised one there brought the stack used before to the front
+(davidf on the forum, 2026-12-31, p28090: the IDE's menu bar, behind a
+stack that is full screen).
 
 And under every window manager a stack that opens while the backdrop is
 shown is transient for that, also when its window was there before. It
@@ -63,8 +67,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'palette-above-check.livecodescript')
 
 ATOM, WINDOW = 4, 33
-CLIENT_MESSAGE = 33
+PROPERTY_NOTIFY, CLIENT_MESSAGE = 28, 33
 SUBSTRUCTURE_NOTIFY = 1 << 19
+PROPERTY_CHANGE = 1 << 22
 
 
 def log(msg=''):
@@ -77,8 +82,14 @@ class ClientMessage(ctypes.Structure):
                 ('message_type', ctypes.c_ulong), ('format', ctypes.c_int), ('l', ctypes.c_long * 5)]
 
 
+class PropertyNotify(ctypes.Structure):
+    _fields_ = [('type', ctypes.c_int), ('serial', ctypes.c_ulong), ('send_event', ctypes.c_int),
+                ('display', ctypes.c_void_p), ('window', ctypes.c_ulong), ('atom', ctypes.c_ulong)]
+
+
 class XEvent(ctypes.Union):
-    _fields_ = [('type', ctypes.c_int), ('xclient', ClientMessage), ('pad', ctypes.c_long * 24)]
+    _fields_ = [('type', ctypes.c_int), ('xclient', ClientMessage), ('xproperty', PropertyNotify),
+                ('pad', ctypes.c_long * 24)]
 
 
 class Screen:
@@ -108,6 +119,9 @@ class Screen:
             raise OSError('no X display %s' % display)
         self.root = x.XDefaultRootWindow(self.d)
         self.active = self.atom('_NET_ACTIVE_WINDOW')
+        # what has changed of a window that is watched, in that order, since asked() was called
+        self.watched = {self.atom('WM_TRANSIENT_FOR'): 'owner', self.atom('_NET_WM_NAME'): 'title'}
+        self.changes = []
         x.XSelectInput(self.d, self.root, SUBSTRUCTURE_NOTIFY)
         x.XSync(self.d, 0)
 
@@ -137,6 +151,11 @@ class Screen:
         self.x.XSetInputFocus(self.d, window, 1, 0)
         self.x.XSync(self.d, 0)
 
+    def watch(self, window):
+        """Note from now on when its owner or its title is changed."""
+        self.x.XSelectInput(self.d, window, PROPERTY_CHANGE)
+        self.x.XSync(self.d, 0)
+
     def owner(self, window):
         """The window it is transient for, 0 for none."""
         found = ctypes.c_ulong(0)
@@ -147,10 +166,13 @@ class Screen:
         """The windows asked to be raised since the last call."""
         self.x.XSync(self.d, 0)
         windows, event = [], XEvent()
+        self.changes = []
         while self.x.XPending(self.d):
             self.x.XNextEvent(self.d, ctypes.byref(event))
             if event.type == CLIENT_MESSAGE and event.xclient.message_type == self.active:
                 windows.append(event.xclient.window)
+            elif event.type == PROPERTY_NOTIFY and event.xproperty.atom in self.watched:
+                self.changes.append(self.watched[event.xproperty.atom])
         return windows
 
     def close(self):
@@ -202,6 +224,7 @@ def run(engine, wm_name, late=False):
             return seen
         a, b, palette = (int(p) for p in parts[1:])
         names = {0: 'none', a: 'A', b: 'B', palette: 'P'}
+        screen.watch(palette)
 
         def note(step):
             time.sleep(0.7)
@@ -233,6 +256,10 @@ def run(engine, wm_name, late=False):
         note('a backdrop shown and taken away')
         screen.focus(a)
         note('A clicked after the backdrop')
+        # (it had the keyboard before, so it gets a resumeStack, which gives the
+        # palette another title)
+        seen[RESUMED] = {('owner', 'title'): 'A', ('title', 'owner'): 'B'}.get(tuple(screen.changes),
+                                                                              repr(screen.changes))
         do('raise off')
         screen.focus(b)
         note('B clicked, raisePalettes false')
@@ -261,6 +288,8 @@ def run(engine, wm_name, late=False):
 # What the palette belongs to after each step, and the windows asked for; for the
 # last one what the stack belongs to
 AGAIN = 'A opened again on a backdrop'
+# and what the palette belongs to by the time that A's resumeStack is sent
+RESUMED = "A clicked after the backdrop, in its resumeStack"
 LABWC = {
     'opened': ('B', ['A', 'B']),  # each asks as it opens, as it always did
     'A clicked': ('A', ['P', 'A']),
@@ -287,6 +316,7 @@ KWIN = {
     'a hidden stack made': ('B', []),
     'a backdrop shown and taken away': ('B', []),
     'A clicked after the backdrop': ('A', []),
+    RESUMED: 'A',
     'B clicked, raisePalettes false': ('A', []),
     AGAIN: 'the backdrop',
 }
@@ -312,6 +342,7 @@ def judge(name, seen, expected):
         return [(False, '%s: the script opened its windows' % name, seen['error'])]
     return [(seen.get(step) == want,
              '%s, %s: it belongs to %s' % (name, step, want) if step == AGAIN else
+             '%s, %s: the palette belongs to %s' % (name, step, want) if step == RESUMED else
              '%s, %s: the palette belongs to %s, asked for: %s' %
              (name, step, want[0], ', '.join(want[1]) or 'nothing'),
              'it was %r' % (seen.get(step),))

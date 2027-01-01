@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static Boolean dragclick;
 
 extern void OXTLinuxSetPalettesOwner(OXTStack *p_owner);
+extern void OXTLinuxGivePalettesBeforeResume(OXTStack *p_owner);
 extern bool OXTLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
 extern bool OXTLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
 extern bool OXTLinuxWindowManagerIsWlroots(void);
@@ -291,6 +292,10 @@ void OXTScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
         
         OXTOpenStacksSetActive(true);
     }
+    
+    // OXT-Beyond: under KDE's window manager the palettes are this stack's before it
+    // is sent resumeStack (lnxmisc.cpp)
+    OXTLinuxGivePalettesBeforeResume(OXTdispatcher->findstackd(p_event.window));
     
     if (p_event.window != OXTDebugger::GetWindow())
         OXTdispatcher->wkfocus(p_event.window);
