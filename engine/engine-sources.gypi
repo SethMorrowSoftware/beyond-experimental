@@ -1007,6 +1007,7 @@
 			'src/lnxtextlayout.cpp',
 			
 			# Group "Desktop - Mac"
+			'src/mac-control.cpp',
 			'src/mac-facecolors.cpp',
 			'src/mac-internal.h',
 			'src/mac-modifier-keys.h',

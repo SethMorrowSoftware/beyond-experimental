@@ -55,12 +55,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static uint32_t s_click_time = 0;
 static uint32_t s_click_count = 0;
 
-#if defined(__EMSCRIPTEN__)
-// OXT-Beyond: true once the press that a button made has started a drag
-// in a web standalone (or would have), so that it starts one at most
-static bool s_drag_click = false;
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // Whether a mouse event is for the stack that the mouse is in
@@ -184,9 +178,7 @@ static void OXTEventQueueDispatchEvent(OXTEvent *p_event)
                 
                 OXTInputSetClickLoc(OXTInputGetMouseX(), OXTInputGetMouseY());
 
-#if defined(__EMSCRIPTEN__)
-				s_drag_click = false;
-#endif
+				OXTscreen -> queuedmousedown();
 			}
 			else
 				s_click_time = t_event -> mouse . time;
@@ -300,22 +292,7 @@ static void OXTEventQueueDispatchEvent(OXTEvent *p_event)
 			OXTObjectKeeper t_keeper(t_target);
 			t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);
 
-#if defined(__EMSCRIPTEN__)
-			// OXT-Beyond: a web standalone starts a drag as the desktop
-			// engines do (w32-mouse.cpp, mac-mouse.mm): when the mouse has
-			// moved dragDelta points from where a button went down, while
-			// it is still down. The page then follows the drag
-			// (OXTScreenDC::dodragdrop(), em-dc.cpp). Mobile engines have
-			// no drag and drop.
-			if (t_menu == nil && OXTInputGetButtons() != 0 && !s_drag_click &&
-				OXTInputGetMouseStack() != nil && OXTInputGetClickStack() == OXTInputGetMouseStack() &&
-				(OXTU_abs(OXTInputGetMouseX() - OXTInputGetClickX()) >= OXTInterfacePointerSettings() . drag_delta ||
-				 OXTU_abs(OXTInputGetMouseY() - OXTInputGetClickY()) >= OXTInterfacePointerSettings() . drag_delta))
-			{
-				s_drag_click = true;
-				OXTdispatcher -> wmdrag(OXTInputGetMouseStack() -> getwindow());
-			}
-#endif
+			OXTscreen -> queuedmousemove(t_menu != nil);
 		}
 		break;
 
