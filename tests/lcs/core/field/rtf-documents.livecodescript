@@ -174,7 +174,7 @@ end TestRtfFontsAndColors
 on TestRtfParagraphs
    MakePage
    local tHead
-   put "\ansi{\colortbl;\red255\green0\blue0;\red0\green128\blue0;}" into tHead
+   put "\ansi{\colortbl;\red255\green0\blue255;\red0\green128\blue0;}" into tHead
    ShowDocument "\pard\qc a\par\pard\qr b\par\pard\ql c\par\pard\qc d\par\pard e", tHead
    TestAssertIs "how lines are aligned", OfLines("textAlign"), "center/right//center/"
    ShowDocument "\pard\li400\ri200 a\par\pard\fi300 b\par\pard c", tHead
@@ -185,7 +185,7 @@ on TestRtfParagraphs
    TestAssertIs "space above", OfLines("spaceAbove"), "10/"
    TestAssertIs "and below", OfLines("spaceBelow"), "5/"
    ShowDocument "\pard\cbpat1\brdrw40\brdrcf2 a\par\pard b", tHead
-   TestAssertIs "a colour behind a paragraph", OfLines("backgroundColor"), "255,0,0/"
+   TestAssertIs "a colour behind a paragraph", OfLines("backgroundColor"), "255,0,255/"
    TestAssertIs "a line around it", OfLines("borderWidth"), "2/"
    TestAssertIs "of this colour", OfLines("borderColor"), "0,128,0/"
    set the text of field "Page" to "one" & return & "two"
