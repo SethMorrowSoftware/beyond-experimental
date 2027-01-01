@@ -409,6 +409,9 @@ Boolean OXTSocket::sslconnect()
 }
 
 
+// The system checks a certificate on Android, and OpenSSL with these elsewhere.
+#if !defined(TARGET_SUBPLATFORM_ANDROID)
+
 // MW-2005-02-17: Temporary routines for matching the identity of an SSL
 //  certificate.
 static bool ssl_match_component(const char *p_pattern_start, const char *p_pattern_end, const char *p_string_start, const char *p_string_end)
@@ -551,7 +554,6 @@ static bool ssl_is_own_issuer(X509 *p_cert)
 //   such a one when every question is answered with the Enter key;
 // - the certificate of a client (p_is_client), which seldom names the address
 //   that the client connects from, is refused only for its common name.
-#if !defined(TARGET_SUBPLATFORM_ANDROID)
 static long post_connection_check(SSL *ssl, char *host, bool p_is_client)
 {
 	X509 *cert;
@@ -569,7 +571,8 @@ static long post_connection_check(SSL *ssl, char *host, bool p_is_client)
 	X509_free(cert);
 	return t_ok ? SSL_get_verify_result(ssl) : X509_V_ERR_APPLICATION_VERIFICATION;
 }
-#endif
+
+#endif // !TARGET_SUBPLATFORM_ANDROID
 
 Boolean OXTSocket::sslaccept()
 {
