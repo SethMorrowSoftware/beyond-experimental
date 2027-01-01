@@ -198,13 +198,3 @@ void OXTAndroidSystem::ShowMessageDialog(OXTStringRef p_title,
     
     OXTscreen -> popupanswerdialog(nil, 0, 0, p_title, p_message, true);
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-OXTLocaleRef OXTS_getsystemlocale()
-{
-    // TODO: doing this properly requires a JNI call
-    OXTLocaleRef t_locale;
-    /* UNCHECKED */ OXTLocaleCreateWithName(OXTSTR("en_US"), t_locale);
-    return t_locale;
-}
