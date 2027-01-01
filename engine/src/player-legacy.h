@@ -251,10 +251,13 @@ public:
 	bool system_timer(OXTNameRef mptr, OXTParameter *params);
 	// What the engine draws of the player, above its background
 	void system_draw(OXTDC *dc);
-	// The mouse, for a controller that the engine draws: true if it was there
-	bool system_mousemove(int2 x, int2 y);
+	// The mouse, for a controller that the engine draws: whether it went down and
+	// up there, and whether it is still held since, when its moves are the
+	// controller's too
 	bool system_mousedown(void);
 	bool system_mouseup(void);
+	bool system_holdsmouse(void);
+	void system_mousemove(int2 x, int2 y);
 
 #if defined(_LINUX_DESKTOP)
 	// OXT-Beyond: mplayer only draws the video, so the engine draws the

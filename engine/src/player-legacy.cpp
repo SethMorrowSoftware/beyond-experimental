@@ -166,8 +166,12 @@ Boolean OXTPlayer::mfocus(int2 x, int2 y)
         || (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
 		return False;
     
-	if (system_mousemove(x, y))
+	if (system_holdsmouse())
+	{
+		OXTControl::mfocus(x, y);
+		system_mousemove(x, y);
 		return True;
+	}
 
 	return OXTControl::mfocus(x, y);
 }

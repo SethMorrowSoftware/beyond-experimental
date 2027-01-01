@@ -225,7 +225,10 @@ void OXTPlayer::setplayrate()
 {
     if ( m_player != NULL)
         m_player -> setspeed( rate ) ;
-    setstate(rate == 0, CS_PAUSED);
+    if (rate != 0)
+        state &= ~CS_PAUSED;
+    else
+        state |= CS_PAUSED;
 }
 
 Boolean OXTPlayer::ispaused()
@@ -463,16 +466,16 @@ bool OXTPlayer::system_timer(OXTNameRef mptr, OXTParameter *params)
 // While the mouse is down in the controller's well, the movie follows it
 // (when the mouse went up elsewhere, as under a dialog the script opened
 // on mouseDown, the seek has ended)
-bool OXTPlayer::system_mousemove(int2 x, int2 y)
+bool OXTPlayer::system_holdsmouse(void)
 {
     if (!getstate(CS_MFOCUSED))
         m_controller_seeking = false;
-    if (!m_controller_seeking)
-        return false;
-    
-    OXTControl::mfocus(x, y);
+    return m_controller_seeking;
+}
+
+void OXTPlayer::system_mousemove(int2 x, int2 y)
+{
     x11_controllerseek(x);
-    return true;
 }
 
 // A click at mx, my: false when it is not on the controller

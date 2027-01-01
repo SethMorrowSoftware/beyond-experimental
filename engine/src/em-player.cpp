@@ -650,9 +650,14 @@ OXTPlayer::system_draw(OXTDC *p_dc)
 
 /* The browser draws the controls of a movie, and the mouse is theirs */
 bool
-OXTPlayer::system_mousemove(int2 x, int2 y)
+OXTPlayer::system_holdsmouse(void)
 {
 	return false;
+}
+
+void
+OXTPlayer::system_mousemove(int2 x, int2 y)
+{
 }
 
 bool

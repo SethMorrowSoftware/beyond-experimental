@@ -159,9 +159,13 @@ void OXTPlayer::system_draw(OXTDC *dc)
 {
 }
 
-bool OXTPlayer::system_mousemove(int2 x, int2 y)
+bool OXTPlayer::system_holdsmouse(void)
 {
 	return false;
+}
+
+void OXTPlayer::system_mousemove(int2 x, int2 y)
+{
 }
 
 bool OXTPlayer::system_mousedown(void)
