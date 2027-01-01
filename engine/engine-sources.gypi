@@ -1461,6 +1461,7 @@
 			'test/test_field_in_use.cpp',
 			'test/test_image_host.cpp',
 			'test/test_imagebitmap.cpp',
+			'test/test_event_queue.cpp',
 			'test/test_inputstate.cpp',
 			'test/test_lockmessages.cpp',
 			'test/test_message_target.cpp',
