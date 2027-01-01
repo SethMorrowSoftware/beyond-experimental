@@ -142,13 +142,16 @@ WINDOWS_PLATFORMS = collections.OrderedDict([
 # plugged in, ole32 is COM; all three are in every Windows since 2000.
 # rstrtmgr.dll is the Restart Manager, which DuckDB, inside duckdbxt, imports
 # to name the process holding a database file open; it is in every Windows
-# since Vista.
+# since Vista. gdi32.dll is what PDFium, beside pdfxt, draws through, and
+# oleaut32.dll what camxt reads a camera's DirectShow properties with; both
+# are in every Windows.
 # tools/ci/check-extension-imports.ps1 keeps the same list, held equal by
 # tools/ci/tests/test_xtalk_extensions_curlxt.py.
 SYSTEM_DLLS = frozenset((
     'kernel32.dll', 'user32.dll', 'advapi32.dll', 'ws2_32.dll', 'winmm.dll',
     'crypt32.dll', 'bcrypt.dll', 'iphlpapi.dll', 'mswsock.dll', 'msvcrt.dll',
     'secur32.dll', 'setupapi.dll', 'ole32.dll', 'shell32.dll', 'rstrtmgr.dll',
+    'gdi32.dll', 'oleaut32.dll',
 ))
 SYSTEM_DLL_PREFIXES = ('api-ms-win-crt-',)
 

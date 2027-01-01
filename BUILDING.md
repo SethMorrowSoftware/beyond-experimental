@@ -1211,9 +1211,10 @@ clone with `core.autocrlf=true` has other bytes in its working copy.
 **What is built.** For each LCB library, `Extensions\<id>\` with the
 `.lcb` source, `module.lcm` and `manifest.xml` from `lc-compile`,
 `code\<platform-id>\<library>` for Windows x86-64 and x86, Linux x86-64,
-x86 and arm64, macOS, and, for every native member but gamepadxt and
-midixt, Android's `arm64-android`, `armv7-android`, `x86_64-android` and
-`x86-android`
+x86 and arm64, macOS, and Android's `arm64-android`, `armv7-android`,
+`x86_64-android` and `x86-android`: every one of them the member builds
+for (the [README](README.md#xtalk-suite-extensions) says which has none
+for Android or for the 32-bit systems)
 (the IDE maps the one for its platform into `revLibraryMapping`, the
 standalone builder copies the one for the target into a standalone, and
 the Android builder packs each Android one into an app as
@@ -1288,7 +1289,7 @@ statically instead (`/MT`).
 `Extensions\*\code\*-win32` and fails if one imports a DLL that is
 neither a Windows system DLL (KERNEL32, USER32, ADVAPI32, WS2_32, WINMM,
 CRYPT32, bcrypt, IPHLPAPI, MSWSOCK, msvcrt, Secur32, SETUPAPI, ole32,
-SHELL32, RstrtMgr and api-ms-win-crt-*: `SYSTEM_DLLS`) nor next to it;
+SHELL32, RstrtMgr, GDI32, OLEAUT32 and api-ms-win-crt-*: `SYSTEM_DLLS`) nor next to it;
 loading the libraries
 on a computer that has Visual Studio proves nothing. The [smoke test](#smoke-test) maps each LCB library's
 `code\x86_64-win32` files in `revLibraryMapping` as the IDE does, loads
@@ -1345,8 +1346,48 @@ python tools\oxt\xtalk_extensions.py export --out %TEMP%\xtalk-sources.zip
 `--offline`, `--platforms` and `--summary-json FILE`, and replaces only
 the folders it made before; `export` takes `--cache` and `--offline`.
 
-**Taking newer versions.** The pins change only when a maintainer runs
-`pin` and commits the result:
+**Every extension of the suite.** OXT-Beyond offers all of them, and
+[`tools/oxt/xtalk_suite.py`](tools/oxt/xtalk_suite.py) keeps it so. It
+reads the suite's own tables at the head of its `main`
+(`tools/member-registry.py` and `tools/build-lce-packages.py`; they are
+read, never run) and compares them with the manifest here:
+
+```bat
+python tools\oxt\xtalk_suite.py status
+python tools\oxt\xtalk_suite.py update
+```
+
+`status` names the extensions OXT-Beyond does not offer (and then fails)
+and the members with newer files. `update` writes the missing ones into the
+manifest, takes the newer files, and lists what a new member still needs
+written about it. Three things keep the lists from falling behind again:
+
+- a scheduled Claude Code task runs `update` once a day with the
+  maintainer's GitHub access and, when the suite has something new, writes
+  the words a new member needs and opens a pull request, merged like any
+  other, after its checks;
+- [`tag-release.yml`](.github/workflows/tag-release.yml) runs
+  `status --members-only` before it tags, so no release leaves out an
+  extension the suite has. To release without one on purpose, give the
+  reason in `NOT_OFFERED` in the tool;
+- `tools/ci/tests/test_xtalk_suite_lists.py` fails until every member of
+  the manifest is in the README's table, in
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), in the xTalk
+  Assistant's guide and in the Components window (`MEMBER_ABOUT` in
+  `tools/oxt/components.py`), and `test_pages_extensions.py` until it has
+  its card on the website (`EXTENSIONS` in `tools/pages/build_pages.py`).
+
+An extension whose libraries the suite has not built yet is named as
+waiting, which is no failure. A library that the web engine links moves
+with its member when both were pinned at the same commit. A new one is not
+taken this way, because each needs a place in the engine
+([the suite's libraries in the web IDE](#the-xtalk-suites-libraries-in-the-web-ide-experimental));
+`status` names the ones the suite builds for the web that the engine does
+not link.
+
+**Taking newer versions.** The pins change only when somebody runs
+`update` (above) or `pin` and the result is merged. `pin` takes one
+member, or a commit that is not the newest:
 
 ```bat
 python tools\oxt\xtalk_extensions.py pin
@@ -1374,9 +1415,9 @@ Windows does not have, or if an LCB source declares another module
 id or a script library another stack name than its extension entry.
 Then review the diff, package and run the smoke test, update
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#xtalk-suite-extensions)
-if the components or licences changed, and commit. A new file or
-extension is added to the manifest by hand, then `pin` fills in its
-hashes.
+if the components or licences changed, and commit. `xtalk_suite.py update`
+adds a new extension, and the new files of one it added; another new file
+is added to the manifest by hand, then `pin` fills in its hashes.
 
 **Leaving them out.** `-NoXtalkExtensions` (or the environment variable
 `NO_XTALK_EXTENSIONS=1`) for `package-windows.ps1`,
@@ -3647,10 +3688,11 @@ it.
    [Making the runtimes asset](#external-assets)). Every release then
    carries the other platforms' runtimes of its own engine; "Tag a
    release" refuses to tag while the pinned asset is older than the
-   engine's source. Decide whether the xTalk Suite extensions should
-   move to newer commits of their repositories; if so, pin them (see
-   [xTalk Suite extensions](#xtalk-suite-extensions)) and merge that
-   first.
+   engine's source. It also refuses while the xTalk Suite has an
+   extension OXT-Beyond does not offer: `python3 tools/oxt/xtalk_suite.py
+   status` says so, and names the members with newer files; take both
+   with `update` and merge that first (see
+   [xTalk Suite extensions](#xtalk-suite-extensions)).
 2. Set `ide/.version` to the new version, for example `0.1.0`, or
    `0.1.0-beta.1` for a pre-release. Update the README's status and
    limitations if they changed. Leave `ide/.buildnumber` at `0`.
@@ -3700,7 +3742,8 @@ it.
    ([`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml))
    on `main` instead: it tags that commit `v<ide/.version>`, refuses a
    tag that exists already, a runtimes asset older than the engine's
-   source (step 1) or a commit whose builds did not pass, and
+   source, a list without one of the xTalk Suite's extensions (both step
+   1) or a commit whose builds did not pass, and
    starts `release.yml` on the new tag, which then does what step 6 says.
    (When the commit has no build of a platform, because no night has
    built it yet or because it changed nothing that build uses, it starts
