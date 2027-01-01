@@ -228,6 +228,10 @@
 			'src/external.cpp',
 			'src/externalv0.cpp',
 			'src/externalv1.cpp',
+			'src/externalv1-android.cpp',
+			'src/externalv1-nomac.cpp',
+			'src/externalv1-notify.cpp',
+			'src/mac-externalv1.cpp',
 			'src/externalv1.mm',
 			'src/macicon.mm',
 			'src/funcs.cpp',
@@ -1669,6 +1673,7 @@
 				{
 					'sources!':
 					[
+						'src/externalv1-nomac.cpp',
 						'src/fieldkeys.cpp',
 						'src/player-legacy.cpp',
 						'src/sysunxdate.cpp',
@@ -1741,6 +1746,7 @@
 				{
 					'sources!':
 					[
+						'src/externalv1-notify.cpp',
 						'src/mode_standalone_startup.cpp',
 						'src/player-platform.cpp',
 						'src/player-popups.cpp',

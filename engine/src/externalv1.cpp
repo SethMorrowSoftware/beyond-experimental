@@ -407,27 +407,6 @@ static OXTExternalError number_to_real(double p_number, OXTExternalValueOptions 
 	return kOXTExternalErrorNone;
 }
 
-#ifdef __HAS_CORE_FOUNDATION__
-
-#include <CoreFoundation/CoreFoundation.h>
-
-typedef const void* id;
-extern void OXTCFAutorelease(id);
-
-// MW-2013-06-14: [[ ExternalsApiV5 ]] New methods to convert to/from objc-arrays
-//   and dictionaries.
-// SN-2015-01-14: [[ Bug 14057 ]] Update the prototype to use OXTArrays directly
-extern "C" OXTExternalError OXTArrayFromObjcArray(CFArrayRef p_src, OXTArrayRef& r_array);
-extern "C" OXTExternalError OXTArrayToObjcArray(OXTArrayRef p_src, CFArrayRef& r_array);
-extern "C" OXTExternalError OXTArrayFromObjcDictionary(CFDictionaryRef p_src, OXTArrayRef &r_array);
-extern "C" OXTExternalError OXTArrayToObjcDictionary(OXTArrayRef p_src, CFDictionaryRef& r_dictionary);
-
-// SN-2015-01-14: [[ Bug 14057 ]] Added conversion functions
-extern "C" OXTExternalError OXTValueFromObjcValue(id src, OXTValueRef &var);
-extern "C" OXTExternalError OXTValueToObjcValue(OXTValueRef p_input, id& r_dst);
-
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
 OXTExternalVariable::OXTExternalVariable(void)
@@ -1103,51 +1082,6 @@ OXTExternal *OXTExternalCreateV1(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(TARGET_SUBPLATFORM_ANDROID)
-extern bool android_run_on_main_thread(void *p_callback, void *p_callback_state, int p_options);
-static OXTExternalError OXTExternalEngineRunOnMainThread(void *p_callback, void *p_callback_state, OXTExternalRunOnMainThreadOptions p_options)
-{
-	if (!android_run_on_main_thread(p_callback, p_callback_state, p_options))
-		return kOXTExternalErrorNotImplemented;
-	return kOXTExternalErrorNone;
-}
-#else
-static OXTExternalError OXTExternalEngineRunOnMainThread(void *p_callback, void *p_callback_state, OXTExternalRunOnMainThreadOptions p_options)
-{
-    // MW-2014-10-30: [[ Bug 13875 ]] If either 'JumpTo' flag is specified, we just execute the callback direct.
-    if ((p_options & kOXTExternalRunOnMainThreadJumpTo) != 0)
-    {
-        // The 'JumpTo' option cannot have any other flags set.
-        if ((p_options & ~kOXTExternalRunOnMainThreadJumpTo) != 0)
-            return kOXTExternalErrorNotImplemented;
-        
-        ((OXTExternalThreadOptionalCallback)p_callback)(p_callback_state);
-        return kOXTExternalErrorNone;
-    }
-    
-	// MW-2013-06-25: [[ DesktopPingWait ]] Pass the correct parameters through
-	//   to OXTNotifyPush so that LCObjectPost works.
-    // MW-2014-10-23: [[ Bug 13721 ]] Correctly compute the notify flags to pass - in particular
-    //   compute the 'required' flag and pass that as that determines the signature of the
-    //   callback.
-    bool t_block, t_safe, t_required;
-    t_block = (p_options & kOXTExternalRunOnMainThreadPost) == kOXTExternalRunOnMainThreadSend;
-    t_safe = (p_options & kOXTExternalRunOnMainThreadUnsafe) == kOXTExternalRunOnMainThreadSafe;
-    t_required = (p_options & kOXTExternalRunOnMainThreadRequired) == kOXTExternalRunOnMainThreadRequired;
-    
-    // MW-2014-10-30: [[ Bug 13875 ]] Make sure we return an appropriate error for invalid combinations of flags.
-    if (t_block && t_safe)
-        return kOXTExternalErrorNotImplemented;
-    
-	if (!OXTNotifyPush((OXTExternalThreadOptionalCallback)p_callback, p_callback_state, t_block, t_safe, t_required))
-		return kOXTExternalErrorOutOfMemory;
-
-	return kOXTExternalErrorNone;
-}
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
-
 // SN-2015-01-26: [[ Bug 14057 ]] Function added to have a consistent conversion from a string.
 static OXTExternalError OXTExternalConvertStringToValueType(OXTStringRef p_string, OXTExternalValueOptions p_option, void *r_result)
 {
@@ -1206,16 +1140,6 @@ static OXTExternalError OXTExternalConvertStringToValueType(OXTStringRef p_strin
             break;
         }
             
-#ifdef __OBJC__
-        case kOXTExternalValueOptionAsNSString:
-        {
-            CFStringRef t_string;
-            if (!OXTStringConvertToCFStringRef(p_string, t_string))
-                return kOXTExternalErrorOutOfMemory;
-            
-            *(NSString**)r_result = (NSString*)t_string;
-        }
-#endif
         default:
             return kOXTExternalErrorInvalidValueType;
     }
@@ -1519,10 +1443,6 @@ static OXTExternalError OXTExternalVariableStore(OXTExternalVariableRef var, OXT
 
 	if (p_value == nil)
 		return kOXTExternalErrorNoValue;
-    
-#ifdef __HAS_CORE_FOUNDATION__
-    OXTExternalError t_error;
-#endif
 
 	switch(p_options & 0xff)
 	{
@@ -1611,88 +1531,8 @@ static OXTExternalError OXTExternalVariableStore(OXTExternalVariableRef var, OXT
         return var -> SetString(*t_stringref);
     }
             
-#ifdef __HAS_CORE_FOUNDATION__
-    case kOXTExternalValueOptionAsNSNumber:
-    {
-        OXTAutoValueRef t_value;
-        
-        t_error = OXTValueFromObjcValue(*(CFNumberRef*)p_value, &t_value);
-        
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        return var -> SetReal(OXTNumberFetchAsReal((OXTNumberRef)*t_value));
-    }
-    case kOXTExternalValueOptionAsNSString:
-    {
-        OXTAutoValueRef t_value;
-        
-        t_error = OXTValueFromObjcValue(*(CFStringRef*)p_value, &t_value);
-        
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        return var -> SetString((OXTStringRef)*t_value);
-    }
-    case kOXTExternalValueOptionAsNSData:
-    {
-        OXTAutoValueRef t_value;
-        
-        t_error = OXTValueFromObjcValue(*(CFDataRef*)p_value, &t_value);
-        
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        return var -> SetString((OXTStringRef)*t_value);
-    }
-    case kOXTExternalValueOptionAsNSArray:
-    {
-        // For efficiency, we use 'exchange' - this prevents copying a temporary array.
-        OXTExternalVariableRef t_tmp_array;
-        OXTAutoArrayRef t_tmp_array_ref;
-        
-        t_error = kOXTExternalErrorNone;
-        t_tmp_array = nil;
-        if (t_error == kOXTExternalErrorNone)
-            t_error = OXTExternalVariableCreate(&t_tmp_array);
-        // SN-2015-01-14: [[ Bug 14057 ]] Use the new engine function
-        if (t_error == kOXTExternalErrorNone)
-            t_error = OXTArrayFromObjcArray(*(CFArrayRef*)p_value, &t_tmp_array_ref);
-        if (t_error == kOXTExternalErrorNone)
-        {
-            t_tmp_array -> SetValueRef(*t_tmp_array_ref);
-            t_error = OXTExternalVariableExchange(var, t_tmp_array);
-        }
-        if (t_tmp_array != nil)
-            OXTExternalVariableRelease(t_tmp_array);
-        
-        return t_error;
-    }
-    case kOXTExternalValueOptionAsNSDictionary:
-    {
-        // For efficiency, we use 'exchange' - this prevents copying a temporary array.
-        OXTExternalVariableRef t_tmp_array;
-        OXTAutoArrayRef t_tmp_array_ref;
-        
-        t_error = kOXTExternalErrorNone;
-        t_tmp_array = nil;
-        if (t_error == kOXTExternalErrorNone)
-            t_error = OXTExternalVariableCreate(&t_tmp_array);
-        // SN-2015-01-14: [[ Bug 14057 ]] Use the new engine function
-        if (t_error == kOXTExternalErrorNone)
-            t_error = OXTArrayFromObjcDictionary(*(CFDictionaryRef*)p_value, &t_tmp_array_ref);
-        if (t_error == kOXTExternalErrorNone)
-        {
-            t_tmp_array -> SetValueRef(*t_tmp_array_ref);
-            t_error = OXTExternalVariableExchange(var, t_tmp_array);
-        }
-        if (t_tmp_array != nil)
-            OXTExternalVariableRelease(t_tmp_array);
-        return t_error;
-    }
-#endif
 	default:
-		return kOXTExternalErrorInvalidValueType;
+		return OXTExternalVariableStoreSystemValue(var, p_options, p_value);
 	}
 
 	return kOXTExternalErrorNone;
@@ -1806,119 +1646,8 @@ static OXTExternalError OXTExternalVariableFetch(OXTExternalVariableRef var, OXT
         (*(char_t*)p_value) = OXTStringGetNativeCharAtIndex(*t_stringref, 0);
         break;
     }
-#ifdef __HAS_CORE_FOUNDATION__
-    case kOXTExternalValueOptionAsNSNumber:
-    case kOXTExternalValueOptionAsCFNumber:
-    {
-        real64_t t_real;
-        
-        t_error = var -> GetReal(p_options, t_real);
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        *(CFNumberRef*)p_value = CFNumberCreate(NULL, kCFNumberFloat64Type, &t_real);
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSNumber)
-            OXTCFAutorelease(*(CFNumberRef*)p_value);
-        
-        break;
-    }
-    case kOXTExternalValueOptionAsNSString:
-    case kOXTExternalValueOptionAsCFString:
-    {
-        OXTAutoStringRef t_stringref;
-        
-        t_error = var -> GetString(p_options, &t_stringref);
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        if (!OXTStringConvertToCFStringRef(*t_stringref, *(CFStringRef*)p_value))
-            return kOXTExternalErrorOutOfMemory;
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSString)
-            OXTCFAutorelease(*(CFStringRef*)p_value);
-        break;
-    }
-    case kOXTExternalValueOptionAsNSData:
-    case kOXTExternalValueOptionAsCFData:
-    {
-        OXTAutoStringRef t_stringref;
-        char *t_chars;
-        uindex_t t_char_count;
-        
-        t_error = var -> GetString(p_options, &t_stringref);
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        if (!OXTStringConvertToNative(*t_stringref, (char_t*&)t_chars, t_char_count))
-            return kOXTExternalErrorOutOfMemory;
-        
-        *(CFDataRef*)p_value = CFDataCreateWithBytesNoCopy(NULL, (UInt8*)t_chars, t_char_count, NULL);
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSData)
-            OXTCFAutorelease(*(CFDataRef*)p_value);
-        break;
-    }
-    case kOXTExternalValueOptionAsNSArray:
-    case kOXTExternalValueOptionAsCFArray:
-    {
-        CFArrayRef t_value;
-        
-        t_error = kOXTExternalErrorNone;
-        
-        OXTValueRef t_valueref;
-        t_valueref = var -> GetValueRef();
-        if (OXTValueGetTypeCode(t_valueref) != kOXTValueTypeCodeArray)
-            t_error = kOXTExternalErrorNotAnArray;
-        
-        if (t_error == kOXTExternalErrorNone)
-            t_error = OXTArrayToObjcArray((OXTArrayRef)var -> GetValueRef(), t_value);
-        
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] Sets the return value.
-        *(CFArrayRef*)p_value = t_value;
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSArray)
-            OXTCFAutorelease(*(CFArrayRef*)p_value);
-        return t_error;
-    }
-    case kOXTExternalValueOptionAsNSDictionary:
-    case kOXTExternalValueOptionAsCFDictionary:
-    {
-        CFDictionaryRef t_value;
-        
-        t_error = kOXTExternalErrorNone;
-        
-        OXTValueRef t_valueref;
-        t_valueref = var -> GetValueRef();
-        
-        if (OXTValueGetTypeCode(t_valueref) != kOXTValueTypeCodeArray)
-            t_error = kOXTExternalErrorNotAnArray;
-        
-        if (t_error == kOXTExternalErrorNone)
-            t_error = OXTArrayToObjcDictionary((OXTArrayRef)var -> GetValueRef(), t_value);
-        
-        if (t_error != kOXTExternalErrorNone)
-            return t_error;
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] Sets the return value.
-        *(CFDictionaryRef*)p_value = t_value;
-        
-        // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSDictionary)
-            OXTCFAutorelease(*(CFDictionaryRef*)p_value);
-        
-        return t_error;
-    }
-#endif
 	default:
-		return kOXTExternalErrorInvalidValueType;
+		return OXTExternalVariableFetchSystemValue(var, p_options, p_value);
 	}
 
 	return kOXTExternalErrorNone;
@@ -2017,55 +1746,8 @@ static OXTExternalError OXTExternalVariableAppend(OXTExternalVariableRef var, OX
             
         return var -> AppendString(p_options, *t_stringref);
     }
-#ifdef __HAS_CORE_FOUNDATION__
-    case kOXTExternalValueOptionAsNSNumber:
-    {
-        CFNumberRef t_number;
-        t_number = *(CFNumberRef*)p_value;
-        
-        if (CFNumberIsFloatType(t_number))
-        {
-            real64_t t_double;
-            if (!CFNumberGetValue(t_number, kCFNumberFloat64Type, &t_double))
-                return kOXTExternalErrorNotANumber;
-            else
-                return var -> AppendReal(p_options, t_double);
-        }
-        else
-        {
-            int32_t t_integer;
-            if (!CFNumberGetValue(t_number, kCFNumberIntType, &t_integer))
-                return kOXTExternalErrorNotANumber;
-            else
-                return var -> AppendInteger(p_options, t_integer);
-        }
-    }
-    case kOXTExternalValueOptionAsNSString:
-    {
-        OXTAutoStringRef t_string;
-        
-        if (!OXTStringCreateWithCFStringRef(*(CFStringRef*)p_value, &t_string))
-            return kOXTExternalErrorNotAString;
-        
-        return var -> AppendString(p_options, *t_string);
-    }
-    case kOXTExternalValueOptionAsNSData:
-    {
-        OXTAutoStringRef t_string;
-        CFDataRef t_data;
-        t_data = *(CFDataRef*)p_value;
-        
-        if (!OXTStringCreateWithBytes(CFDataGetBytePtr(t_data), CFDataGetLength(t_data), kOXTStringEncodingNative, false, &t_string))
-            return kOXTExternalErrorOutOfMemory;
-        
-        return var -> AppendString(p_options, *t_string);
-    }
-    // SN-2014-07-01: [[ ExternalsApiV6 ]] CFArray and CFDictionary can't be appended.
-    case kOXTExternalValueOptionAsNSArray:
-    case kOXTExternalValueOptionAsNSDictionary:
-#endif
 	default:
-		return kOXTExternalErrorInvalidValueType;
+		return OXTExternalVariableAppendSystemValue(var, p_options, p_value);
 	}
 
 	return kOXTExternalErrorNone;
@@ -2766,18 +2448,7 @@ static OXTExternalError OXTExternalWaitBreak(void *unused, unsigned int p_option
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern OXTGFloat OXTResGetPixelScale(void);
 extern OXTGFloat OXTResGetUIScale(void);
-
-extern void *OXTAndroidGetActivity(void);
-extern void *OXTAndroidGetContainer(void);
-
-// MW-2013-06-13: [[ ExternalsApiV5 ]] Methods to get the JavaEnv's.
-extern void *OXTAndroidGetScriptJavaEnv(void);
-extern void *OXTAndroidGetSystemJavaEnv(void);
-
-// MW-2013-07-25: [[ ExternalsApiV5 ]] Method to get the Engine object.
-extern void *OXTAndroidGetEngine(void);
 
 static OXTExternalError OXTExternalInterfaceQuery(OXTExternalInterfaceQueryTag op, void *r_value)
 {
@@ -2788,34 +2459,9 @@ static OXTExternalError OXTExternalInterfaceQuery(OXTExternalInterfaceQueryTag o
 			// IM-2014-03-14: [[ HiDPI ]] Return the inverse of the logical -> ui coords scale
 			*(double *)r_value = 1.0 / OXTResGetUIScale();
 			break;
-			
-			
-#if defined(TARGET_SUBPLATFORM_ANDROID)
-		case kOXTExternalInterfaceQueryActivity:
-			*(void **)r_value = OXTAndroidGetActivity();
-			break;
-		case kOXTExternalInterfaceQueryContainer:
-			*(void **)r_value = OXTAndroidGetContainer();
-			break;
-			
-		// MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of the script JavaEnv accessor.
-		case kOXTExternalInterfaceQueryScriptJavaEnv:
-			*(void **)r_value = OXTAndroidGetScriptJavaEnv();
-			break;
-			
-		// MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of the systen JavaEnv accessor.
-		case kOXTExternalInterfaceQuerySystemJavaEnv:
-			*(void **)r_value = OXTAndroidGetSystemJavaEnv();
-			break;
-
-		// MW-2013-07-25: [[ ExternalsApiV5 ]] Implementation of the Engine accessor.
-		case kOXTExternalInterfaceQueryEngine:
-			*(void **)r_value = OXTAndroidGetEngine();
-			break;
-#endif
 
 		default:
-			return kOXTExternalErrorInvalidInterfaceQuery;
+			return OXTExternalInterfaceQuerySystem(op, r_value);
 	}
 	
 	return kOXTExternalErrorNone;
