@@ -518,6 +518,7 @@ lcs: core/files/damaged-stacks: TestTextPastItsParagraphIsCut  # 9.6.3 reads the
 lcs: core/files/file-io: TestWriteOfCharactersOfSeveralUnits  # 9.6.3 writes bytes of its memory behind a text with emoji, or with accents that stand alone; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/file-links: TestAliasToADeletedFileInLists  # 9.6.3 gives a link that points nowhere the details of the entry before it in the folder, and none at all when it is the first; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/file-names: TestNamesRoundTrip  # 9.6.3 reads the UTF-8 of the folder it is in as native characters, so the defaultFolder and a relative path are wrong where a name has an accent; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/numbers-in-files: TestTimeToWaitFor  # 9.6.3 loses a character that it has read ahead of a file with an encoding, when the read has a time to wait; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/process-list: TestCloseEndedProcessesNameAsBefore  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesOffAgain  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesProperty  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
