@@ -152,7 +152,7 @@ public class OpenGLView extends SurfaceView implements SurfaceHolder.Callback
 	// carries: it draws with OpenGL ES 1 (it loads libGLESv1_CM) and gets the
 	// context its own Java made, asked for with no attributes. An engine
 	// built from this tree draws with OpenGL ES 3 (tilecachegl3.x.cpp, linked
-	// with -lGLESv3) and calls startGLES(3) (mblandroiddc.cpp), a name 9.6.3's
+	// with -lGLESv3) and calls startGLES(3) (mblandroidopengl.cpp), a name 9.6.3's
 	// engine does not know. tools/ci/android_java.py jni checks each engine's
 	// library against the context it asks for.
 	public void start()

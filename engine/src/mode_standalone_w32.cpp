@@ -23,7 +23,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "currentstacks.h"
 #include "mode.h"
+#include "oxtstring.h"
+#include "stack.h"
 #include "w32compat.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -59,4 +62,13 @@ bool OXTModeGetPixelScalingEnabled()
 		OXTMemoryDeallocate(t_value);
 
 	return t_success;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The stack that starts causes a relaunch message, if it has a handler for it.
+bool OXTModeHandleRelaunch(OXTStringRef &r_id)
+{
+	/* UNCHECKED */ OXTStringCopy(OXTNameGetString(OXTDefaultStackGet() -> getname()), r_id);
+	return OXTDefaultStackGet() -> handlesmessage(OXTM_relaunch);
 }

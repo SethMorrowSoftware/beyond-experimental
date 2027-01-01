@@ -37,7 +37,7 @@ those below. For you that means:
 * **A part can be tested without the rest.** `engine/test/test_field_host.cpp` makes
   fields, types into them and takes the keyboard away from them, with no window, no
   screen and no script.
-* **It stays that way.** The builds for Linux, Windows, macOS and the web check it. If a
+* **It stays that way.** The builds for Linux, Windows, macOS, Android and the web check it. If a
   change makes a lower part need a higher one again, the check names the file and the
   function (see [When the check says NEW](#when-the-check-says-new)).
 
@@ -52,9 +52,9 @@ nothing that stands above it.
 
 | | Layer | What is in it | Start reading at |
 | --- | --- | --- | --- |
-| 13 | The rest of the commands, and the start | commands and functions, the event queue, printing, externals, `main` | `cmds.cpp`, `funcs.cpp`, `globals.cpp`, `dskmain.cpp` |
+| 13 | The rest of the commands, and the start | commands and functions, printing, externals, `main` | `cmds.cpp`, `funcs.cpp`, `globals.cpp`, `dskmain.cpp` |
 | 12 | Chunks | find what a script names (`word 2 of field "x"`), and the commands that work on what they find | `chunk.cpp`, `exec-interface.cpp` |
-| 11 | Stack files | reads and writes them, and makes the main stack of a standalone | `stackfile.cpp` |
+| 11 | Stack files | reads and writes them, makes the main stack of a standalone, and hands out what waits in the event queue | `stackfile.cpp`, `eventdispatch.cpp` |
 | 10 | The dispatcher | passes on to the stacks what the system tells of their windows | `dispatch.cpp` |
 | 9 | Widgets | controls written in xTalk Builder | `widget.cpp`, `widget-events.cpp` |
 | 8 | Stacks | the stack, its window, how it is redrawn, visual effects, tooltips | `stack.cpp`, `stack2.cpp`, `stackview.cpp` |
@@ -63,7 +63,7 @@ nothing that stands above it.
 | 5 | Fields | paragraphs, lines and blocks of text, HTML and RTF, the clipboard | `field.cpp`, `paragraf.cpp` |
 | 4 | What all controls share | `OXTControl` (`oxtcontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
 | 3 | What all objects derive from | `OXTObject` (`object.h`): name, id, script, colors, properties, owner | `object.cpp`, `exec-interface-object.cpp` |
-| 2 | Services | files, programs, sockets, sound, the clock, the screen, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
+| 2 | Services | files, programs, sockets, sound, the clock, the screen, the event queue, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
 | 1 | The script language | text into statements and expressions, variables, numbers, dates, errors, and what these stand on; most of it is a library, `kernel-language` | `handler.cpp`, `scriptpt.cpp`, `variable.cpp` |
 
 So a scrollbar may use a font, and does not know what a field is. A card knows its
@@ -80,8 +80,8 @@ one, is with the fields because it needs them, and the clipboard is there for th
 reason.
 
 **The numbers,** in December 2026, for the Linux engine that standalones use (built for
-GTK 2): 452 source files, 406 of them on the ground. From layer 1 to layer 13 they are 60, 235,
-11, 8, 25, 21, 15, 24, 7, 2, 6, 3 and 35. When this was first counted, 64 were free. The
+GTK 2): 453 source files, 407 of them on the ground. From layer 1 to layer 13 they are 60, 236,
+11, 8, 25, 21, 15, 24, 7, 2, 9, 3 and 32. When this was first counted, 64 were free. The
 [map](https://sethmorrowsoftware.github.io/beyond-experimental/map/#engine) and
 `engine_links.py report` have the numbers of today.
 
@@ -105,7 +105,10 @@ things are: a card holds groups, a group holds buttons, and each of them asks th
 that it is in. They may get smaller, but none is in the way of the layers.
 
 That is Linux, and the other systems are nearly the same: the script language has the
-largest group there too, with 34 files on Windows and in the web engine, and 35 on the Mac.
+largest group there too, with 34 files on Windows and in the web engine, and 35 on the Mac
+and on Android. Two groups are larger than Linux's: on Windows the sockets, programs and waiting
+need each other (13 files), and on Android the native controls do (7), such as
+`mblandroidbrowser.cpp` and `mblcontrol.cpp`.
 
 ### What the picture does not show
 
@@ -125,10 +128,10 @@ it has limits you should know:
   script language includes nothing of the rest, a file that all systems share includes
   no header of one of them, and no header includes itself by way of others. (Some old
   cases are on its list, which only gets shorter.)
-* **Each system has its own files.** The layers are those of Linux. The Windows, Mac
-  and web builds are checked too, as far as they have the same files. On the ground are
-  407 of 459 files on Windows, 424 of 467 on the Mac and 385 of 427 in the web engine.
-  Android's build is not checked.
+* **Each system has its own files.** The layers are those of Linux. The Windows, Mac,
+  Android and web builds are checked too: what stands on the ground there stays on it, and
+  their groups do not grow. On the ground are 413 of 460 files on Windows, 425 of 468 on
+  the Mac and on Android, and 386 of 428 in the web engine.
 
 ## Where to look
 
@@ -168,6 +171,9 @@ A few habits of the names help more than any list:
   what is for mobile systems. `dskunx*` and `sysunx*` are shared by those that are a Unix.
   `desktop-*` is macOS alone, in spite of its name. Nearly every file without such a
   beginning is compiled for all systems.
+* On Android, `mblandroidthreads.cpp` has the two threads and every call of Java,
+  `mblandroidevents.cpp` the calls that Java makes, `mblandroidstart.cpp` the start and the
+  end of the app, and `mblandroiddc.cpp` the screen.
 * `mode_*.cpp` is what one product does another way: the IDE, a standalone, the
   installer, the server.
 * `engine/engine-sources.gypi` lists every file, in groups that say what it belongs to.
@@ -250,7 +256,7 @@ On the other systems the click comes in another way. From the stack on it is the
 | --- | --- |
 | Windows | `w32-mouse.cpp`, which calls the dispatcher as Linux does |
 | macOS | `mac-mouse.mm` tells `platform.cpp`, which tells an `OXTPlatformHost` (`platform-host.h`). The engine's own, in `platform-host.cpp`, hands the click to `desktop.cpp`, and that calls the stack or the open menu |
-| Web, Android | `em-dc.cpp` and `mbldc.cpp` put it into the engine's own queue, from which `OXTEventQueueDispatch` (`eventqueue.h`) gives it to the stack at the next turn of the main loop |
+| Web, Android | `em-dc.cpp` and `mbldc.cpp` put it into the engine's own queue, from which `OXTEventQueueDispatch` (`eventdispatch.cpp`) gives it to the stack at the next turn of the main loop |
 
 One thing may surprise you in step 1. `lnx-events.cpp` calls the dispatcher, and stands
 below it all the same. It can, because `wmdown` and its like are virtual functions, and they
@@ -284,7 +290,7 @@ like is kept as tiles in between (`tilecache.cpp`).
 
 1. Each system has a beginning of its own. It is `platform_main` in `dsklnxmain.cpp` and
    `mac-main.mm`, in `em-main.cpp` for the web and in `srvmain.cpp` for the server. On Windows it is
-   `WinMain` in `dskw32main.cpp`, and on Android Java calls `mblandroiddc.cpp`.
+   `WinMain` in `dskw32main.cpp`, and on Android Java calls `mblandroidstart.cpp`.
 2. `X_init` (`dskmain.cpp`) brings the engine up. The first thing is `X_clear_globals` (`globals.cpp`):
    it connects the layers to each other and sets every state to what it is at the start. Then
    come files, names, fonts and the arguments, and `X_open` (`globals.cpp`) makes the
@@ -562,8 +568,8 @@ Most hosts have such a test: `engine/test/test_field_host.cpp`,
 
 ### When the check says NEW
 
-`engine_links.py check` runs in the Linux, Windows, Mac and web builds of each pull request. It
-has two complaints. For the first, say you give a field a function that opens a stack file, and
+`engine_links.py check` runs in the Linux, Windows, Mac, Android (arm64) and web builds of each
+pull request. It has two complaints. For the first, say you give a field a function that opens a stack file, and
 it asks the dispatcher for that:
 
 ```cpp
@@ -582,7 +588,7 @@ stacks, which need fields: 81 files would need each other again, and 91 would no
 ground.
 
 The second complaint comes when nothing leaves the ground, but a lower layer needs a higher one.
-Here `object.cpp` asks a field for its text (on Linux only, and shortened):
+Here `object.cpp` asks a field for its text (shortened):
 
 ```text
 NEW these files need each other, and did not: src/block.cpp, src/cdata.cpp, src/clipboard.cpp, ...
@@ -598,6 +604,14 @@ What to do:
    `python3 tools/ci/engine_links.py update --build build-linux-x86_64/livecode`. That takes the
    file off the list. It should be rare: what the file gives up, everything that uses it gives
    up too.
+3. If only one system's build complains, the file that it names uses something that only that
+   system compiles: look for `#ifdef _WINDOWS` and the like in it. What is only for one system
+   belongs in a file of that system, such as `mode_standalone_w32.cpp`, or in a lower layer.
+   The lists of the systems are in `tools/ci/engine-links-baseline.json`: `ground` is for all of
+   them, `windows`, `mac`, `android` and `web` have what only one of them has, and `together` has
+   the groups of a system that are not Linux's. `update` with the build of a system writes its
+   list. Without such a machine, take the names from the log of the build on GitHub: the check
+   prints them.
 
 Two more commands help to look around: `report` lists what stands on the ground, the groups, and
 the links that hold each of the other files. `part Sockets` lists what the files under

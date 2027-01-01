@@ -29,7 +29,7 @@ numbers are those of 1 January 2027.
 | Variables that all of the engine shares | None (there were 306) | Done, `engine_map.py` holds it |
 | Headers that include each other in circles | None | Done, `engine_map.py` holds it |
 | Language and compilers | C++17 everywhere, Visual Studio 2022 | Done |
-| Layers: a file needs only what is below it | 406 of the 452 files on Linux, and Android is not checked | Checked on every system (`engine_links.py`); the rest stands above on purpose |
+| Layers: a file needs only what is below it | 407 of the 453 files on Linux, and about nine of ten on every other system; the rest stands above on purpose | Done, `engine_links.py` holds it in the build of every system |
 | Compiler warnings in our own code | None (there were 304 on the Mac and up to 697 on Android) | Done, `compiler_warnings.py` stops a new one |
 | A tool that searches the code for faults | One runs on every change; 236 findings are left | One runs on every change, with no open finding |
 | A stack's window, written into the stack itself | 161 functions, 62 of them empty | One window class with a version for each system |
@@ -52,16 +52,16 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 
 | Order | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
-| 1 | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed | Its checks |
-| 2 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | 91 |
+| 1 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | Its checks |
+| 2 | [91](https://github.com/oxt-beyond/beyond-experimental-dev/pull/91) | Stage 1: no compiler warnings, the fault finder, and the faults that both showed | 85, which it has in it, and its checks |
 | 3 | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands and functions of the libraries get OXT names | 85 |
 | 4 | [94](https://github.com/oxt-beyond/beyond-experimental-dev/pull/94) | Stage 4: encryption and signing use the calls of OpenSSL 3. It has the commits of 91 in it | 91 |
 | 5 | [95](https://github.com/oxt-beyond/beyond-experimental-dev/pull/95) | Stage 4: old calls of the Mac and of Java | 91 |
 | Any time | [93](https://github.com/oxt-beyond/beyond-experimental-dev/pull/93), [96](https://github.com/oxt-beyond/beyond-experimental-dev/pull/96) | More of the engine's lines are tested | Their checks |
 | After 85 and 90 | Written, not open yet: branch `claude/project-thread-hkkb1r` | Stage 2: files that nothing uses, 17 places that were there twice, the window of a stack, and code for one system in shared files | 91, 85 and 90 |
 
-The pull requests that went in before these are 79 (the engine's files have OXT names) and
-82 (the script language is a library).
+The pull requests that went in before these are 79 (the engine's files have OXT names)
+and 82 (the script language is a library).
 
 Merge with "Create a merge commit": `.git-blame-ignore-revs` names commits that only
 rename, and squashing would lose them.
@@ -192,6 +192,9 @@ Do as much as possible on one's own computer before.
   MinGW with stand-ins for the systems' headers. The rest shows in the first round.
 * **The C++ tests run in random order** in one check. A test must not count on what an
   earlier one left behind. The seed is in the log.
+* **Android's layers can be measured without Google's compiler.** `engine_links.py` reads the
+  objects of any compiler: Clang makes them on a Linux machine, with stand-ins for Android's
+  headers. A name that is used and defined nowhere shows there too, as a link would say it.
 * **The log of a job on the Mac leaves the warnings out.** They are in a file that the job
   uploads.
 * **`build-windows.yml`, `build-macos.yml` and `web-ide.yml` can be started by hand** for a

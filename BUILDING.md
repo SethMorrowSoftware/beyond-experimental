@@ -1670,8 +1670,9 @@ checked by anyone, so the report says where tests are missing, not where there
 are enough.
 
 [`tools/ci/engine_links.py`](tools/ci/engine_links.py) answers another
-question, from a build for Linux, Windows, macOS or the web: which source
-files of the engine need which others. Above all objects stand the dispatcher
+question, from a build for Linux, Windows, macOS, Android or the web: which
+source files of the engine need which others. Above all objects stand the
+dispatcher
 (`dispatch.cpp`), which passes on to the stacks what happens to their windows,
 and the chunks (`chunk.cpp`), which find what a script names. Most files are
 free of both: they need nothing of the two, not even by way of others, so each
@@ -1686,22 +1687,24 @@ python3 tools/ci/engine_links.py check --build build-linux-x86_64/livecode
 `report` lists all of it, and the files that are closest to getting free with
 the links that hold them. `check` fails when a file that
 [`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as free
-needs one of the two again, and names what it uses there. The Linux (on x86-64),
-Windows, macOS and web builds run it, so such a pull request does not pass. On
-Linux (with GTK 2) it also fails when files need each other that did not: when
-what all objects derive from needs a field again, say. It names the links that
-may have done it. A new file may join a group. What is free on Linux has to be
-so on the others too; each has a list of its own files besides. The folder to
-name is `build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS and
-`build-emscripten/livecode` for the web, which also needs
-`--nm "$EMSDK/upstream/bin/llvm-nm"`. Often the file can be given what it needs
-instead of asking for it: the sockets are given an `OXTScriptHost`, which waits,
-sends messages to scripts and holds the result of a command, and a test gives
-them one of its own. `update` writes the list again when a file has come free,
-or when one has to need more. That is a decision, so explain it in the pull
-request. It writes the list of the system that the build is for; `ground`, which
-holds for all, and the groups are written from the GTK 2 build for Linux, as
-above: two files that draw are free in the GTK 3 build only.
+needs one of the two again, and names what it uses there. The Linux (on
+x86-64), Windows, macOS, Android (arm64) and web builds run it, so such a pull
+request does not pass. It also fails when files need each other that did not
+(on Linux with GTK 2): when what all objects derive from needs a field again,
+say. It names the links that may have done it. A new file may join a group.
+What is free on Linux has to be so on the others too; each has a list of its
+own files besides, and of the groups that are not the same there. The folder to
+name is `build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS,
+`build-android-arm64/livecode` for Android and `build-emscripten/livecode` for
+the web. The last two also need the `llvm-nm` of the NDK or of the Emscripten
+SDK: `--nm "$EMSDK/upstream/bin/llvm-nm"`. Often the file can be given what it
+needs instead of asking for it: the sockets are given an `OXTScriptHost`, which
+waits, sends messages to scripts and holds the result of a command, and a test
+gives them one of its own. `update` writes the list again when a file has come
+free, or when one has to need more. That is a decision, so explain it in the
+pull request. It writes the list of the system that the build is for; `ground`,
+which holds for all, and the groups are written from the GTK 2 build for Linux,
+as above: two files that draw are free in the GTK 3 build only.
 
 Files that need each other come free together or not at all, so on the way there
 the list of the free ones stays as it was. `next` in that file is for such
@@ -2220,8 +2223,8 @@ where `<runtime>` is the runtimes asset's `Runtime/Android` folder.
   engine draws with. One jar serves both engines: 9.6.3's draws with
   OpenGL ES 1 and calls `start()`, which makes the context it always
   had; an engine built from this tree draws with OpenGL ES 3 and calls
-  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in `mblandroiddc.cpp`). The
-  workflow runs it on the release's jar as well, so that each statement
+  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in
+  `mblandroidopengl.cpp`). The workflow runs it on the release's jar as well, so that each statement
   is known to hold of the jar that ships.
 - `rules` checks what Android asks of the code: today, that every
   `PendingIntent` says whether it is mutable (Android 12 and newer throw
@@ -4913,7 +4916,7 @@ with `--density-in-wait`: a tap makes the probe's `mouseUp` wait 20
 seconds with messages, and the density changes while it waits, so that
 the engine, let go on to finish as Android destroys the activity, yields
 to Android's thread again before it has finished: `doDestroy` (in
-`engine/src/mblandroiddc.cpp`) lets it go on until it has, where it
+`engine/src/mblandroidstart.cpp`) lets it go on until it has, where it
 once joined the engine thread at once and both waited for good. The
 script's wait then ends at once (`OXTScreenDC::wait`, with "wait:
 aborted"), and the check fails a process that held Android's thread for

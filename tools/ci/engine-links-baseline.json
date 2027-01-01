@@ -77,6 +77,7 @@
   "src/engine-stop.cpp",
   "src/enginekind.cpp",
   "src/eps.cpp",
+  "src/eventqueue.cpp",
   "src/exec-ad.cpp",
   "src/exec-addressbook.cpp",
   "src/exec-array-encode.cpp",
@@ -526,7 +527,10 @@
   "src/w32-clipsound.cpp",
   "src/w32-core-compat.cpp",
   "src/w32-ds-player.cpp",
+  "src/w32-eventqueue.cpp",
+  "src/w32-keyboard.cpp",
   "src/w32-mf-player.cpp",
+  "src/w32-mouse.cpp",
   "src/w32-screens.cpp",
   "src/w32-snapshot.cpp",
   "src/w32-theme-classes.cpp",
@@ -537,6 +541,7 @@
   "src/w32color.cpp",
   "src/w32compat.cpp",
   "src/w32date.cpp",
+  "src/w32dcw32.cpp",
   "src/w32dnd.cpp",
   "src/w32flst.cpp",
   "src/w32icon.cpp",
@@ -546,6 +551,7 @@
   "src/w32prefix.cpp",
   "src/w32printer-drawing.cpp",
   "src/w32printer-info.cpp",
+  "src/w32relaunch.cpp",
   "src/w32stack.cpp",
   "src/w32text.cpp",
   "src/w32textlayout.cpp",
@@ -567,7 +573,7 @@
   "src/dispatch.cpp",
   "src/dsklnxmain.cpp",
   "src/dskmain.cpp",
-  "src/eventqueue.cpp",
+  "src/eventdispatch.cpp",
   "src/exec-debugging.cpp",
   "src/exec-dialog.cpp",
   "src/exec-graphics.cpp",
@@ -825,5 +831,357 @@
    "src/tilecache.cpp",
    "src/tilecachesw.cpp"
   ]
- ]
+ ],
+ "android": [
+  "src/customfont.cpp",
+  "src/exec-sensor.cpp",
+  "src/freetype-font.cpp",
+  "src/glcontext.cpp",
+  "src/mblad.cpp",
+  "src/mblandroid-clipboard.cpp",
+  "src/mblandroid-theme.cpp",
+  "src/mblandroid.cpp",
+  "src/mblandroidad.cpp",
+  "src/mblandroidbrowser.cpp",
+  "src/mblandroidbusyindicator.cpp",
+  "src/mblandroidcalendar.cpp",
+  "src/mblandroidcamera.cpp",
+  "src/mblandroidcertificates.cpp",
+  "src/mblandroidcontact.cpp",
+  "src/mblandroidcontrol.cpp",
+  "src/mblandroiddevice.cpp",
+  "src/mblandroiddialog.cpp",
+  "src/mblandroidfont.cpp",
+  "src/mblandroidfs.cpp",
+  "src/mblandroididletimer.cpp",
+  "src/mblandroidinput.cpp",
+  "src/mblandroidio.cpp",
+  "src/mblandroidjava.cpp",
+  "src/mblandroidlcb.cpp",
+  "src/mblandroidmail.cpp",
+  "src/mblandroidmediapick.cpp",
+  "src/mblandroidmisc.cpp",
+  "src/mblandroidmm.cpp",
+  "src/mblandroidnetwork.cpp",
+  "src/mblandroidnfc.cpp",
+  "src/mblandroidnotification.cpp",
+  "src/mblandroidopengl.cpp",
+  "src/mblandroidorientation.cpp",
+  "src/mblandroidplayer.cpp",
+  "src/mblandroidprocess.cpp",
+  "src/mblandroidscreens.cpp",
+  "src/mblandroidscroller.cpp",
+  "src/mblandroidsensor.cpp",
+  "src/mblandroidsound.cpp",
+  "src/mblandroidstack.cpp",
+  "src/mblandroidstore.cpp",
+  "src/mblandroidtextlayout.cpp",
+  "src/mblandroidtextmessaging.cpp",
+  "src/mblandroidthreads.cpp",
+  "src/mblandroidurl.cpp",
+  "src/mblandroidwindow.cpp",
+  "src/mblcalendar.cpp",
+  "src/mblcontact.cpp",
+  "src/mblcontrol.cpp",
+  "src/mbldialog.cpp",
+  "src/mblflst.cpp",
+  "src/mblnotification.cpp",
+  "src/mblsensor.cpp",
+  "src/mblsound.cpp",
+  "src/mblspec.cpp",
+  "src/mblstack.cpp",
+  "src/mblstore.cpp",
+  "src/mbltheme.cpp",
+  "src/native-layer-android.cpp",
+  "src/skiatypeface.cpp",
+  "src/tilecachegl3.x.cpp"
+ ],
+ "together": {
+  "android": [
+   [
+    "src/array-legacy.cpp",
+    "src/colornames.cpp",
+    "src/date.cpp",
+    "src/exec-array.cpp",
+    "src/exec-datetime.cpp",
+    "src/exec-keywords.cpp",
+    "src/exec-logic.cpp",
+    "src/exec-math.cpp",
+    "src/exec-strings-chunk.cpp",
+    "src/exec-strings.cpp",
+    "src/exec.cpp",
+    "src/express.cpp",
+    "src/funcsm.cpp",
+    "src/handler.cpp",
+    "src/hndlrlst.cpp",
+    "src/keywords.cpp",
+    "src/license.cpp",
+    "src/literal.cpp",
+    "src/objectstream.cpp",
+    "src/operator.cpp",
+    "src/operatorchain.cpp",
+    "src/oxtio.cpp",
+    "src/param.cpp",
+    "src/patternmatcher.cpp",
+    "src/scriptdebugger.cpp",
+    "src/scriptpt.cpp",
+    "src/scriptresult.cpp",
+    "src/stacksecurity.cpp",
+    "src/statemnt.cpp",
+    "src/syntaxfactory.cpp",
+    "src/sysunxdatelocale.cpp",
+    "src/urlresult.cpp",
+    "src/util.cpp",
+    "src/valuefuncs.cpp",
+    "src/variable.cpp"
+   ],
+   [
+    "src/dispatchsearch.cpp",
+    "src/exec-interface-stack.cpp",
+    "src/mblandroidstack.cpp",
+    "src/mblstack.cpp",
+    "src/recentcards-go.cpp",
+    "src/redraw.cpp",
+    "src/stack.cpp",
+    "src/stack2.cpp",
+    "src/stack3.cpp",
+    "src/stacke.cpp",
+    "src/stackfile-stack.cpp",
+    "src/stackview.cpp"
+   ],
+   [
+    "src/exec-nativecontrol.cpp",
+    "src/mblandroidbrowser.cpp",
+    "src/mblandroidcontrol.cpp",
+    "src/mblandroidinput.cpp",
+    "src/mblandroidplayer.cpp",
+    "src/mblandroidscroller.cpp",
+    "src/mblcontrol.cpp"
+   ],
+   [
+    "src/tilecache.cpp",
+    "src/tilecachegl3.x.cpp",
+    "src/tilecachesw.cpp"
+   ],
+   [
+    "src/mblandroiddc.cpp",
+    "src/mbldc.cpp"
+   ],
+   [
+    "src/mblandroidscreens.cpp",
+    "src/resolution.cpp"
+   ],
+   [
+    "src/mblandroidsensor.cpp",
+    "src/mblsensor.cpp"
+   ],
+   [
+    "src/mblandroidstore.cpp",
+    "src/mblstore.cpp"
+   ]
+  ],
+  "web": [
+   [
+    "src/dispatchsearch.cpp",
+    "src/em-stack.cpp",
+    "src/exec-interface-stack.cpp",
+    "src/recentcards-go.cpp",
+    "src/redraw.cpp",
+    "src/stack.cpp",
+    "src/stack2.cpp",
+    "src/stack3.cpp",
+    "src/stacke.cpp",
+    "src/stackfile-stack.cpp",
+    "src/stackview.cpp"
+   ],
+   [
+    "src/exec-interface-dispatch.cpp",
+    "src/exec-interface-object.cpp",
+    "src/facecolors.cpp",
+    "src/groupcontrols.cpp",
+    "src/imagelist.cpp",
+    "src/object.cpp",
+    "src/stackfile-object.cpp"
+   ],
+   [
+    "src/callstack.cpp",
+    "src/em-callstack.cpp"
+   ],
+   [
+    "src/em-osspec-network.cpp",
+    "src/socket_list.cpp"
+   ],
+   [
+    "src/em-resolution.cpp",
+    "src/resolution.cpp"
+   ]
+  ],
+  "mac": [
+   [
+    "src/array-legacy.cpp",
+    "src/colornames.cpp",
+    "src/date.cpp",
+    "src/exec-array.cpp",
+    "src/exec-datetime.cpp",
+    "src/exec-keywords.cpp",
+    "src/exec-logic.cpp",
+    "src/exec-math.cpp",
+    "src/exec-strings-chunk.cpp",
+    "src/exec-strings.cpp",
+    "src/exec.cpp",
+    "src/express.cpp",
+    "src/funcsm.cpp",
+    "src/handler.cpp",
+    "src/hndlrlst.cpp",
+    "src/keywords.cpp",
+    "src/license.cpp",
+    "src/literal.cpp",
+    "src/objectstream.cpp",
+    "src/operator.cpp",
+    "src/operatorchain.cpp",
+    "src/oxtio.cpp",
+    "src/param.cpp",
+    "src/patternmatcher.cpp",
+    "src/scriptdebugger.cpp",
+    "src/scriptpt.cpp",
+    "src/scriptresult.cpp",
+    "src/stacksecurity.cpp",
+    "src/statemnt.cpp",
+    "src/syntaxfactory.cpp",
+    "src/syscfdate.cpp",
+    "src/urlresult.cpp",
+    "src/util.cpp",
+    "src/valuefuncs.cpp",
+    "src/variable.cpp"
+   ],
+   [
+    "src/desktop-stack.cpp",
+    "src/dispatchsearch.cpp",
+    "src/dskstack.cpp",
+    "src/exec-interface-stack.cpp",
+    "src/hc.cpp",
+    "src/osxcoreimage.cpp",
+    "src/osxmisc.mm",
+    "src/osxstack.cpp",
+    "src/recentcards-go.cpp",
+    "src/redraw.cpp",
+    "src/stack.cpp",
+    "src/stack2.cpp",
+    "src/stack3.cpp",
+    "src/stacke.cpp",
+    "src/stackfile-stack.cpp",
+    "src/stackview.cpp"
+   ],
+   [
+    "src/mac-abort.mm",
+    "src/mac-backdrop.mm",
+    "src/mac-core.mm",
+    "src/mac-keyboard.mm",
+    "src/mac-menu.mm",
+    "src/mac-mouse.mm",
+    "src/mac-pasteboard.mm",
+    "src/mac-surface.mm",
+    "src/mac-window.mm",
+    "src/platform-window.cpp",
+    "src/platform.cpp"
+   ],
+   [
+    "src/exec-interface-dispatch.cpp",
+    "src/exec-interface-object.cpp",
+    "src/facecolors.cpp",
+    "src/groupcontrols.cpp",
+    "src/imagelist.cpp",
+    "src/object.cpp",
+    "src/stackfile-object.cpp"
+   ],
+   [
+    "src/desktop.cpp",
+    "src/dskmain.cpp",
+    "src/globals.cpp",
+    "src/platform-host.cpp"
+   ],
+   [
+    "src/tilecache.cpp",
+    "src/tilecachecg.cpp",
+    "src/tilecachesw.cpp"
+   ],
+   [
+    "src/aclip-playing.cpp",
+    "src/mac-clipsound.mm"
+   ],
+   [
+    "src/dskmac.cpp",
+    "src/dskmacprocess.cpp"
+   ],
+   [
+    "src/exec-interface-player.cpp",
+    "src/player-platform.cpp"
+   ],
+   [
+    "src/mac-av-player.mm",
+    "src/platform-player.cpp"
+   ],
+   [
+    "src/mac-certificates.cpp",
+    "src/oxtssl.cpp"
+   ]
+  ],
+  "windows": [
+   [
+    "src/dispatchsearch.cpp",
+    "src/dskstack.cpp",
+    "src/exec-interface-stack.cpp",
+    "src/recentcards-go.cpp",
+    "src/redraw.cpp",
+    "src/stack.cpp",
+    "src/stack2.cpp",
+    "src/stack3.cpp",
+    "src/stacke.cpp",
+    "src/stackfile-stack.cpp",
+    "src/stackview.cpp",
+    "src/w32-window.cpp",
+    "src/w32stack.cpp"
+   ],
+   [
+    "src/dskw32.cpp",
+    "src/dskw32process.cpp",
+    "src/dskw32wait.cpp",
+    "src/exec-network.cpp",
+    "src/notify.cpp",
+    "src/opensslsocket.cpp",
+    "src/socket_address.cpp",
+    "src/socket_events.cpp",
+    "src/socket_io.cpp",
+    "src/socket_list.cpp",
+    "src/socket_open.cpp",
+    "src/socket_resolve.cpp",
+    "src/sysw32network.cpp"
+   ],
+   [
+    "src/dispatchfonts.cpp",
+    "src/font.cpp",
+    "src/w32flst.cpp"
+   ],
+   [
+    "src/exec-interface-player.cpp",
+    "src/player-platform.cpp"
+   ],
+   [
+    "src/openstackwindows.cpp",
+    "src/stacklst.cpp"
+   ],
+   [
+    "src/oxtssl.cpp",
+    "src/w32-certificates.cpp"
+   ],
+   [
+    "src/platform-player.cpp",
+    "src/w32-ds-player.cpp"
+   ],
+   [
+    "src/resolution.cpp",
+    "src/w32-screens.cpp"
+   ]
+  ]
+ }
 }

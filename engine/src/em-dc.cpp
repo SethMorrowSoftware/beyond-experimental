@@ -1158,7 +1158,7 @@ OXTScreenDC::platform_querymouse(int16_t& r_x, int16_t& r_y)
 
 /* OXT-Beyond: drag and drop between the stacks in the page, as the
  * desktop engines have it between their windows. A drag starts when the
- * mouse moves dragDelta points with a button down (eventqueue.cpp), and
+ * mouse moves dragDelta points with a button down (eventdispatch.cpp), and
  * the dragStart handler puts what it carries on the dragboard; the drag
  * then follows the mouse here, as a desktop's drag loop does
  * (lnxdnd.cpp): the stack under the pointer gets dragEnter, dragMove
