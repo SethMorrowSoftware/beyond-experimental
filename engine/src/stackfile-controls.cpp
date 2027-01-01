@@ -397,6 +397,7 @@ IO_stat OXTGraphic::load(IO_handle stream, uint32_t version)
 					return checkloadstat(stat);
 			}
 		}
+		[[fallthrough]];
 	case F_LINE:
 	case F_CURVE:
 		if ((stat = IO_read_uint2(&arrowsize, stream)) != IO_NORMAL)

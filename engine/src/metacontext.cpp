@@ -707,7 +707,7 @@ void OXTMetaContext::drawtheme(OXTThemeDrawType type, OXTThemeDrawInfo* p_info)
 		t_mark -> theme . type = type;
 
 		// MW-2011-09-14: [[ Bug 9719 ]] Query the current OXTTheme object for the OXTThemeDrawInfo size.
-		memcpy(&t_mark -> theme . info, p_info, OXTThemeGetCurrent() != nil ? OXTThemeGetCurrent() -> getthemedrawinfosize() : 0);
+		memcpy(t_mark -> theme . GetInfo(), p_info, OXTThemeGetCurrent() != nil ? OXTThemeGetCurrent() -> getthemedrawinfosize() : 0);
 	}
 	
 	end();
@@ -936,7 +936,7 @@ static bool mark_indirect(OXTContext *p_context, OXTMark *p_mark, OXTMark *p_upt
 			break;
 			
 			case MARK_TYPE_THEME:
-				p_context -> drawtheme(p_mark -> theme . type, (OXTThemeDrawInfo*)&p_mark -> theme . info);
+				p_context -> drawtheme(p_mark -> theme . type, (OXTThemeDrawInfo*)p_mark -> theme . GetInfo());
 			break;
 
 			case MARK_TYPE_PATH:

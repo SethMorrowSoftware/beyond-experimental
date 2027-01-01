@@ -1629,9 +1629,6 @@ void OXTStack::setwindowname()
 	if (!opened || isunnamed() || window == NULL)
 		return;
 
-	char *t_utf8_name;
-	t_utf8_name = NULL;
-
 	OXTStringRef tptr;
 	if (OXTStringIsEmpty(title))
 		tptr = OXTNameGetString(getname());
@@ -1951,6 +1948,7 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 			positionrel(trect, OP_CENTER, OP_ALIGN_TOP);
 			break;
 		}
+		[[fallthrough]];
 
 	case WM_COMBO:
 	case WM_PULLDOWN:

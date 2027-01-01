@@ -79,7 +79,9 @@ TEST_F(match_name, each_type_has_its_word)
 		EXPECT_FALSE(matches((t_name + " \"another\"") . c_str(), t_kind . type, "a name")) << t_name;
 		// (A scrollbar's word may be any)
 		if (t_kind . type != CT_SCROLLBAR)
+		{
 			EXPECT_FALSE(matches("menu \"a name\"", t_kind . type, "a name")) << t_name;
+		}
 	}
 }
 

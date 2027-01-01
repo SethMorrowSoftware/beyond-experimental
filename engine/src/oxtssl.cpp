@@ -73,7 +73,7 @@ extern "C" void finalise_weak_link_ssl(void);
 
 static Boolean cryptinited = False;
 
-#ifdef OXTSSL
+#if defined(OXTSSL) && (defined(TARGET_PLATFORM_MACOS_X) || defined(_WIN32))
 // IM-2014-07-28: [[ Bug 12822 ]] OS-specified root certificates
 static STACK_OF(X509) *s_ssl_system_root_certs;
 // IM-2014-07-28: [[ Bug 12822 ]] OS-specified CRLs
@@ -127,9 +127,6 @@ Boolean InitSSLCrypt()
 #endif
 
 		cryptinited = True;
-		
-		s_ssl_system_root_certs = nil;
-		s_ssl_system_crls = nil;
 #endif
 
 	}

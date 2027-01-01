@@ -38,9 +38,9 @@ namespace {
 class OXTHashCharsContext
 {
     static const hash_t kPrime = (sizeof(hash_t) == sizeof(uint64_t) ?
-                                  1099511628211ULL : 16777619UL);
+                                  static_cast<hash_t>(1099511628211ULL) : 16777619UL);
     static const hash_t kOffset = (sizeof(hash_t) == sizeof(uint64_t) ?
-                                   14695981039346656037ULL : 2166136261UL);
+                                   static_cast<hash_t>(14695981039346656037ULL) : 2166136261UL);
 
     hash_t m_hash = kOffset;
 

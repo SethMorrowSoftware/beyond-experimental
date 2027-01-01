@@ -2989,9 +2989,11 @@ void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Funct
 	{
         case F_CLICK_CHAR_CHUNK:
             wholeword = False;
+            [[fallthrough]];
         case F_CLICK_CHUNK:
         case F_CLICK_TEXT:
             wholeline = False;
+            [[fallthrough]];
         case F_CLICK_LINE:
             if (!t_field->locmark(wholeline, wholeword, True, True, p_whole_chunk, start, end))
                 start = end = 0;
@@ -2999,6 +3001,7 @@ void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Funct
         case F_FOUND_CHUNK:
         case F_FOUND_TEXT:
             wholeline = False;
+            [[fallthrough]];
         case F_FOUND_LINE:
             if (!t_field->foundmark(wholeline, p_whole_chunk, start, end))
                 start = end = 0;
@@ -3006,15 +3009,18 @@ void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Funct
         case F_SELECTED_CHUNK:
         case F_SELECTED_TEXT:
             wholeline = False;
+            [[fallthrough]];
         case F_SELECTED_LINE:
             if (!t_field->selectedmark(wholeline, start, end, False))
                 start = end = 0;
             break;
         case F_MOUSE_CHAR_CHUNK:
             wholeword = False;
+            [[fallthrough]];
         case F_MOUSE_CHUNK:
         case F_MOUSE_TEXT:
             wholeline = False;
+            [[fallthrough]];
         case F_MOUSE_LINE:
             if (!t_field->locmark(wholeline, wholeword, False, True, p_whole_chunk, start, end))
                 start = end = 0;

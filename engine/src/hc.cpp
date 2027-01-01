@@ -1287,6 +1287,7 @@ OXTControl *OXTHcbutton::build(OXTHcstak *hcsptr, OXTStack *sptr)
 		break;
 	case HC_BSTYLE_DEFAULT:
 		bptr->flags |= F_DEFAULT;
+		[[fallthrough]];
 	case HC_BSTYLE_STANDARD:
 		bptr->flags |= F_STANDARD | F_SHOW_BORDER | F_OPAQUE
 		               | F_3D | F_HILITE_BOTH | F_ARM_BORDER;
@@ -1675,9 +1676,8 @@ OXTControl *OXTHcbmap::build()
 		return nil;
 	}
 
-	uint32_t t_bytes, t_stride;
+	uint32_t t_stride;
 	t_stride = OXTHCBitmapStride(rect.width);
-	t_bytes = t_stride * rect.height;
 
 	OXTImageCompressedBitmap *t_compressed = nil;
 	// set first plane to opaque black

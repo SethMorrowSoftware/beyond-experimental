@@ -171,7 +171,9 @@ bool OXTCefListToV8List(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefListValu
 				t_success = false;
 				break;
 			case VTYPE_INVALID:
+			default:
 				t_success = false;
+				break;
 		}
 		
 		t_success = t_v8 != NULL;
@@ -726,11 +728,7 @@ public:
 		}
 		else if (t_message_name == OXT_CEFMSG_SET_JS_HANDLER_LIST)
 		{
-			bool t_success;
-			
-			t_success = SetLiveCodeHandlers(p_browser, p_message->GetArgumentList()->GetList(0));
-			
-			/* UNCHECKED */
+			/* UNCHECKED */ SetLiveCodeHandlers(p_browser, p_message->GetArgumentList()->GetList(0));
 			
 			return true;
 		}

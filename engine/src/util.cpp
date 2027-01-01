@@ -1758,7 +1758,7 @@ void OXTDictionary::Pickle(void*& r_buffer, uint4& r_length)
 	
 	char *t_buffer_ptr;
 	t_buffer_ptr = t_buffer;
-	((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork('QDCT');
+	((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork(OXTFourCharCode("QDCT"));
 	((uint4 *)t_buffer_ptr)[1] = OXTSwapInt32HostToNetwork(t_size);
 	((uint4 *)t_buffer_ptr)[2] = 0;
 	t_buffer_ptr += 12;
@@ -1768,7 +1768,7 @@ void OXTDictionary::Pickle(void*& r_buffer, uint4& r_length)
 		((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork(t_node -> key);
 		((uint4 *)t_buffer_ptr)[1] = OXTSwapInt32HostToNetwork(t_node -> length);
 		memcpy(t_buffer_ptr + 8, t_node -> buffer, t_node -> length);
-		t_buffer_ptr += 8 + (t_node -> length + 3) & ~3;
+		t_buffer_ptr += 8 + ((t_node -> length + 3) & ~3);
 	}
 
 	((uint4 *)t_buffer)[2] = OXTSwapInt32HostToNetwork(Checksum(t_buffer + 12, t_size - 12));
@@ -1794,7 +1794,7 @@ bool OXTDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 	uint4 t_checksum;
 	t_checksum = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[2]);
 
-	if (t_header != 'QDCT')
+	if (t_header != OXTFourCharCode("QDCT"))
 		return false;
 
 	if (t_size != p_length)
@@ -1866,21 +1866,6 @@ uint32_t OXTDictionary::Checksum(const void *p_data, uint32_t p_length)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-static bool
-OXTU_path_is_absolute(OXTStringRef p_path)
-{
-#ifdef __WINDOWS__
-    if ((OXTStringGetLength(p_path) > 1 && OXTStringGetCharAtIndex(p_path, 1) == ':') ||
-        (OXTStringGetLength(p_path) > 2 && OXTStringGetCharAtIndex(p_path, 0) == '/' && OXTStringGetCharAtIndex(p_path, 1) == '/'))
-    {
-        return true;
-    }
-#endif
-    
-    return OXTStringGetCharAtIndex(p_path,
-                                  0) == '/';
-}
 
 static void
 OXTU_path_compute_split_unix(OXTStringRef p_path,

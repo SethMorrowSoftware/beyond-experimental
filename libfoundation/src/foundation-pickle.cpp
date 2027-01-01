@@ -317,7 +317,7 @@ static bool OXTPickleReadValueRef(OXTStreamRef stream, uindex_t p_depth, OXTValu
                 uint32_t t_value;
                 if (!OXTPickleReadCompactUInt(stream, t_value))
                     return failed();
-                if (!OXTNumberCreateWithInteger(-t_value, (OXTNumberRef&)r_value))
+                if (!OXTNumberCreateWithInteger(0 - t_value, (OXTNumberRef&)r_value))
                     return failed();
             }
             break;

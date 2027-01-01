@@ -298,6 +298,9 @@ static GtkWidget* getWidgetForControlType(OXTPlatformControlType p_type, OXTPlat
             
         case kOXTPlatformControlTypeMessageBox:
             break;
+
+        default:
+            break;
     }
     
     if (t_the_widget == NULL)
@@ -455,6 +458,9 @@ bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType p_type, OXTPlatf
         case kOXTPlatformThemePropertyRightEdgeColor:
             t_found = true;
             t_color = t_style->dark[t_gtk_state];
+            break;
+
+        default:
             break;
     }
     

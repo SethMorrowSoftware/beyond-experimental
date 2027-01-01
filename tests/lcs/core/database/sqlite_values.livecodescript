@@ -178,3 +178,22 @@ on TestTextOfAVariable
    TestDiagnostic "bytes:" && the number of bytes of tBytes
    TestAssert "the text and no more", tBytes is tWanted
 end TestTextOfAVariable
+
+on TestPlaceholdersWithoutAValue
+   -- :1 is the first value. A placeholder whose number no value has is left
+   -- out of the query. (The last number is -1 for the driver, which looked it
+   -- up in the memory before the values)
+   local tText, tOther, tResult
+   put "one" into tText
+   put "two" into tOther
+   revExecuteSQL sDatabaseID, "INSERT INTO oxt_values (id, t) VALUES (:2, :1)", "tText", "tOther"
+   TestAssert "the values in the order the query names them", the result is 1
+   TestAssert "are stored", __Query("SELECT id, t FROM oxt_values WHERE t = 'one'") is "two" & tab & "one"
+   repeat for each item tNumber in "0,3,99,4294967295"
+      revExecuteSQL sDatabaseID, "INSERT INTO oxt_values (id, t) VALUES (99, :" & tNumber & ")", "tText", "tOther"
+      put the result into tResult
+      TestDiagnostic ":" & tNumber && "->" && tResult
+      TestAssert "no value has the number :" & tNumber, tResult is not empty and tResult is not an integer
+      TestAssert "and nothing is stored for :" & tNumber, __Query("SELECT count(*) FROM oxt_values WHERE id = 99") is 0
+   end repeat
+end TestPlaceholdersWithoutAValue

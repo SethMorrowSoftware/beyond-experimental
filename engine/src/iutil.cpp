@@ -689,8 +689,8 @@ OXTCursorRef OXTImage::createcursor()
 	}
 
 	// IM-2013-11-11: [[ RefactorGraphics ]] Check if image has alpha before dithering
-	bool t_has_mask, t_has_alpha;
-	t_has_mask = OXTImageBitmapHasTransparency(t_cursor_bitmap, t_has_alpha);
+	bool t_has_alpha;
+	OXTImageBitmapHasTransparency(t_cursor_bitmap, t_has_alpha);
 
 	// If the alpha mask is present, and cursors cannot have alpha then dither
 	// the mask down.

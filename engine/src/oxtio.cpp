@@ -77,7 +77,9 @@ IO_stat IO_fgets(char *ptr, uint4 length, IO_handle stream)
 		return IO_EOF;
 	}
 	ptr[bytes - 1] = '\0';
-	strtok(ptr, "\n");
+	// Up to the end of the first line that has something in it
+	char *t_line = ptr + strspn(ptr, "\n");
+	t_line[strcspn(t_line, "\n")] = '\0';
 	length = strlen(ptr) + 1;
 	if (length != bytes)
 		// IM-2014-07-31: [[ ImageLoader ]] Fix unsigned math resulting in huge positive offsets

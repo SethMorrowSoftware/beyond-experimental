@@ -994,12 +994,14 @@ RunListFolder(Core *p_core, Job *p_job, Outcome& r_outcome)
 #define O_CLOEXEC 0
 #endif
 
+#if OXTASYNC_PROCESSES
 void
 CloseFile(int p_fd)
 {
 	if (p_fd >= 0)
 		close(p_fd);
 }
+#endif
 
 void
 RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)

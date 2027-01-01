@@ -57,7 +57,9 @@ TEST(hash, integer)
     auto t_usize =
         (random_pos_int<size_t>() & ~size_t(UINT_MAX)) | size_t(t_uinteger);
     if (sizeof(t_usize) != sizeof(t_uinteger))
+    {
         EXPECT_NE(OXTHashUSize(t_usize), OXTHashUInteger(t_uinteger));
+    }
 
     auto t_ssize = random_pos_int<ssize_t>();
     EXPECT_EQ(OXTHashSize(t_ssize), OXTHashUSize(t_ssize));

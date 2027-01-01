@@ -212,7 +212,7 @@ static unsigned __stdcall sys_start_thread_shim(void *routine)
 {
 	void *t_result;
 	t_result = ((void *(*)(void *))routine)(NULL);
-	return (unsigned)t_result;
+	return (unsigned)(uintptr_t)t_result;
 }
 
 void sys_start_thread(sys_thread_t *p_thread, void *(*start_routine)(void *))

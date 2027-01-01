@@ -421,11 +421,6 @@ struct OXTLinuxELF64Traits
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void swap_uint32(uint32_t& x)
-{
-	OXTDeployByteSwap32(false, x);
-}
-
 static void swap_ElfX_Ehdr(Elf32_Ehdr& x)
 {
 	OXTDeployByteSwapRecord(false, "bbbbbbbbbbbbbbbbsslllllssssss", &x, sizeof(Elf32_Ehdr));

@@ -948,8 +948,6 @@ void OXTStack::redrawicon(void)
 
 void OXTScreenDC::openwindow(Window window, Boolean override)
 {
-	OXTStack *target = OXTdispatcher->findstackd(window);
-
 	// OXT-Beyond: (see there. The window manager has no part in a menu)
 	extern void OXTLinuxWindowOpensAgain(GdkWindow *p_window);
 	if (!override && !gdk_window_is_visible(window))
@@ -961,7 +959,6 @@ void OXTScreenDC::openwindow(Window window, Boolean override)
 
 void OXTScreenDC::closewindow(Window window)
 {
-	OXTStack *target = OXTdispatcher->findstackd(window);
 	OXTOpenStacksEnableForModal(window, true);
 	extern void OXTLinuxWindowClose(GdkWindow *p_window);
 	OXTLinuxWindowClose(window);
@@ -1016,7 +1013,6 @@ bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &r_rect)
 
 bool OXTScreenDC::device_getwindowgeometry(Window w, OXTRectangle &drect)
 {
-	Window root, child;
 	gint x, y;
 	gint width, height;
     

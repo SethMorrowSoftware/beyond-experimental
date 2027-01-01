@@ -432,7 +432,8 @@ static bool OXTGContextCreateWithBitmap(SkBitmap& p_bitmap, OXTGContextRef& r_co
 	return t_success;
 }
 
-static bool OXTGContextCreateWithSurface(sk_sp<SkSurface> p_surface, OXTGContextRef& r_context)
+// (For the drawing by the graphics card that OXTGContextCreate has the hooks for)
+[[maybe_unused]] static bool OXTGContextCreateWithSurface(sk_sp<SkSurface> p_surface, OXTGContextRef& r_context)
 {
 	bool t_success = true;
 

@@ -272,6 +272,7 @@ Boolean OXTMutableImageRep::image_mdown(uint2 which)
 	case Button3:
 		if (!(state & CS_DRAW))
 			erasing = True;
+		[[fallthrough]];
 	case Button1:
 		if (state & CS_DRAW)
 		{
@@ -360,7 +361,7 @@ void OXTMutableImageRep::drawsel(OXTDC *dc)
 		if (state & CS_BEEN_MOVED && m_selection_image != nil)
 		{
 			OXTImageDescriptor t_image;
-			memset(&t_image, 0, sizeof(OXTImageDescriptor));
+			memset(static_cast<void *>(&t_image), 0, sizeof(OXTImageDescriptor));
 
 			OXTGRaster t_raster;
 			t_raster = OXTImageBitmapGetOXTGRaster(m_selection_image, true);
@@ -449,6 +450,7 @@ void OXTMutableImageRep::startdraw()
 		grabbed = true;
 		startrub();
 		brect = drawline(True);
+		[[fallthrough]];
 	case T_CURVE:
 		// OXT-Beyond: the paint tools' points are made with new[], so they
 		//   are freed with delete[] (here, below and in dropdraw), not delete.
@@ -547,7 +549,6 @@ void OXTMutableImageRep::startdraw()
 void OXTMutableImageRep::continuedraw()
 {
 	OXTRectangle brect;
-	Boolean all = False;
 	brect.width = brect.height = 0;
 
 	switch (drawtool)
@@ -596,7 +597,6 @@ void OXTMutableImageRep::continuedraw()
 		brect = drawbrush(T_ERASER);
 		startx = mx;
 		starty = my;
-		all = True;
 		break;
 	case T_LASSO:
 		break;
@@ -639,7 +639,6 @@ void OXTMutableImageRep::continuedraw()
 			brect.y += rect.y;
 			startx = mx + (selrect.x - oldx);
 			starty = my + (selrect.y - oldy);
-			all = True;
 		}
 		else
 		{
@@ -1736,8 +1735,6 @@ OXTRectangle OXTMutableImageRep::clipsel() const
 
 void OXTImageBitmapMerge(OXTImageBitmap *p_dst, OXTImageBitmap *p_src, uindex_t p_dst_x, uindex_t p_dst_y, uindex_t p_src_x, uindex_t p_src_y, uindex_t p_width, uindex_t p_height)
 {
-	OXTAssert(p_src_x >= 0 && p_src_y >= 0);
-	OXTAssert(p_dst_x >= 0 && p_dst_y >= 0);
 	OXTAssert(p_src_x + p_width <= p_src->width && p_src_y + p_height <= p_src->height);
 	OXTAssert(p_dst_x + p_width <= p_dst->width && p_dst_y + p_height <= p_dst->height);
 	OXTImageBitmapPremultiply(p_dst);

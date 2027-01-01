@@ -95,22 +95,8 @@ static void OXTMultimediaRecordFormatFormat(OXTExecContext& ctxt, const OXTMulti
     r_output = OXTValueRetain(OXTQTGetRecordFormatLabel(p_format.format));
 }
 
-static void OXTMultimediaRecordFormatInit(OXTExecContext& ctxt, OXTMultimediaRecordFormat& r_format)
-{
-    OXTMemoryClear(&r_format, sizeof(OXTMultimediaRecordFormat));
-}
-
 static void OXTMultimediaRecordFormatFree(OXTExecContext& ctxt, OXTMultimediaRecordFormat& p_format)
 {
-}
-
-static void OXTMultimediaRecordFormatCopy(OXTExecContext& ctxt, const OXTMultimediaRecordFormat& p_source, OXTMultimediaRecordFormat& r_target)
-{
-}
-
-static bool OXTMultimediaRecordFormatIsEqualTo(const OXTMultimediaRecordFormat& p_left, const OXTMultimediaRecordFormat& p_right)
-{
-    return p_left . format == p_right . format;
 }
 
 static OXTExecCustomTypeInfo _kOXTMultimediaRecordFormatTypeInfo =

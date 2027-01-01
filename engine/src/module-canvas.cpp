@@ -1357,9 +1357,6 @@ void OXTCanvasTransformGetMatrixAsList(OXTCanvasTransformRef p_transform, OXTPro
 OXT_DLLEXPORT_DEF
 void OXTCanvasTransformSetMatrixAsList(OXTProperListRef p_matrix, OXTCanvasTransformRef &x_transform)
 {
-	bool t_success;
-	t_success = true;
-	
 	OXTGAffineTransform t_transform;
 	if (!OXTProperListToTransform(p_matrix, t_transform))
 		return;
@@ -2394,7 +2391,7 @@ static hash_t __OXTCanvasGradientHash(OXTValueRef p_value)
 	__OXTCanvasGradientImpl *t_gradient;
 	t_gradient = OXTCanvasGradientGet((OXTCanvasGradientRef)p_value);
 	// TODO - ask Mark how to combine hash values
-	return OXTHashInteger(t_gradient->mirror | (t_gradient->wrap < 1)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
+	return OXTHashInteger(t_gradient->mirror | (t_gradient->wrap << 1)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
 }
 
 static bool __OXTCanvasGradientDescribe(OXTValueRef p_value, OXTStringRef &r_string)
@@ -5818,7 +5815,7 @@ void OXTCanvasFillTextAligned(OXTStringRef p_text, integer_t p_halign, integer_t
 			t_x = t_rect . size . width - t_text_width;
 			break;
 		default:
-			OXTUnreachableReturn()
+			{ OXTUnreachable(); return; }
 	}
 	
 	int32_t t_y;
@@ -5834,7 +5831,7 @@ void OXTCanvasFillTextAligned(OXTStringRef p_text, integer_t p_halign, integer_t
 			t_y = t_rect . size . height - OXTFontGetDescent(t_font);
 			break;
 		default:
-			OXTUnreachableReturn()
+			{ OXTUnreachable(); return; }
 	}
 	
 	OXTCanvasApplyChanges(*OXTCanvasGet(p_canvas));
@@ -6737,9 +6734,6 @@ bool OXTSVGParseReal(const char *p_string, OXTRange &x_range, real64_t &r_real)
 	
 	if (!OXTSVGTryToParseRangeAsReal(p_string, x_range, &t_used, r_real))
 		return false;
-	
-	uindex_t t_next;
-	t_next = t_used.offset + t_used.length;
 	
 	x_range = OXTRangeSetMinimum(x_range, t_used.offset + t_used.length);
 	

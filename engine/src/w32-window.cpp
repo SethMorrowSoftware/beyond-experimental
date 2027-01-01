@@ -523,7 +523,7 @@ void OXTStack::sethints()
 	OXTStack *sptr = OXTDefaultStackGet() == this ? OXTTopStackGet() : OXTDefaultStackGet();
 	if (sptr != NULL && sptr != this && sptr->getw() != DNULL
 	        && GetWindowLongA((HWND)window->handle.window, 0) == 0)
-		SetWindowLongA((HWND)window->handle.window, 0, (LONG)sptr->getw()->handle.window);
+		SetWindowLongA((HWND)window->handle.window, 0, HandleToLong(sptr->getw()->handle.window));
 }
 
 bool OXTStack::view_platform_dirtyviewonresize() const

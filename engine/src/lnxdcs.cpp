@@ -496,6 +496,7 @@ Boolean OXTScreenDC::open()
                     gdk_colors_store(cmap, defs, gdk_visual_get_colormap_size(vis));
 #endif
                 }
+                [[fallthrough]];
                     
                 case GDK_VISUAL_GRAYSCALE:
                 {

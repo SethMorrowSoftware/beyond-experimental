@@ -1885,7 +1885,6 @@ void OXTParagraph::reverseselection()
 OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 {
 	Boolean isgroup = True;
-	Boolean found = False;
 	
 	// MW-2008-09-04: [[ Bug 7085 ]] Extending clicked links upwards should terminate
 	//   when we get to a block with different linkText.
@@ -1901,7 +1900,6 @@ OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 		// MW-2012-02-17: [[ SplitTextAttrs ]] Use the 'islink()' predicate rather than
 		//   checking directly.
 		isgroup = bptr -> islink() && bptr -> getlinktext() == t_link_text;
-		found |= isgroup;
 	}
 	if (!isgroup)
 		bptr = bptr->next();
@@ -1915,7 +1913,6 @@ OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 OXTBlock *OXTParagraph::extenddown(OXTBlock *bptr, findex_t &ei)
 {
 	Boolean isgroup = True;
-	Boolean found = False;
 	
 	// MW-2008-09-04: [[ Bug 7085 ]] Extending clicked links downwards should terminate
 	//   when we get to a block with different linkText.
@@ -1931,7 +1928,6 @@ OXTBlock *OXTParagraph::extenddown(OXTBlock *bptr, findex_t &ei)
 		// MW-2012-02-17: [[ SplitTextAttrs ]] Use the 'islink()' predicate rather than
 		//   checking directly.
 		isgroup = bptr -> islink() && bptr -> getlinktext() == t_link_text;
-		found |= isgroup;
 	}
 	if (!isgroup)
 		bptr = bptr->prev();

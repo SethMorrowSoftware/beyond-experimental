@@ -125,9 +125,6 @@ struct OXTGlyphRun
 
 bool OXTGlyphRunMake(const hb_glyph_info_t *p_infos, const hb_glyph_position_t *p_positions, uindex_t p_count, OXTGPoint &x_location, OXTGlyphRun& r_run)
 {
-	bool t_success;
-	t_success = true;
-
 	OXTAutoArray<uint16_t> t_glyphs;
 	OXTAutoArray<SkPoint> t_positions;
 
@@ -271,7 +268,7 @@ OXTHarfbuzzSkiaFace *OXTHarfbuzzGetFaceForSkiaTypeface(SkTypeface *p_typeface)
 		t_ft_face = SkTypeface_GetFTFace(p_typeface);
 
 		FT_Size t_ft_size;
-		/* UNCHECKED */ FT_Err_Ok == FT_New_Size(t_ft_face, &t_ft_size);
+		/* UNCHECKED */ FT_New_Size(t_ft_face, &t_ft_size);
 
 		hb_font_t *t_hb_ft_font;
 		t_hb_ft_font = OXTHarfbuzzCompatFontCreate(t_ft_face);
@@ -336,7 +333,7 @@ void OXTHarfbuzzUnlockFont(OXTHarfbuzzSkiaFace *p_face)
 	if (!p_face->locked)
 		return;
 
-	/* UNCHECKED */ FT_Err_Ok == FT_Activate_Size(p_face->ft_old_size);
+	/* UNCHECKED */ FT_Activate_Size(p_face->ft_old_size);
 	FT_Done_Face(p_face->ft_face);
 	p_face->locked = false;
 }

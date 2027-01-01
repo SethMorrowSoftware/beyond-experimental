@@ -64,7 +64,7 @@ class OXTExecContext
 public:
     OXTExecContext()
     {
-        memset(this, 0, sizeof(OXTExecContext));
+        memset(static_cast<void *>(this), 0, sizeof(OXTExecContext));
         m_itemdel = OXTValueRetain(kOXTCommaString);
         m_columndel = OXTValueRetain(kOXTTabString);
         m_rowdel = OXTValueRetain(kOXTLineEndString);
@@ -80,7 +80,7 @@ public:
     OXTExecContext(const OXTExecContext& p_ctxt)
         : m_stat(ES_NORMAL)
 	{
-        *this = p_ctxt;
+        *this = p_ctxt; // (the delimiters are counted below)
         OXTValueRetain(p_ctxt . m_itemdel);
         OXTValueRetain(p_ctxt . m_linedel);
         OXTValueRetain(p_ctxt . m_rowdel);
@@ -89,7 +89,7 @@ public:
 
     OXTExecContext(OXTObject *object, OXTHandlerlist *hlist, OXTHandler *handler)
     {
-        memset(this, 0, sizeof(OXTExecContext));
+        memset(static_cast<void *>(this), 0, sizeof(OXTExecContext));
         m_object . object = object;
         m_object . part_id = 0;
         m_hlist = hlist;
@@ -625,6 +625,9 @@ public:
     bool EvalExprAsStrictInt(OXTExpression *p_expr, Exec_errors p_error, integer_t& r_value);
     
 private:
+	// Only for the constructor that copies one, which counts the delimiters itself
+	OXTExecContext& operator=(const OXTExecContext&) = default;
+
 	// The small ones are kept small, and stand together: the engine's stack has a context
 	// for each handler that runs (OXT_NOT_DURING_CALLS, above).
 

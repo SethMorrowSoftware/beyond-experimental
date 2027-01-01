@@ -2449,9 +2449,6 @@ void OXTStack::SetTheme(OXTExecContext& ctxt, intenum_t p_theme)
 
 void OXTStack::GetShowInvisibleObjects(OXTExecContext &ctxt, bool *&r_show_invisibles)
 {
-	OXTStackObjectVisibility t_visibility;
-	t_visibility = gethiddenobjectvisibility();
-	
 	switch (gethiddenobjectvisibility())
 	{
 		case kOXTStackObjectVisibilityDefault:

@@ -199,24 +199,6 @@ static off_t search(off_t *I,u_char *old,off_t oldsize,
 	};
 }
 
-static void offtout(off_t x,u_char *buf)
-{
-	off_t y;
-
-	if(x<0) y=-x; else y=x;
-
-		buf[0]=y%256;y-=buf[0];
-	y=y/256;buf[1]=y%256;y-=buf[1];
-	y=y/256;buf[2]=y%256;y-=buf[2];
-	y=y/256;buf[3]=y%256;y-=buf[3];
-	y=y/256;buf[4]=y%256;y-=buf[4];
-	y=y/256;buf[5]=y%256;y-=buf[5];
-	y=y/256;buf[6]=y%256;y-=buf[6];
-	y=y/256;buf[7]=y%256;
-
-	if(x<0) buf[7]|=0x80;
-}
-
 static bool bsdiffmain(OXTBsDiffInputStream *p_old_file, OXTBsDiffInputStream *p_new_file, OXTBsDiffOutputStream *p_patch_file)
 {
 	u_char *old,*newp;
@@ -243,6 +225,9 @@ static bool bsdiffmain(OXTBsDiffInputStream *p_old_file, OXTBsDiffInputStream *p
     newp = NULL;
     db = NULL;
     eb = NULL;
+
+    // (search gives it, whenever there is anything to look for)
+    pos = 0;
 
 	/* Allocate oldsize+1 bytes instead of oldsize bytes to ensure
 		that we never try to malloc(0) and get a NULL pointer */

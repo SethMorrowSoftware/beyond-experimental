@@ -2572,23 +2572,11 @@ bool OXTCefBrowserBase::GetStringProperty(OXTBrowserProperty p_property, char *&
 
 bool OXTCefBrowserBase::SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value)
 {
-	switch (p_property)
-	{
-		default:
-			break;
-	}
-	
 	return true;
 }
 
 bool OXTCefBrowserBase::GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value)
 {
-	switch (p_property)
-	{
-		default:
-			break;
-	}
-	
 	return true;
 }
 

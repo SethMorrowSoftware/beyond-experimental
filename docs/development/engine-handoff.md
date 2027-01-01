@@ -53,7 +53,12 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 | Order | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
 | 1 | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands of the libraries and the IDE's own handlers get OXT names, and the old ones go on working | Its checks |
-| 2 | Not open yet: branch `claude/project-thread-hkkb1r` | Stage 1, first part: compiler warnings, and the faults that they showed | Nothing |
+| 2 | Written, not open yet: branch `claude/project-thread-hkkb1r` | Stage 1, second part: numbers that change their size or their sign | Nothing |
+| 3 | Written, not open yet: the same branch | Stage 1, third part: the fault finder, and what it found | The second part |
+
+The pull requests that went in before these are 79 (the engine's files have OXT names),
+82 (the script language is a library), 91 (the simple kinds of compiler warnings) and
+85 (the layers are the same on every system, and are checked on each).
 
 Merge with "Create a merge commit": `.git-blame-ignore-revs` names commits that only
 rename, and squashing would lose them.
@@ -67,19 +72,21 @@ average, from opened to merged.
 
 ### 1. No warnings, and a fault finder (about 5 pull requests; begun)
 
-* **First part, being written.** The compilers count a tab as four spaces, which ends about
-  half of the warnings. What nothing uses goes. A `switch` case that runs on into the next
-  says so. What can be a fault is read, one by one.
-* **Second part:** numbers of another size or sign (`-Wsign-compare`, C4267, C4018 and
-  C4305, about 550). Each needs a look: a size that does not fit is a fault, the rest is
-  a cast.
+* **First part:** the compilers count a tab as four spaces, which ended about half of the
+  warnings. What nothing uses is gone. A `switch` case that runs on into the next says so.
+  What could be a fault was read, one by one, and five were.
+* **Second part, written:** numbers of another size or sign (`-Wsign-compare`, C4267, C4018
+  and C4305, about 550), and calls that the systems and libraries call old. Linux and the
+  web build have no warning left with it. For Windows, the Mac and Android the first round
+  of checks says what is left.
 * **Then the list goes to 0** on every system, the list of accepted warnings is removed,
   and a warning is an error.
-* **The fault finder** is Clang's static analyzer (`clang++ --analyze`). A trial on 40 of
-  884 files took 23 seconds. It gave 12 reports that need reading, in `clipboard.cpp`,
-  `exec-interface-object.cpp`, `graphic.cpp` and `rtf.cpp` among them, and 33 of values
-  that nobody reads. It should run as the warnings do: a list of what is accepted, which
-  only gets shorter.
+* **The fault finder, written,** is Clang's static analyzer. A job of "Build (Linux)" runs
+  it over every file of ours. Everything that it found was read, and about 30 faults are
+  repaired. The rest is a list that only gets shorter: mostly ways that need a computer
+  without memory (stage 3 ends those), or that something else in the engine rules out.
+* **OpenSSL's old calls** (`RSA_*` in `oxtssl.cpp` and `deploy_sign.cpp`) move to stage 4:
+  they need the calls of OpenSSL 3 in their place, and tests with old keys first.
 
 ### 2. The stack window, and code that is there twice (about 10)
 

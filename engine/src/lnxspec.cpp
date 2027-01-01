@@ -51,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "handler.h"
 #include "util.h"
-#include "ports.cpp"
 #include "socket.h"
 #include "oxtssl.h"
 #include "securemode.h"

@@ -259,10 +259,6 @@ extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerModInteger(integer_t p
 
 extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealModReal(double p_left, double p_right, double& r_output)
 {
-    double n = 0.0;
-    n = p_left / p_right;
-    //if (n == OXTinfinity)
-    
     r_output = fmod(p_left, p_right);
 }
 
@@ -293,10 +289,6 @@ extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerWrapInteger(integer_t 
 
 extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealWrapReal(double p_left, double p_right, double& r_output)
 {
-    double n = 0.0;
-    n = p_left / p_right;
-    //if (n == OXTinfinity)
-    
     double t_y;
 	t_y = p_left > 0 ? p_right : -p_right;
 	if (p_left >= 0)

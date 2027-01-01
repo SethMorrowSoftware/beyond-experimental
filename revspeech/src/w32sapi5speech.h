@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __W32SAPI5SPEECH__
 #define __W32SAPI5SPEECH__
 
@@ -59,15 +63,8 @@ public:
 
 private:
 	bool bInited;
-	// Last Error Message
-	char m_strLastError[256];
-
 	// Process events to track speech output status
 	bool ProcessEvents(void);
-
-	// Internal Error Message
-	void Error( WCHAR* pText ){wcscpy((WCHAR *)m_strLastError, pText); };
-	void Error( WCHAR* pText, HRESULT hr){ sprintf(m_strLastError,"%s Error Code:0x%x", pText, hr); };
 
 	// Pointer to our tts voice	
 	CComPtr<ISpVoice> m_cpVoice;		

@@ -120,8 +120,6 @@ static const GtkOptionMenuProps default_props =
 
 static gint setup_widget_prototype(GtkWidget * widget)
 {
-	GtkStyle *newstyle ;
-	
 	if (!gProtoWindow)
 	{
 		gProtoWindow = gtk_window_new(GTK_WINDOW_POPUP);
@@ -463,14 +461,18 @@ moz_gtk_button_paint(GdkDrawable * drawable, GdkRectangle * rect,
     gtk_widget_set_state(widget, button_state);
 
     if (state->isDefault)
+    {
         GTK_WIDGET_SET_FLAGS(widget, GTK_HAS_DEFAULT);
+    }
 
     GTK_BUTTON(widget)->relief = relief;
 
     /* Some theme engines are troublesome in that gtk_paint_focus is a
        no-op on buttons and button-like widgets. They only listen to this flag. */
     if (state->focused && !state->disabled)
+    {
         GTK_WIDGET_SET_FLAGS(widget, GTK_HAS_FOCUS);
+    }
 
     if (!interior_focus && state->focused) {
         x += focus_width + focus_pad;
@@ -824,12 +826,9 @@ static gint
 moz_gtk_entry_frame_paint(GdkDrawable * drawable, GdkRectangle * rect,
                           GdkRectangle * cliprect, GtkWidgetState * state)
 {
-    GtkStateType bg_state = state->disabled ?
-                                GTK_STATE_INSENSITIVE : GTK_STATE_NORMAL;
     gint x, y, width = rect->width, height = rect->height;
     GtkStyle* style;
     gboolean interior_focus;
-    gboolean theme_honors_transparency = FALSE;
     gint focus_width;
 
 	GtkWidget *widget;
@@ -1441,7 +1440,7 @@ moz_gtk_tab_paint(GdkDrawable * drawable, GdkRectangle * rect,
 	                      ((flags & MOZ_GTK_TAB_SELECTED)
 	                       ? GTK_STATE_NORMAL
 	                       : GTK_STATE_ACTIVE),
-	                      GTK_SHADOW_OUT, cliprect, gTabWidget, "tab",
+	                      GTK_SHADOW_OUT, cliprect, gTabWidget, const_cast<gchar *>("tab"),
 	                      rect->x, rect->y, rect->width, rect->height,
 	                      t);
 
@@ -1473,7 +1472,7 @@ moz_gtk_tabpanels_paint(GdkDrawable * drawable, GdkRectangle * rect,
 
 
 	gtk_paint_box_gap(style, drawable, GTK_STATE_NORMAL, GTK_SHADOW_OUT,
-	                    cliprect, gTabWidget, "notebook",
+	                    cliprect, gTabWidget, const_cast<gchar *>("notebook"),
 	                    rect->x, rect->y,
 	                    rect->width, rect->height,
 	                    GTK_POS_TOP,

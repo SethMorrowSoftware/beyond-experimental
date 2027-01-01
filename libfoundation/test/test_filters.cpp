@@ -394,7 +394,9 @@ TEST(filters, urls)
 	// each character comes back, but for the return
 	for (int i = 1; i < 128; i++)
 		if (i != 13)
+		{
 			EXPECT_EQ(UrlDecoded(UrlEncoded(Bytes(3, char(i)))), Bytes(3, char(i))) << i;
+		}
 	EXPECT_EQ(UrlEncoded(""), "");
 	EXPECT_EQ(UrlDecoded(""), "");
 	EXPECT_EQ(UrlEncoded(Bytes(1000, '/')).size(), 3000u);

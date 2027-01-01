@@ -364,6 +364,7 @@ Boolean OXTControl::doubleup(uint2 which)
 		case T_POINTER:
 			// MW-2010-10-15: [[ Bug 9055 ]] Pass false here to prevent 'mouseUp' being sent.
 			end(false, false);
+			[[fallthrough]];
 		case T_BROWSE:
 			message_with_valueref_args(OXTM_mouse_double_up, OXTSTR("1"));
 			break;

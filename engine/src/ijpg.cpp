@@ -859,12 +859,14 @@ void OXTJPEGFreeDestManager(OXTJPEGDestManager *p_manager)
 
 bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
-	bool t_success = true;
+	// OXT-Beyond: a fault jumps back to the setjmp below, and only what is
+	// volatile is sure to be as it was then.
+	volatile bool t_success = true;
 
 	jpeg_compress_struct t_jpeg;
 	OXT_jpegerr t_err;
 
-	OXTJPEGDestManager *t_dest_mgr = nil;
+	OXTJPEGDestManager *t_new_dest_mgr = nil;
 	JSAMPROW t_row_buffer = nil;
 
 	OXTMemoryClear(&t_jpeg, sizeof(t_jpeg));
@@ -875,7 +877,9 @@ bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, I
 	// after it may have lost its value when a fault jumps back, and with it
 	// the memory to free.
 	if (t_success)
-		t_success = OXTJPEGCreateDestManager(p_stream, t_dest_mgr);
+		t_success = OXTJPEGCreateDestManager(p_stream, t_new_dest_mgr);
+
+	OXTJPEGDestManager *volatile t_dest_mgr = t_new_dest_mgr;
 
 	//Allocate array of pixel RGB values
 	if (t_success)

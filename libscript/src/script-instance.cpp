@@ -1634,6 +1634,7 @@ OXTScriptTryToBindForeignHandlerInInstanceInternal(OXTScriptInstanceRef p_instan
 												  OXTScriptForeignHandlerDefinition *p_handler,
 												  bool& r_bound)
 {
+	r_bound = false;
 	return __OXTScriptPrepareForeignFunction(p_instance,
 											p_handler,
 											&r_bound);
@@ -1840,9 +1841,6 @@ OXTScriptEvaluateHandlerInInstanceInternal(OXTScriptInstanceRef p_instance,
 		r_handler = p_instance->handlers[t_index] . value;
 		return true;
 	}
-	
-	OXTTypeInfoRef t_signature;
-	t_signature = p_instance->module->types[p_handler_def->type]->typeinfo;
 	
 	OXTAutoValueRefBase<OXTHandlerRef> t_handler;
 	if (!__OXTScriptInternalHandlerCreate(p_instance,

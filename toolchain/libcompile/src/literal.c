@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <ctype.h>
@@ -836,9 +837,9 @@ void DumpScopes(void)
             if (t_binding -> has_meaning)
 			{
 				if (t_binding -> namespace != NULL)
-	                fprintf(stderr, "[%d] %s.%s = %ld\n", t_depth, t_binding -> namespace -> token, t_binding -> name -> token, t_binding -> meaning);
+	                fprintf(stderr, "[%d] %s.%s = %" PRIdPTR "\n", t_depth, t_binding -> namespace -> token, t_binding -> name -> token, t_binding -> meaning);
 				else
-					fprintf(stderr, "[%d] %s = %ld\n", t_depth, t_binding -> name -> token, t_binding -> meaning);
+					fprintf(stderr, "[%d] %s = %" PRIdPTR "\n", t_depth, t_binding -> name -> token, t_binding -> meaning);
 			}
         t_depth += 1;
     }

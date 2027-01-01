@@ -77,10 +77,10 @@ template<typename A, void Method(OXTExecContext&, OXTPurchase *, A)> inline void
 #define OXTPurchasePropertyThunkSetBinaryString(mth) OXTPurchasePropertyThunkImp(mth, OXTDataRef)
 
 #define DEFINE_RW_STORE_PROPERTY(prop, type, module, tag) \
-{ prop, false, kOXTPropertyType##type, nil, (void *)OXTPurchasePropertyThunkGet##type(OXT##module##Get##tag), (void *)OXTPurchasePropertyThunkSet##type(OXT##module##Set##tag) },
+{ prop, false, kOXTPropertyType##type, nil, (void *)OXTPurchasePropertyThunkGet##type(OXT##module##Get##tag), (void *)OXTPurchasePropertyThunkSet##type(OXT##module##Set##tag), false, false, kOXTPropertyInfoChunkTypeNone },
 
 #define DEFINE_RO_STORE_PROPERTY(prop, type, module, tag) \
-{ prop, false, kOXTPropertyType##type, nil, (void *)OXTPurchasePropertyThunkGet##type(OXT##module##Get##tag), nil },
+{ prop, false, kOXTPropertyType##type, nil, (void *)OXTPurchasePropertyThunkGet##type(OXT##module##Get##tag), nil, false, false, kOXTPropertyInfoChunkTypeNone },
 
 ////////////////////////////////////////////////////////////////////////////////
 

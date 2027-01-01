@@ -894,9 +894,11 @@ OXTRectangle OXTGraphic::expand_minrect(const OXTRectangle &srect)
 		case F_CURVE:
 			if (getjoinstyle() == JoinMiter && m_stroke_miter_limit > 1)
 				t_linesize = (uint2)ceil(t_linesize * m_stroke_miter_limit);
+			[[fallthrough]];
 		case F_LINE:
 			if (getcapstyle() == CapProjecting)
 				t_linesize = OXTU_max(t_linesize, (uint2)ceil(t_linesize * 1.414213562));
+			[[fallthrough]];
 		case F_REGULAR:
 			if (flags & (F_START_ARROW | F_END_ARROW))
 				trect = OXTU_reduce_rect(srect, -get_arrow_size());
@@ -972,9 +974,11 @@ OXTRectangle OXTGraphic::reduce_minrect(const OXTRectangle &srect)
 		case F_POLYGON:
 			if (getjoinstyle() == JoinMiter && m_stroke_miter_limit > 1)
 				t_linesize = (uint2)ceil(t_linesize * m_stroke_miter_limit);
+			[[fallthrough]];
 		case F_LINE:
 			if (getcapstyle() == CapProjecting)
 				t_linesize = OXTU_max(t_linesize, (uint2)ceil(t_linesize * 1.414213562));
+			[[fallthrough]];
 		case F_REGULAR:
 			if (flags & (F_START_ARROW | F_END_ARROW))
 				trect = OXTU_reduce_rect(srect, get_arrow_size());
@@ -1399,21 +1403,19 @@ void OXTGraphic::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, b
 		int2 centerx = trect.x + leftmargin + ((trect.width - leftmargin - rightmargin) >> 1);
 		int2 centery = trect.y + topmargin + ((trect.height - topmargin - bottommargin) >> 1);
 
-        coord_t sx, sy, theight;
+        coord_t sx, sy;
         if (nlines == 1)
         {
             // Centre things on the middle of the ascent. OXT-Beyond: Half a pixel is rounded
             // down the page beside the window's edges too, where 'roundf' goes up.
             sx = trect.x + leftmargin + borderwidth - DEFAULT_BORDER;
             sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);
-            theight = fascent;
         }
         else
         {
             // Centre things by centring the bounding box of the text
             sx = trect.x + leftmargin + borderwidth - DEFAULT_BORDER;
             sy = centery - (nlines * fheight / 2) + fleading/2 + fascent;
-            theight = nlines * fheight;
         }
         
 		uint2 i;

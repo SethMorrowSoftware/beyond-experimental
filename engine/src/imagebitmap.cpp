@@ -494,20 +494,13 @@ typedef struct _OXTimagehash
 
 void OXTImageFreeHashTable(OXTimagehash **hashtable)
 {
-	uint2 filled = 0;
-	uint2 maxdepth = 0;
 	uint2 i;
 	for (i = 0 ; i < COLOR_HASH_SIZE ; i++)
 		if (hashtable[i] != NULL)
 		{
-			filled++;
 			OXTimagehash *hashentry = hashtable[i];
-			uint2 depth = 0;
 			while (hashentry != NULL)
 			{
-				depth++;
-				if (depth > maxdepth)
-					maxdepth = depth;
 				OXTimagehash *tentry = hashentry;
 				hashentry = hashentry->next;
 				// OXT-Beyond: (OXTMemoryNew in OXTImageConvertBitmapToIndexed)

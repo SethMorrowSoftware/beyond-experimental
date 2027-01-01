@@ -67,13 +67,4 @@ void OXTWindowsFindOSVersion(void)
 			}
 		}
 	}
-	else
-	{
-		// Fallback to GetVersionExA if RtlGetVersion is not available (unlikely)
-		OSVERSIONINFOA osv;
-		memset(&osv, 0, sizeof(OSVERSIONINFOA));
-		osv.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
-		GetVersionExA(&osv);
-		s_os_version = OXTOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
-	}
 }

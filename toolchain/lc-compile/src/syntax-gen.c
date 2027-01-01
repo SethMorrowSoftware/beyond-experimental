@@ -14,6 +14,11 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
@@ -638,29 +643,29 @@ static void PrintSyntaxNode(SyntaxNodeRef p_node)
         {
             const char *t_string;
             GetStringOfNameLiteral(p_node -> descent . rule, &t_string);
-            printf("<%ld:%s>", p_node -> descent . index, t_string);
+            printf("<%" PRIdPTR ":%s>", p_node -> descent . index, t_string);
         }
         break;
         case kSyntaxNodeKindBooleanMark:
         {
-            printf("<%ld=%s>", p_node -> boolean_mark . index, p_node -> boolean_mark . value ? "true" : "false");
+            printf("<%" PRIdPTR "=%s>", p_node -> boolean_mark . index, p_node -> boolean_mark . value ? "true" : "false");
         }
         break;
         case kSyntaxNodeKindIntegerMark:
         {
-            printf("<%ld=%ld>", p_node -> boolean_mark . index, p_node -> integer_mark . value);
+            printf("<%" PRIdPTR "=%" PRIdPTR ">", p_node -> boolean_mark . index, p_node -> integer_mark . value);
         }
         break;
         case kSyntaxNodeKindRealMark:
         {
-            printf("<%ld=%lf>", p_node -> boolean_mark . index, p_node -> real_mark . value);
+            printf("<%" PRIdPTR "=%lf>", p_node -> boolean_mark . index, p_node -> real_mark . value);
         }
         break;
         case kSyntaxNodeKindStringMark:
         {
             const char *t_string;
             GetStringOfNameLiteral(p_node -> string_mark . value, &t_string);
-            printf("<%ld=%s>", p_node -> boolean_mark . index, t_string);
+            printf("<%" PRIdPTR "=%s>", p_node -> boolean_mark . index, t_string);
         }
         break;
         case kSyntaxNodeKindConcatenate:
@@ -1249,7 +1254,7 @@ static void GenerateSyntaxRuleTerm(SyntaxNodeRef p_node, struct SyntaxNodeMark *
                     fprintf(s_output, "%s", t_string);
                 if (p_node -> descent . index != -1)
                 {
-                    fprintf(s_output, "(-> Mark%ld)", p_node -> descent . index);
+                    fprintf(s_output, "(-> Mark%" PRIdPTR ")", p_node -> descent . index);
                     SetSyntaxNodeMarkAsUsed(p_marks, p_mark_count, p_node -> descent . index, NULL);
                 }
             }
@@ -1270,7 +1275,7 @@ static void GenerateSyntaxRuleTerm(SyntaxNodeRef p_node, struct SyntaxNodeMark *
             {
                 if (i != 0)
                     fprintf(s_output, ", ");
-                fprintf(s_output, "Mark%ld", p_node -> marks[i] . index);
+                fprintf(s_output, "Mark%" PRIdPTR, p_node -> marks[i] . index);
                 SetSyntaxNodeMarkAsUsed(p_marks, p_mark_count, p_node -> marks[i] . index, NULL);
             }
             fprintf(s_output, ")");
@@ -1345,7 +1350,7 @@ static void GenerateSyntaxRuleSubHeader(SyntaxNodeRef p_node, SyntaxRuleKind p_k
             {
                 if (i != 0)
                     fprintf(s_output, ", ");
-                fprintf(s_output, "Mark%ld", p_node -> marks[i] . index);
+                fprintf(s_output, "Mark%" PRIdPTR, p_node -> marks[i] . index);
             }
         }
         else
@@ -1353,7 +1358,7 @@ static void GenerateSyntaxRuleSubHeader(SyntaxNodeRef p_node, SyntaxRuleKind p_k
             int i;
 			fprintf(s_output, "invoke(Position, Invoke, ");
             for(i = 0; i < p_node -> mark_count; i++)
-                fprintf(s_output, "expressionlist(Mark%ld, ", p_node -> marks[i] . index);
+                fprintf(s_output, "expressionlist(Mark%" PRIdPTR ", ", p_node -> marks[i] . index);
             fprintf(s_output, "nil");
             for(i = 0; i < p_node -> mark_count; i++)
                 fprintf(s_output, ")");
@@ -1371,7 +1376,7 @@ static void GenerateSyntaxRuleExplicitAndUnusedMarks(SyntaxNodeRef p_node)
     for(i = 0; i < p_node -> mark_count; i++)
     {
         if (p_node -> marks[i] . used == 0)
-            fprintf(s_output, "    where(EXPRESSION'nil -> Mark%ld)\n", p_node -> marks[i] . index);
+            fprintf(s_output, "    where(EXPRESSION'nil -> Mark%" PRIdPTR ")\n", p_node -> marks[i] . index);
         else if (p_node -> marks[i] . value != NULL)
         {
             if (t_has_pos == 0)
@@ -1381,7 +1386,7 @@ static void GenerateSyntaxRuleExplicitAndUnusedMarks(SyntaxNodeRef p_node)
             }
             if (p_node -> marks[i] . value -> kind == kSyntaxNodeKindRealMark)
             {
-                fprintf(s_output, "    MakeDoubleLiteral(\"%.18lf\" -> Mark%ldValue)\n", p_node -> marks[i] . value -> real_mark . value, p_node -> marks[i] . index);
+                fprintf(s_output, "    MakeDoubleLiteral(\"%.18lf\" -> Mark%" PRIdPTR "Value)\n", p_node -> marks[i] . value -> real_mark . value, p_node -> marks[i] . index);
             }
             fprintf(s_output, "    where(");
             switch(p_node -> marks[i] . value -> kind)
@@ -1391,12 +1396,12 @@ static void GenerateSyntaxRuleExplicitAndUnusedMarks(SyntaxNodeRef p_node)
                     break;
                 case kSyntaxNodeKindIntegerMark:
                     if (p_node -> marks[i] . value -> integer_mark . value < 0)
-                        fprintf(s_output, "EXPRESSION'integer(UndefinedPosition, %ld)", p_node -> marks[i] . value -> integer_mark . value);
+                        fprintf(s_output, "EXPRESSION'integer(UndefinedPosition, %" PRIdPTR ")", p_node -> marks[i] . value -> integer_mark . value);
                     else
-                        fprintf(s_output, "EXPRESSION'unsignedinteger(UndefinedPosition, %lu)", (uintptr_t)p_node -> marks[i] . value -> integer_mark . value);
+                        fprintf(s_output, "EXPRESSION'unsignedinteger(UndefinedPosition, %" PRIuPTR ")", (uintptr_t)p_node -> marks[i] . value -> integer_mark . value);
                     break;
                 case kSyntaxNodeKindRealMark:
-                    fprintf(s_output, "EXPRESSION'real(UndefinedPosition, Mark%ldValue)", p_node -> marks[i] . index);
+                    fprintf(s_output, "EXPRESSION'real(UndefinedPosition, Mark%" PRIdPTR "Value)", p_node -> marks[i] . index);
                     break;
                 case kSyntaxNodeKindStringMark:
                     {
@@ -1409,7 +1414,7 @@ static void GenerateSyntaxRuleExplicitAndUnusedMarks(SyntaxNodeRef p_node)
                     assert(0);
                     break;
             }
-            fprintf(s_output, " -> Mark%ld)\n", p_node -> marks[i] . index);
+            fprintf(s_output, " -> Mark%" PRIdPTR ")\n", p_node -> marks[i] . index);
         }
             
     }
@@ -1421,10 +1426,10 @@ static void GenerateSyntaxRuleConstructor(SyntaxNodeRef p_node, SyntaxRuleRef p_
     {
         int i;
 		static const char *s_calls[] = { "PushOperatorExpressionPrefix", "PushOperatorExpressionPostfix", "PushOperatorExpressionLeftBinary", "PushOperatorExpressionRightBinary", "PushOperatorExpressionNeutralBinary" };
-        fprintf(s_output, "    %s(Position, %ld, %d -> Sentinal)\n", s_calls[p_rule -> kind - kSyntaxRuleKindPrefixOperator],
+        fprintf(s_output, "    %s(Position, %" PRIdPTR ", %d -> Sentinal)\n", s_calls[p_rule -> kind - kSyntaxRuleKindPrefixOperator],
                 p_rule -> precedence, p_node -> concrete_rule);
         for(i = 0; i < p_node -> mark_count; i++)
-            fprintf(s_output, "    PushOperatorExpressionArgument(Mark%ld -> _)\n", p_node -> marks[i] . index);
+            fprintf(s_output, "    PushOperatorExpressionArgument(Mark%" PRIdPTR " -> _)\n", p_node -> marks[i] . index);
     }
     else if (p_rule != NULL)
     {
@@ -1610,7 +1615,7 @@ static void GenerateInvokeMethodArg(SyntaxArgumentRef p_arg)
         return;
     }
     
-    fprintf(s_output, "invokesignature(%s, %ld, ", s_invoke_modes[p_arg -> mode], p_arg -> index);
+    fprintf(s_output, "invokesignature(%s, %" PRIdPTR ", ", s_invoke_modes[p_arg -> mode], p_arg -> index);
     GenerateInvokeMethodArg(p_arg -> next);
     fprintf(s_output, ")");
 }
@@ -1639,7 +1644,7 @@ static void GenerateInvokeMethodList(int p_index, int p_method_index, SyntaxMeth
         fprintf(s_output, "    MakeCustomInvokeMethodArgs%d(", t_arity);
         for(t_arg = p_method -> arguments; t_arg != NULL; t_arg = t_arg -> next)
         {
-            fprintf(s_output, "%s, %ld", s_invoke_modes[t_arg -> mode], t_arg -> index);
+            fprintf(s_output, "%s, %" PRIdPTR, s_invoke_modes[t_arg -> mode], t_arg -> index);
             if (t_arg -> next != NULL)
                 fprintf(s_output, ", ");
         }
@@ -1803,7 +1808,8 @@ void GenerateSyntaxRules(void)
         while(!feof(t_template))
         {
             size_t t_length = 0;
-            fgets(t_line, 128, t_template);
+            if (fgets(t_line, 128, t_template) == NULL)
+                break;
             t_length = strlen(t_line);
             
             if (t_length > 8 && strncmp(t_line, "'module'", 8) == 0)
@@ -1889,7 +1895,7 @@ void PrintSyntaxMethod(SyntaxMethodRef self)
     {
         if (t_arg != self -> arguments)
             printf(", ");
-        printf("%s %ld", t_arg -> mode == 0 ? "in" : t_arg -> mode == 1 ? "out" : "inout", t_arg -> index);
+        printf("%s %" PRIdPTR, t_arg -> mode == 0 ? "in" : t_arg -> mode == 1 ? "out" : "inout", t_arg -> index);
         
         {
             printf(" {");

@@ -617,7 +617,7 @@ void OXTImage::magredrawrect(OXTContext *dest_context, const OXTRectangle &drect
 		
 		// Render the scanline into the destination context.
 		OXTImageDescriptor t_image;
-		memset(&t_image, 0, sizeof(OXTImageDescriptor));
+		memset(static_cast<void *>(&t_image), 0, sizeof(OXTImageDescriptor));
 		t_image . image = t_line_img;
 
 		dest_context -> drawimage(t_image, 0, 0, linewidth, kMagnification, 0, dy);

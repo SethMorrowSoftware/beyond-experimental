@@ -115,7 +115,7 @@ const char *OXTCefWin32GetExternalPath(void)
 bool OXTCefPlatformCreateBrowser(int p_window_id, OXTCefBrowserBase *&r_browser)
 {
 	OXTCefWin32Browser *t_browser;
-	t_browser = new (nothrow) OXTCefWin32Browser((HWND)p_window_id);
+	t_browser = new (nothrow) OXTCefWin32Browser((HWND)(intptr_t)p_window_id);
 
 	if (t_browser == nil)
 		return false;

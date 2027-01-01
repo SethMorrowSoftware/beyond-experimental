@@ -1156,11 +1156,6 @@ static bool _aggregate_query_prim_type(OXTForeignPrimitiveType p_type, OXTTypeIn
     return true;
 }
 
-static bool _aggregate_initialize(void *contents)
-{
-    return true;
-}
-
 static void _aggregate_finalize(void *contents)
 {
 }

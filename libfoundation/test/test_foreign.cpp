@@ -63,7 +63,9 @@ void check_describe(OXTTypeInfoRef p_type_info, T p_value, const char *p_format_
     OXTAutoStringRef t_description;
     EXPECT_TRUE(OXTValueCopyDescription(*t_boxed_value, &t_description));
     if (t_description.IsSet())
+    {
         EXPECT_STREQ(OXTStringGetCString(*t_description), t_format);
+    }
 }
     
 template<typename T, typename U, typename W = T>
@@ -74,7 +76,9 @@ void check_export(OXTTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value
     OXTAutoForeignValueRef t_boxed_value;
     EXPECT_TRUE(OXTForeignValueExport(p_type_info, *t_bridge_value, &t_boxed_value));
     if (t_boxed_value.IsSet())
+    {
         EXPECT_EQ(*static_cast<T *>(OXTForeignValueGetContentsPtr(*t_boxed_value)), p_value);
+    }
 }
 
 void check_integral_export_overflow(OXTTypeInfoRef p_type_info, OXTTypeInfoRef p_err_type_info, int64_t p_value)
@@ -131,7 +135,9 @@ void check_import_raw(OXTTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_v
     OXTAutoValueRef t_imported_value;
     EXPECT_TRUE(t_desc->doimport(t_desc, &p_value, false, &t_imported_value));
     if (t_imported_value.IsSet())
+    {
         EXPECT_TRUE(OXTValueIsEqualTo(*t_imported_value, *t_bridge_value));
+    }
 }
 
 template<typename T>

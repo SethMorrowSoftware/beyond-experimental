@@ -548,7 +548,7 @@ void OXTWidget::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bo
             if (t_success)
             {
                 OXTImageDescriptor t_descriptor;
-                memset(&t_descriptor, 0, sizeof(OXTImageDescriptor));
+                memset(static_cast<void *>(&t_descriptor), 0, sizeof(OXTImageDescriptor));
                 t_descriptor . image = t_image;
                 t_descriptor . x_scale = t_descriptor . y_scale = 1.0;
                 dc -> drawimage(t_descriptor, 0, 0, dirty . width, dirty . height, dirty . x, dirty . y);

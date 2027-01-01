@@ -3249,6 +3249,7 @@ void OXTInterfaceExecClone(OXTExecContext& ctxt, OXTObject *p_target, OXTStringR
 			t_object = nil;
 			break;
 		}
+		[[fallthrough]];
 	case CT_BUTTON:
 	case CT_FIELD:
 	case CT_IMAGE:

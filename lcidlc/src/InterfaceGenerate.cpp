@@ -50,34 +50,6 @@ static const char *name_to_cname(NameRef p_type)
 	return s_buffer;
 }
 
-static const char *type_to_cstring(NameRef p_type, bool p_is_ref)
-{
-	if (NameEqualToCString(p_type, "boolean"))
-		return "bool";
-	else if (NameEqualToCString(p_type, "c-string"))
-		return p_is_ref ? "char *" : "const char *";
-	else if (NameEqualToCString(p_type, "c-data"))
-		return "LCBytes";
-	else if (NameEqualToCString(p_type, "lc-array"))
-		return p_is_ref ? "LCArrayRef" : "const LCArrayRef";
-	else if (NameEqualToCString(p_type, "integer"))
-		return "int";
-	else if (NameEqualToCString(p_type, "real"))
-		return "double";
-	else if (NameEqualToCString(p_type, "objc-string"))
-		return "NSString*";
-	else if (NameEqualToCString(p_type, "objc-number"))
-		return "NSNumber*";
-	else if (NameEqualToCString(p_type, "objc-data"))
-		return "NSData*";
-	else if (NameEqualToCString(p_type, "objc-array"))
-		return "NSArray*";
-	else if (NameEqualToCString(p_type, "objc-dictionary"))
-		return "NSDictionary*";
-		
-	return "int";
-}
-
 static NativeType map_native_type(HandlerMapping p_mapping, NameRef p_type)
 {
 	if (NameEqualToCString(p_type, "string"))
@@ -688,47 +660,11 @@ static bool InterfaceGenerateImports(InterfaceRef self, CoderRef p_coder)
 	const char *t_extern;
 	t_extern = InterfaceGetExternPrefix(self);
 	
-	const char *t_reference;
-	t_reference = InterfaceGetReferenceSuffix(self);
-	
 	if (self -> startup_hook != nil)
 		CoderWriteLine(p_coder, "%s bool %s(void);", t_extern, NameGetCString(self -> startup_hook));
 	if (self -> shutdown_hook != nil)
 		CoderWriteLine(p_coder, "%s void %s(void);", t_extern, NameGetCString(self -> shutdown_hook));
 		
-#if NOT_USED
-	for(uint32_t i = 0; i < self -> handler_count; i++)
-		for(uint32_t j = 0; j < self -> handlers[i] . variant_count; j++)
-		{
-			HandlerVariant *t_variant;
-			t_variant = &self -> handlers[i] . variants[j];
-			
-			const char *t_return_type;
-			if (t_variant -> return_type == nil || t_variant -> return_type_indirect)
-				t_return_type = "void";
-			else
-				t_return_type = type_to_cstring(t_variant -> return_type, true);
-			CoderWrite(p_coder, "%s %s %s(", t_extern, t_return_type, NameGetCString(t_variant -> binding));
-			
-			if (t_variant -> parameter_count != 0)
-			{
-				for(uint32_t k = 0; k < t_variant -> parameter_count; k++)
-				{
-					if (k > 0)
-						CoderWrite(p_coder, ", ");
-					CoderWrite(p_coder, "%s", type_to_cstring(t_variant -> parameters[k] . type, t_variant -> parameters[k] . mode != kParameterTypeIn));
-					if (t_variant -> parameters[k] . mode != kParameterTypeIn)
-						CoderWrite(p_coder, "%s", t_reference);
-				}
-			}
-			else if (t_variant -> return_type_indirect)
-				CoderWrite(p_coder, "%s%s", type_to_cstring(t_variant -> return_type, true), t_reference);
-			else
-				CoderWrite(p_coder, "void");
-			
-			CoderWriteLine(p_coder, ");");
-		}
-#endif
 		
 	return true;
 }
@@ -1215,8 +1151,6 @@ static void map_parameter(InterfaceRef self, HandlerMapping p_mapping, HandlerPa
 
 static void InterfaceGenerateVariant(InterfaceRef self, CoderRef p_coder, Handler *p_handler, HandlerVariant *p_variant, HandlerMapping p_mapping)
 {
-	Handler *t_handler;
-	t_handler = p_handler;
 	
 	HandlerVariant *t_variant;
 	t_variant = p_variant;

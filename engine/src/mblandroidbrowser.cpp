@@ -326,7 +326,6 @@ void OXTAndroidBrowserControl::ExecExecute(OXTExecContext& ctxt, OXTStringRef p_
 
 bool OXTAndroidBrowserControl::ExecuteJavaScript(OXTStringRef p_script, OXTStringRef& r_result)
 {
-    char *t_result = nil;
     if (!OXTStringIsEmpty(s_js_tag))
         return false;
     

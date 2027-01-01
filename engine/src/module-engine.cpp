@@ -359,9 +359,7 @@ void OXTEngineDoPostToObjectWithArguments(OXTStringRef p_message, OXTObject *p_o
     
     OXTExecContext ctxt(OXTDefaultStackGet(), nil, nil);
     OXTParameter *t_params;
-    OXTValueRef t_result;
     t_params = nil;
-    t_result = nil;
     
     if (!OXTEngineConvertToScriptParameters(ctxt, p_arguments, t_params))
         return;

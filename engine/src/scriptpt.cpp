@@ -360,8 +360,8 @@ OXTNameRef OXTScriptPoint::gettoken_nameref(void)
         if (m_text_value != nil)
             t_string_token = m_text_value;
         else
-        /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kOXTStringEncodingUTF16, false, &t_string_token);
-		/* UNCHECKED */ OXTNameCreate(*t_string_token, token_nameref);
+            /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kOXTStringEncodingUTF16, false, &t_string_token);
+        /* UNCHECKED */ OXTNameCreate(*t_string_token, token_nameref);
     }
 	return token_nameref;
 }
@@ -2103,6 +2103,7 @@ Parse_stat OXTScriptPoint::parseexp(Boolean single, Boolean items,
 				case TT_LPAREN:
 					depth++;
 					litems = True;
+					[[fallthrough]];
 				case TT_UNOP:
 					newfact = OXTN_new_operator(te->which);
 					if ((pstat = newfact->parse(*this, doingthe)) == PS_ERROR)
@@ -2148,6 +2149,7 @@ Parse_stat OXTScriptPoint::parseexp(Boolean single, Boolean items,
 						needfact = True;
 						break;
 					}
+					[[fallthrough]];
 				case TT_BINOP:
 					if (needfact)
 					{

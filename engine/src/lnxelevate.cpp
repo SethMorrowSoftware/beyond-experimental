@@ -397,13 +397,11 @@ int OXTSystemElevatedMain(int argc, char* argv[])
 		return -1;
 
 	// Swap the input fifo into stdin
-	close(0);
-	dup(t_input_fifo);
+	dup2(t_input_fifo, 0);
 	close(t_input_fifo);
 
 	// Swap the output fifo into stdout
-	close(1);
-	dup(t_output_fifo);
+	dup2(t_output_fifo, 1);
 	close(t_output_fifo);
 
 	// Here we are in the child, so we can send our pid along

@@ -55,8 +55,6 @@ extern "C" void stream_read(png_structp png_ptr, png_bytep data, png_size_t leng
 {
 	IO_handle t_stream = (IO_handle)png_get_io_ptr(png_ptr);
 
-	uint4 t_length;
-	t_length = length;
 	if (IO_read(data, length, t_stream) != IO_NORMAL)
 		png_error(png_ptr, (char *)"pnglib read error");
 }
@@ -113,7 +111,9 @@ OXTPNGImageLoader::~OXTPNGImageLoader()
 
 bool OXTPNGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
-	bool t_success = true;
+	// OXT-Beyond: a fault jumps back to the setjmp below, and only what is
+	// volatile is sure to be as it was then.
+	volatile bool t_success = true;
 	
 	t_success = nil != (m_png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL));
 
@@ -376,7 +376,7 @@ static void parsemetadata(png_structp png_ptr, png_infop info_ptr, OXTImageMetad
 
 bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written)
 {
-	bool t_success = true;
+	volatile bool t_success = true;
 
 	OXTPNGWriteContext t_context;
 	t_context.stream = p_stream;
@@ -384,11 +384,8 @@ bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_met
 
 	png_structp t_png_ptr = nil;
 	png_infop t_info_ptr = nil;
-	png_color *t_png_palette = nil;
-	png_byte *t_png_transparency = nil;
-
-	png_bytep t_data_ptr = nil;
-	uindex_t t_stride = 0;
+	png_color *t_new_palette = nil;
+	png_byte *t_new_transparency = nil;
 
 	/*init png stuff*/
 	if (t_success)
@@ -405,28 +402,31 @@ bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_met
 	// as a local variable set after it may have lost its value when a fault
 	// jumps back, and with it the memory to free.
 	if (t_success)
-		t_success = OXTMemoryNewArray(p_indexed->palette_size, t_png_palette);
+		t_success = OXTMemoryNewArray(p_indexed->palette_size, t_new_palette);
 
 	/*create palette for 8 bit*/
 	if (t_success)
 	{
 		for (uindex_t i = 0; i < p_indexed->palette_size ; i++)
 		{
-			t_png_palette[i].red   = p_indexed->palette[i].red >> 8;
-			t_png_palette[i].green = p_indexed->palette[i].green >> 8;
-			t_png_palette[i].blue  = p_indexed->palette[i].blue >> 8;
+			t_new_palette[i].red   = p_indexed->palette[i].red >> 8;
+			t_new_palette[i].green = p_indexed->palette[i].green >> 8;
+			t_new_palette[i].blue  = p_indexed->palette[i].blue >> 8;
 		}
 	}
 
 	if (t_success && OXTImageIndexedBitmapHasTransparency(p_indexed))
 	{
-		t_success = OXTMemoryAllocate(p_indexed->palette_size, t_png_transparency);
+		t_success = OXTMemoryAllocate(p_indexed->palette_size, t_new_transparency);
 		if (t_success)
 		{
-			memset(t_png_transparency, 0xFF, p_indexed->palette_size);
-			t_png_transparency[p_indexed->transparent_index] = 0x00;
+			memset(t_new_transparency, 0xFF, p_indexed->palette_size);
+			t_new_transparency[p_indexed->transparent_index] = 0x00;
 		}
 	}
+
+	png_color *volatile t_png_palette = t_new_palette;
+	png_byte *volatile t_png_transparency = t_new_transparency;
 
 	/*in case of png error*/
 	if (t_success)
@@ -461,12 +461,8 @@ bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_met
 
 	if (t_success)
 	{
-		t_data_ptr = (png_bytep)p_indexed->data;
-		t_stride = p_indexed->stride;
-	}
-
-	if (t_success)
-	{
+		png_bytep t_data_ptr = (png_bytep)p_indexed->data;
+		uindex_t t_stride = p_indexed->stride;
 		for (uindex_t i = 0; i < p_indexed->height; i++)
 		{
 			png_write_row(t_png_ptr, t_data_ptr);
@@ -500,8 +496,6 @@ bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, I
 
 	png_structp t_png_ptr = nil;
 	png_infop t_info_ptr = nil;
-	png_bytep t_data_ptr = nil;
-	uindex_t t_stride = 0;
 
 	OXTImageIndexedBitmap *t_indexed = nil;
 	if (OXTImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
@@ -559,12 +553,8 @@ bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, I
 
 	if (t_success)
 	{
-		t_data_ptr = (png_bytep)p_bitmap->data;
-		t_stride = p_bitmap->stride;
-	}
-
-	if (t_success)
-	{
+		png_bytep t_data_ptr = (png_bytep)p_bitmap->data;
+		uindex_t t_stride = p_bitmap->stride;
 		for (uindex_t i = 0; i < p_bitmap->height; i++)
 		{
 			png_write_row(t_png_ptr, t_data_ptr);

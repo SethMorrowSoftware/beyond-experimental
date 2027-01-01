@@ -347,7 +347,7 @@ bool OXTTileCacheOpenGLCompositor_AllocateTile(void *p_context, int32_t p_size, 
 			OXTLog("glTextSubImage2D(x,x,%d,%d,%d,%d,...) returned error 0x%X", t_x * self -> tile_size, t_y * self -> tile_size, self -> tile_size, self -> tile_size, t_error);
 
 		// Set the tile id.
-		t_tile = (void *)t_tile_id;
+		t_tile = (void *)(uintptr_t)t_tile_id;
 	}
 	
 	if (t_data != p_bits)

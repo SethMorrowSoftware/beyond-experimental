@@ -575,6 +575,7 @@ public:
 			case VTYPE_DICTIONARY:
 			case VTYPE_LIST:
 			case VTYPE_INVALID:
+			default:
 				break;
 		}
 
@@ -1657,13 +1658,10 @@ int OXTCefBrowserBase::GetVScroll(void)
 {
 	// property available through JavaScript
 
-	bool t_success;
-	t_success = true;
-
 	int t_int_value;
 	t_int_value = 0;
 
-	t_success = EvalJavaScript("document.body.scrollTop", t_int_value);
+	/* UNCHECKED */ EvalJavaScript("document.body.scrollTop", t_int_value);
 
 	return t_int_value;
 }
@@ -1692,13 +1690,10 @@ int OXTCefBrowserBase::GetHScroll(void)
 {
 	// property available through JavaScript
 
-	bool t_success;
-	t_success = true;
-
 	int t_int_value;
 	t_int_value = 0;
 
-	t_success = EvalJavaScript("document.body.scrollLeft", t_int_value);
+	/* UNCHECKED */ EvalJavaScript("document.body.scrollLeft", t_int_value);
 
 	return t_int_value;
 }
@@ -1802,13 +1797,10 @@ int OXTCefBrowserBase::GetFormattedHeight(void)
 {
 	// property available through JavaScript
 
-	bool t_success;
-	t_success = true;
-
 	int t_int_value;
 	t_int_value = 0;
 
-	t_success = EvalJavaScript("document.body.scrollHeight", t_int_value);
+	/* UNCHECKED */ EvalJavaScript("document.body.scrollHeight", t_int_value);
 
 	return t_int_value;
 }
@@ -1817,13 +1809,10 @@ int OXTCefBrowserBase::GetFormattedWidth(void)
 {
 	// property available through JavaScript
 
-	bool t_success;
-	t_success = true;
-
 	int t_int_value;
 	t_int_value = 0;
 
-	t_success = EvalJavaScript("document.body.scrollWidth", t_int_value);
+	/* UNCHECKED */ EvalJavaScript("document.body.scrollWidth", t_int_value);
 
 	return t_int_value;
 }

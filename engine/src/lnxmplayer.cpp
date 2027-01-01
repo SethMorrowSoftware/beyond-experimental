@@ -34,7 +34,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "util.h"
 #include "globals.h"
-#include "ports.cpp"
 
 #include "lnxdc.h"
 #include "lnxmplayer.h"
@@ -94,7 +93,6 @@ void handler(int sig)
 bool FileExists(char * p_filename) 
 {
 	struct stat64 stFileInfo;
-	bool blnReturn;
 	int intStat;
 
 	intStat = stat64(p_filename,&stFileInfo);
@@ -231,18 +229,15 @@ bool MPlayer::launch_player(void)
 	{
 		// Remap the childs STDIN to the READ end of the parents write pipe!
 		close(m_pfd_write[WRITE]);
-		close(0);
-		dup(m_pfd_write[READ]);
+		dup2(m_pfd_write[READ], 0);
 		close(m_pfd_write[READ]); 
 		
 		// Remap the childs STDERR to the WRITE end of the parents read pipe!
-		close(2);
-		dup(m_pfd_read[WRITE]);
+		dup2(m_pfd_read[WRITE], 2);
 
 		// Remap the childs STDOUT to the WRITE end of the parents read pipe!
 		close(m_pfd_read[READ]);
-		close(1);
-		dup(m_pfd_read[WRITE]);
+		dup2(m_pfd_read[WRITE], 1);
 		close(m_pfd_read[WRITE]);
 		
 		char t_widbuf[20];
@@ -434,8 +429,10 @@ void MPlayer::write_command (OXTStringRef p_cmd )
 	OXTAutoStringRefAsCString t_cstring;
 	if (t_cstring.Lock(p_cmd))
 	{
-		write(m_pfd_write[WRITE], *t_cstring, t_cstring.Size());
-		write(m_pfd_write[WRITE], "\n", 1);
+		// (An mplayer that has ended takes none, which is seen when it is waited for.)
+		if (write(m_pfd_write[WRITE], *t_cstring, t_cstring.Size()) == -1 ||
+			write(m_pfd_write[WRITE], "\n", 1) == -1)
+			return;
 	}
 }
 

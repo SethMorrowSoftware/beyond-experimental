@@ -978,7 +978,7 @@ bool OXTPrinterSettingsSetName(OXTDictionary& x_settings, OXTStringRef p_name)
 	    !OXTStringCreateWithCString(*t_native, &t_native_name))
 		return false;
 
-	x_settings . Set('NMEA', *t_native);
+	x_settings . Set(OXTFourCharCode("NMEA"), *t_native);
 	if (OXTStringIsEqualTo(*t_native_name, p_name, kOXTStringOptionCompareExact))
 		return true;
 
@@ -986,17 +986,17 @@ bool OXTPrinterSettingsSetName(OXTDictionary& x_settings, OXTStringRef p_name)
 	if (!t_full_name . Lock(p_name))
 		return false;
 
-	x_settings . Set('NMEU', OXTString(*t_full_name, t_full_name . Size()));
+	x_settings . Set(OXTFourCharCode("NMEU"), OXTString(*t_full_name, t_full_name . Size()));
 	return true;
 }
 
 bool OXTPrinterSettingsCopyName(OXTDictionary& p_settings, OXTStringRef& r_name)
 {
 	OXTString t_native, t_full_name;
-	if (!p_settings . Get('NMEA', t_native))
+	if (!p_settings . Get(OXTFourCharCode("NMEA"), t_native))
 		return false;
 
-	if (p_settings . Get('NMEU', t_full_name))
+	if (p_settings . Get(OXTFourCharCode("NMEU"), t_full_name))
 		return OXTStringCreateWithBytes((const byte_t *)t_full_name . getstring(), t_full_name . getlength(), kOXTStringEncodingUTF8, false, r_name);
 
 	// (LiveCode, and older versions on macOS, saved the null at its end too)

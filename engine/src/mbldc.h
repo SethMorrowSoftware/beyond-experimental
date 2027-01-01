@@ -46,7 +46,7 @@ struct OXTMobileBitmap
 };
 
 class OXTWindowStack;
-class OXTActiveTouch;
+struct OXTActiveTouch;
 
 class OXTScreenDC: public OXTUIDC
 {

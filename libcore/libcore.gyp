@@ -1,3 +1,7 @@
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 {
 	# ----- LibCore -----
 	'includes':
@@ -30,25 +34,14 @@
 				'include/core.h',
 				'include/filesystem.h',
 				'include/thread.h',
-				'include/thunk.h',
 				
 				'src/core.cpp',
 				'src/filesystem.cpp',
 				'src/thread.cpp',
-				'src/thunk.cpp',
 			],
 			
 			'conditions':
 			[
-				[
-					'OS != "win"',
-					{
-						'sources!':
-						[
-							'src/thunk.cpp',
-						],
-					},
-				],
 				[
 					'OS == "win"',
 					{

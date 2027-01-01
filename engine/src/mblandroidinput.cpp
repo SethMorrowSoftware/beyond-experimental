@@ -58,29 +58,12 @@ typedef enum
     kOXTInputCapitalizeSentences = 0x4000,
 } OXTInputCapitalizationType;
 
-static OXTNativeControlEnumEntry s_autocapitalizationtype_enum[] = 
-{
-    {"none", kOXTInputCapitalizeNone},
-    {"words", kOXTInputCapitalizeWords},
-    {"sentences", kOXTInputCapitalizeSentences},
-    {"all characters", kOXTInputCapitalizeCharacters},
-    {nil, 0},
-};
-
 typedef enum
 {
     kOXTInputAutocorrectionNo,
     kOXTInputAutocorrectionYes,
     kOXTInputAutocorrectionDefault = kOXTInputAutocorrectionYes,
 } OXTInputAutocorrectionType;
-
-static OXTNativeControlEnumEntry s_autocorrectiontype_enum[] = 
-{
-    {"default", kOXTInputAutocorrectionDefault},
-    {"no", kOXTInputAutocorrectionNo},
-    {"yes", kOXTInputAutocorrectionYes},
-    {nil, 0},
-};
 
 typedef enum
 {
@@ -95,20 +78,6 @@ typedef enum
     kOXTInputKeyboardTypeDefault = kOXTInputKeyboardTypeAlphabet,
 } OXTInputKeyboardType;
 
-static OXTNativeControlEnumEntry s_keyboard_type_enum[] =
-{
-    { "default", kOXTInputKeyboardTypeDefault},
-    { "alphabet", kOXTInputKeyboardTypeAlphabet},
-    { "numeric", kOXTInputKeyboardTypeNumeric},
-    { "url", kOXTInputKeyboardTypeURL},
-    { "number", kOXTInputKeyboardTypeNumber},
-    { "phone", kOXTInputKeyboardTypePhone},
-    { "contact", kOXTInputKeyboardTypeContact},
-    { "email", kOXTInputKeyboardTypeEmail},
-    { "decimal", kOXTInputKeyboardTypeDecimal},
-    {nil, 0},
-};
-
 typedef enum
 {
     kOXTInputReturnKeyTypeDefault = 0x0, // IME_ACTION_UNSPECIFIED
@@ -119,29 +88,11 @@ typedef enum
     kOXTInputReturnKeyTypeDone = 0x6, // IME_ACTION_DONE
 } OXTInputReturnKeyType;
 
-static OXTNativeControlEnumEntry s_return_key_type_enum[] =
-{
-    { "default", kOXTInputReturnKeyTypeDefault },
-    { "done", kOXTInputReturnKeyTypeDone },
-    { "go", kOXTInputReturnKeyTypeGo },
-    { "next", kOXTInputReturnKeyTypeNext },
-    { "search", kOXTInputReturnKeyTypeSearch },
-    { "send", kOXTInputReturnKeyTypeSend },
-    { nil, 0 },
-};
-
 typedef enum
 {
     kOXTInputContentTypePlain,
     kOXTInputContentTypePassword,
 } OXTInputContentType;
-
-static OXTNativeControlEnumEntry s_content_type_enum[] =
-{
-    { "plain", kOXTInputContentTypePlain },
-    { "password", kOXTInputContentTypePassword },
-    { nil, 0 },
-};
 
 typedef enum
 {
@@ -152,15 +103,6 @@ typedef enum
     kOXTInputDataTypeAll = (0x1 | 0x2 | 0x4 | 0x8)
 } OXTInputDataType;
 
-static OXTNativeControlEnumEntry s_datadetectortype_enum[] =
-{
-    { "link", kOXTInputDataTypeWebUrl },
-    { "address", kOXTInputDataTypeMapAddress },
-    { "phone number", kOXTInputDataTypePhoneNumber },
-    { "email", kOXTInputDataTypeEmailAddress },
-    { nil, 0 },
-};
-
 typedef enum
 {
     kOXTInputTextAlignCenter = 0x1,
@@ -168,28 +110,12 @@ typedef enum
     kOXTInputTextAlignRight = 0x5,
 } OXTInputTextAlign;
 
-static OXTNativeControlEnumEntry s_textalign_enum[] =
-{
-    { "center", kOXTInputTextAlignCenter },
-    { "left", kOXTInputTextAlignLeft },
-    { "right", kOXTInputTextAlignRight },
-    { nil, 0 },
-};
-
 typedef enum
 {
 	kOXTInputVerticalAlignCenter = 0x10,
 	kOXTInputVerticalAlignTop = 0x30,
 	kOXTInputVerticalAlignBottom = 0x50,
 } OXTInputVerticalAlign;
-
-static OXTNativeControlEnumEntry s_verticalalign_enum[] =
-{
-	{ "center", kOXTInputVerticalAlignCenter },
-	{ "top", kOXTInputVerticalAlignTop },
-	{ "bottom", kOXTInputVerticalAlignBottom },
-	{ nil, 0 },
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -921,7 +847,6 @@ void OXTAndroidInputControl::ExecFocus(OXTExecContext& ctxt)
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doBeginEditing(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doBeginEditing(JNIEnv *env, jobject object)
 {
-    OXTCustomEvent *t_event;
     OXTAndroidControl *t_control = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))
@@ -931,7 +856,6 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doBegi
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doEndEditing(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doEndEditing(JNIEnv *env, jobject object)
 {
-    OXTCustomEvent *t_event;
     OXTAndroidControl *t_control = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))
@@ -941,7 +865,6 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doEndE
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doTextChanged(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doTextChanged(JNIEnv *env, jobject object)
 {
-    OXTCustomEvent *t_event;
     OXTAndroidControl *t_control = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))
@@ -951,7 +874,6 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doText
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doReturnKey(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doReturnKey(JNIEnv *env, jobject object)
 {
-    OXTCustomEvent *t_event;
     OXTAndroidControl *t_control = nil;
     
     if (OXTAndroidControl::FindByView(object, t_control))

@@ -197,6 +197,8 @@ public:
     {
     }
     
+    OXTAutoMutableValueRefBase(const OXTAutoMutableValueRefBase&) = default;
+    
     inline T operator = (T value)
 	{
         return OXTAutoValueRefBase<T>::operator =(value);

@@ -915,7 +915,7 @@ static void OXTBitmapEffectsSetUIntProperty(OXTBitmapEffect& x_effect, OXTBitmap
         }
             break;
 		default:
-			OXTUnreachableReturn();
+			{ OXTUnreachable(); return; }
 			break;
     }
 }

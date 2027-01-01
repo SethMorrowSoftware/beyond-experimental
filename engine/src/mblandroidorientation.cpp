@@ -66,15 +66,6 @@ typedef enum
 static uint32_t s_allowed_orientations = 0;
 static uint32_t s_orientation_lock = 0;
 
-static const char *s_orientation_names[] = {
-	"portrait",
-	"landscape left",
-	"portrait upside down",
-	"landscape right",
-	""
-//	"face up",
-};
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static OXTAndroidDisplayFormat android_get_display_format()

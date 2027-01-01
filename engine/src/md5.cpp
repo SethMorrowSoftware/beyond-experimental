@@ -119,7 +119,7 @@ md5_process(md5_state_t *pms, const md5_byte_t *data /*[64]*/)
 	const md5_word_t *X;
 	if (kOXTByteOrderHost == kOXTByteOrderLittleEndian)
 	{
-		if (!((data - (const md5_byte_t *)0) & 3))
+		if (!((uintptr_t)data & 3))
 			X = (const md5_word_t *)data;
 		else
 		{

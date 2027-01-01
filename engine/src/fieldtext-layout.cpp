@@ -1095,7 +1095,7 @@ void OXTParagraph::computerects(int32_t x, int32_t y, int32_t p_layout_width, ui
 			t_offset = p_layout_width - t_total_width;
 			break;
 		default:
-			OXTUnreachableReturn();
+			{ OXTUnreachable(); return; }
 		}
 		r_inner . x += t_offset;
 		r_outer . x += t_offset;
