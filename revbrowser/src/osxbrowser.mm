@@ -179,7 +179,7 @@ static NSRect RectToNSRect(NSWindow *p_window, Rect p_rect)
 	}
 	
 	id myDocument = [[NSDocumentController sharedDocumentController] openUntitledDocumentOfType:@"DocumentType" display:YES];
-    [[[myDocument webView] mainFrame] loadRequest:request];
+    [[(WebView *)[myDocument webView] mainFrame] loadRequest:request];
     return (WebView*)[myDocument webView];
 }
 

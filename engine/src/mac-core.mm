@@ -543,7 +543,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
             continue;
         }
         
-        [t_window setFloatingPanel: YES];
+        [(OXTPanel *)t_window setFloatingPanel: YES];
     }
 }
 
@@ -571,7 +571,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
             continue;
         }
         
-        [t_window setFloatingPanel: NO];
+        [(OXTPanel *)t_window setFloatingPanel: NO];
         [t_window orderWindow: NSWindowAbove relativeTo: t_above_window_id];
         t_above_window_id = [t_window_id longValue];
     }

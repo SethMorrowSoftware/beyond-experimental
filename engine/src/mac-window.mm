@@ -303,7 +303,7 @@ static bool s_lock_responder_change = false;
                      NSWindow *targetWindowForEvent = [incomingEvent window];
                      
                      if (![targetWindowForEvent respondsToSelector: @selector(isPopupWindow)] ||
-                         ![targetWindowForEvent isPopupWindow])
+                         ![(OXTPanel *)targetWindowForEvent isPopupWindow])
                      {
                          if (targetWindowForEvent != t_window)
 						 {
@@ -1531,7 +1531,7 @@ void OXTMacPlatformWindow::DoShow(void)
 		OXTMacPlatformBeginModalSession(this);
 	else if (m_style == kOXTPlatformWindowStylePopUp)
     {
-        [m_window_handle popupAndMonitor];
+        [m_panel_handle popupAndMonitor];
     }
 	else
 	{
@@ -1598,7 +1598,7 @@ void OXTMacPlatformWindow::DoHide(void)
 	}
     else if (m_style == kOXTPlatformWindowStylePopUp)
     {
-        [m_window_handle popupWindowClosed: nil];
+        [m_panel_handle popupWindowClosed: nil];
         [m_window_handle orderOut: nil];
     }
 	else
