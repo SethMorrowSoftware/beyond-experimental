@@ -783,6 +783,22 @@ OXTGRectangle OXTGRectangleApplyAffineTransform(const OXTGRectangle& p_rect, con
 		// so the basic rectangle shape remains the same, we just need to translate the origin and scale the width and height
 		t_transformed_rect . origin = OXTGPointApplyAffineTransform(p_rect . origin, p_transform);
 		t_transformed_rect . size = OXTGSizeApplyAffineTransform(p_rect . size, p_transform);
+
+		// OXT-Beyond: a transform that mirrors puts the corner on the other
+		// side. The rectangle had a width or a height below 0 then, which
+		// nothing that it was given to could do anything with: a flipped
+		// picture's imageData was empty, and so was a text on a canvas that
+		// is mirrored.
+		if (p_transform . a < 0.0f)
+		{
+			t_transformed_rect . origin . x += t_transformed_rect . size . width;
+			t_transformed_rect . size . width = -t_transformed_rect . size . width;
+		}
+		if (p_transform . d < 0.0f)
+		{
+			t_transformed_rect . origin . y += t_transformed_rect . size . height;
+			t_transformed_rect . size . height = -t_transformed_rect . size . height;
+		}
 	}
 	else
 	{

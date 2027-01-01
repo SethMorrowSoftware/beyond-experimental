@@ -666,10 +666,14 @@ lcs: core/graphics/damaged-images: TestXWDWithLinesOf2GBIsNotTaken  # 9.6.3 cras
 lcs: core/graphics/dots: TestDotsWhereAPartIsDrawnAgain  # 9.6.3 counts the dots from the corner of the part that is drawn again; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/drawing: TestDrawingClip
 lcs: core/graphics/drawing: TestDrawingClipMalformed
+lcs: core/graphics/drawing: TestDrawingPixelsAtAnotherSize  # 9.6.3 scales a drawing twice in the imageData of an image of another size; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/graphics/drawing: TestDrawingPolygonCounts
 lcs: core/graphics/effects-gradients: TestEffectArrayWithAWrongValue  # 9.6.3 gives an effect what was in memory when a key of it is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/effects-gradients: TestEffectKeyToAWrongValue  # 9.6.3 gives an effect what was in memory when a key of it is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/effects-gradients: TestGradientKeyToAWrongValue  # 9.6.3 gives a gradient what was in memory when its mirror, wrap or repeat is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/graphics/flipped-pictures: TestPictureInAnotherSizeIsFlipped  # 9.6.3 gives no pixels for a flipped picture that is a file, and with "best" does not flip it; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/graphics/flipped-pictures: TestPictureIsFlipped  # 9.6.3 gives no pixels for a flipped picture that is a file; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/graphics/flipped-pictures: TestTwoDotsInBestQuality  # 9.6.3 gives a picture two dots wide other colours with "best"; fixed in OXT-Beyond's engine (January 2027)
 - lcs: core/graphics/graphics: TestColorNamesWithSpaces  # 9.6.3 takes a minute and more for it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/label-direction: TestLabelsOfGroupsAndTabs  # 9.6.3 draws the Hebrew and Arabic letters in the labels of groups and tabs back to front; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/label-direction: TestPlacesOfTheWordsInALabel  # 9.6.3 has the words of such a label in each other's places when there is a number in it; fixed in OXT-Beyond's engine (December 2026)
@@ -798,6 +802,7 @@ lcs: core/interface/image-editing: TestImageEditingOnAnotherCard  # 9.6.3 loses 
 lcs: core/interface/image-editing: TestImageEditingPasteLarger  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingPolygonsInTwoImages  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingSelectedPart  # an image cannot be rotated in an Android standalone (as TestRotateImageWorks); the same with OXT-Beyond's engine
+lcs: core/interface/image-editing: TestImageEditingStrokes  # 9.6.3 leaves out the last dot of a pencil's line; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChangedOfALine  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChangedOfAPolygon  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
@@ -841,6 +846,7 @@ lcs: core/interface/looking-through-cards: TestMessagesOfTheCards  # 9.6.3 stops
 lcs: core/interface/looking-through-cards: TestOneInTheOther  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/looking-through-cards: TestTheStackGoes  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/magnify: TestMagnifyPaints  # 9.6.3 begins the first stroke in the Magnify palette at the top left; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/magnify: TestMagnifyPaintsWithEachTool  # 9.6.3 paints with the pencil and the brush only in the Magnify palette; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/interface/magnify: TestMagnifyWithoutItsStack  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/marked-cards: TestMarkWhereACardHasNoSuchField  # 9.6.3 marks no card after one that lacks the field; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/marked-cards: TestSortCardsWhenOneHasNoSuchField  # 9.6.3 takes each card after one that lacks the field for empty; fixed in OXT-Beyond's engine (December 2026)
@@ -876,6 +882,9 @@ lcs: core/interface/mouse-messages: TestHandlersOfMouseUp  # 9.6.3 stops when th
 lcs: core/interface/number-properties: TestObjectPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/number-properties: TestTextPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/interface/objects-by-place: TestUnicodePutIntoAField  # 9.6.3 frees the text twice, and crashes; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/paint-tools: TestPaintDrawsWithThePencil  # 9.6.3 paints no dot for a click with the pencil, and leaves out the last of its line; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/interface/paint-tools: TestPaintErasesWithAPattern  # 9.6.3 erases with the right button only with the brush; fixed in OXT-Beyond's engine (January 2027)
+lcs: core/interface/paint-tools: TestPaintErasesWithTheRightButton  # 9.6.3 erases with the right button only with the brush; fixed in OXT-Beyond's engine (January 2027)
 lcs: core/interface/progress-bar: TestFromHighToLow  # 9.6.3 fills a progress bar that stands, does not start at 0 or goes from high to low wrongly; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/progress-bar: TestNotFromZero  # 9.6.3 fills a progress bar that stands, does not start at 0 or goes from high to low wrongly; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/progress-bar: TestStanding  # 9.6.3 fills a progress bar that stands, does not start at 0 or goes from high to low wrongly; fixed in OXT-Beyond's engine (December 2026)
