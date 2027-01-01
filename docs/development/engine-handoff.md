@@ -129,6 +129,16 @@ other part. The number is that of the script tests and the IDE's tests together,
 ["What the tests run"](../../BUILDING.md#what-the-tests-run) says. With the C++ tests counted too it is
 81.7%. The databases and the windows of a web page get their tests with the stages.
 
+### Beside the stages: older faults that the tests found
+
+The new tests met about 50 faults that the engine has had for years. They are repaired part
+by part, each with a test that fails on the engine before it. Crashes and memory faults go
+first: externals, widgets inside widgets, error texts that name a canvas value, and apps made
+for the Mac and Windows. The canvas, painting and HyperCard pictures, then menus, scrollbars
+and keys, and then RTF, HTML and server pages each have a pull request of their own. A repair
+that would change what scripts rely on is not made; it goes on the list that the next section
+speaks of.
+
 ## What stays as it is, on purpose
 
 * **Old behavior that stacks rely on.** Six old faults change what scripts get when they
