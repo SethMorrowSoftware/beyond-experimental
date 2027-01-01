@@ -144,7 +144,6 @@ static pthread_mutex_t s_android_bitmap_mutex;
 
 // The dirty region of the bitmap
 static OXTGRegionRef s_android_bitmap_dirty_region = nil;
-static OXTRectangle s_android_bitmap_dirty;
 
 // If non-nil, then we are in opengl mode.
 static bool s_android_opengl_enabled = false;
@@ -175,8 +174,6 @@ static void *s_updatewindow_context = nullptr;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void android_process(void);
-
 static OXTRectangle android_view_get_bounds(void);
 
 void OXTAndroidCustomFontsLoad();
@@ -188,9 +185,6 @@ static void co_yield_to_engine(void);
 static void co_yield_to_android(void);
 static bool co_yield_to_android_and_wait(double sleep, bool wake_on_event);
 void co_yield_to_android_and_call(co_yield_callback_t callback, void *context);
-
-static void revandroid_scheduleWakeUp(JNIEnv *env, jobject object, int32_t timeout, bool breakable);
-static void revandroid_invalidate(JNIEnv *env, jobject object, int32_t left, int32_t top, int32_t right, int32_t bottom);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -542,7 +536,6 @@ Boolean OXTScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	real8 exittime = curtime + duration;
 
 	Boolean abort = False;
-	Boolean reset = False;
 	Boolean done = False;
 
 	m_wait_depth++;
@@ -1519,7 +1512,6 @@ static void co_yield_to_engine(void)
 
 void co_yield_to_engine_and_call(co_yield_callback_t callback, void *context)
 {
-	void *t_stack;
 	s_yield_callback = callback;
 	s_yield_callback_context = context;
 	co_yield_to_engine();;
@@ -1559,7 +1551,6 @@ static bool co_yield_to_android_and_wait(double p_sleep, bool p_wake_on_event)
 
 void co_yield_to_android_and_call(co_yield_callback_t callback, void *context)
 {
-	void *t_stack;
 	s_schedule_wakeup = false;
 	s_yield_callback = callback;
 	s_yield_callback_context = context;
@@ -1887,6 +1878,10 @@ static void OXTAndroidEngineCallThreadCallback(void *p_context)
 
                 t_env->DeleteLocalRef(t_object);
             }
+			break;
+		default:
+			// (Nothing in the engine asks a method of Java for another kind)
+			break;
 		}
 	}
 	
@@ -2337,7 +2332,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doTouch(JNIEnv *env, jobje
 	
 	// MW-2014-01-06: [[ Bug 11641 ]] Make sure we use 'id + 1' for the id as it needs to be non-zero
 	//   (non-nil) for 'getmouse()'. (Android touch ids are 0 based).
-	static_cast<OXTScreenDC *>(OXTscreen) -> handle_touch(t_phase, (void *)(id + 1), timestamp, t_loc.x, t_loc.y);
+	static_cast<OXTScreenDC *>(OXTscreen) -> handle_touch(t_phase, (void *)(intptr_t)(id + 1), timestamp, t_loc.x, t_loc.y);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doKeyPress(JNIEnv *env, jobject object, int modifiers, int char_code, int key_code)
