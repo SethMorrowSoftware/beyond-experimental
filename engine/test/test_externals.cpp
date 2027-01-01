@@ -33,6 +33,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "messagepath.h"
 #include "scriptcontexts.h"
+#include "startup.h"
 
 #include <cstring>
 
@@ -74,6 +75,9 @@ protected:
 		m_card = make_card(m_stack, "a");
 		m_stack->appendcard(m_card);
 		OXTDefaultStackSetForGood(m_stack);
+		// (Where a library is looked for: an engine that runs always knows that, and a Mac asks)
+		OXTStartupSetEnginePath(OXTSTR("/no-such-folder/engine"));
+		OXTStartupSetCodePath(OXTSTR("/no-such-folder"));
 		m_object = new ObjectWithScript;
 		m_object->setparent(m_stack);
 	}
@@ -82,6 +86,7 @@ protected:
 	{
 		OXTS_alarm(0.0);
 		OXTDefaultStackSetForGood(nil);
+		OXTStartupFinalize();
 		delete m_object;
 		OXTdispatcher->removestack(m_stack);
 		delete m_stack;
