@@ -468,7 +468,7 @@ on TestRtfInCodePages
          "a" & numToCodepoint(233) & "b"
    TestAssertIs "Windows' Vietnamese, whose last letter was left out on Linux", \
          _TextOfRtf("{\rtf1\ansi\ansicpg1258 abc}"), "abc"
-   if the platform is among the items of "Linux,Win32" then
+   if the platform is among the items of "Linux,Win32,android" then
       TestAssertIs "Russian", _TextOfRtf("{\rtf1\ansi\ansicpg1251 \'e0\'e1}"), \
             numToCodepoint(0x0430) & numToCodepoint(0x0431)
       TestAssertIs "Japanese", _TextOfRtf("{\rtf1\ansi\ansicpg932 a\'83\'41b}"), \
@@ -491,5 +491,9 @@ on TestRtfBytesThatAreNoCharacter
       TestAssertIs "half a character alone", _TextOfRtf("{\rtf1\ansi\ansicpg932\'83}"), tNone
    else
       TestAssertIs "what comes before it", char 1 of _TextOfRtf("{\rtf1\ansi\ansicpg1252 a\'81bc}"), "a"
+      if the platform is "android" then
+         TestAssertIs "half a character", _TextOfRtf("{\rtf1\ansi\ansicpg932 abc\'83}"), "abc" & tNone
+         TestAssertIs "half a character alone", _TextOfRtf("{\rtf1\ansi\ansicpg932\'83}"), tNone
+      end if
    end if
 end TestRtfBytesThatAreNoCharacter
