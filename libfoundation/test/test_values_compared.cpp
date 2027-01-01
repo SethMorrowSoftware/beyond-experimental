@@ -344,7 +344,7 @@ struct DataKind
 		{
 			// The bytes are the data's own then
 			byte_t *t_copy;
-			ASSERT_TRUE(OXTMemoryNewArray(uindex_t(OXTMax<size_t>(t_bytes.size(), 1)), t_copy));
+			ASSERT_TRUE(OXTMemoryNewArray(uindex_t(OXTMax<size_t>(t_bytes.size(), 1U)), t_copy));
 			OXTMemoryCopy(t_copy, t_bytes.data(), t_bytes.size());
 			ASSERT_TRUE(OXTDataCreateWithBytesAndRelease(t_copy, uindex_t(t_bytes.size()), r_value));
 			r_plain = t_bytes;
