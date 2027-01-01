@@ -22,7 +22,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- it. It did not get out of the Hebrew into the English behind it: the last piece of a
 -- line was never looked for, so it went round inside the Hebrew for ever, and from the
 -- edge of a line or of a cell back into it. Text of one direction had such faults as well,
--- where it has styles. (LiveCode 9.6.3 has all of these.)
+-- where it has styles. (LiveCode 9.6.3 has all of these.) The keys to the ends of a
+-- sentence are here too: they went to the ends of the paragraph.
 --
 -- In the texts below the capitals stand for letters of Hebrew, which go from right to
 -- left, | for a tab, / for a line of its own (char 11) and ^ for a paragraph. Each place
@@ -260,3 +261,32 @@ on TestTypingWhereTheKeysWent
    type "x"
    TestAssertIs "at its end, which is its left edge", the text of field "Text", _Text("ab ABCx cd")
 end TestTypingWhereTheKeysWent
+
+private function _Sentence pKey
+   type pKey with optionKey
+   return word 4 of the selectedChunk
+end _Sentence
+
+on TestKeysToTheEndsOfSentences
+   _SetText "One is. Two is? Three is" & "^" & "Four! Five...  Six", "auto", "visual"
+   TestAssertIs "before the full stop", _Sentence("e"), 6
+   TestAssertIs "and of the next sentence", _Sentence("e"), 14
+   TestAssertIs "the last has none", _Sentence("e"), 24
+   TestAssertIs "the next paragraph", _Sentence("e"), 29
+   TestAssertIs "three of them", _Sentence("e"), 35
+   TestAssertIs "the end", _Sentence("e"), 43
+   TestAssertIs "the start of the sentence", _Sentence("a"), 40
+   TestAssertIs "of the one before", _Sentence("a"), 31
+   TestAssertIs "of the first of the paragraph", _Sentence("a"), 25
+   TestAssertIs "of the paragraph before", _Sentence("a"), 16
+   TestAssertIs "behind a full stop", _Sentence("a"), 8
+   TestAssertIs "the start", _Sentence("a"), 0
+
+   -- from the middle, and from before the last letter
+   select after char 10 of field "Text"
+   TestAssertIs "from the middle to the start", _Sentence("a"), 8
+   select after char 10 of field "Text"
+   TestAssertIs "from the middle to the end", _Sentence("e"), 14
+   select after char 13 of field "Text"
+   TestAssertIs "from before the last letter", _Sentence("e"), 14
+end TestKeysToTheEndsOfSentences

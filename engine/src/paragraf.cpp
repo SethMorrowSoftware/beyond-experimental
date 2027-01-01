@@ -232,7 +232,10 @@ bool OXTParagraph::TextIsLineBreak(codepoint_t p_codepoint)
 
 bool OXTParagraph::TextIsSentenceBreak(codepoint_t p_codepoint)
 {
-	return OXTUnicodeGetBinaryProperty(p_codepoint, kOXTUnicodePropertySentenceBreak);
+	// OXT-Beyond: this property has more values than yes and no, and asked for as such it is always no. So
+	//   the keys that go to the ends of a sentence went to those of the paragraph (inherited from LiveCode).
+	int32_t t_break = OXTUnicodeGetIntegerProperty(p_codepoint, kOXTUnicodePropertySentenceBreak);
+	return t_break == kOXTUnicodeSentenceBreakFullStop || t_break == kOXTUnicodeSentenceBreakTerminal;
 }
 
 bool OXTParagraph::TextIsParagraphBreak(codepoint_t p_codepoint)
@@ -1519,9 +1522,7 @@ uint1 OXTParagraph::fmovefocus(Field_translations type, bool p_force_logical)
 			return FT_BOS;
 		break;
 	case FT_EOS:
-        if (focusedindex < t_length)
-            focusedindex = IncrementIndex(focusedindex);
-
+        // (At the end of a sentence already, it goes to that of the next)
         while (focusedindex < t_length && TextIsSentenceBreak(GetCodepointAtIndex(focusedindex)))
             focusedindex = IncrementIndex(focusedindex);
 
