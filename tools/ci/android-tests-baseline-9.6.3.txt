@@ -447,6 +447,8 @@ lcs: core/field/right-to-left-places: TestRectIsWhereItIsDrawn  # in text from r
 lcs: core/field/right-to-left-places: TestRectOfAListLine  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/right-to-left-places: TestRectOfAPicture  # in text from right to left, the formattedRect of 9.6.3 has no width, and that of a picture is as far off as it is wide; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/right-to-left-places: TestRectOfEachLetter  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/rtf-documents: TestRtfDamaged  # 9.6.3 never ends at an RTF document that breaks off; fixed in OXT-Beyond's engine
+lcs: core/field/rtf-documents: TestRtfEncodings  # an RTF document's letters of another code page (a Mac's, a PC's, Cyrillic, Greek) come out as those of Latin 1 on Android; the same with OXT-Beyond's engine
 - lcs: core/field/rtfText: TestRtfDataOfAnyLength  # 9.6.3's engine hangs on an RTF text with \bin0; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/rtfText: TestRtfOfComplexScripts  # 9.6.3 writes no font and size for the characters of complex scripts into RTF; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/rtfText: TestRtfOfComplexScriptsWithStyles  # 9.6.3 writes no font and size for the characters of complex scripts into RTF; fixed in OXT-Beyond's engine (December 2026)
@@ -743,6 +745,19 @@ lcs: core/interface/hypercard-import: TestHyperCardImportStack
 lcs: core/interface/hypercard-import: TestHyperCardImportStyledText
 lcs: core/interface/hypercard-import: TestHyperCardImportVersion1
 lcs: core/interface/hypercard-import: TestHyperCardImportedButtonsAreSaved  # 9.6.3 cannot compile this file's script, as for the tests above
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureBitmaps
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureColours
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureDamaged
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureLines
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureOrdersReadPast
+lcs: core/interface/hypercard-pictures: TestHyperCardPicturePatternsWithColours
+lcs: core/interface/hypercard-pictures: TestHyperCardPicturePenModes
+lcs: core/interface/hypercard-pictures: TestHyperCardPicturePixelMaps
+lcs: core/interface/hypercard-pictures: TestHyperCardPicturePlaces
+lcs: core/interface/hypercard-pictures: TestHyperCardPicturePolygonsAndRegions
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureSameShapes
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureShapes
+lcs: core/interface/hypercard-pictures: TestHyperCardPictureVersion1
 lcs: core/interface/image-editing: TestImageEditingAfterItsAngle  # 9.6.3 drops an angle that is set after painting; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingAfterItsSize  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingChangedByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
