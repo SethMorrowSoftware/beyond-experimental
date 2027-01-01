@@ -553,6 +553,7 @@
 			'src/player.cpp',
 			'src/player-legacy.cpp',
 			'src/player-legacy.h',
+			'src/player-none.cpp',
 			'src/player-platform.cpp',
 			'src/player-popups.cpp',
 			'src/props.cpp',
@@ -1278,7 +1279,6 @@
 			'src/srvspec.cpp',
 			'src/srvstack.cpp',
 			'src/native-layer-srv.cpp',
-			'src/player-srv-stubs.cpp',
 		],
 		
 		# Java sources for Android
@@ -1368,7 +1368,6 @@
 		[
 			'src/player-platform.cpp',
 			'src/player-popups.cpp',
-			'src/player-legacy.cpp',
 			'src/stacke.cpp',
 		],
 		
@@ -1676,7 +1675,6 @@
 						'src/socket_events-posix.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
-						'src/player-legacy.cpp',
 						
 						'src/desktop-ans.cpp',
 						'src/desktop-backdrop.cpp',
@@ -1700,7 +1698,7 @@
 						'src/nativechars.cpp',
 						'src/externalv1-nomac.cpp',
 						'src/fieldkeys.cpp',
-						'src/player-legacy.cpp',
+						'src/mode_installer-nomac.cpp',
 						'src/sysunxdate.cpp',
 						'src/sysunxdatelocale.cpp',
 						'src/tilecachegl3.x.cpp',
