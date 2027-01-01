@@ -654,12 +654,10 @@ class TheCardColours(unittest.TestCase):
 
     def test_the_engine_fills_them_with_the_face_on_the_web_only(self):
         draw = read('engine', 'src', 'buttondraw.cpp')
-        helper = read('engine', 'src', 'facecolors.cpp').split(
-            'bool OXTButton::getwebthemeface(OXTContextType p_type, OXTColor &r_face)\n{', 1)[1]
-        helper = helper.split('\n}\n', 1)[0]
-        web, other = helper.split('#else', 1)
-        self.assertIn('#ifdef __EMSCRIPTEN__', web)
-        self.assertEqual(other.strip().splitlines()[0].strip(), 'return false;')
+        web, other = [read('engine', 'src', name).split(
+            'bool OXTButton::getwebthemeface(OXTContextType p_type, OXTColor &r_face)\n{', 1)[1].split('\n}\n', 1)[0]
+                      for name in ('em-facecolors.cpp', 'facecolors-noweb.cpp')]
+        self.assertEqual(other.strip(), 'return false;')
         # only with no theme, no colour or pattern of its own, words that
         # read on the face; a push button or a tab panel
         self.assertIn('if (OXTThemeGetCurrent() != NULL || OXTThemeGetLook() == LF_MOTIF || !(flags & F_OPAQUE))', web)

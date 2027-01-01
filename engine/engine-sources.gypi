@@ -455,6 +455,8 @@
 			'src/button.cpp',
 			'src/buttondraw.cpp',
 			'src/facecolors.cpp',
+			'src/facecolors-nomac.cpp',
+			'src/facecolors-noweb.cpp',
 			'src/card.cpp',
 			'src/cardcontrols.cpp',
 			'src/cardlst.cpp',
@@ -992,6 +994,7 @@
 			'src/lnxtextlayout.cpp',
 			
 			# Group "Desktop - Mac"
+			'src/mac-facecolors.cpp',
 			'src/mac-internal.h',
 			'src/mac-modifier-keys.h',
 			'src/osxprefix.h',
@@ -1092,6 +1095,7 @@
 			'src/w32-core-compat.cpp',
 
 			# Group "Desktop - Emscripten"
+			'src/em-facecolors.cpp',
 			'src/em-async.h',
 			'src/em-async.js',
 			'src/em-callstack.cpp',

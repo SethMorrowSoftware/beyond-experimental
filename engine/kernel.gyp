@@ -143,6 +143,12 @@
 							# for, as on the desktop
 							'OPENSSL_API_COMPAT=0x10100000L',
 						],
+
+						# em-facecolors.cpp has what this one does not
+						'sources!':
+						[
+							'src/facecolors-noweb.cpp',
+						],
 					},
 				],
 				[
@@ -154,6 +160,13 @@
 							# dispatch methods as it helps catch certain errors at
 							# compile time rather than run time.
 							'OBJC_OLD_DISPATCH_PROTOTYPES=0',
+						],
+
+						# mac-facecolors.cpp has what this one does not
+						# (the server has no screen, and keeps this one)
+						'sources!':
+						[
+							'src/facecolors-nomac.cpp',
 						],
 					},
 				],
