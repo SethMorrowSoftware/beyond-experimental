@@ -655,12 +655,12 @@ on TestCanvasTextScaledAndTurned
          2 * item 1 of tPlain - 50 & comma & item 2 of tPlain & comma & 2 * item 3 of tPlain - 50 & comma & item 4 of tPlain)
 end TestCanvasTextScaledAndTurned
 
--- A letter that no font has is drawn as a box. On Linux it ended the engine where the canvas
--- was turned by half, or mirrored
+-- A letter that no font has (this one is not in Unicode) is drawn as a box. On Linux it ended
+-- the engine where the canvas was turned by half, or mirrored
 on TestCanvasLettersThatNoFontHas
    TestSkipIfNot "ui"
    local tPlain, tPlace, tText
-   put numToCodepoint(888) & "L" into tText
+   put numToCodepoint(0x50378) & "L" into tText
    DrawLarge ListOf("translate", ListOf(50,40)), ColorStep(0,0,0), ListOf("font", "Helvetica", 24), ListOf("text", tText, ListOf(0,0))
    put NumberOfDots() into tPlain
    TestAssert "the letters are drawn", tPlain > 0
@@ -683,7 +683,7 @@ on TestCanvasLettersOfEverySize
    TestSkipIfNot "ui"
    TestSkipIfNot "platform", "Linux"
    local tText, tSize, tMatrix
-   put numToCodepoint(888) & "L" & numToCodepoint(888) into tText
+   put numToCodepoint(0x50378) & "L" & numToCodepoint(0x50378) into tText
    repeat for each item tSize in "0,0.001,0.5,1,1.5,2,3,5000,60000"
       DrawLarge ListOf("translate", ListOf(50,40)), ColorStep(0,0,0), ListOf("font", "Helvetica", tSize), ListOf("text", tText, ListOf(0,0))
       TestAssert "letters of" && tSize, the number of bytes of sPixels is 100 * 80 * 4

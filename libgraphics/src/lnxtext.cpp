@@ -810,6 +810,8 @@ void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, u
 		t_location = OXTGPointMake(p_location . x * t_scale, p_location . y * t_scale);
 	}
 
+	// (How much room the text has, before the transform)
+	PangoRectangle t_pbounds = {0, 0, 0, 0};
 	PangoLayoutLine *t_line;
 	t_line = nil;
 	SkTArray<SkIRect> t_boxes;
@@ -833,12 +835,17 @@ void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, u
 			{
 				lnx_pango_keep_places(t_line, t_places);
 				lnx_pango_get_boxes(t_line, t_boxes);
+				pango_layout_line_get_extents(t_line, NULL, &t_pbounds);
 			}
 		}
 
 		t_line = lnx_pango_lay_out(t_text, t_font, t_transform);
+		// (A newer Pango, as 1.52 is, knows how much room a line has as soon as it is laid
+		// out, and doesn't look again once its letters have other places)
 		if (t_line != nil && t_is_stretched)
 			lnx_pango_give_places(t_line, t_places);
+		else if (t_line != nil)
+			pango_layout_line_get_extents(t_line, NULL, &t_pbounds);
 		if (t_line != nil && t_is_upright)
 			lnx_pango_get_boxes(t_line, t_boxes);
 
@@ -850,9 +857,6 @@ void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, u
 	OXTGIntegerPoint t_text_origin;
 	if (t_success)
 	{
-		PangoRectangle t_pbounds;
-		pango_layout_line_get_extents(t_line, NULL, &t_pbounds);
-		
 		OXTGRectangle t_float_text_bounds;
 		t_float_text_bounds = OXTGRectangleFromPangoRectangle(t_pbounds);
 		
