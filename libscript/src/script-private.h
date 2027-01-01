@@ -563,6 +563,27 @@ OXTScriptInternalHandlerQuery(OXTHandlerRef handler,
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The most arguments that a foreign function is called with
+enum { kOXTScriptForeignMaxArguments = 32 };
+
+#if defined(_MACOSX)
+// The methods of Objective-C (script-foreign-objc.cpp). A method that is not there is an error,
+// or, where r_bound is given, makes that false
+bool
+OXTScriptResolveForeignFunctionBindingForObjC(OXTScriptInstanceRef instance,
+                                             OXTScriptForeignHandlerDefinition *handler,
+                                             OXTScriptForeignHandlerInfoRef info,
+                                             bool *r_bound);
+
+bool
+OXTScriptCallObjC(OXTScriptForeignHandlerDefinition *handler,
+                 void **argument_values,
+                 uindex_t argument_count,
+                 void *result_ptr);
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
 bool
 OXTScriptThrowPropertyNotFoundError(OXTScriptInstanceRef instance,
 								   OXTNameRef property);
