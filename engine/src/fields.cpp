@@ -359,41 +359,6 @@ OXTParagraph *OXTField::indextoparagraph(OXTParagraph *top, findex_t &si, findex
 	return pgptr;
 }
 
-#if TO_REMOVE
-int32_t OXTField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_end)
-{
-	// Resolve the correct collection of paragraphs.
-	OXTParagraph *t_paragraphs;
-	t_paragraphs = resolveparagraphs(parid);
-	if (t_paragraphs == nil)
-		return p_native_index;
-	
-	int32_t t_index;
-	t_index = 0;
-	
-	OXTParagraph *t_paragraph;
-	t_paragraph = t_paragraphs;
-	do
-	{
-		int32_t t_native_length;
-		t_native_length = t_paragraph -> gettextlength();
-		if (p_native_index <= t_native_length)
-		{
-			t_index += t_paragraph -> mapnativeindex(p_native_index, p_is_end);
-			break;
-		}
-		
-		p_native_index -= t_native_length + 1;
-		t_index += t_paragraph -> gettextsizecr();
-		
-		t_paragraph = t_paragraph -> next();
-	}
-	while(t_paragraph != t_paragraphs);
-	
-	return t_index;
-}
-#endif
-
 findex_t OXTField::getpgsize(OXTParagraph *pgptr)
 {
 	if (pgptr == NULL)

@@ -239,38 +239,6 @@ void OXTEPS::draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_
 		dc->setbackground(OXTscreen->zero_pixel);
 	}
 
-#ifdef HAVE_EPS
-	else
-	{
-		const char *psprolog = postscript;
-		uint4 psprologlength = 0;
-		const char *ps;
-		uint4 length;
-		if ((pagecount == 0) || (pagecount == 1))
-		{
-			ps = postscript;
-			length = strlen(postscript);
-		}
-		else
-		{
-			psprologlength = pageIndex[0];
-			ps = &postscript[pageIndex[curpage - 1] - 1];
-			if (curpage != pagecount)
-				length = pageIndex[curpage] - pageIndex[curpage - 1];
-			else
-				length = size - pageIndex[curpage - 1];
-		}
-		setforeground(dc, DI_FORE, False);
-		const char *fontname;
-		uint2 fheight, fontsize, fontstyle;
-		OXTFontStruct *font;
-		getfontatts(fontname, fheight, fontsize, fontstyle, font);
-		dc->draweps(trect.x * xf, -(trect.y * yf), angle, xscale, yscale,
-		            tx, ty, prolog, psprolog, psprologlength, ps, length,
-		            fontname, fontsize, fontstyle, font, trect);
-	}
-#endif
-
 	if (flags & F_SHOW_BORDER)
 		trect = OXTU_reduce_rect(trect, -borderwidth);
 	if (flags & F_SHOW_BORDER)

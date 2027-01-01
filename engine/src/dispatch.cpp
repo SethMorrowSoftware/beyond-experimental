@@ -887,12 +887,7 @@ void OXTDispatch::dodrop(bool p_source)
 		// We are only the source
 		m_drag_end_sent = true;
         
-#ifdef WIDGETS_HANDLE_DND
-        if (t_source->gettype() == CT_WIDGET)
-            OXTWidgetGetEventManager()->event_dnd_end(t_source.GetAs<OXTWidget>());
-        else
-#endif
-            t_source -> message(OXTM_drag_end);
+        t_source -> message(OXTM_drag_end);
 
 		// OK-2008-10-21 : [[Bug 7316]] - Cursor in script editor follows mouse after dragging to non-LiveCode target.
 		// I have no idea why this apparently only happens in the script editor, but this seems to fix it and doesn't seem too risky :)
@@ -1014,17 +1009,7 @@ void OXTDispatch::dodrop(bool p_source)
 	bool t_auto_drop = t_destination.IsValid();
     if (t_auto_drop)
     {
-#ifdef WIDGETS_HANDLE_DND
-        if (t_destination->gettype() == CT_WIDGET)
-        {
-            OXTWidgetGetEventManager()->event_dnd_drop(t_destination.GetAs<OXTWidget>());
-            t_auto_drop = false;
-        }
-        else
-#endif
-        {
-            t_auto_drop = t_destination -> message(OXTM_drag_drop) != ES_NORMAL;
-        }
+        t_auto_drop = t_destination -> message(OXTM_drag_drop) != ES_NORMAL;
     }
 
     // Is the engine handling this drag-and-drop operation internally AND both
@@ -1067,17 +1052,7 @@ void OXTDispatch::dodrop(bool p_source)
 	if (t_source)
 	{
 		m_drag_end_sent = true;
-#ifdef WIDGETS_HANDLE_DND
-        if (t_source->gettype() == CT_WIDGET)
-        {
-            OXTWidgetGetEventManager()->event_dnd_end(t_source.GetAs<OXTWidget>());
-            t_auto_end = false;
-        }
-        else
-#endif
-        {
-            t_auto_end = t_source -> message(OXTM_drag_end) != ES_NORMAL;
-        }
+        t_auto_end = t_source -> message(OXTM_drag_end) != ES_NORMAL;
 	}
 	else
 		t_auto_end = false;

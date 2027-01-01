@@ -438,36 +438,6 @@ void revSpeechGetVolume(char *args[], int nargs, char **retstring,
 }
 
 
-#ifdef FEATURE_REVSPEAKTOFILE
-void revSpeakToFile(char *args[], int nargs, char **retstring,
-	       Bool *pass, Bool *error)
-{
-	*pass = False;
-	*error = False;
-
-	if (nargs != 2)
-	{
-		*error = True;
-		return;
-	}
-
-	// TODO: Add validity checking for given path.
-
-	bool t_success = true;
-
-	NarratorLoad();
-	t_success = s_narrator ->SpeakToFile(args[0], args[1]);
-	if (t_success)
-	{
-		*retstring = strdup("");
-	}
-	else
-	{
-		*retstring = strdup("failed");
-	}
-}
-#endif
-
 #define REVSPEECH_VERSIONSTRING "2.9.0"
 
 void REVSpeech_Version(char *args[], int nargs, char **retstring,
@@ -504,7 +474,4 @@ EXTERNAL_BEGIN_DECLARATIONS("revSpeech")
 	EXTERNAL_DECLARE_COMMAND_UTF8("revSetSpeechVoice", revSpeechVoice)
 #endif
 	EXTERNAL_DECLARE_COMMAND("revSetSpeechProvider", revSpeechProvider)
-#ifdef FEATURE_REVSPEAKTOFILE
-	EXTERNAL_DECLARE_COMMAND("revSpeakToFile", revSpeakToFile)
-#endif
 EXTERNAL_END_DECLARATIONS

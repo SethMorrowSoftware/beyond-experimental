@@ -82,62 +82,6 @@ static bool OXTChunkTermHasRange(Chunk_term p_chunk_term)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef COLLECTING_CHUNKS
-#include "newchunk.h"
-class OXTSyntaxCollector
-{
-public:
-	OXTSyntaxCollector(OXTScriptPoint& sp, Boolean doingthe, bool p_dest)
-		: m_sp(sp), m_the(doingthe), m_dest(p_dest)
-	{
-		m_start = m_sp . getcurptr();
-	}
-
-	~OXTSyntaxCollector(void)
-	{
-		m_end = m_sp . getcurptr();
-		
-		FILE *f;
-		f = fopen("G:\\Scratch\\Chunks.txt", "a");
-		if (f != NULL)
-		{
-			if (m_dest)
-				fprintf(f, "C: ");
-			else
-				fprintf(f, "E: ");
-
-			if (m_the)
-				fprintf(f, "the ");
-
-			for(int32_t i = 0; i < m_end - m_start; ++i)
-			{
-				if (m_start[i] == '\\')
-				{
-					fputc('\\', f);
-					fputc('\\', f);
-				}
-				else if (m_start[i] == '\n')
-				{
-					fputc('\\', f);
-					fputc('n', f);
-				}
-				else
-					fputc(m_start[i], f);
-			}
-			fputc('\n', f);
-			fclose(f);
-		}
-	}
-
-private:
-	OXTScriptPoint& m_sp;
-	bool m_dest;
-	Boolean m_the;
-	const uint1 *m_start;
-	const uint1 *m_end;
-};
-#endif
-
 OXTCRef::OXTCRef()
 {
 	etype = otype = ptype = CT_UNDEFINED;
@@ -226,10 +170,6 @@ Parse_stat OXTChunk::parse(OXTScriptPoint &sp, Boolean doingthe)
 	Chunk_term oterm = CT_UNDEFINED;
 	Chunk_term nterm = CT_UNDEFINED;
 	Chunk_term lterm = CT_UNDEFINED;
-
-#ifdef COLLECTING_CHUNKS
-	OXTSyntaxCollector collect(sp, doingthe, desttype == DT_ISDEST);
-#endif
 
 	initpoint(sp);
 	while (True)

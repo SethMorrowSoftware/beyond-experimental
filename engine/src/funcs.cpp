@@ -2084,15 +2084,3 @@ OXTMessageDigestFunc::eval_ctxt(OXTExecContext &ctxt,
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-#ifdef _TEST
-#include "test.h"
-
-static void TestIsOperator(void)
-{
-    OXTTestAssertTrue("something is correct", true);
-}
-
-TEST_DEFINE(IsOperator, TestIsOperator)
-
-#endif

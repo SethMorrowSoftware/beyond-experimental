@@ -684,12 +684,8 @@ bool OXTGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
             // The widget event manager handles enter/leave itself
             if (newfocused && mfocused.IsValid() &&
                 mfocused -> gettype() != CT_GROUP &&
-#ifdef WIDGETS_HANDLE_DND
-                mfocused -> gettype() != CT_WIDGET)
-#else
                 (OXTDragDropIsTarget() ||
                  mfocused -> gettype() != CT_WIDGET))
-#endif
             {
                 OXTKeptControl(mfocused)->enter();
                 

@@ -1364,11 +1364,7 @@ bool OXTImage::setbitmap(OXTImageBitmap *p_bitmap, OXTGFloat p_scale, bool p_upd
 		
 		if (p_update_geometry)
 		{
-	#ifdef FEATURE_DONT_RESIZE
-			if (!(flags & F_LOCK_LOCATION) && !(flags & F_PLAYER_DONT_RESIZE))
-	#else
 			if (!(flags & F_LOCK_LOCATION))
-	#endif
 			{
 				uint32_t t_width, t_height;
 				/* UNCHECKED */ getsourcegeometry(t_width, t_height);
