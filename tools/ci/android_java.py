@@ -34,7 +34,9 @@ a jar whose bytes depend only on the class files (names sorted, one fixed
 time). Each AIDL interface is compiled from the Java kept beside its .aidl
 file, which is what LiveCode's build had aidl make of it (compare checks
 that against the shipped classes), so that javac is the only tool it
-needs.
+needs. It fails on a call that Android has called outdated and that OUTDATED
+does not name with the reason why it stays, and on a reason whose call is
+gone.
 
 compare reads two such jars (the released runtime's and a new build) and
 fails on any difference that EXPECTED does not name for the old jar's
@@ -394,7 +396,8 @@ FILES_FROM_PAGES = {
     'code com/runrev/android/nativecontrol/BrowserControl.createView:(Landroid/content/Context;)Landroid/view/View;':
         'the browser control\'s WebView gets a DownloadListener (BrowserFiles.Downloads), so a file the page '
         'hands over is downloaded and opened, where before the tap did nothing; its chrome client answers '
-        'onShowFileChooser (an addition), where before a file input did nothing',
+        'onShowFileChooser (an addition), where before a file input did nothing. And the page is no longer told to '
+        'play plugins (NEWER_CALLS)',
     'code com/runrev/android/Engine.onActivityResult:(IILandroid/content/Intent;)V':
         'the result of the chooser a browser control\'s page opened (BrowserFiles.RESULT, 16001, a code no '
         'other activity of the engine uses) goes to BrowserFiles.onChooserResult; every other code as before',
@@ -406,7 +409,8 @@ FILES_FROM_PAGES = {
 WINDOW_SIZES = {
     'code com/runrev/android/Engine.<init>:(Landroid/content/Context;)V':
         'the engine\'s view makes the note of which size the stack has, in which window (StackSize), with nothing '
-        'in it yet, and of the shape it keeps, none yet; the rest as before',
+        'in it yet, and of the shape it keeps, none yet; and the handler of its wake-ups is told its thread '
+        '(NEWER_CALLS); the rest as before',
     'code com/runrev/android/Engine.onSizeChanged:(IIII)V':
         'the stack is given every size of its window (StackSize.changes): a foldable opened or closed, another app '
         'beside it, a window dragged larger, and a turn that the engine had not asked for, all of which left it as '
@@ -431,6 +435,151 @@ WINDOW_SIZES_EDGE_TO_EDGE = {
     'Landroid/view/WindowInsets;)Landroid/view/WindowInsets;': WINDOW_SIZES_PADDING,
 }
 
+# compare: calls that Android has called outdated, replaced by the ones it has
+# in their place from MIN_API on. Both were asked the same things on Android 5,
+# 9, 13 and 16, and answered the same: a difference from every released jar
+NEWER_CALLS = {
+    'member com/runrev/android/Engine$1.<init>:(Lcom/runrev/android/Engine;)V':
+        'the handler of the engine\'s wake-ups is told the thread it is made on, which it took by itself before',
+    'member com/runrev/android/Engine.m_view_layout:Landroid/widget/AbsoluteLayout;':
+        'what holds the native views of widgets is a FrameLayout, whose views keep their place by their margins '
+        '(Engine.nativeViewPlace); 363 views in 120 such holders were where they were in an AbsoluteLayout, and '
+        'looked the same',
+    'code com/runrev/android/Engine.getNativeLayerContainer:()Ljava/lang/Object;': 'a FrameLayout, as m_view_layout',
+    'code com/runrev/android/Engine.createNativeLayerContainer:()Ljava/lang/Object;':
+        'a FrameLayout, as m_view_layout',
+    'code com/runrev/android/Engine.addNativeViewToContainer:(Ljava/lang/Object;Ljava/lang/Object;'
+    'Ljava/lang/Object;)V': 'the view\'s first place, of no size, is one in a FrameLayout',
+    'code com/runrev/android/Engine.setNativeViewRect:(Ljava/lang/Object;IIII)V':
+        'the view\'s place is one in a FrameLayout',
+    'code com/runrev/android/Engine.getPixelDensity:()F':
+        'the density is that of the app\'s resources, the same number as the display\'s',
+    'code com/runrev/android/Engine.setStatusbarVisibility:(Z)V':
+        'Integer.valueOf in place of new Integer, which Java is to lose',
+    'code com/runrev/android/billing/google/GoogleBillingProvider.addPurchaseToLocalInventory:'
+    '(Lcom/runrev/android/billing/google/Purchase;)Z': 'Long.toString in place of new Long, which Java is to lose',
+    'code com/runrev/android/nativecontrol/BrowserControl.setCanBounce:(Z)V':
+        'Integer.valueOf in place of new Integer, which Java is to lose',
+    'code com/runrev/android/libraries/LibBrowserWebView.<init>:(Landroid/content/Context;)V':
+        'the browser widget\'s page is no longer told to play plugins (setPluginState), which does nothing since '
+        'Android 4.3',
+    'code com/runrev/android/BitmapView.initialize:()V':
+        'the view\'s drawing cache is no longer switched off, which it is as it comes',
+    'code com/runrev/android/BitmapView.drawSplashScreen:(Landroid/graphics/Canvas;)V':
+        'the pictures are asked for with no theme, as they were without saying so',
+    'code com/runrev/android/OpenGLView.initialize:()V':
+        'the kind of surface is no longer given, which Android chooses by itself since version 3',
+    'code com/runrev/android/nativecontrol/ExtVideoView.initVideoView:()V':
+        'the kind of surface is no longer given, which Android chooses by itself since version 3',
+    'code com/runrev/android/billing/google/IabHelper.queryInventoryAsync:(ZLjava/util/List;'
+    'Lcom/runrev/android/billing/google/IabHelper$QueryInventoryFinishedListener;)V':
+        'its handler names the thread it is made on, which it took by itself before',
+    'code com/runrev/android/billing/google/IabHelper.consumeAsyncInternal:(Ljava/util/List;'
+    'Lcom/runrev/android/billing/google/IabHelper$OnConsumeFinishedListener;'
+    'Lcom/runrev/android/billing/google/IabHelper$OnConsumeMultiFinishedListener;)V':
+        'its handler names the thread it is made on, which it took by itself before',
+    'code com/runrev/android/CameraCompat.getNumberOfCameras:()I':
+        'Android\'s Camera is asked as it is, not by the names of its methods, which Android 2.2 did not have',
+    'code com/runrev/android/CameraCompat.getCameraInfo:(ILcom/runrev/android/CameraCompat$CameraInfo;)V':
+        'the same',
+    'member com/runrev/android/CameraCompat.<clinit>:()V': 'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.initCompatibility:()V': 'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.mCamera_getNumberOfCameras:Ljava/lang/reflect/Method;':
+        'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.mCamera_getCameraInfo:Ljava/lang/reflect/Method;':
+        'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.mCameraInfo_class:Ljava/lang/Class;':
+        'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.mCameraInfo_instance:Ljava/lang/Object;':
+        'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.mCameraInfo_facing:Ljava/lang/reflect/Field;':
+        'nothing is looked up by name any more',
+    'member com/runrev/android/CameraCompat.mCameraInfo_orientation:Ljava/lang/reflect/Field;':
+        'nothing is looked up by name any more',
+}
+# (a jar that FILES_FROM_PAGES is for has the reason of this one there)
+NEWER_CALLS_SINCE_FILES_FROM_PAGES = {
+    'code com/runrev/android/nativecontrol/BrowserControl.createView:(Landroid/content/Context;)Landroid/view/View;':
+        'the browser control\'s page is no longer told to play plugins, as the browser widget\'s',
+}
+
+# build: the calls that Android has called outdated and that stay, as javac
+# names them, each with the reason, by the source they are in (below
+# OUTDATED_IN, or with a / before it below JAVA_ROOT)
+OUTDATED_IN = 'com/runrev/android/'
+OUTDATED = (
+    ('the cameras a script asks about. What came in its place lists others too (one that only measures depth, one '
+     'on USB), so some phones would answer otherwise',
+     {'CameraCompat.java': ('Camera in android.hardware', 'CameraInfo in Camera')}),
+    ('the app\'s size on the screen. The window\'s own (WindowMetrics, Android 11) has the system\'s bars in it, so '
+     'the numbers are others: 2340 high for 2138 on Android 13',
+     {'Engine.java': ('getDefaultDisplay() in WindowManager', 'getMetrics(DisplayMetrics) in Display',
+                      'getRealMetrics(DisplayMetrics) in Display')}),
+    ('what came in its place does the same, and is there from a newer Android on than an app can ask for',
+     {'LiveCodeActivity.java': ('getDefaultDisplay() in WindowManager',),
+      'Alert.java': ('VIBRATOR_SERVICE in Context', 'vibrate(long[],int) in Vibrator'),
+      'Email.java': ('fromHtml(String) in Html',),
+      'NotificationModule.java': ('Builder(Context) in Builder', 'setDefaults(int) in Builder'),
+      'RelaunchActivity.java': ('overridePendingTransition(int,int) in Activity',),
+      'SensorModule.java': ('Criteria in android.location',
+                            'requestLocationUpdates(long,float,Criteria,LocationListener,Looper) in LocationManager'),
+      'nativecontrol/ExtVideoView.java': ('setZOrderMediaOverlay(boolean) in SurfaceView',)}),
+    ('older Android asks for it, and newer does it by itself, or asks another way too',
+     {'LiveCodeActivity.java': ('onBackPressed() in Activity', 'setDecorFitsSystemWindows(boolean) in Window',
+                                'FLAG_TRANSLUCENT_STATUS in LayoutParams',
+                                'FLAG_TRANSLUCENT_NAVIGATION in LayoutParams', 'setStatusBarColor(int) in Window',
+                                'setNavigationBarColor(int) in Window',
+                                'setStatusBarContrastEnforced(boolean) in Window'),
+      'SensorModule.java': ('onStatusChanged(String,int,Bundle) in LocationListener',
+                            'LocationProvider in android.location', 'AVAILABLE in LocationProvider'),
+      'BitmapView.java': ('setDither(boolean) in Drawable',)}),
+    ('which of the phone\'s volumes the sound has. Nobody has compared by ear what the one in its place does',
+     {'Alert.java': ('setAudioStreamType(int) in MediaPlayer',),
+      'nativecontrol/ExtVideoView.java': ('setAudioStreamType(int) in MediaPlayer',)}),
+    ('the box with the turning wheel that a script shows. Android has no other that looks the same',
+     {'BusyIndicator.java': ('ProgressDialog in android.app',)}),
+    ('the colour that a script reads of a control. Android has no other call with the same answer',
+     {'nativecontrol/NativeControl.java': ('getDrawingCacheBackgroundColor() in View',)}),
+    ('Samsung\'s own file, as it came',
+     {'/com/sec/android/iap/sample/helper/SamsungIapHelper.java': ('ProgressDialog in android.app',
+                                                                  'AsyncTask in android.os')}),
+    ('keeps the screen on for a script (mobileLockIdleTimer). What came in its place is a flag of the window, which '
+     'Android lets go of with the window',
+     {'Engine.java': ('FULL_WAKE_LOCK in PowerManager',)}),
+    ('text that comes as one key event with all its characters, as Android sent it up to version 9',
+     {'Engine.java': ('ACTION_MULTIPLE in KeyEvent', 'getCharacters() in KeyEvent')}),
+    ('shows the keyboard where the screen lies on its side, which SHOW_IMPLICIT does not',
+     {'Engine.java': ('SHOW_FORCED in InputMethodManager',)}),
+    ('leaves the room for the keyboard to the app (the keyboard drawn over the stack). What came in its place is '
+     'there from Android 11 on',
+     {'Engine.java': ('SOFT_INPUT_ADJUST_RESIZE in LayoutParams',),
+      'LiveCodeActivity.java': ('SOFT_INPUT_ADJUST_RESIZE in LayoutParams',)}),
+    ('whether the window has the whole screen. What came in its place is there from Android 11 on, and does not say',
+     {'Engine.java': ('FLAG_FULLSCREEN in LayoutParams',)}),
+    ('says which part of the stack is drawn again. Android looks at it only where an app draws without the graphics '
+     'chip, and there the whole would be slower',
+     {'Engine.java': ('invalidate(int,int,int,int) in View',)}),
+    ('reads what another program sent, of whatever kind it is. What came in its place needs to know the kind, or is '
+     'there from Android 13 on',
+     {'Engine.java': ('get(String) in BaseBundle',),
+      'NFCModule.java': ('<T>getParcelableExtra(String) in Intent',),
+      'RelaunchActivity.java': ('<T>getParcelableExtra(String) in Intent',),
+      'billing/google/IabHelper.java': ('<T>getParcelable(String) in Bundle', 'get(String) in BaseBundle')}),
+    ('runs on older Android alone, where there is no other',
+     {'Engine.java': ('ACTION_MEDIA_SCANNER_SCAN_FILE in Intent', 'getAllNetworks() in ConnectivityManager')}),
+    ('Android 5 and 6 call only this one, and newer Android calls it from the one in its place',
+     {'nativecontrol/BrowserControl.java': ('shouldOverrideUrlLoading(WebView,String) in WebViewClient',
+                                            'onReceivedError(WebView,int,String,String) in WebViewClient'),
+      'libraries/LibBrowser.java': ('shouldOverrideUrlLoading(WebView,String) in WebViewClient',
+                                    'onReceivedError(WebView,int,String,String) in WebViewClient')}),
+    ('lets a page that is a file read the files beside it, as stacks have their pages. There is nothing in its place '
+     'for a file: address',
+     {'nativecontrol/BrowserControl.java': ('setAllowFileAccessFromFileURLs(boolean) in WebSettings',
+                                            'setAllowUniversalAccessFromFileURLs(boolean) in WebSettings'),
+      'libraries/LibBrowser.java': ('setAllowFileAccessFromFileURLs(boolean) in WebSettings',
+                                    'setAllowUniversalAccessFromFileURLs(boolean) in WebSettings')}),
+)
+
 # compare: what a build from this repository's sources does differently
 # from a released runtime's Classes, by the released jar's SHA-256, each
 # with the reason. A key is "class X", "member X.name:descriptor" (gone or
@@ -440,6 +589,7 @@ EXPECTED = {
     # 9.6.3's, built 2021-07-26), carried in every runtimes asset since
     'c10841215d429fdc084025805c1abfcaef2e2f8086da4af9cf5935f36159dbc0': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -545,6 +695,7 @@ EXPECTED = {
     # a Java layer of this repository's: what has changed since
     'e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -571,6 +722,7 @@ EXPECTED = {
     # from commit 7f5d3e6c5 (its PROVENANCE.md gives this SHA-256)
     '328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -600,6 +752,7 @@ EXPECTED = {
     # laysOutByInsets
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -622,6 +775,7 @@ EXPECTED = {
     # getDNSServers added, so the same changes since; laysOutByInsets added
     '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -645,6 +799,7 @@ EXPECTED = {
     # sizes of the window, so only those differ
     '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -662,6 +817,8 @@ EXPECTED = {
     # tree's Java layer before the sizes of the window, so only those differ
     'c421ea2e7a5db5c730b5132d78a799841820c20c9fab669736689da6369ed908': {
         **WINDOW_SIZES,
+        **NEWER_CALLS,
+        **NEWER_CALLS_SINCE_FILES_FROM_PAGES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
@@ -1274,10 +1431,12 @@ def find_tool(folder, name):
     return None
 
 
-def run(cmd):
+def run(cmd, quiet=None):
+    """Runs cmd and gives what it wrote, which is logged too, but, when it
+    went well, not if quiet is in it."""
     log('$ ' + ' '.join(cmd))
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
-    if p.stdout.strip():
+    if p.stdout.strip() and not (quiet and p.returncode == 0 and quiet in p.stdout):
         log(p.stdout.rstrip())
     if p.returncode != 0:
         raise CheckError('%s exited with status %d' % (os.path.basename(cmd[0]), p.returncode))
@@ -1309,6 +1468,36 @@ def write_jar(classes_dir, out):
     return len(files)
 
 
+def outdated_calls(output):
+    """The calls that javac says are outdated, as a set of (source below
+    JAVA_ROOT, call)."""
+    found = set()
+    for m in re.finditer(r'^(.+?\.java):\d+: warning: \[(?:deprecation|removal)\] (.+?) has been deprecated',
+                         output, re.M):
+        path = m.group(1).replace('\\', '/')
+        found.add((path.split('/src/java/')[-1], m.group(2)))
+    return found
+
+
+def check_outdated(found, named=OUTDATED):
+    """What is wrong with the outdated calls that a build has: one without a
+    reason in named, and a reason in named for one it does not have."""
+    reasons = {}
+    for reason, sources in named:
+        for source, calls in sources.items():
+            path = source[1:] if source.startswith('/') else OUTDATED_IN + source
+            for call in calls:
+                reasons[path, call] = reason
+    problems = []
+    for path, call in sorted(found - set(reasons)):
+        problems.append('%s uses %s, which Android has called outdated. Use what came in its place, or name it in '
+                        'OUTDATED with the reason why it stays' % (path, call))
+    for path, call in sorted(set(reasons) - found):
+        problems.append('OUTDATED names %s in %s (%s), but it is not used there' % (call, path, reasons[path, call]))
+    log('%d outdated call(s) stay, each with its reason (OUTDATED)' % len(found & set(reasons)))
+    return problems
+
+
 def build(args):
     platform = os.path.join(args.sdk, 'platforms', 'android-' + args.api)
     android_jar = os.path.join(platform, 'android.jar')
@@ -1331,17 +1520,18 @@ def build(args):
         # As config/java.gypi: the AIDL interfaces before the sources that
         # use them, the sources' own folder to look in, and nothing
         # compiled that is not listed
-        cmd = [javac, '-source', '8', '-target', '8', '-Xlint:-options', '-nowarn', '-encoding', 'utf8',
+        cmd = [javac, '-source', '8', '-target', '8', '-Xlint:-options', '-Xlint:deprecation', '-Xmaxwarns', '9999',
+               '-encoding', 'utf8',
                '-implicit:none', '-bootclasspath', android_jar, '-classpath', android_jar,
                '-sourcepath', JAVA_ROOT, '-d', classes]
         cmd += generated + [os.path.join(ENGINE_DIR, x) for x in sources]
-        run(cmd)
+        outdated = check_outdated(outdated_calls(run(cmd, quiet=' warning: [')))
         count = write_jar(classes, args.out)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log('%s: %d classes from %d sources and %d AIDL interfaces, against android-%s (SHA-256 %s)'
         % (args.out, count, len(sources), len(aidls), args.api, sha256(args.out)))
-    return []
+    return outdated
 
 
 # ---------------------------------------------------------------------------

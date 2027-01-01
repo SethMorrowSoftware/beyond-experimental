@@ -87,9 +87,6 @@ public class BitmapView extends View
 		// Create a dithering paint
 		m_dither_paint = new Paint();
 		m_dither_paint . setDither(true);
-		
-		// Turn off the drawing cache as we don't need it
-		setDrawingCacheEnabled(false);
 	}
 	
 	public void resizeBitmap(int p_new_width, int p_new_height)
@@ -162,17 +159,17 @@ public class BitmapView extends View
 		int t_splash_image_id;
 		t_splash_image_id = t_resources.getIdentifier("drawable/splash_image", null, t_package);
 		Drawable t_splash_image;
-		t_splash_image = t_resources.getDrawable(t_splash_image_id);
+		t_splash_image = t_resources.getDrawable(t_splash_image_id, null);
 		
 		int t_splash_logo_id;
 		t_splash_logo_id = t_resources.getIdentifier("drawable/splash_logo", null, t_package);
 		Drawable t_splash_logo;
-		t_splash_logo = t_resources.getDrawable(t_splash_logo_id);
+		t_splash_logo = t_resources.getDrawable(t_splash_logo_id, null);
 		
 		int t_splash_text_id;
 		t_splash_text_id = t_resources.getIdentifier("drawable/splash_text", null, t_package);
 		Drawable t_splash_text;
-		t_splash_text = t_resources.getDrawable(t_splash_text_id);
+		t_splash_text = t_resources.getDrawable(t_splash_text_id, null);
 		
 		int t_splash_x, t_splash_y, t_splash_width, t_splash_height;
 		t_splash_width = (int)(t_height * t_image_size_ratio);

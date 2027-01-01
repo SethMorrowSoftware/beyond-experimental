@@ -32,6 +32,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(os.path.dirname(CI))
@@ -510,16 +511,18 @@ class Compare(unittest.TestCase):
         # 0.2.9's differs in nothing else but a wait that is broken
         # (test_a_broken_wait_is_not_put_off), the sizes of the window
         # (test_every_size_of_the_window_is_the_stacks), a stack that keeps
-        # its shape (test_a_stack_keeps_its_shape) and the local network
-        # (test_the_user_is_asked_for_the_local_network), and
-        # 0.2.10-experimental.1's in the last three alone
+        # its shape (test_a_stack_keeps_its_shape), the local network
+        # (test_the_user_is_asked_for_the_local_network) and the calls that
+        # Android has others for now (test_outdated_calls), and
+        # 0.2.10-experimental.1's in the last four alone
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
-            aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
+            aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.NEWER_CALLS, **aj.WINDOW_SIZES_KEEP_OUT,
             **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
             **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP,
             **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY))
         self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
-            aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
+            aj.WINDOW_SIZES, **aj.NEWER_CALLS, **aj.NEWER_CALLS_SINCE_FILES_FROM_PAGES,
+            **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
             **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS,
             **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP, **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
@@ -569,7 +572,7 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/Engine.keyboardIsVisible:()Z',
             'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V',
             'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
-            | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
+            | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.NEWER_CALLS) | set(aj.WINDOW_SIZES_KEEP_OUT)
             | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE)
             | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS) | set(aj.CAMERA_READS)
             | set(aj.SERVICE_WITHOUT_APP) | set(aj.SOUND_GOES_ON_SERVICE) | set(aj.SOUND_GOES_ON_ACTIVITY))
@@ -647,7 +650,8 @@ class Build(unittest.TestCase):
             # in a folder not made yet, as android.yml gives it
             out = os.path.join(d, 'java', 'Classes')
             log = io.StringIO()
-            with contextlib.redirect_stdout(log):
+            # (the stand-in says nothing of outdated calls)
+            with contextlib.redirect_stdout(log), mock.patch.object(aj, 'check_outdated', lambda found: []):
                 status = aj.main(['build', '--sdk', os.path.join(d, 'sdk'), '--jdk', os.path.join(d, 'jdk'),
                                   '--out', out])
             self.assertEqual(status, 0, log.getvalue())
@@ -661,6 +665,40 @@ class Build(unittest.TestCase):
             first = [x for x in args if x.endswith('.java')][0]
             self.assertTrue(first.endswith('IInAppBillingService.java'), first)
             self.assertIn('com/runrev/android/A', aj.read_jar(out))
+
+    def test_outdated_calls(self):
+        # what Android has called outdated is replaced, or named with the
+        # reason why it stays, by the source it is in
+        output = (
+            '/x/engine/src/java/com/runrev/android/A.java:12: warning: [deprecation] m(int) in B has been deprecated\n'
+            '        b.m(1);\n'
+            '         ^\n'
+            '/x/engine/src/java/com/runrev/android/A.java:14: warning: [deprecation] m(int) in B has been deprecated\n'
+            'C:\\x\\engine\\src\\java\\com\\sec\\C.java:3: warning: [removal] Integer(int) in Integer has been deprecated '
+            'and marked for removal\n'
+            '/x/engine/src/java/com/runrev/android/A.java:20: warning: [unchecked] unchecked call\n')
+        found = aj.outdated_calls(output)
+        self.assertEqual(found, {('com/runrev/android/A.java', 'm(int) in B'),
+                                 ('com/sec/C.java', 'Integer(int) in Integer')})
+        named = (('it is fine', {'A.java': ('m(int) in B',)}),
+                 ('not ours', {'/com/sec/C.java': ('Integer(int) in Integer',)}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(aj.check_outdated(found, named), [])
+            # a new one fails, and so does a reason for one that is gone
+            self.assertIn('com/sec/C.java uses Integer(int) in Integer, which Android has called outdated',
+                          aj.check_outdated(found, named[:1])[0])
+            self.assertEqual(aj.check_outdated({('com/runrev/android/A.java', 'm(int) in B')}, named), [
+                'OUTDATED names Integer(int) in Integer in com/sec/C.java (not ours), but it is not used there'])
+        for reason, sources in aj.OUTDATED:
+            self.assertGreater(len(reason), 20, reason)
+            for source in sources:
+                root = source[1:] if source.startswith('/') else aj.OUTDATED_IN + source
+                self.assertTrue(os.path.isfile(os.path.join(aj.JAVA_ROOT, root)), source)
+
+    def test_every_released_jar_names_the_newer_calls(self):
+        for sha, entries in aj.EXPECTED.items():
+            for key, reason in aj.NEWER_CALLS.items():
+                self.assertEqual(entries.get(key), reason, (sha, key))
 
     def test_build_without_the_platform(self):
         with tempfile.TemporaryDirectory() as d:
@@ -2196,7 +2234,7 @@ class OneSystem(unittest.TestCase):
         # and the local network (test_the_user_is_asked_for_the_local_network)
         self.assertEqual(aj.EXPECTED['e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360'],
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
-                              **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
+                              **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.NEWER_CALLS,
                               **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **aj.LOCAL_NETWORK,
                               **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP,
                               **aj.SOUND_GOES_ON_SERVICE, **{
@@ -2291,8 +2329,8 @@ class OneSystem(unittest.TestCase):
         # local network (test_the_user_is_asked_for_the_local_network)
         self.assertEqual(aj.EXPECTED['328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d'],
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
-                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE,
-                              **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS,
+                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.NEWER_CALLS, **aj.WINDOW_SIZES_KEEP_OUT,
+                              **aj.KEPT_SHAPE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS,
                               **aj.SERVICE_WITHOUT_APP, **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
