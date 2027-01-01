@@ -672,6 +672,10 @@
 			'src/exec-calendar.cpp',
 			'src/exec-debugging.cpp',
 			'src/exec-dialog.cpp',
+			'src/exec-dialog-android.cpp',
+			'src/exec-dialog-screen.cpp',
+			'src/exec-dialog-stacks.cpp',
+			'src/em-exec-dialog.cpp',
 			'src/exec-engine.cpp',
 			'src/exec-extension.cpp',
 			'src/exec-files.cpp',
@@ -1711,12 +1715,14 @@
 					],
 				},
 			],
-			# Exclude freetype / skia font handling code used by Android & Emscripten
+			# What only Android and the web page have: the font handling with freetype
+			# and skia, and a dialog of their own for "ask"
 			[
 				'OS != "android" and OS != "emscripten"',
 				{
 					'sources!':
 					[
+						'src/exec-dialog-screen.cpp',
 						'src/customfont.cpp',
 						'src/freetype-font.cpp',
 						'src/skiatypeface.cpp',
@@ -1754,6 +1760,7 @@
 				{
 					'sources!':
 					[
+						'src/exec-dialog-stacks.cpp',
 						'src/nativechars.cpp',
 						'src/externalv1-notify.cpp',
 						'src/mode_standalone_startup.cpp',
@@ -1791,6 +1798,7 @@
 				{
 					'sources!':
 					[
+						'src/exec-dialog-stacks.cpp',
 						'src/mode_development_startup.cpp',
 						'src/mode_standalone_startup.cpp',
 						'src/notificationqueue.cpp',
