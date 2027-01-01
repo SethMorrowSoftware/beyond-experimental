@@ -495,15 +495,15 @@ Work left for later. 404 notes, by part of the repository:
 - [libfoundation/src/foundation-private.h:927](libfoundation/src/foundation-private.h#L927) `TODO[C++11] Obsolete this macro by using std::reverse from`
 - [libfoundation/src/foundation-string.cpp:1833](libfoundation/src/foundation-string.cpp#L1833) `TODO[2017-03-29] This could be optimised by _not_ copying the`
 - [libfoundation/src/foundation-string.cpp:4032](libfoundation/src/foundation-string.cpp#L4032) `TODO: Implement properly, based on properties of the needle string.`
-- [libfoundation/src/foundation-string.cpp:6557](libfoundation/src/foundation-string.cpp#L6557) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-string.cpp:6560](libfoundation/src/foundation-string.cpp#L6560) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-unicodechars.cpp:30](libfoundation/src/foundation-unicodechars.cpp#L30) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:57](libfoundation/src/foundation-unicodechars.cpp#L57) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:84](libfoundation/src/foundation-unicodechars.cpp#L84) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:114](libfoundation/src/foundation-unicodechars.cpp#L114) `TODO: use ICU`
 - [libfoundation/src/foundation-value.cpp:823](libfoundation/src/foundation-value.cpp#L823) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-value.cpp:895](libfoundation/src/foundation-value.cpp#L895) `if defined(__ARM__) && 0 // TODO`
-- [libfoundation/src/foundation-value.cpp:942](libfoundation/src/foundation-value.cpp#L942) `if defined(__ARM__) && 0 // TODO`
-- [libfoundation/src/foundation-value.cpp:1122](libfoundation/src/foundation-value.cpp#L1122) `TODO: Shrink the table if necessary (?)`
+- [libfoundation/src/foundation-value.cpp:944](libfoundation/src/foundation-value.cpp#L944) `if defined(__ARM__) && 0 // TODO`
+- [libfoundation/src/foundation-value.cpp:1124](libfoundation/src/foundation-value.cpp#L1124) `TODO: Shrink the table if necessary (?)`
 - [libfoundation/src/system-library-linux.hpp:82](libfoundation/src/system-library-linux.hpp#L82) `TODO: Use dlerror`
 - [libfoundation/src/system-library-posix.hpp:110](libfoundation/src/system-library-posix.hpp#L110) `TODO: Use dlerror`
 - [libfoundation/src/system-library-w32.hpp:104](libfoundation/src/system-library-w32.hpp#L104) `TODO: Use GetLastError()`
@@ -579,8 +579,8 @@ Work left for later. 404 notes, by part of the repository:
 - [libgraphics/include/graphics.h:265](libgraphics/include/graphics.h#L265) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/include/graphics.h:278](libgraphics/include/graphics.h#L278) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/include/graphics.h:292](libgraphics/include/graphics.h#L292) `TODO[C++14] In C++11, aggregate initialisation of object types`
-- [libgraphics/src/context.cpp:667](libgraphics/src/context.cpp#L667) `Todo: support rounded rect clip regions`
-- [libgraphics/src/context.cpp:953](libgraphics/src/context.cpp#L953) `TODO: Handle sub-pixel case!`
+- [libgraphics/src/context.cpp:663](libgraphics/src/context.cpp#L663) `Todo: support rounded rect clip regions`
+- [libgraphics/src/context.cpp:949](libgraphics/src/context.cpp#L949) `TODO: Handle sub-pixel case!`
 - [libgraphics/src/graphics-internal.h:472](libgraphics/src/graphics-internal.h#L472) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/graphics-internal.h:478](libgraphics/src/graphics-internal.h#L478) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/image.cpp:158](libgraphics/src/image.cpp#L158) `TODO: Implement`
@@ -611,9 +611,9 @@ Work left for later. 404 notes, by part of the repository:
 
 - [libbrowser/src/libbrowser_android.cpp:605](libbrowser/src/libbrowser_android.cpp#L605) `TODO - implement (not needed when used with native layers)`
 - [libbrowser/src/libbrowser_android.cpp:611](libbrowser/src/libbrowser_android.cpp#L611) `TODO - implement (not needed when used with native layers)`
-- [libbrowser/src/libbrowser_cef.cpp:514](libbrowser/src/libbrowser_cef.cpp#L514) `TODO[Bug 19381] On Linux and Windows, the in-git-checkout`
-- [libbrowser/src/libbrowser_cef.cpp:1403](libbrowser/src/libbrowser_cef.cpp#L1403) `TODO - Implement OnDownload callback`
-- [libbrowser/src/libbrowser_cef.cpp:2225](libbrowser/src/libbrowser_cef.cpp#L2225) `TODO - IMPLEMENT`
+- [libbrowser/src/libbrowser_cef.cpp:515](libbrowser/src/libbrowser_cef.cpp#L515) `TODO[Bug 19381] On Linux and Windows, the in-git-checkout`
+- [libbrowser/src/libbrowser_cef.cpp:1404](libbrowser/src/libbrowser_cef.cpp#L1404) `TODO - Implement OnDownload callback`
+- [libbrowser/src/libbrowser_cef.cpp:2226](libbrowser/src/libbrowser_cef.cpp#L2226) `TODO - IMPLEMENT`
 - [libbrowser/src/libbrowser_cef_lnx.cpp:189](libbrowser/src/libbrowser_cef_lnx.cpp#L189) `TODO - implement`
 - [libbrowser/src/libbrowser_cef_lnx.cpp:199](libbrowser/src/libbrowser_cef_lnx.cpp#L199) `TODO - implement`
 - [libbrowser/src/libbrowser_cef_lnx.cpp:206](libbrowser/src/libbrowser_cef_lnx.cpp#L206) `TODO - implement`
@@ -642,7 +642,7 @@ Work left for later. 404 notes, by part of the repository:
 - [libscript/src/script-error.cpp:87](libscript/src/script-error.cpp#L87) `TODO: Add expected / provided argument counts.`
 - [libscript/src/script-execute.cpp:299](libscript/src/script-execute.cpp#L299) `_Complex long double (TODO)`
 - [libscript/src/script-execute.cpp:317](libscript/src/script-execute.cpp#L317) `TODO: Investigate structs containing long doubles`
-- [libscript/src/script-execute.cpp:592](libscript/src/script-execute.cpp#L592) `TODO: Split UnboxingConvert so that we don't resolve types twice.`
+- [libscript/src/script-execute.cpp:595](libscript/src/script-execute.cpp#L595) `TODO: Split UnboxingConvert so that we don't resolve types twice.`
 - [libscript/src/script-private.h:855](libscript/src/script-private.h#L855) `TODO: Make this better for negative numbers.`
 
 <a id="todo-tools"></a>
