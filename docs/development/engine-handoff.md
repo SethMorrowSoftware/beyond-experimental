@@ -37,7 +37,7 @@ numbers are those of 31 December 2026.
 | Calls whose failure is not looked at (`UNCHECKED`) | 1,852 | 0 |
 | Memory released by hand | About 2,100 places | Only in classes whose job it is |
 | Functions longer than 400 lines | 17, the longest 876 | 0 |
-| System calls that Apple and Linux have left behind | About 70 lines on the Mac; GTK 2 is Linux's default | None where a new call gives the same answer; GTK 3 is the default |
+| System calls that Apple, Android and Linux have left behind | The Mac's and Android's are done, and a check holds it; GTK 2 is Linux's default | None where a new call gives the same answer; GTK 3 is the default |
 | Lines that the tests run | 78.7% (1 January 2027; 73% on 28 December) | 85% |
 
 To count some of them again:
@@ -106,9 +106,19 @@ average, from opened to merged.
 
 ### 4. Old system calls (about 3)
 
-* The Mac's old calls, most of them in `dskmac.cpp` and `dskmacprocess.cpp`, go where a new
-  one gives the same answer. Lists on FAT and network disks, a few special folders and
-  resource forks have none.
+* **The Mac's old calls and Android's: done.** Where a new call gives the same answer, it
+  has the old one's place. The Mac's are in `dskmacfiles.cpp` and `dskmacprograms.mm`, and
+  `test_mac_files.cpp` and `test_mac_programs.cpp` ask both on every build. What has no
+  such replacement stays, with the reason beside it: `dskmac.cpp` and `dskmacprocess.cpp`
+  get a compiler warning for any other old call, and `tools/ci/android_java.py` has the
+  list for Android's Java. On the Mac, these stay:
+  * the Resource Manager (`getResource` and the other words for single resources);
+  * Carbon's lists of folders on disks that are neither APFS nor HFS+ (FAT, network);
+  * the Folder Manager, for the folder codes that `dskmacfiles.cpp` doesn't know;
+  * the Process Manager's names of programs (`send ... to program`), which nothing else
+    gives, and its call that brings the engine to the front after it was a background
+    program;
+  * `AuthorizationExecuteWithPrivileges` (`open elevated process`).
 * GTK 3 becomes Linux's default. Experimental 3 and 4 offered both. The GTK 2 download
   stays.
 * Two dates come from outside: Android 17 for every app by August 2027 (the constant
