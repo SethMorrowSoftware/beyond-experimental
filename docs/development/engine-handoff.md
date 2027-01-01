@@ -160,6 +160,10 @@ Do as much as possible on one's own computer before.
   MinGW with stand-ins for the systems' headers. The rest shows in the first round.
 * **The C++ tests run in random order** in one check. A test must not count on what an
   earlier one left behind. The seed is in the log.
+* **Two lists hold what about 5,000 wrong statements say**, each with the place and the
+  names of its errors: `_mistakes-in-scripts.txt` and `_failing-statements.txt` in
+  `tests/lcs/core/execution`. Whoever changes an error on purpose changes its line there. The
+  test's output has the line as it has to be.
 * **The log of a job on the Mac leaves the warnings out.** They are in a file that the job
   uploads.
 * **`build-windows.yml`, `build-macos.yml` and `web-ide.yml` can be started by hand** for a
