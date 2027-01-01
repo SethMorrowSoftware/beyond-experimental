@@ -384,7 +384,7 @@ Description:
 By default a menu has no colour of its own, which is the system's, as it
 was before there was a choice. The engine draws those two kinds of menus,
 and no others, with their hiliteColor behind what is chosen and with black
-or white words on it. On macOS the menus are the system's own, and keep its
+or white words on it, when their menuUsesHiliteColor is true. On macOS the menus are the system's own, and keep its
 colour.
 
 A window does this for its menu bar when it opens and on
@@ -404,6 +404,8 @@ command oxtIDELookMenu pMenu
       put empty into tColor
    end if
    set the hiliteColor of pMenu to tColor
+   -- without this the engine leaves a menu in the system's colour
+   set the menuUsesHiliteColor of pMenu to tColor is not empty
 end oxtIDELookMenu
 
 ################################################################################

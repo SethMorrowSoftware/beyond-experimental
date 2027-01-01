@@ -423,9 +423,10 @@ on TestTheColorOfTheMenus
       oxtIDESetPreference "cIDELookAccent", "Teal"
       oxtIDELookMenu tObject
       TestAssert "the choice's, of a" && tMenu, the hiliteColor of tObject is "15,118,110"
+      TestAssert "which the engine is told to use, of a" && tMenu, the menuUsesHiliteColor of tObject
       oxtIDESetPreference "cIDELookAccent", empty
       oxtIDELookMenu tObject
-      TestAssert "and none again, of a" && tMenu, the hiliteColor of tObject is empty
+      TestAssert "and none again, of a" && tMenu, the hiliteColor of tObject is empty and not the menuUsesHiliteColor of tObject
    end repeat
    oxtIDESetPreference "cIDELookAccent", "Teal"
    oxtIDELookMenu "button" && quote & "Gone" & quote && "of stack" && quote & kProbe & quote

@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 The colour behind a menu that is open and behind the item that the mouse is on, as the screen shows
 it: the system's, or the hiliteColor of the group that is the stack's menubar, of a menu's button in
-it or of a pop-up menu's button. Every other menu keeps the system's, whatever the hiliteColor of
+it or of a pop-up menu's button, when that has its menuUsesHiliteColor set to true. Every other menu keeps the system's, whatever the hiliteColor of
 its button, its group, its card and its stack.
 */
 
@@ -85,6 +85,7 @@ private command MakeBar pIsTheMenubar
    MakeMenu "Edit", "pulldown", "80,20,140,45", "Undo" & return & "Cut" & return & "Copy", "Bar"
    if pIsTheMenubar then
       set the menubar of stack "HiliteMenus" to "Bar"
+      set the menuUsesHiliteColor of group "Bar" to true
    end if
 end MakeBar
 
@@ -184,6 +185,7 @@ on TestAMenuOfAnotherColour
    MakeBar true
    set the hiliteColor of group "Bar" to kDark
    set the hiliteColor of button "Edit" of group "Bar" to kOther
+   set the menuUsesHiliteColor of button "Edit" of group "Bar" to true
    CheckMenu "the one with its own", "110,32", "81,21,139,44", kOther
    CheckMenu "the one beside it", "50,32", "21,21,79,44", kDark
 end TestAMenuOfAnotherColour
@@ -222,6 +224,7 @@ on TestAPopUpMenu
    local tColor, tMost, tLightest, tDarkest
    set the defaultStack to "HiliteMenus"
    MakeMenu "Pop", "popup", "20,100,140,125", "One" & return & "Two" & return & "Three"
+   set the menuUsesHiliteColor of button "Pop" to true
    repeat for each line tColor in kDark & return & kLight
       set the hiliteColor of button "Pop" to tColor
       UseMouse Over("300,290") & ";" && Over("60,112") & "; down 1; up 1; wait 300"
@@ -235,7 +238,8 @@ end TestAPopUpMenu
 
 -- What the theme has behind a menu that is open, and behind its first item, with no colour given to
 -- anything. The same with a hiliteColor for the stack, the card, and for a group or a menu that is not
--- in a menu bar
+-- in a menu bar; and for a menu bar, and a menu in it, that do not say that it is meant for them, as
+-- those of a stack from before there was a menuUsesHiliteColor
 on TestEveryOtherMenuIsAsItWas
    local tName, tItem, tMost, tLightest, tDarkest, tWhat
    if the lookAndFeel is not "Appearance Manager" then
@@ -243,14 +247,23 @@ on TestEveryOtherMenuIsAsItWas
       exit TestEveryOtherMenuIsAsItWas
    end if
    MakeBar true
-   repeat for each item tWhat in "nothing,the stack,the card,a menu bar that is none,a menu in no menu bar"
+   repeat for each item tWhat in "nothing,the stack,the card,an old menu bar,an old menu in it,a menu bar that is none,a menu in no menu bar"
       if tWhat is "the stack" then
          set the hiliteColor of stack "HiliteMenus" to kDark
       else if tWhat is "the card" then
          set the hiliteColor of stack "HiliteMenus" to empty
          set the hiliteColor of card 1 of stack "HiliteMenus" to kDark
-      else if tWhat is "a menu bar that is none" then
+      else if tWhat is "an old menu bar" then
          set the hiliteColor of card 1 of stack "HiliteMenus" to empty
+         set the menuUsesHiliteColor of group "Bar" to false
+         set the hiliteColor of group "Bar" to kDark
+      else if tWhat is "an old menu in it" then
+         set the hiliteColor of group "Bar" to empty
+         set the hiliteColor of button "File" of group "Bar" to kDark
+      else if tWhat is "a menu bar that is none" then
+         set the hiliteColor of button "File" of group "Bar" to empty
+         set the menuUsesHiliteColor of group "Bar" to true
+         set the menuUsesHiliteColor of button "File" of group "Bar" to true
          set the menubar of stack "HiliteMenus" to empty
          set the hiliteColor of group "Bar" to kDark
       else if tWhat is "a menu in no menu bar" then
@@ -274,3 +287,25 @@ on TestEveryOtherMenuIsAsItWas
    end repeat
    TestAssert "the theme's colour is another", tName is not kDark and tItem is not kDark
 end TestEveryOtherMenuIsAsItWas
+
+-- A pop-up menu that has had a hiliteColor since before there was a menuUsesHiliteColor
+on TestAnOldPopUpMenuIsAsItWas
+   local tWhat, tMost, tLightest, tDarkest, tStock
+   set the defaultStack to "HiliteMenus"
+   MakeMenu "Pop", "popup", "20,100,140,125", "One" & return & "Two" & return & "Three"
+   repeat for each item tWhat in "none,one"
+      if tWhat is "one" then
+         set the hiliteColor of button "Pop" to kDark
+      end if
+      UseMouse Over("300,290") & ";" && Over("60,112") & "; down 1; up 1; wait 300"
+      UseMouse Over("66,120") & ";" && Over("70,124") & "; wait 60"
+      Look "62,118,110,130", tMost, tLightest, tDarkest
+      if tWhat is "none" then
+         put tMost into tStock
+      else
+         TestAssertIs "behind an item of an old pop-up menu", tMost, tStock
+      end if
+      Leave
+   end repeat
+   TestAssert "the system's colour is another", tStock is not kDark
+end TestAnOldPopUpMenuIsAsItWas

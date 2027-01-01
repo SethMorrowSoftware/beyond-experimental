@@ -86,7 +86,10 @@ popup button "options" of me
 menu pops up, and for a menu bar when the window opens and on
 `ideLookColorChanged`. By default the menu has no color of its own, which is
 the system's. On macOS the menus are the system's and keep its color; on
-Windows, on Linux and on the web the engine draws them.
+Windows, on Linux and on the web the engine draws them. The color is the menu's
+`hiliteColor`, and on Windows and Linux the engine only uses it when the menu's
+`menuUsesHiliteColor` is true, which `oxtIDELookMenu` sets too: a user's stack
+whose menus had a `hiliteColor` before looks as it did.
 
 ### A list
 

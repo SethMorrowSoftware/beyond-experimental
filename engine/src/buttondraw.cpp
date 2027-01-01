@@ -1722,7 +1722,9 @@ void OXTButton::drawcombo(OXTDC *dc, OXTRectangle &srect)
  * hiliteColor changed that. A menu bar can be given another: the hiliteColor
  * of the group that is its window's menu bar (the stack's menubar), or of one
  * menu's button in it, is for that menu's name, for its items and for those of
- * its submenus. A pop-up menu's is its button's own. Only those: a card, a
+ * its submenus. A pop-up menu's is its button's own. Each says with its
+ * menuUsesHiliteColor that it is meant so: a hiliteColor that did nothing
+ * there before does nothing still. Only those: a card, a
  * stack or any other group has its hiliteColor for the lists and the texts in
  * it, and their menus stay as they were.
  *
@@ -1756,11 +1758,12 @@ bool OXTButton::getmenuhilite(OXTColor &r_hilite, OXTColor &r_ink)
 		t_bar = nil;
 	}
 
+	// Only of one whose menuUsesHiliteColor is true
 	uint2 t_index;
 	OXTObject *t_from = t_menu;
-	if (!t_from -> getcindex(DI_HILITE, t_index))
+	if (!t_from -> menuuseshilitecolor() || !t_from -> getcindex(DI_HILITE, t_index))
 		t_from = t_bar;
-	if (t_from == nil || !t_from -> getcindex(DI_HILITE, t_index))
+	if (t_from == nil || !t_from -> menuuseshilitecolor() || !t_from -> getcindex(DI_HILITE, t_index))
 		return false;
 
 	OXTPatternRef t_pattern = nil;
