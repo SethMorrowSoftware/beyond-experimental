@@ -1211,9 +1211,10 @@ clone with `core.autocrlf=true` has other bytes in its working copy.
 **What is built.** For each LCB library, `Extensions\<id>\` with the
 `.lcb` source, `module.lcm` and `manifest.xml` from `lc-compile`,
 `code\<platform-id>\<library>` for Windows x86-64 and x86, Linux x86-64,
-x86 and arm64, macOS, and, for every native member but gamepadxt and
-midixt, Android's `arm64-android`, `armv7-android`, `x86_64-android` and
-`x86-android`
+x86 and arm64, macOS, and Android's `arm64-android`, `armv7-android`,
+`x86_64-android` and `x86-android`: every one of them the member builds
+for (the [README](README.md#xtalk-suite-extensions) says which has none
+for Android or for the 32-bit systems)
 (the IDE maps the one for its platform into `revLibraryMapping`, the
 standalone builder copies the one for the target into a standalone, and
 the Android builder packs each Android one into an app as
@@ -1288,7 +1289,7 @@ statically instead (`/MT`).
 `Extensions\*\code\*-win32` and fails if one imports a DLL that is
 neither a Windows system DLL (KERNEL32, USER32, ADVAPI32, WS2_32, WINMM,
 CRYPT32, bcrypt, IPHLPAPI, MSWSOCK, msvcrt, Secur32, SETUPAPI, ole32,
-SHELL32, RstrtMgr and api-ms-win-crt-*: `SYSTEM_DLLS`) nor next to it;
+SHELL32, RstrtMgr, GDI32, OLEAUT32 and api-ms-win-crt-*: `SYSTEM_DLLS`) nor next to it;
 loading the libraries
 on a computer that has Visual Studio proves nothing. The [smoke test](#smoke-test) maps each LCB library's
 `code\x86_64-win32` files in `revLibraryMapping` as the IDE does, loads
@@ -1345,8 +1346,48 @@ python tools\oxt\xtalk_extensions.py export --out %TEMP%\xtalk-sources.zip
 `--offline`, `--platforms` and `--summary-json FILE`, and replaces only
 the folders it made before; `export` takes `--cache` and `--offline`.
 
-**Taking newer versions.** The pins change only when a maintainer runs
-`pin` and commits the result:
+**Every extension of the suite.** OXT-Beyond offers all of them, and
+[`tools/oxt/xtalk_suite.py`](tools/oxt/xtalk_suite.py) keeps it so. It
+reads the suite's own tables at the head of its `main`
+(`tools/member-registry.py` and `tools/build-lce-packages.py`; they are
+read, never run) and compares them with the manifest here:
+
+```bat
+python tools\oxt\xtalk_suite.py status
+python tools\oxt\xtalk_suite.py update
+```
+
+`status` names the extensions OXT-Beyond does not offer (and then fails)
+and the members with newer files. `update` writes the missing ones into the
+manifest, takes the newer files, and lists what a new member still needs
+written about it. Three things keep the lists from falling behind again:
+
+- a scheduled Claude Code task runs `update` once a day with the
+  maintainer's GitHub access and, when the suite has something new, writes
+  the words a new member needs and opens a pull request, merged like any
+  other, after its checks;
+- [`tag-release.yml`](.github/workflows/tag-release.yml) runs
+  `status --members-only` before it tags, so no release leaves out an
+  extension the suite has. To release without one on purpose, give the
+  reason in `NOT_OFFERED` in the tool;
+- `tools/ci/tests/test_xtalk_suite_lists.py` fails until every member of
+  the manifest is in the README's table, in
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), in the xTalk
+  Assistant's guide and in the Components window (`MEMBER_ABOUT` in
+  `tools/oxt/components.py`), and `test_pages_extensions.py` until it has
+  its card on the website (`EXTENSIONS` in `tools/pages/build_pages.py`).
+
+An extension whose libraries the suite has not built yet is named as
+waiting, which is no failure. A library that the web engine links moves
+with its member when both were pinned at the same commit. A new one is not
+taken this way, because each needs a place in the engine
+([the suite's libraries in the web IDE](#the-xtalk-suites-libraries-in-the-web-ide-experimental));
+`status` names the ones the suite builds for the web that the engine does
+not link.
+
+**Taking newer versions.** The pins change only when somebody runs
+`update` (above) or `pin` and the result is merged. `pin` takes one
+member, or a commit that is not the newest:
 
 ```bat
 python tools\oxt\xtalk_extensions.py pin
@@ -1374,9 +1415,9 @@ Windows does not have, or if an LCB source declares another module
 id or a script library another stack name than its extension entry.
 Then review the diff, package and run the smoke test, update
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#xtalk-suite-extensions)
-if the components or licences changed, and commit. A new file or
-extension is added to the manifest by hand, then `pin` fills in its
-hashes.
+if the components or licences changed, and commit. `xtalk_suite.py update`
+adds a new extension, and the new files of one it added; another new file
+is added to the manifest by hand, then `pin` fills in its hashes.
 
 **Leaving them out.** `-NoXtalkExtensions` (or the environment variable
 `NO_XTALK_EXTENSIONS=1`) for `package-windows.ps1`,
@@ -1629,8 +1670,9 @@ checked by anyone, so the report says where tests are missing, not where there
 are enough.
 
 [`tools/ci/engine_links.py`](tools/ci/engine_links.py) answers another
-question, from a build for Linux, Windows, macOS or the web: which source
-files of the engine need which others. Above all objects stand the dispatcher
+question, from a build for Linux, Windows, macOS, Android or the web: which
+source files of the engine need which others. Above all objects stand the
+dispatcher
 (`dispatch.cpp`), which passes on to the stacks what happens to their windows,
 and the chunks (`chunk.cpp`), which find what a script names. Most files are
 free of both: they need nothing of the two, not even by way of others, so each
@@ -1645,22 +1687,24 @@ python3 tools/ci/engine_links.py check --build build-linux-x86_64/livecode
 `report` lists all of it, and the files that are closest to getting free with
 the links that hold them. `check` fails when a file that
 [`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as free
-needs one of the two again, and names what it uses there. The Linux (on x86-64),
-Windows, macOS and web builds run it, so such a pull request does not pass. On
-Linux (with GTK 2) it also fails when files need each other that did not: when
-what all objects derive from needs a field again, say. It names the links that
-may have done it. A new file may join a group. What is free on Linux has to be
-so on the others too; each has a list of its own files besides. The folder to
-name is `build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS and
-`build-emscripten/livecode` for the web, which also needs
-`--nm "$EMSDK/upstream/bin/llvm-nm"`. Often the file can be given what it needs
-instead of asking for it: the sockets are given an `OXTScriptHost`, which waits,
-sends messages to scripts and holds the result of a command, and a test gives
-them one of its own. `update` writes the list again when a file has come free,
-or when one has to need more. That is a decision, so explain it in the pull
-request. It writes the list of the system that the build is for; `ground`, which
-holds for all, and the groups are written from the GTK 2 build for Linux, as
-above: two files that draw are free in the GTK 3 build only.
+needs one of the two again, and names what it uses there. The Linux (on
+x86-64), Windows, macOS, Android (arm64) and web builds run it, so such a pull
+request does not pass. It also fails when files need each other that did not
+(on Linux with GTK 2): when what all objects derive from needs a field again,
+say. It names the links that may have done it. A new file may join a group.
+What is free on Linux has to be so on the others too; each has a list of its
+own files besides, and of the groups that are not the same there. The folder to
+name is `build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS,
+`build-android-arm64/livecode` for Android and `build-emscripten/livecode` for
+the web. The last two also need the `llvm-nm` of the NDK or of the Emscripten
+SDK: `--nm "$EMSDK/upstream/bin/llvm-nm"`. Often the file can be given what it
+needs instead of asking for it: the sockets are given an `OXTScriptHost`, which
+waits, sends messages to scripts and holds the result of a command, and a test
+gives them one of its own. `update` writes the list again when a file has come
+free, or when one has to need more. That is a decision, so explain it in the
+pull request. It writes the list of the system that the build is for; `ground`,
+which holds for all, and the groups are written from the GTK 2 build for Linux,
+as above: two files that draw are free in the GTK 3 build only.
 
 Files that need each other come free together or not at all, so on the way there
 the list of the free ones stays as it was. `next` in that file is for such
@@ -1687,6 +1731,27 @@ were compiled again are looked at. `update` in place of `check` makes the list
 shorter by what is gone, from the log of a whole build. The log of a build on
 GitHub will do as well. The list only gets shorter: `CI checks` fails when a pull
 request lets more through than `main` does.
+
+[`tools/ci/static_analysis.py`](tools/ci/static_analysis.py) looks for faults
+that no compiler warns of. It runs Clang's static analyzer over each of our
+source files. That follows a function along each way that leads through it, and
+says where such a way uses memory that is freed, reads what was never set or goes
+to an object that is not there. It runs nothing, so it also sees what no test
+reaches. "Build (Linux)" does it in its job "Static analysis", in about eight
+minutes, with what its build made. To ask it at home, about one part of the
+engine, after a build:
+
+```bash
+python3 tools/ci/static_analysis.py run --build build-linux-x86_64/livecode --log analysis.txt engine/src/field
+python3 tools/ci/compiler_warnings.py check --system analyzer --log analysis.txt
+```
+
+What it finds is in `analysis.txt`, each with the way that leads there. The same
+list holds what was read and is no fault, under `analyzer`: most of it is a value
+that is set and never read, or something that only happens when there is no memory
+left. So a new finding is one that this change made. Read the way that leads to
+it. If it is a fault, repair it. If it cannot happen, say so in the code with
+`OXTAssert`, which the analyzer believes, or give the value a start.
 
 ### Standalone check
 
@@ -2158,8 +2223,8 @@ where `<runtime>` is the runtimes asset's `Runtime/Android` folder.
   engine draws with. One jar serves both engines: 9.6.3's draws with
   OpenGL ES 1 and calls `start()`, which makes the context it always
   had; an engine built from this tree draws with OpenGL ES 3 and calls
-  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in `mblandroiddc.cpp`). The
-  workflow runs it on the release's jar as well, so that each statement
+  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in
+  `mblandroidopengl.cpp`). The workflow runs it on the release's jar as well, so that each statement
   is known to hold of the jar that ships.
 - `rules` checks what Android asks of the code: today, that every
   `PendingIntent` says whether it is mutable (Android 12 and newer throw
@@ -3644,10 +3709,11 @@ it.
    [Making the runtimes asset](#external-assets)). Every release then
    carries the other platforms' runtimes of its own engine; "Tag a
    release" refuses to tag while the pinned asset is older than the
-   engine's source. Decide whether the xTalk Suite extensions should
-   move to newer commits of their repositories; if so, pin them (see
-   [xTalk Suite extensions](#xtalk-suite-extensions)) and merge that
-   first.
+   engine's source. It also refuses while the xTalk Suite has an
+   extension OXT-Beyond does not offer: `python3 tools/oxt/xtalk_suite.py
+   status` says so, and names the members with newer files; take both
+   with `update` and merge that first (see
+   [xTalk Suite extensions](#xtalk-suite-extensions)).
 2. Set `ide/.version` to the new version, for example `0.1.0`, or
    `0.1.0-beta.1` for a pre-release. Update the README's status and
    limitations if they changed. Leave `ide/.buildnumber` at `0`.
@@ -3697,7 +3763,8 @@ it.
    ([`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml))
    on `main` instead: it tags that commit `v<ide/.version>`, refuses a
    tag that exists already, a runtimes asset older than the engine's
-   source (step 1) or a commit whose builds did not pass, and
+   source, a list without one of the xTalk Suite's extensions (both step
+   1) or a commit whose builds did not pass, and
    starts `release.yml` on the new tag, which then does what step 6 says.
    (When the commit has no build of a platform, because no night has
    built it yet or because it changed nothing that build uses, it starts
@@ -4633,8 +4700,8 @@ site is static files: serve the folder with any web server (for example
 
 A browser opens no native library, so the web IDE's engine links the
 xTalk Suite's SodiumXT, Box2Dxt, CoinXT, DataChannelXT, box3dxt,
-render3dxt, audioxt, xlsxt, gamepadxt, webpxt, barcodext and midixt into
-itself, and the extensions the IDE ships call them unchanged
+render3dxt, audioxt, xlsxt, gamepadxt, webpxt, barcodext, midixt and
+spellxt into itself, and the extensions the IDE ships call them unchanged
 ([`engine/src/em-xtalk-web.cpp`](engine/src/em-xtalk-web.cpp) says how
 they are registered). The web standalone engine, which every HTML5
 standalone and the Stack Player are built on, links them too
@@ -4657,7 +4724,10 @@ web build, like DataChannelXT's, is not its desktop library: it is the
 same `midi_*` shim over the browser's Web MIDI instead of RtMidi, which
 asks the visitor once, at the first call that lists or opens a port, and
 refuses a virtual port, which Web MIDI cannot make; what arrives waits in
-a queue that `midiPoll` drains. TorrentXT and ENetXT need raw
+a queue that `midiPoll` drains. spellxt's is its desktop library,
+Hunspell, which reads a dictionary's two files from the page's own file
+system: a stack downloads them, or writes them, there first. TorrentXT
+and ENetXT need raw
 TCP and UDP sockets, which a page cannot open, and OnionXT a tor daemon
 reached over TCP, so none of them has a web build: a call to TorrentXT
 or ENetXT throws an error a script can catch, and OnionXT's script runs
@@ -4849,7 +4919,7 @@ with `--density-in-wait`: a tap makes the probe's `mouseUp` wait 20
 seconds with messages, and the density changes while it waits, so that
 the engine, let go on to finish as Android destroys the activity, yields
 to Android's thread again before it has finished: `doDestroy` (in
-`engine/src/mblandroiddc.cpp`) lets it go on until it has, where it
+`engine/src/mblandroidstart.cpp`) lets it go on until it has, where it
 once joined the engine thread at once and both waited for good. The
 script's wait then ends at once (`OXTScreenDC::wait`, with "wait:
 aborted"), and the check fails a process that held Android's thread for

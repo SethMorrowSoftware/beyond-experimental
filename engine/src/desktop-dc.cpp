@@ -999,21 +999,6 @@ int32_t OXTScreenDC::getcursorextentbelowhotspot(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MW-2014-04-23: [[ Bug 12080 ]] Make sure the HideOnSuspend property of all
-//   palettes is in sync with hidePalettes.
-void OXTOpenStacksHidePalettesChanged(void)
-{
-	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
-	{
-		OXTStack *t_stack;
-		t_stack = OXTOpenStacksGet(i);
-		if (t_stack->getwindow() != nil)
-			OXTPlatformSetWindowBoolProperty(t_stack -> getwindow(), kOXTPlatformWindowPropertyHideOnSuspend, OXTInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
-	}
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 OXTUIDC *OXTCreateScreenDC(void)
 {
 	return new OXTScreenDC;

@@ -825,7 +825,7 @@ Parse_stat OXTRepeat::parse(OXTScriptPoint &sp)
                     }
 					break;
 				case RF_WITH:
-					if ((stat = sp.next(type)) != PS_NORMAL)
+					if (sp.next(type) != PS_NORMAL)
 					{
 						sp.adderror(PE_REPEAT_NOWITHVAR);
 						return PS_ERROR;
@@ -842,7 +842,7 @@ Parse_stat OXTRepeat::parse(OXTScriptPoint &sp)
 					// written directly while the loop runs
 					// (OXTKeywordsExecRepeatWith).
 					m_fast_counter = OXTfastpaths && loopvar -> islocal();
-					if ((stat = sp.next(type)) != PS_NORMAL)
+					if (sp.next(type) != PS_NORMAL)
 					{
 						sp.adderror(PE_REPEAT_NOEQUALS);
 						return PS_ERROR;
@@ -858,7 +858,7 @@ Parse_stat OXTRepeat::parse(OXTScriptPoint &sp)
 						sp.adderror(PE_REPEAT_BADWITHSTARTEXP);
 						return PS_ERROR;
 					}
-					if ((stat = sp.next(type)) != PS_NORMAL)
+					if (sp.next(type) != PS_NORMAL)
 					{
 						sp.adderror(PE_REPEAT_NOWITHTO);
 						return PS_ERROR;

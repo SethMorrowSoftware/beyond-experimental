@@ -51,6 +51,7 @@ WRITES = 'one workflow writes that cache'
 LIBRARIES = 'the libraries are those that the package itself lists ("Install the package\'s libraries and the checks\' tools")'
 TOOLS = 'making the package needs none of these but for three ("Install what the AppImage is made with")'
 SERVER = 'the server engine has no GTK: the two builds make the same program'
+ANALYZER = 'the analyzer reads the GTK 2 build: nearly all of its files are the same ones'
 PLAYER = 'the Stack Player is a web page: the GTK 2 build makes the one of every platform'
 
 # Steps of build-linux.yml that linux-gtk3.yml has not, and why
@@ -72,6 +73,8 @@ NOT_HERE = {
         'Check what the runtimes asset takes from this build': "it takes the GTK 2 build's engine",
         'Write down what they need, for the codebase map': 'the map has the engine of the GTK 2 build',
         'Upload what they need': 'the map has the engine of the GTK 2 build',
+        'Pack what the static analyzer needs': ANALYZER,
+        'Upload what the static analyzer needs': ANALYZER,
     },
     'make-package': {
         'Compute the runtime libraries cache key': TOOLS,

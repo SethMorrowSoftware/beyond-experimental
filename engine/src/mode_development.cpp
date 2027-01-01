@@ -472,12 +472,6 @@ void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_captio
 		r_text = OXTValueRetain(p_reason);
 }
 
-bool OXTModeHandleRelaunch(OXTStringRef & r_id)
-{
-	r_id = OXTSTR("LiveCodeTools");
-	return true;
-}
-
 OXTStatement *OXTModeNewCommand(int2 which)
 {
 	switch(which)

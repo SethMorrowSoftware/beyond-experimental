@@ -1423,7 +1423,6 @@ void revZipExtractItemToFile(char *p_arguments[], int p_argument_count, char **r
 	{
 		char t_buffer[REVZIP_READ_BUFFER_SIZE];
 		zip_int64_t t_read;
-		t_read = 0;
 		zip_uint64_t t_total_read;
 		t_total_read = 0;
 		
@@ -1461,6 +1460,7 @@ void revZipExtractItemToFile(char *p_arguments[], int p_argument_count, char **r
 		if (s_operation_cancelled)
 		{
 			s_operation_cancelled = false;
+			free(t_result);
 			t_result = strdup("cancelled");
 			t_error = False;
 		}

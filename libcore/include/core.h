@@ -294,7 +294,6 @@ bool OXTCStringTokenize(const char *string, char**& r_elements, uint32_t& r_elem
 // it contains, freed with OXTCStringFree.
 //
 bool OXTCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
-bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
 
 bool OXTCStringFormat(char*& r_string, const char *format, ...);
 bool OXTCStringFormatV(char*& r_string, const char *format, va_list args);

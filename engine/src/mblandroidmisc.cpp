@@ -27,7 +27,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-
 #include "printer.h"
 #include "globals.h"
 #include "currentstacks.h"
@@ -58,75 +57,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void OXTQuit(void)
-{
-	// IM-2013-05-01: [[ BZ 10586 ]] send shutdown message when closing due
-	// to unhandled backKey message
-	if (OXTDefaultStackGet() != nil)
-		OXTDefaultStackGet()->getcard()->message(OXTM_shut_down);
-	OXTEngineQuitAndExitHandlers();
-	// IM-2013-05-01: [[ BZ 10586 ]] No longer call finishActivity from here,
-	// instead wait for main loop to terminate in mobile_main()
-}
-
-class OXTMessageEvent : public OXTCustomEvent
-{
-public:
-	template <class C>
-	static OXTMessageEvent* create(OXTObjectHandle p_object, const char *p_message)
-	{
-		C *t_event = nil;
-		if (!OXTMemoryCreate(t_event))
-			return nil;
-
-		if (!t_event->setMessage(p_message))
-		{
-			OXTMemoryDestroy(t_event);
-			return nil;
-		}
-
-		t_event->setObject(p_object);
-
-		return t_event;
-	}
-    
-    static OXTMessageEvent* create(OXTObjectHandle p_object, const char *p_message)
-    {
-        return create<OXTMessageEvent>(p_object, p_message);
-    }
-
-	void Dispatch(void)
-	{
-        //OXTLog("dispatch message \"%@\"", OXTNameGetString(m_message));
-		if (m_object.IsValid())
-			m_object -> message(m_message);
-	}
-
-	void Destroy(void)
-	{
-		OXTValueRelease(m_message);
-		delete this;
-	}
-
-protected:
-	OXTNameRef m_message;
-	OXTObjectHandle m_object;
-
-	bool setMessage(const char *p_message)
-	{
-		return OXTNameCreateWithNativeChars((const char_t*)p_message, strlen(p_message), m_message);
-	}
-
-	bool setObject(OXTObjectHandle p_object)
-	{
-		m_object = p_object;
-		return true;
-	}
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
 
 bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...)
 {
@@ -322,37 +252,6 @@ bool OXTSystemPick(OXTStringRef p_options, bool p_use_checkmark, uint32_t p_init
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar_t *p_buffer, uint32_t p_buffer_length)
-{
-	uint32_t t_to_write = OXTU_min(p_string_length, p_buffer_length);
-	if (p_buffer != nil)
-		// (A char has a sign on x86, and a byte of 128 or more has none)
-		for (uint32_t i = 0; i < t_to_write; i++)
-			p_buffer[i] = (uint8_t)p_string[i];
-	else
-		t_to_write = p_string_length;
-
-	return t_to_write;
-}
-
-uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, char *p_buffer, uint32_t p_buffer_length)
-{
-	uint32_t t_to_write = OXTU_min(p_string_length, p_buffer_length);
-	if (p_buffer != nil)
-		for (uint32_t i = 0; i < t_to_write; i++)
-		{
-			if (p_string[i] & 0xFF00)
-				p_buffer[i] = '?';
-			else
-				p_buffer[i] = (char) p_string[i];
-		}
-	else
-		// (How much room it takes: this said none, and uniDecode with "ANSI" gave nothing)
-		t_to_write = p_string_length;
-
-	return t_to_write;
-}
-
 typedef struct
 {
 	uint1 charset;
@@ -497,64 +396,6 @@ bool OXTAndroidSystem::TextConvertToUnicode(uint32_t p_input_encoding, const voi
         r_used = TextConvert(p_input, p_input_length, p_output, p_output_length, t_android_encoding, LCH_UNICODE);
         return true;
     }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-class OXTBackPressedEvent : public OXTMessageEvent
-{
-public:
-	void Dispatch()
-	{
-		//OXTLog("dispatching backPressed event", nil);
-		if (m_object.IsValid())
-		{
-			Exec_stat t_stat = m_object -> message(m_message);
-			//OXTLog("message result: %d", t_stat);
-			if (ES_PASS == t_stat || ES_NOT_HANDLED == t_stat)
-			{
-				//OXTLog("quiting", nil);
-				OXTQuit();
-			}
-		}
-	}
-};
-
-void OXTAndroidBackPressed()
-{
-    if (OXTDefaultStackGet() == nil)
-        return;
-    
-	OXTMessageEvent *t_event;
-	OXTObjectHandle t_handle;
-	t_handle = OXTDefaultStackGet()->getcurcard()->GetHandle();
-	t_event = OXTMessageEvent::create<OXTBackPressedEvent>(t_handle, "backKey");
-	OXTEventQueuePostCustom(t_event);
-}
-
-void OXTAndroidMenuKey()
-{
-    if (OXTDefaultStackGet() == nil)
-        return;
-    
-    OXTMessageEvent *t_event;
-    OXTObjectHandle t_handle;
-    t_handle = OXTDefaultStackGet()->getcurcard()->GetHandle();
-    t_event = OXTMessageEvent::create(t_handle, "menuKey");
-    OXTEventQueuePostCustom(t_event);
-}
-
-void OXTAndroidSearchKey()
-{
-    if (OXTDefaultStackGet() == nil)
-        return;
-    
-    //OXTLog("OXTAndroidSearchKey()", nil);
-    OXTMessageEvent *t_event;
-    OXTObjectHandle t_handle;
-    t_handle = OXTDefaultStackGet()->getcurcard()->GetHandle();
-    t_event = OXTMessageEvent::create(t_handle, "searchKey");
-    OXTEventQueuePostCustom(t_event);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -736,7 +577,6 @@ bool OXTSystemSetKeyboardReturnKey(intenum_t p_type)
     return true;
 }
 
-
 bool OXTSystemSetKeyboardDisplay(intenum_t p_type)
 {
     OXTAndroidEngineRemoteCall("setKeyboardDisplay", "vi", nullptr, p_type);
@@ -858,26 +698,6 @@ bool OXTSystemHasPermission(OXTStringRef p_permission, bool& r_permission_grante
 {
     r_permission_granted = OXTAndroidHasPermission(p_permission);
     return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-
-////////////////////////////////////////////////////////////////////////////////
-
-static bool is_png_data(const OXTString& p_data)
-{
-	return p_data . getlength() > 4 && OXTMemoryEqual(p_data . getstring(), "\211PNG", 4);
-}
-
-static bool is_gif_data(const OXTString& p_data)
-{
-	return p_data . getlength() > 4 && OXTMemoryEqual(p_data . getstring(), "GIF8", 4);
-}
-
-static bool is_jpeg_data(const OXTString& p_data)
-{
-	return p_data . getlength() > 2 && OXTMemoryEqual(p_data . getstring(), "\xff\xd8", 2);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1352,8 +1172,6 @@ extern Exec_stat OXTHandlePurchaseVerify(void *context, OXTParameter *p_paramete
 //	
 //	return ES_NOT_HANDLED;
 //}
-
-////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////
 

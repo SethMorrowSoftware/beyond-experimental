@@ -1550,9 +1550,6 @@ bool OXTStringFormatV(OXTStringRef& r_string, const char *p_format, va_list p_ar
 			else
 				t_success = OXTStringAppendSubstring(t_buffer, *t_string, *t_range);
 		}
-        
-        // Process another chunk of the formatting string
-        t_is_valueref = false;
 	}
 
 	if (t_success)
@@ -2387,7 +2384,7 @@ bool OXTStringMapTrueWordIndices(OXTStringRef self, OXTLocaleRef p_locale, OXTRa
     p_in_range . offset++;
     
     OXTRange t_word_range = OXTRangeMake(0, 0);
-    bool t_found;
+    bool t_found = false;
     // Advance to the beginning of the specified range
     while (p_in_range . offset-- && (t_found = OXTLocaleWordBreakIteratorAdvance(self, t_iter, t_word_range)))
         ;

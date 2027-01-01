@@ -323,7 +323,6 @@ bool OXTImageSplitScaledFilename(OXTStringRef p_filename, OXTStringRef &r_base, 
 		return false;
 	
 	bool t_success;
-	t_success = true;
 	
 	OXTGFloat t_scale;
 	bool t_has_scale = false;

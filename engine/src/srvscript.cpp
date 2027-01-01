@@ -568,7 +568,6 @@ bool OXTServerScript::Include(OXTExecContext& ctxt, OXTStringRef p_filename, boo
 
 	// Parse the statements
 	Parse_stat t_stat;
-	t_stat = PS_NORMAL;
 	for(;;)
 	{	
 		// If we end up parsing a statement, it will be stored here.

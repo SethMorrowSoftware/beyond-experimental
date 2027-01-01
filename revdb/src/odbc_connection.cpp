@@ -129,7 +129,8 @@ Bool DBConnection_ODBC::connect(char **args, int numargs)
 	if (m_cursor_type == kCursorTypeStatic || m_cursor_type == kCursorTypeForward)
 		t_result = SQLSetConnectAttr(hdbc, SQL_ATTR_ODBC_CURSORS, (SQLPOINTER)SQL_CUR_USE_DRIVER, 0);
 	else
-		t_result = SQLSetConnectAttr(hdbc, SQL_ATTR_ODBC_CURSORS, (SQLPOINTER)SQL_CUR_USE_IF_NEEDED, 0);
+		// (0 is SQL_CUR_USE_IF_NEEDED. Microsoft's header calls that name old, and has no other for it)
+		t_result = SQLSetConnectAttr(hdbc, SQL_ATTR_ODBC_CURSORS, (SQLPOINTER)0, 0);
 
 	if (t_result != SQL_SUCCESS)
 	{
@@ -229,13 +230,11 @@ Output: False on error
 Bool DBConnection_ODBC::sqlExecute(char *p_query, DBString *p_arguments, int p_argument_count, unsigned int &p_affected_rows)
 {
 	bool t_success;
-	t_success = true;
 
 	Bool t_result;
-	t_result = True;
 
-	SQLHSTMT t_statement;
-	SQLRETURN t_query_result;
+	SQLHSTMT t_statement = SQL_NULL_HSTMT;
+	SQLRETURN t_query_result = SQL_ERROR;
 	t_success = ExecuteQuery(p_query, p_arguments, p_argument_count, t_statement, t_query_result);
 
 
@@ -281,10 +280,9 @@ Output: NULL cursor on error
 DBCursor *DBConnection_ODBC::sqlQuery(char *p_query, DBString *p_arguments, int p_argument_count, int p_rows)
 {
 	bool t_success;
-	t_success = true;
 
-	SQLHSTMT t_statement;
-	SQLRETURN t_result;
+	SQLHSTMT t_statement = SQL_NULL_HSTMT;
+	SQLRETURN t_result = SQL_ERROR;
 	t_success = ExecuteQuery(p_query, p_arguments, p_argument_count, t_statement, t_result);
 
 	DBCursor_ODBC *t_cursor;

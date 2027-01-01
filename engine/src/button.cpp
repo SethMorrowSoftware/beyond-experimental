@@ -2419,7 +2419,7 @@ void OXTButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uin
 	else
 	{
 		uint1 leftmmargin,rightmmargin,topmmargin,bottommmargin;
-		uint1 leftmitemmargin = (uint1)leftmargin,rightmitemmargin = (uint1)rightmargin;
+		uint1 leftmitemmargin,rightmitemmargin;
 		uint1  dividerpadding;
 		uint4  menuitempadding = 0;
 		uint1 dividersize;

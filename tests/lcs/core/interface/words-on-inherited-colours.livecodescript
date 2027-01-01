@@ -233,8 +233,11 @@ on TestWordsOnAPanel
    _MakeStacks
    _PutUnderWords kLight
    set the backgroundColor of stack "WordsMain" to kDark
-   TestAssert "with a dark main stack, words on a light panel are drawn as the appearance has them", \
-         _DrawnIn("WordsSub", _ThemeWords())
+   -- (a Mac knows the panel under them: its dark appearance's white words
+   -- are black on a light one, OXTObject::getlegacywords)
+   put _ThemeWords() into tWords
+   if _OnAMac() then put "0,0,0" into tWords
+   TestAssert "with a dark main stack, words on a light panel are drawn in" && tWords, _DrawnIn("WordsSub", tWords)
    -- (each of the two was chosen without the other)
    set the foregroundColor of stack "WordsMain" to "255,255,255"
    put "255,255,255" into tWords
@@ -323,11 +326,16 @@ on TestWordsOnWhatIsUnderAPartOfThem
       set the backgroundColor of stack "WordsMain" to kDark
       put _ThemeWords() into tWords
       put tWords into tMost
-      if _OnAMac() then put "255,255,255" into tWords
+      if _OnAMac() then
+         put "255,255,255" into tWords
+         -- (black on the light panel in the dark appearance too, as above;
+         -- what a picture's colour is cannot be told)
+         if tWhat is "panel" then put "0,0,0" into tMost
+      end if
       TestAssert "with a dark main stack and a light" && tWhat && "under a third of them, words are drawn in" && tWords, \
             _DrawnIn("WordsSub", tWords)
       set the rect of control 1 of card 1 of stack "WordsSub" to 0, 0, 320, 34
-      TestAssert "and under most of them as the appearance has them", _DrawnIn("WordsSub", tMost)
+      TestAssert "and under most of them in" && tMost, _DrawnIn("WordsSub", tMost)
       delete stack "WordsMain"
    end repeat
 end TestWordsOnWhatIsUnderAPartOfThem

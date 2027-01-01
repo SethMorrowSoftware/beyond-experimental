@@ -654,9 +654,6 @@ bool OXTWebViewBrowser::SyncJavaScriptHandlers(NSArray *p_handlers)
 	WebView *t_view;
 	t_success = GetView(t_view);
 	
-	WebScriptObject *t_script_object;
-	t_script_object = nil;
-	
 	OXTWebViewJSInterface *t_js_interface;
 	t_js_interface = nil;
 	
@@ -989,9 +986,9 @@ bool OXTWebViewBrowser::Init(void)
 		if (t_success)
 		{
 			[t_view setHidden: YES];
-			[t_view setFrameLoadDelegate: m_delegate];
-			[t_view setPolicyDelegate: m_policy_delegate];
-			[t_view setUIDelegate: m_ui_delegate];
+			[t_view setFrameLoadDelegate: (id<WebFrameLoadDelegate>)m_delegate];
+			[t_view setPolicyDelegate: (id<WebPolicyDelegate>)m_policy_delegate];
+			[t_view setUIDelegate: (id<WebUIDelegate>)m_ui_delegate];
 			[t_view setAllowInteraction: true];
 			m_view = t_view;
 		}
@@ -1194,7 +1191,7 @@ bool OXTWebViewBrowser::Init(void)
 - (WebView *)webView:(WebView *)webView
             createWebViewWithRequest:(NSURLRequest *)request
 {
-    [[webView frameLoadDelegate] setPendingRequest: false];
+    [(OXTWebViewFrameLoadDelegate *)[webView frameLoadDelegate] setPendingRequest: false];
     [[webView mainFrame] loadRequest:request];
     return webView;
 }

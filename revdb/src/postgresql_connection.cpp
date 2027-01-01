@@ -308,7 +308,6 @@ PGresult *DBConnection_POSTGRESQL::ExecuteQuery(char *p_query, DBString *p_argum
 		*t_query_buffer . getFrontier() = '\0';
 		t_query_buffer . advance(1);
 
-		t_query_length = t_query_buffer . getSize();
 		t_parsed_query = t_query_buffer . grab();
 	}
 

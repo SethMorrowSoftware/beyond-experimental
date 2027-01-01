@@ -486,8 +486,6 @@ bool OXTField::doexport(OXTFieldExportFlags p_flags, OXTParagraph *p_paragraphs,
 				t_block = t_block -> next();
 			}
 		}
-		else
-			t_last_block = false;
 		
 		// Generate a paragraph end event.
 		if ((p_flags & kOXTFieldExportParagraphs) != 0)

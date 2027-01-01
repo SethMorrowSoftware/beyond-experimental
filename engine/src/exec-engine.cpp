@@ -1026,7 +1026,6 @@ Exec_stat _OXTEngineExecDoDispatch(OXTExecContext &ctxt, int p_handler_type, OXT
 	// (while the message is handled, this script is the one that waits, and has called)
 	OXTScriptCaller t_caller(ctxt);
 	Exec_stat t_stat;
-	t_stat = ES_NOT_HANDLED;
 	OXTScriptContextsEntry t_entry(ctxt);
 
 	// Dispatch the message
@@ -1062,18 +1061,15 @@ void OXTEngineExecDispatch(OXTExecContext& ctxt, int p_handler_type, OXTNameRef 
 	case ES_NOT_HANDLED:
 	case ES_NOT_FOUND:
 		ctxt . SetItToValue(OXTN_unhandled);
-		t_stat = ES_NORMAL;
 		break;
 		
 	case ES_PASS:
 		ctxt . SetItToValue(OXTN_passed);
-		t_stat = ES_NORMAL;
 		break;
 	
 	case ES_EXIT_HANDLER:
 	case ES_NORMAL:
 		ctxt . SetItToValue(OXTN_handled);
-		t_stat = ES_NORMAL;
 	break;
 	
 	default:
@@ -1260,8 +1256,6 @@ static void OXTEngineSendOrCall(OXTExecContext& ctxt, OXTStringRef p_script, OXT
         if (optr->domess(*tptr, nil, false) == ES_ERROR)
             ctxt . Throw();
 	}
-	else if (stat == ES_PASS)
-		stat = ES_NORMAL;
 	else if (stat == ES_ERROR)
 		ctxt . LegacyThrow(EE_SEND_BADEXP, *t_message);
 
@@ -1626,7 +1620,6 @@ void OXTEngineGetAddress(OXTExecContext& ctxt, OXTStringRef &r_value)
 void OXTEngineGetStacksInUse(OXTExecContext& ctxt, OXTStringRef &r_value)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTAutoListRef t_list;
 	t_success = OXTListCreateMutable('\n', &t_list);

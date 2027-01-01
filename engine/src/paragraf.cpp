@@ -719,7 +719,6 @@ void OXTParagraph::split() //split paragraphs on return
 
 void OXTParagraph::split(findex_t p_position)
 {
-    OXTBlock *bptr = indextoblock(p_position, False);
 	findex_t skip = 0;
 	
     // Reinstate original check for the presence of '\n' after the split.
@@ -755,7 +754,7 @@ void OXTParagraph::split(findex_t p_position)
 		/* UNCHECKED */ OXTStringCreateMutable(0, &pgptr->m_text);
 
 	// Trim the block containing the split so that it ends at the split point
-    bptr = indextoblock(p_position, False);
+    OXTBlock *bptr = indextoblock(p_position, False);
 	findex_t i, l;
 	bptr->GetRange(i, l);
 	
@@ -1177,7 +1176,6 @@ int2 OXTParagraph::fdelete(Field_translations type, OXTParagraph *&undopgptr)
         startindex += t_delta;
         endindex += t_delta;
         originalindex += t_delta;
-        si += t_delta;
         ei += t_delta;
         
         // After all that has been done, we want to delete a single codepoint
@@ -1782,10 +1780,6 @@ int2 OXTParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				bptr = indextoblock(focusedindex, False);
 				focusedindex = findwordbreakafter(bptr, focusedindex);
 
-				// If the last index is not pointing at a space, when we increment to ensure we
-				// get a non-empty selection.
-				bptr = indextoblock(focusedindex, False);
-					
 				endindex = focusedindex;
 
 				// MW-2008-08-26: [[ Bug 7023 ]] Make sure we never get an incorrect range.

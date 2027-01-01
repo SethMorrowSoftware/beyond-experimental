@@ -563,9 +563,6 @@ void OXTQuartzMetaContext::domark(OXTMark *p_mark)
 			OXTFontStruct *f;
 			f = OXTFontGetFontStruct(p_mark -> text . font);
 			
-            bool t_is_unicode;
-			t_is_unicode = p_mark -> text . unicode_override;
-            
             OXTAutoStringRef t_text;
             if (p_mark -> text . unicode_override)
                 /* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_text);

@@ -39,6 +39,9 @@ release, give its tests with `--tests-from` (a checkout of its tag). The
 Linux build makes the stack for its own version and uploads it as
 `beyond-checkup`.
 
+In an IDE that runs from a checkout of the repository, whose folders have no
+runtimes, the tests run in the standalone engine that was built with it.
+
 ## What it checks
 
 | Part | How | Good, worth a look, or a problem |
@@ -95,7 +98,7 @@ somebody, on how many computers and on which systems.
   starts it from a folder that nobody may write to, as an IDE that was started
   from its own folder in Program Files does.
   With a folder in `OXT_CHECKUP_OUT` the stack starts by itself, writes its
-  report there and quits.
+  report there and quits. Of the two Macs one is light and one is dark.
 
 The checkup's scripts are plain LiveCode 9 script: the stack opens in LiveCode
 Community 9 and OpenXTalk Lite too.

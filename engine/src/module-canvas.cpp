@@ -890,7 +890,6 @@ static bool __OXTCanvasColorDescribe(OXTValueRef p_value, OXTStringRef &r_desc)
 bool OXTCanvasColorCreate(const __OXTCanvasColorImpl &p_color, OXTCanvasColorRef &r_color)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTCanvasColorRef t_color;
 	t_color = nil;
@@ -1134,7 +1133,6 @@ static bool __OXTCanvasTransformDescribe(OXTValueRef p_value, OXTStringRef &r_de
 bool OXTCanvasTransformCreateWithOXTGAffineTransform(const OXTGAffineTransform &p_transform, OXTCanvasTransformRef &r_transform)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTCanvasTransformRef t_transform;
 	t_transform = nil;
@@ -1191,7 +1189,6 @@ bool OXTProperListToScale(OXTProperListRef p_list, OXTGPoint &r_scale)
 bool OXTProperListToSkew(OXTProperListRef p_list, OXTGPoint &r_skew)
 {
 	bool t_success;
-	t_success = true;
 	
 	real64_t t_skew[2];
 	
@@ -1208,7 +1205,6 @@ bool OXTProperListToSkew(OXTProperListRef p_list, OXTGPoint &r_skew)
 bool OXTProperListToTranslation(OXTProperListRef p_list, OXTGPoint &r_translation)
 {
 	bool t_success;
-	t_success = true;
 	
 	real64_t t_translation[2];
 	
@@ -1225,7 +1221,6 @@ bool OXTProperListToTranslation(OXTProperListRef p_list, OXTGPoint &r_translatio
 bool OXTProperListToTransform(OXTProperListRef p_list, OXTGAffineTransform &r_transform)
 {
 	bool t_success;
-	t_success = true;
 	
 	real64_t t_matrix[6];
 	
@@ -2391,7 +2386,7 @@ static hash_t __OXTCanvasGradientHash(OXTValueRef p_value)
 	__OXTCanvasGradientImpl *t_gradient;
 	t_gradient = OXTCanvasGradientGet((OXTCanvasGradientRef)p_value);
 	// TODO - ask Mark how to combine hash values
-	return OXTHashInteger(t_gradient->mirror | (t_gradient->wrap << 1)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
+	return OXTHashInteger((t_gradient->mirror ? 1 : 0) | (t_gradient->wrap ? 2 : 0)) ^ OXTHashInteger(t_gradient->filter) ^ OXTValueHash(t_gradient->ramp) ^ OXTHashInteger(t_gradient->repeats) ^ OXTValueHash(t_gradient->transform) ^ OXTHashInteger(t_gradient->filter);
 }
 
 static bool __OXTCanvasGradientDescribe(OXTValueRef p_value, OXTStringRef &r_string)
@@ -4236,7 +4231,7 @@ void OXTCanvasEffectMakeWithPropertyArray(integer_t p_type, OXTArrayRef p_proper
 	}
 	
 	if (t_success)
-		t_success = OXTCanvasEffectCreate(t_effect, r_effect);
+		/* UNCHECKED */ OXTCanvasEffectCreate(t_effect, r_effect);
 }
 
 //////////

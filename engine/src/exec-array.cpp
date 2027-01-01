@@ -361,7 +361,6 @@ void OXTArraysExecCombineAsSet(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStr
     while (OXTArrayIterate(p_array, t_iterator, t_key, t_value_ignored))
     {
         bool t_success;
-        t_success = true;
         if (*t_string == nil)
             t_success = OXTStringMutableCopy(OXTNameGetString(t_key), &t_string);
         else
@@ -872,7 +871,7 @@ bool OXTArraysCopyExtents(OXTArrayRef self, array_extent_t*& r_extents, uindex_t
 	{
 		OXTAutoCustomPointer<index_t,OXTMemoryDeleteArray> t_indexes;
 		uindex_t t_index_count;
-		bool t_all_integers;
+		bool t_all_integers = false;
 		if (!OXTArraysSplitIndexes(t_key, &t_indexes, t_index_count, t_all_integers))
 			return false;
 

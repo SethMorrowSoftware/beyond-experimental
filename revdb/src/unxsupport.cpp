@@ -123,7 +123,10 @@ char *OXTS_resolvepath(const char *path)
     else
       pw = getpwnam(tpath + 1);
     if (pw == NULL)
+    {
+      free(tpath);
       return NULL;
+    }
     tildepath = static_cast<char*>(malloc(sizeof(*tildepath) *
                                           (strlen(pw->pw_dir) + strlen(tptr) + 2)));
     strcpy(tildepath, pw->pw_dir);

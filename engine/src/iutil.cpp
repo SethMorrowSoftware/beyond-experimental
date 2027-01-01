@@ -228,16 +228,13 @@ void OXTImage::cutimage()
 
 bool OXTImage::copyimage()
 {
-	bool t_success = true;
-	
 	OXTAutoDataRef t_image_data;
 	
 	if (isediting())
 	{
 		OXTImageBitmap *t_bitmap = nil;
-		t_success = static_cast<OXTMutableImageRep*>(m_rep)->copy_selection(t_bitmap);
-		if (t_success)
-			t_success = OXTImageCreateClipboardData(t_bitmap, &t_image_data);
+		if (static_cast<OXTMutableImageRep*>(m_rep)->copy_selection(t_bitmap))
+			/* UNCHECKED */ OXTImageCreateClipboardData(t_bitmap, &t_image_data);
 		OXTImageFreeBitmap(t_bitmap);
 	}
 	else

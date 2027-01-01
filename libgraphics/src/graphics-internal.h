@@ -173,18 +173,18 @@ class OXTGRamp: public OXTGObject
 public:
     virtual ~OXTGRamp(void);
 
-    static bool Create(const OXTGFloat *p_stops, const OXTGColor *p_colors, size_t p_ramp_length, OXTGRampRef& r_ramp);
+    static bool Create(const OXTGFloat *p_stops, const OXTGColor *p_colors, uindex_t p_ramp_length, OXTGRampRef& r_ramp);
 
-    static bool Create4f(const OXTGFloat *p_stops, const OXTGColor4f *p_colors, size_t p_ramp_length, OXTGRampRef& r_ramp);
+    static bool Create4f(const OXTGFloat *p_stops, const OXTGColor4f *p_colors, uindex_t p_ramp_length, OXTGRampRef& r_ramp);
 
     const SkScalar* GetStops(void) const { return m_stops; }
     const SkColor* GetColors(void) const { return m_colors; }
-    size_t GetLength(void) const { return m_ramp_length; }
+    uindex_t GetLength(void) const { return m_ramp_length; }
 
 private:
     SkScalar *m_stops = nullptr;
     SkColor *m_colors = nullptr;
-    size_t m_ramp_length = 0;
+    uindex_t m_ramp_length = 0;
 };
 
 typedef class OXTGGradient *OXTGGradientRef;

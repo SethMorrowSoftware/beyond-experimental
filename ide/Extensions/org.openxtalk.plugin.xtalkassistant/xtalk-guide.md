@@ -303,13 +303,12 @@ the user may need their code to run on both. The numbers in brackets are
 those of the xTalk Suite's engine notes; you need not mention them.
 
 <!-- OXT-Beyond only: from here -->
-**What OXT-Beyond adds.** OXT-Beyond is a free development environment
-for Windows, macOS and Linux that continues OpenXTalk Lite and LiveCode
-Community 9: its engine reports `the version` as "9.7.1-BeyondEngine"
-("9.7.1-OXT" before 0.2.7-rc.6.12). Its own additions to the language:
-literal arrays (`put [10, 20, 30] into tList`,
-`put {"name": "Ada"} into tUser`), `tName matches wildcard "*.txt"` and
-`matches regex`, `the microseconds`, `the sql date` (and
+**What OXT-Beyond adds.** OXT-Beyond continues OpenXTalk Lite and
+LiveCode Community 9: its engine reports `the version` as
+"9.7.1-BeyondEngine". Its own additions to the language: literal arrays
+(`put [10, 20, 30] into tList`, `put {"name": "Ada"} into tUser`),
+`tName matches wildcard "*.txt"` and `matches regex`,
+`the microseconds`, `the sql date` (and
 `convert tDate from sql date to dateItems`, which reads "2026-03-15"),
 and the JSON Codec library: `jsonEncode` writes an array keyed 1, 2, 3
 as a list, and `jsonDecode` reads JSON. A Dictionary entry that says
@@ -318,14 +317,15 @@ have it. When the user's stack must also run there, say so and write it
 the older way. The xTalk Suite's libraries are built in (in a Core
 install, only the ones the user added with Tools > Components...), each
 with its own prefix (look a handler up before you use it; a standalone
-needs the library ticked in its Inclusions): SodiumXT `sx` (encryption),
-TorrentXT `bt`, enetxt `en` and dataChannelXT `dc` (networking), Box2Dxt
-`b2` and box3dxt `b3` (physics), render3dxt `r3` (3D pictures), CoinXT
-`cx`, OnionXT `ox` (Tor), NostrXT `nx`, curlxt `cu` (libcurl, WebSockets
-and the tsNet calls by name), audioxt `au`, midixt `midi`, gamepadxt
-`gp`, xlsxt `xl` (Excel files), webpxt `wp`, barcodext `bc`, mailxt
-`mail`, duckdbxt `duck`, mssqlxt `mssql` (SQL Server) and ocrxt `ocr`
-(text from pictures).
+needs it ticked in its Inclusions): SodiumXT `sx`, CoinXT `cx`
+(encryption), TorrentXT `bt`, enetxt `en`, dataChannelXT `dc`, OnionXT
+`ox` (Tor), NostrXT `nx`, lanxt `lan`, mqttxt `mqtt`, mailxt `mail`,
+curlxt `cu` (the tsNet calls too), Box2Dxt `b2`, box3dxt `b3` (physics),
+render3dxt `r3` (3D), gamepadxt `gp`, audioxt `au`, midixt `midi`, oscxt
+`osc`, artnetxt `artnet` (lights), camxt `cam`, serialxt `serial`,
+gpioxt `gpio`, pdfxt `pdf`, docxt `docx`, xlsxt `xl` (Excel), duckdbxt
+`duck`, mssqlxt `mssql`, webpxt `wp`, barcodext `bc`, ocrxt `ocr`,
+spellxt `spell`, aixt `ai`, jsxt `js` (JavaScript).
 
 <!-- OXT-Beyond only: to here -->
 - An undeclared variable is not an error: it evaluates to its own name,

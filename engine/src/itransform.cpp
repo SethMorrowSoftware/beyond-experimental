@@ -890,7 +890,6 @@ bool OXTImageBitmapCreateWithTransformedOXTGImage(OXTGImageRef p_src, OXTGAffine
 		return false;
 	
 	bool t_success;
-	t_success = true;
 	
 	OXTGRectangle t_image_rect;
 	t_image_rect = OXTGRectangleMake(0, 0, OXTGImageGetWidth(p_src), OXTGImageGetHeight(p_src));

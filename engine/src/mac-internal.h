@@ -39,6 +39,8 @@ class OXTMacPlatformSurface;
     NSMutableArray *m_pending_apple_events;
 }
 
+- (id)initWithArgc: (int)argc argv: (OXTStringRef *)argv envp: (OXTStringRef *)envp;
+
 // Platform init / finit.
 - (void)initializeModules;
 - (void)finalizeModules;
@@ -109,15 +111,20 @@ enum
 
 @end
 
-@interface OXTWindow: NSWindow <OXTMovingFrame>
+// Whether a person's keys can go to the window is for the engine to say
+@protocol OXTKeyWindowChoice <NSObject>
+
+- (void)setCanBecomeKeyWindow: (BOOL)value;
+
+@end
+
+@interface OXTWindow: NSWindow <OXTMovingFrame, OXTKeyWindowChoice>
 {
 	bool m_can_become_key : 1;
     NSRect m_moving_frame;
 }
 
 - (id)initWithContentRect:(NSRect)contentRect styleMask:(NSUInteger)windowStyle backing:(NSBackingStoreType)bufferingType defer:(BOOL)deferCreation;
-
-- (void)setCanBecomeKeyWindow: (BOOL)value;
 
 - (BOOL)canBecomeKeyWindow;
 - (BOOL)makeFirstResponder: (NSResponder *)responder;
@@ -129,7 +136,7 @@ enum
 
 void OXTMacPlatformWindowWindowMoved(NSWindow *p_self, OXTPlatformWindowRef p_window);
 
-@interface OXTPanel: NSPanel  <OXTMovingFrame>
+@interface OXTPanel: NSPanel <OXTMovingFrame, OXTKeyWindowChoice>
 {
 	bool m_can_become_key : 1;
     bool m_is_popup : 1;
@@ -137,7 +144,6 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *p_self, OXTPlatformWindowRef p_wi
     NSRect m_moving_frame;
 }
 
-- (void)setCanBecomeKeyWindow: (BOOL)value;
 - (void)dealloc;
 
 - (BOOL)canBecomeKeyWindow;
@@ -145,7 +151,11 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *p_self, OXTPlatformWindowRef p_wi
 
 // MW-2014-04-23: [[ Bug 12270 ]] Override so we can stop constraining.
 - (NSRect)constrainFrameRect: (NSRect)frameRect toScreen: (NSScreen *)screen;
+
+// A panel that is a popup closes when the mouse is pressed outside it
 - (void)popupAndMonitor;
+- (void)popupWindowClosed: (NSNotification *)notification;
+- (bool)isPopupWindow;
 
 @end
 
@@ -239,6 +249,16 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The view of an external (that of revBrowser) answers to this. No view of the
+// engine does, so ask with respondsToSelector: first.
+@interface NSView (OXTExternalView)
+
+- (uintptr_t)com_runrev_livecode_nativeViewId;
+
+@end
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -613,8 +633,8 @@ private:
 	union 
 	{
 		id m_handle;
-		NSWindow *m_window_handle;
-		NSPanel *m_panel_handle;
+		NSWindow<OXTKeyWindowChoice> *m_window_handle;
+		OXTPanel *m_panel_handle;
 	};
 	
 	// The parent pointer for sheets and drawers.

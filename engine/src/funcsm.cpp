@@ -100,7 +100,6 @@ bool OXTParamFunction::params_to_doubles(OXTExecContext& ctxt, real64_t *&r_doub
 	{
         OXTParameter *t_param = params;
         bool t_success;
-        t_success = true;
 		while (t_param != NULL)
 		{
             OXTExecValue t_value;

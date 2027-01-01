@@ -185,7 +185,6 @@ bool OXTVariable::encode(void *&r_buffer, uindex_t& r_size)
         return false;
 
     IO_stat t_stat;
-    t_stat = IO_NORMAL;
 
     if (value . type == kOXTExecValueTypeArrayRef)
     {
@@ -258,7 +257,6 @@ bool OXTVariable::decode(void *p_buffer, uindex_t p_size)
         return false;
 
     IO_stat t_stat;
-    t_stat = IO_NORMAL;
 
     uint8_t t_type;
     t_stat = IO_read_uint1((uint1*)&t_type, t_stream);
@@ -1598,12 +1596,14 @@ Parse_stat OXTVarref::parsearray(OXTScriptPoint &sp)
 			;
 		else if (dimensions == 255 || sp.parseexp(False, True, &t_new_dimension) != PS_NORMAL)
 		{
+			delete t_new_dimension;
 			sp.adderror(PE_VARIABLE_BADINDEX);
 			return PS_ERROR;
 		}
 
 		if (sp.next(type) != PS_NORMAL || type != ST_RB)
 		{
+			delete t_new_dimension;
 			sp.adderror(PE_VARIABLE_NORBRACE);
 			return PS_ERROR;
 		}

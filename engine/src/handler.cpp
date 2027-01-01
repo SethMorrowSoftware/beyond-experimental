@@ -296,7 +296,7 @@ Parse_stat OXTHandler::parse(OXTScriptPoint &sp, Boolean isprop)
 				newstatement = OXTN_new_statement(te->which);
 				break;
 			case TT_END:
-				if ((stat = sp.next(t_type)) != PS_NORMAL)
+				if (sp.next(t_type) != PS_NORMAL)
 				{
 					sp.adderror(PE_HANDLER_NOEND);
 					return PS_ERROR;

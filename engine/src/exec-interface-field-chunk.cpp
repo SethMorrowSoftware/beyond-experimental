@@ -1436,7 +1436,7 @@ void OXTField::GetTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, 
 
 void OXTField::GetEffectiveTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value)
 {
-    uinteger_t t_size;
+    uinteger_t t_size = 0;
     uinteger_t *t_size_ptr = &t_size;
     GetCharPropOfCharChunk<OptionalFieldPropType<PodFieldPropType<uinteger_t> > >(ctxt, this, p_part_id, si, ei, &OXTBlock::GetTextSize, false, 0, r_mixed, t_size_ptr);
 
@@ -2150,7 +2150,7 @@ void OXTField::SetSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id
 
 void OXTField::GetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
-    vector_t<uinteger_t> t_vector;
+    vector_t<uinteger_t> t_vector = {};
     GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetTabStops, r_mixed, t_vector);
 
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
@@ -2164,7 +2164,7 @@ void OXTField::GetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, 
 
 void OXTField::GetEffectiveTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
-    vector_t<uinteger_t> t_vector;
+    vector_t<uinteger_t> t_vector = {};
     GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveTabStops, r_mixed, t_vector);
     
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
@@ -2178,7 +2178,7 @@ void OXTField::GetEffectiveTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_
 
 void OXTField::SetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values)
 {
-    vector_t<uinteger_t> t_vector;
+    vector_t<uinteger_t> t_vector = {};
     t_vector . count = count;
     t_vector . elements = values;
 
@@ -2187,7 +2187,7 @@ void OXTField::SetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, 
 
 void OXTField::GetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
-    vector_t<uinteger_t> t_vector;
+    vector_t<uinteger_t> t_vector = {};
     GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetTabWidths, r_mixed, t_vector);
     
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
@@ -2201,7 +2201,7 @@ void OXTField::GetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id,
 
 void OXTField::GetEffectiveTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values)
 {
-    vector_t<uinteger_t> t_vector;
+    vector_t<uinteger_t> t_vector = {};
     GetParagraphPropOfCharChunk< VectorFieldPropType<uinteger_t> >(ctxt, this, p_part_id, si, ei, &OXTParagraph::GetEffectiveTabWidths, r_mixed, t_vector);
     
     // SN-2015-04-22: [[ Bug 15243 ]] Do not use t_vector if the result is mixed
@@ -2215,7 +2215,7 @@ void OXTField::GetEffectiveTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p
 
 void OXTField::SetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values)
 {
-    vector_t<uinteger_t> t_vector;
+    vector_t<uinteger_t> t_vector = {};
     t_vector . count = count;
     t_vector . elements = values;
 
@@ -2548,7 +2548,7 @@ void OXTField::GetEffectiveTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXT
 {
     // SN-2015-03-25: [[ Bug 15030 ]] Initialise t_value_ptr to a value, since
     //  it will be dereferenced in OXTBlock::GetTextStyleElement
-    bool t_default, t_value;
+    bool t_default = false, t_value = false;
     bool *t_value_ptr = &t_value;
     GetTextStyleElement(ctxt, p_index, t_default);
     GetArrayCharPropOfCharChunk< OptionalFieldArrayPropType< PodFieldArrayPropType<bool> > >(ctxt, this, p_part_id, si, ei, p_index, &OXTBlock::GetTextStyleElement, true, t_default, r_mixed, t_value_ptr);

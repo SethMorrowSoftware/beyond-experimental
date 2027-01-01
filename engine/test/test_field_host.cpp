@@ -23,7 +23,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "field.h"
 #include "field-host.h"
+#include "graphics.h"
+#include "graphics_util.h"
 #include "lockmessages.h"
+#include "startup.h"
 
 // What a field asks of the rest of the engine besides what all controls do (field-host.h). The
 // engine's own answers are in the script tests (tests/lcs/core/field and tests/screen); here a
@@ -195,4 +198,81 @@ TEST_F(field_host, what_an_input_method_has_begun_is_given_up_only_when_the_fiel
 	EXPECT_EQ(m_stack, m_host . stack);
 	m_field -> stopcomposition(False, True);
 	EXPECT_EQ(1, m_host . cleared);
+}
+
+// Where an input method shows what it offers: at the first line of the range that it asks
+// for, which is often the place where one writes, behind the last letter
+TEST_F(field_host, a_range_has_the_place_of_its_first_line)
+{
+	// The field is laid out in the system's fonts, which on Windows are the screen's unless
+	// there are no windows
+	const bool t_has_ui = OXTStartupHasUI();
+	OXTStartupSetHasUI(false);
+	ASSERT_TRUE(OXTSInitialize());
+	OXTGraphicsInitialize();
+
+	OXTMessagesLocked t_locked;
+	m_field -> setrect(OXTRectangleMake(10, 10, 200, 100));
+	m_field -> settext(0, OXTSTR("alpha\n\nbeta"), False);
+	m_field -> open();
+
+	int32_t si, ei;
+	auto t_place = [&](int32_t p_start, int32_t p_end)
+	{
+		si = p_start;
+		ei = p_end;
+		return m_field -> firstRectForCharacterRange(si, ei);
+	};
+
+	OXTRectangle t_first = t_place(0, 1);
+	EXPECT_GT(t_first . width, 0);
+	EXPECT_GT(t_first . height, 0);
+
+	// In a line it is where these letters are
+	OXTRectangle t_last = t_place(4, 5);
+	EXPECT_EQ(4, si);
+	EXPECT_EQ(5, ei);
+	EXPECT_GT(t_last . x, t_first . x);
+	EXPECT_GT(t_last . width, 0);
+	EXPECT_EQ(t_first . y, t_last . y);
+	EXPECT_EQ(t_first . height, t_last . height);
+
+	// Behind the last letter it is where that ends
+	OXTRectangle t_end = t_place(5, 5);
+	EXPECT_EQ(5, si);
+	EXPECT_EQ(5, ei);
+	EXPECT_NEAR(t_last . x + t_last . width, t_end . x, 1);
+	EXPECT_EQ(t_first . y, t_end . y);
+	EXPECT_EQ(0, t_end . width);
+	EXPECT_EQ(t_first . height, t_end . height);
+
+	// A line with nothing in it begins where the others begin
+	OXTRectangle t_empty = t_place(6, 6);
+	EXPECT_EQ(6, si);
+	EXPECT_EQ(6, ei);
+	EXPECT_EQ(t_first . x, t_empty . x);
+	EXPECT_GT(t_empty . y, t_first . y);
+	EXPECT_EQ(0, t_empty . width);
+	EXPECT_GT(t_empty . height, 0);
+
+	// Of a range of several lines it is the first
+	OXTRectangle t_rest = t_place(2, 11);
+	EXPECT_EQ(2, si);
+	EXPECT_EQ(5, ei);
+	EXPECT_EQ(t_first . y, t_rest . y);
+	EXPECT_NEAR(t_end . x, t_rest . x + t_rest . width, 1);
+	EXPECT_EQ(t_first . height, t_rest . height);
+
+	// Letters of a later line, by their place in the whole text
+	OXTRectangle t_later = t_place(7, 8);
+	EXPECT_EQ(7, si);
+	EXPECT_EQ(8, ei);
+	EXPECT_EQ(t_first . x, t_later . x);
+	EXPECT_GT(t_later . y, t_empty . y);
+
+	m_field -> close();
+	OXTdispatcher -> flushfonts();
+	OXTGraphicsFinalize();
+	OXTSFinalize();
+	OXTStartupSetHasUI(t_has_ui);
 }

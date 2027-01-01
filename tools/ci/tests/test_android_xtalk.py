@@ -42,8 +42,8 @@ sys.path.insert(0, CI)
 import android_check as ac  # noqa: E402
 
 ANDROID = ('arm64-android', 'armv7-android', 'x86_64-android', 'x86-android')
-# The members whose libraries are native, each with its LCB extension: all
-# sixteen build for Android (the xTalk Suite's docs/ANDROID.md)
+# The members with Android libraries, each with its LCB extension: every
+# native one the xTalk Suite's docs/ANDROID.md does not name desktop-only
 NATIVE = {'SodiumXT': 'org.openxtalk.library.sodium', 'TorrentXT': 'org.openxtalk.library.torrent',
           'enetxt': 'org.openxtalk.library.enet', 'dataChannelXT': 'org.openxtalk.library.datachannel',
           'Box2Dxt': 'org.openxtalk.box2dxt', 'CoinXT': 'org.openxtalk.library.coin',
@@ -51,7 +51,12 @@ NATIVE = {'SodiumXT': 'org.openxtalk.library.sodium', 'TorrentXT': 'org.openxtal
           'audioxt': 'org.openxtalk.library.audioxt', 'xlsxt': 'org.openxtalk.library.xlsxt',
           'webpxt': 'org.openxtalk.library.webpxt', 'barcodext': 'org.openxtalk.library.barcodext',
           'render3dxt': 'org.openxtalk.library.renderthreed', 'duckdbxt': 'org.openxtalk.library.duckdbxt',
-          'mssqlxt': 'org.openxtalk.library.mssqlxt', 'ocrxt': 'org.openxtalk.library.ocrxt'}
+          'mssqlxt': 'org.openxtalk.library.mssqlxt', 'ocrxt': 'org.openxtalk.library.ocrxt',
+          'pdfxt': 'org.openxtalk.library.pdfxt', 'jsxt': 'org.openxtalk.library.jsxt',
+          'spellxt': 'org.openxtalk.library.spellxt'}
+# The members with libraries for the desktop alone, each for a reason its
+# docs give (SDL's and RtMidi's Java code, models too large, no such port)
+DESKTOP_ONLY = {'gamepadxt', 'midixt', 'oscxt', 'aixt', 'lanxt', 'gpioxt', 'camxt', 'serialxt'}
 # The bindings that open sockets declare the INTERNET permission
 NETWORKING = ('org.openxtalk.library.torrent', 'org.openxtalk.library.enet',
               'org.openxtalk.library.datachannel', 'org.openxtalk.library.curl', 'org.openxtalk.library.mssqlxt')
@@ -59,7 +64,7 @@ NETWORKING = ('org.openxtalk.library.torrent', 'org.openxtalk.library.enet',
 # each is over a native member with Android code, or over nothing native
 SCRIPTS = ['torrentHelpers', 'enetHelpers', 'dataChannelHelpers', 'box2dxt-kit', 'coinxt', 'onionxt',
            'onion-httpd', 'nostrxt', 'nostr-relay', 'curlHelpers', 'tsNetCompat', 'liburlHttp', 'box3dxt-kit',
-           'mailxt']
+           'mailxt', 'docxt', 'mqttxt']
 # A tests file of two functions, for the records made from made-up
 # manifests (the real one is XTALK_TESTS_SCRIPT, held by TheTests)
 TESTS_SCRIPT = ('-- prose\n\n%s\n\nfunction xtalkTestFoo\n   return "passed: foo"\nend xtalkTestFoo\n\n'
@@ -397,6 +402,8 @@ class TheManifest(unittest.TestCase):
     def test_every_native_member_has_android_code(self):
         found = {m['name']: e['id'] for m, e, _ in ac.xtalk_android_extensions(self.manifest)}
         self.assertEqual(found, NATIVE)
+        native = {m['name'] for m in self.manifest['members'] if any(f['role'] == 'library' for f in m['files'])}
+        self.assertEqual(native - set(NATIVE), DESKTOP_ONLY)
 
     def test_the_probes_are_the_desktop_checks(self):
         # the probe calls each extension's own smoke test, the one the

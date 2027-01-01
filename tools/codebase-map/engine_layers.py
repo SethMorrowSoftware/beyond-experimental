@@ -71,7 +71,7 @@ SUBJECTS = [
      r'|exec\.|exec-(array|datetime|keywords|logic|math|strings|filters|scripting|debugging|property)[.-])'),
     ('commands', 'Commands and functions', r'^(exec-|cmds|funcs|chunk|property|props\.|saveprops|ask|answer|thereis)'),
     ('events', 'Events and messages',
-     r'^(dispatch|eventqueue|messagepath|pendingmessages|mainloop|runloopactions|notif|clock|alarm|async|hooks|lockmessages|usersignals'
+     r'^(dispatch|eventqueue|eventdispatch|messagepath|pendingmessages|mainloop|runloopactions|notif|clock|alarm|async|hooks|lockmessages|usersignals'
      r'|inputstate|focused|clickcounter|menu(keys|state|parse)|toolstate|choosetool|currentdispatcher|combiners)'),
     ('lcb-bridge', 'Widgets, xTalk Builder and externals',
      r'^(module-|widget|currentwidget|legacy_spec|foundation-legacy|jsobject|external|library-load|dummy\.)'),

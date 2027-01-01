@@ -988,7 +988,6 @@ void OXTField::getlinkdata(OXTRectangle &lrect, OXTBlock *&sb, OXTBlock *&eb)
 
     coord_t t_x, t_y;
 	sptr->indextoloc(si, fixedheight, t_x, t_y);
-    maxx = t_x;
     lrect.y = t_y;
 
 	// MW-2012-01-25: [[ FieldMetrics ]] Compute the y-offset in card coords.

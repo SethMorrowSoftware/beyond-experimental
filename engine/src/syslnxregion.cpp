@@ -69,7 +69,6 @@ static bool OXTLinuxOXTGRegionToRegionCallback(void *p_context, const OXTGIntege
 bool OXTLinuxOXTGRegionToRegion(OXTGRegionRef p_region, GdkRegion* &r_region)
 {
 	bool t_success;
-	t_success = true;
 	
 	GdkRegion* t_region;
 	t_region = nil;

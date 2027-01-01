@@ -1771,7 +1771,6 @@ void OXTMutableImageRep::rotatesel(int2 angle)
 	OXTImageBitmap *t_rotated = nil;
 	OXTRectangle trect;
 	int2 xoffset, yoffset;
-	xoffset = yoffset = 0;
 
 	bool clearundo = false;
 

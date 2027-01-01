@@ -48,7 +48,8 @@ import platform_matrix  # noqa: E402
 
 X86_LIBS = ('sodiumxt.so', 'box2dxt.so', 'torrentxt.so', 'datachannelxt.so', 'curlxt.so', 'box3dxt.so',
             'audioxt.so', 'xlsxt.so', 'gamepadxt.so', 'webpxt.so', 'barcodext.so', 'render3dxt.so',
-            'midixt.so', 'duckdbxt.so', 'mssqlxt.so', 'freetds.so', 'ocrxt.so')
+            'midixt.so', 'duckdbxt.so', 'mssqlxt.so', 'freetds.so', 'ocrxt.so', 'pdfxt.so', 'jsxt.so',
+            'gpioxt.so', 'camxt.so', 'serialxt.so', 'spellxt.so')
 
 
 def needs(**versions):
@@ -109,6 +110,14 @@ class MatrixAndReadme(unittest.TestCase):
         self.assertEqual(ext['arm64'], '11.0')
         self.assertEqual(ext['x86_64'], '10.15')
 
+    def test_pdfiums_floor_is_its_own(self):
+        # above the other extensions' on both architectures, and after them
+        # in the file: a library two parts name is held to the later one
+        parts = self.matrix['platforms']['mac-universal']['parts']
+        self.assertEqual(list(parts), ['extensions', 'pdfium'])
+        self.assertEqual(parts['pdfium']['macos'], {'x86_64': '13.0', 'arm64': '13.0'})
+        self.assertTrue(check_native_deps.part_matches(parts['pdfium']['files'], parts['extensions']['files']))
+
     def test_unknown_platform(self):
         with self.assertRaises(platform_matrix.MatrixError):
             platform_matrix.elf_limits(self.matrix, 'linux-sparc')
@@ -162,13 +171,23 @@ class ElfFloorMatrix(unittest.TestCase):
                 'Extensions/x/code/x86-linux/duckdbxt.so': needs(GLIBC='2.38'),
                 'Extensions/x/code/x86-linux/mssqlxt.so': needs(GLIBC='2.38'),
                 'Extensions/x/code/x86-linux/freetds.so': needs(GLIBC='2.38'),
-                'Extensions/x/code/x86-linux/ocrxt.so': needs(GLIBC='2.38')}
+                'Extensions/x/code/x86-linux/ocrxt.so': needs(GLIBC='2.38'),
+                # the six of the twelve that joined at the end of 2026 that
+                # need a row, measured on the suite's committed libraries:
+                # pthread_* and dl* in libc (2.34), hypot (2.35), and the
+                # C++ ones' __isoc23_strtoul (2.38). PDFium's own needs 2.16
+                'Extensions/x/code/x86-linux/pdfxt.so': needs(GLIBC='2.34'),
+                'Extensions/x/code/x86-linux/gpioxt.so': needs(GLIBC='2.34'),
+                'Extensions/x/code/x86-linux/serialxt.so': needs(GLIBC='2.34'),
+                'Extensions/x/code/x86-linux/jsxt.so': needs(GLIBC='2.35'),
+                'Extensions/x/code/x86-linux/camxt.so': needs(GLIBC='2.38'),
+                'Extensions/x/code/x86-linux/spellxt.so': needs(GLIBC='2.38')}
 
     def test_shipped_package_passes(self):
         t = self.tree()
         code, out = self.run_check(t.root, self.shipped())
         self.assertEqual(code, 0, out)
-        self.assertIn('16 exceptions above', out)
+        self.assertIn('22 exceptions above', out)
 
     def test_new_file_over_the_floor_fails_with_path_and_version(self):
         t = self.tree(['Externals/new.so'])
@@ -301,6 +320,39 @@ class NativeDepsMatrixPart(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn('tz.dylib: [arm64] needs macOS 12.0, newer than 11.0', out)
 
+    def test_one_library_with_a_floor_of_its_own(self):
+        # pdfium.dylib of pdfxt may need macOS 13, and only it: not the
+        # library beside it, and not a pdfium.dylib of another extension
+        folder = 'Extensions/org.openxtalk.library.pdfxt/code/universal-mac/'
+        old, new = {'arm64': (11, 0), 'x86_64': (10, 15)}, {'arm64': (13, 0), 'x86_64': (13, 0)}
+
+        def check(slices_of):
+            t = TempTree(sorted(slices_of))
+            self.addCleanup(t.close)
+
+            def slices(path):
+                return slices_of[os.path.relpath(path, t.root).replace(os.sep, '/')]
+
+            def checker(path, where, here):
+                return ['arm64', 'x86_64'], [], [], [], {'macOS': max(slices(path).values())}
+            with mock.patch.dict(check_native_deps.CHECKERS, {'mac': checker}), \
+                    mock.patch.object(check_native_deps, '_slice_floors', side_effect=slices):
+                return run_main(check_native_deps, ['--root', t.root, '--platform', 'mac',
+                                                    '--matrix', 'mac-universal/extensions'])
+
+        code, out = check({folder + 'pdfium.dylib': new, folder + 'pdfxt.dylib': old})
+        self.assertEqual(code, 0, out)
+        self.assertIn('org.openxtalk.library.pdfxt/code/universal-mac/pdfium.dylib (pdfium): '
+                      'arm64 13.0, x86_64 13.0', out)
+        code, out = check({folder + 'pdfium.dylib': new, folder + 'pdfxt.dylib': new})
+        self.assertEqual(code, 1)
+        self.assertIn('pdfxt.dylib: [arm64] needs macOS 13.0, newer than 11.0', out)
+        code, out = check({folder + 'pdfium.dylib': {'arm64': (14, 0), 'x86_64': (13, 0)}, folder + 'pdfxt.dylib': old})
+        self.assertEqual(code, 1)
+        self.assertIn('pdfium.dylib: [arm64] needs macOS 14.0, newer than 13.0', out)
+        code, out = check({'Extensions/org.x.other/code/universal-mac/pdfium.dylib': new})
+        self.assertEqual(code, 1)
+
     def test_both_floors_are_printed(self):
         code, out = self.run_deps({'arm64': (11, 0), 'x86_64': (10, 15)}, {'arm64': (11, 0), 'x86_64': (11, 0)})
         self.assertIn('macOS floors: arm64 11.0, x86_64 11.0', out)
@@ -348,8 +400,10 @@ class MachoFloorMatrix(unittest.TestCase):
         self.assertEqual(code, 0, out)
         v = check_macho_floor.parse_version
         self.assertEqual(seen['minos'], {'arm64': v('11.0'), 'x86_64': v('11.0')})
-        self.assertEqual(seen['file_minos'], [('Contents/Tools/Extensions/*/code/universal-mac/*', 'x86_64',
-                                               v('10.15'))])
+        # the parts in the matrix's order: the last that names a file counts
+        pdfium = 'Contents/Tools/Extensions/org.openxtalk.library.pdfxt/code/universal-mac/pdfium.dylib'
+        self.assertEqual(seen['file_minos'], [('Contents/Tools/Extensions/*/code/universal-mac/*', 'x86_64', v('10.15')),
+                                              (pdfium, 'arm64', v('13.0')), (pdfium, 'x86_64', v('13.0'))])
 
 
 if __name__ == '__main__':

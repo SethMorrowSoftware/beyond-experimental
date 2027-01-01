@@ -150,7 +150,7 @@ OXTGRamp::~OXTGRamp(void)
     OXTMemoryDeleteArray(m_colors);
 }
 
-bool OXTGRamp::Create(const OXTGFloat *p_stops, const OXTGColor *p_colors, size_t p_ramp_length, OXTGRampRef& r_ramp)
+bool OXTGRamp::Create(const OXTGFloat *p_stops, const OXTGColor *p_colors, uindex_t p_ramp_length, OXTGRampRef& r_ramp)
 {
     OXTGRampRef t_ramp = new (nothrow) OXTGRamp;
     if (t_ramp == nullptr)
@@ -179,7 +179,7 @@ bool OXTGRamp::Create(const OXTGFloat *p_stops, const OXTGColor *p_colors, size_
     return true;
 }
 
-bool OXTGRamp::Create4f(const OXTGFloat *p_stops, const OXTGColor4f *p_colors, size_t p_ramp_length, OXTGRampRef& r_ramp)
+bool OXTGRamp::Create4f(const OXTGFloat *p_stops, const OXTGColor4f *p_colors, uindex_t p_ramp_length, OXTGRampRef& r_ramp)
 {
     OXTGRampRef t_ramp = new (nothrow) OXTGRamp;
     if (t_ramp == nullptr)

@@ -44,7 +44,6 @@ struct OXTPattern
 bool OXTPatternCreate(const OXTGRaster &p_raster, OXTGFloat p_scale, OXTGImageFilter p_filter, OXTPatternRef &r_pattern)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTPatternRef t_pattern;
 	t_pattern = nil;
@@ -79,7 +78,6 @@ bool OXTPatternCreate(const OXTGRaster &p_raster, OXTGFloat p_scale, OXTGImageFi
 bool OXTPatternCreate(OXTImageRep *p_source, OXTGAffineTransform p_transform, OXTGImageFilter p_filter, OXTPatternRef &r_pattern)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTPatternRef t_pattern;
 	t_pattern = nil;

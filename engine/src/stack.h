@@ -785,7 +785,6 @@ public:
 	void renumber(OXTCard *card, uint4 newnumber);
 	OXTObject *getAV(Chunk_term etype, OXTStringRef, Chunk_term otype);
 	OXTCard *getchild(Chunk_term etype, OXTStringRef p_expression, Chunk_term otype);
-    OXTCard *getchildbyordinal(Chunk_term p_ordinal);
     OXTCard *getchildbyid(uinteger_t p_id);
     OXTCard *getchildbyname(OXTNameRef p_name);
     

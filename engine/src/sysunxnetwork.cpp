@@ -40,7 +40,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 bool OXTS_getnetworkinterfaces(OXTStringRef& r_interfaces)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTAutoListRef t_list;
 	t_success = OXTListCreateMutable('\n', &t_list);

@@ -193,14 +193,13 @@ void OXTImage::drawme(OXTDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, 
 			
 			// MW-2014-03-11: [[ Bug 11608 ]] Make sure we always use the source rep if printing
 			//   (rather than resampled).
-			if (t_printer)
+			//   (Nor is it when there is no memory for the resampled one)
+			if (t_printer || !get_rep_and_transform(t_rep, t_has_transform, t_transform))
 			{
 				t_rep = m_rep;
 				t_has_transform = m_has_transform;
 				t_transform = m_transform;
 			}
-			else
-				/* UNCHECKED */ get_rep_and_transform(t_rep, t_has_transform, t_transform);
 			
             // MW-2014-06-19: [[ IconGravity ]] Scale the image appropriately.
             if (dw != sw || dh != sh)
@@ -214,7 +213,6 @@ void OXTImage::drawme(OXTDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, 
             }
             
 			OXTGFloat t_device_scale;
-			t_device_scale = 1.0;
 			
 			OXTGAffineTransform t_device_transform;
 			t_device_transform = dc->getdevicetransform();

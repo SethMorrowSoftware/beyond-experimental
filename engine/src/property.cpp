@@ -1699,7 +1699,6 @@ void OXTProperty::set_object_property(OXTExecContext& ctxt, OXTExecValue p_value
         return;
 	
     bool t_success;
-    t_success = true;
     
 	if (t_prop == P_CUSTOM)
 	{

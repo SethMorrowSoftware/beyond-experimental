@@ -41,7 +41,6 @@ void surface_extract_alpha(void *p_pixels, uint4 p_pixel_stride, void *p_alpha, 
 OXTWindowShape *OXTImage::makewindowshape(const OXTGIntegerSize &p_size)
 {
 	bool t_success;
-	t_success = true;
 
 	OXTWindowShape *t_mask;
 	if (!OXTMemoryNew(t_mask))

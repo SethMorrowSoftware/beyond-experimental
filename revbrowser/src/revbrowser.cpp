@@ -283,7 +283,6 @@ bool OXTCStringQuote(const char *p_string, char *&r_quoted)
 			t_run_start = p_string;
 
 			uint32_t t_run_length;
-			t_run_length = 0;
 
 			while (*p_string != '\0' && !is_escape_char(*p_string))
 				p_string++;

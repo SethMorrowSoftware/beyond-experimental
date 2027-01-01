@@ -437,7 +437,7 @@ static bool OXTGContextCreateWithBitmap(SkBitmap& p_bitmap, OXTGContextRef& r_co
 {
 	bool t_success = true;
 
-	OXTGContextRef t_context;
+	OXTGContextRef t_context = nullptr;
 	t_success = OXTGContextCreateUnbound(t_context);
 
 	if (t_success)
@@ -2544,7 +2544,6 @@ OXTGFloat OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p
 		OXTMemoryCopy(t_key_ptr, &p_transform . c, sizeof(p_transform . c));
 		t_key_ptr += sizeof(p_transform . c);
 		OXTMemoryCopy(t_key_ptr, &p_transform . d, sizeof(p_transform . d));
-		t_key_ptr += sizeof(p_transform . d);
 		
 		OXTGFloat *t_width_ptr;
 		t_width_ptr = (OXTGFloat *) OXTGCacheTableGet(s_measure_cache, t_key, t_key_length);		

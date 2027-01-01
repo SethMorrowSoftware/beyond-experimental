@@ -191,7 +191,6 @@ static bool read_int32_from_fd(int fd, int32_t& r_value)
 bool OXTSystemOpenElevatedProcess(OXTStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd)
 {
 	bool t_success;
-	t_success = true;
 
 	// Convert the command string into the system encoding so that we can pass
 	// Unicode unscathed (hopefully)

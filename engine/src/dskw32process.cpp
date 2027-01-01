@@ -632,7 +632,7 @@ bool OXTWindowsProcesses::GetEnv(OXTStringRef p_name, OXTStringRef& r_value)
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 
 	// Get the size of the named environment variable
-	size_t t_size;
+	DWORD t_size;
 	t_size = GetEnvironmentVariableW(*t_name_wstr, NULL, 0);
 
 	if (t_size == 0)

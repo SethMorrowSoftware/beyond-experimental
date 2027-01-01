@@ -924,6 +924,22 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.arch == 'x86_64' }}
         run: python3 tools/ci/compiler_warnings.py check --system linux --log "$RUNNER_TEMP/build-output.log"
 
+      # How each source file was compiled, and the headers that the build made,
+      # for the job "Static analysis"
+      - name: Pack what the static analyzer needs
+        if: matrix.arch == 'x86_64'
+        run: python3 tools/ci/static_analysis.py pack --build build-linux-"$ARCH"/livecode --output static-analysis.tar.gz
+
+      - name: Upload what the static analyzer needs
+        if: matrix.arch == 'x86_64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-analysis-input
+          path: static-analysis.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
       # The IDE compile check (tools/ci/ide-compile-check.livecodescript,
       # the baseline of tools/ci/ide-compile-baseline.txt plus its Linux
       # supplement) over the checkout's IDE, run by the development engine
@@ -1514,6 +1530,59 @@ jobs:
     with:
       artifact: OXT-Beyond-web-linux
       check: true
+
+  # Clang's static analyzer over every source file of ours that the x86_64
+  # build compiled (tools/ci/static_analysis.py): it follows each function
+  # along the ways through it, and finds uses of freed memory, values that were
+  # never set and objects that are nil, where no test needs to have been. It
+  # fails for a finding that the list of tools/ci/compiler-warnings-baseline.json
+  # has not got. What to do about one is at the top of compiler_warnings.py,
+  # and the way that leads to it is in the artifact static-analysis.
+  static-analysis:
+    name: Static analysis
+    needs: [gate, build]
+    if: ${{ (!cancelled() && needs.build.outputs.built-x86_64 == 'true') && needs.gate.outputs.build != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *limit-git
+
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The headers that the build has from its own system
+      - name: Install clang and the headers
+        timeout-minutes: 10
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" clang-18 openjdk-11-jdk-headless \
+            libx11-dev libxext-dev libxrender-dev libxft-dev libxinerama-dev \
+            libxv-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev \
+            libexpat1-dev libgtk2.0-dev libpopt-dev liblcms2-dev
+
+      - name: Download what the build made
+        uses: actions/download-artifact@v8
+        with:
+          name: static-analysis-input
+          path: ${{ runner.temp }}/ci-build
+
+      - name: Analyze
+        run: |
+          python3 tools/ci/static_analysis.py run --input "$RUNNER_TEMP/ci-build/static-analysis.tar.gz" \
+            --clang clang-18 --log "$RUNNER_TEMP/static-analysis.txt"
+
+      - name: Nothing new found
+        run: python3 tools/ci/compiler_warnings.py check --system analyzer --log "$RUNNER_TEMP/static-analysis.txt"
+
+      - name: Upload what was found
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-analysis
+          path: ${{ runner.temp }}/static-analysis.txt
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The MySQL and PostgreSQL drivers of revdb against real servers: the
   # database tests of tests/lcs/core/database (server_databases and

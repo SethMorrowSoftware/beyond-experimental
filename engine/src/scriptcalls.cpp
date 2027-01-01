@@ -106,7 +106,6 @@ static void exec_command_or_function(OXTExecContext& ctxt, OXTHandler *handler, 
         OXTExitToTop::SetAsked(false);
 
     Exec_stat stat;
-    stat = ES_NOT_HANDLED;
     OXTObject *p = ctxt . GetObject();
 	OXTScriptCaller t_caller(ctxt);
 	OXTScriptContextsEntry t_entry(ctxt, line, pos);

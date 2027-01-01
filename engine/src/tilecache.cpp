@@ -852,7 +852,6 @@ static void OXTTileCacheFlushTile(OXTTileCacheRef self, uint32_t p_index, bool p
 		t_cell = OXTTileCacheGetSceneryCell(self, t_tile -> x, t_tile -> y);
 
 		uint32_t t_index;
-		t_index = 0;
 		for(t_index = 0; t_index < t_cell -> tile_count; t_index++)
 			if (t_cell -> tiles[t_index] == p_index)
 				break;
@@ -1295,7 +1294,6 @@ static bool OXTTileCacheInsertSprite(OXTTileCacheRef self, OXTTileCacheRenderCal
 {
 	// Look for the first unused sprite.
 	uint32_t t_id;
-	t_id = 0;
 	for(t_id = 0; t_id < self -> sprite_count; t_id++)
 	{
 		if (self -> sprites[t_id] . renderer . callback == nil)

@@ -306,7 +306,7 @@ static void OXTServerOutputNativeMarkup(const char *p_chars, uint32_t p_char_cou
 static void OXTServerOutputAdvanceUnicodeCluster(const unichar_t *p_chars, uint32_t p_char_count, uint32_t& x_index)
 {
 	uint32_t t_codepoint;
-	t_codepoint = OXTUnicodeCodepointAdvance(p_chars, p_char_count, x_index);
+	OXTUnicodeCodepointAdvance(p_chars, p_char_count, x_index);
 	
 	while(x_index < p_char_count)
 	{

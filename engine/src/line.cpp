@@ -277,7 +277,6 @@ void OXTLine::appendall(OXTBlock *bptr, bool p_flow)
 	lastblock = (OXTBlock *)bptr->prev();
 	coord_t oldwidth = width;
 	width = 0;
-	bptr = lastblock;
     SegmentLine();
     
     // Only resolve the display order if this line is not flowed (if it is

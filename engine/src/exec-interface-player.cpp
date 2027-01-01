@@ -336,7 +336,6 @@ void OXTPlayer::SetFileName(OXTExecContext& ctxt, OXTStringRef p_name)
     //       to filenameA. Now the relative path is valid
     OXTAutoStringRef t_string;
     bool t_resolved_path;
-    t_resolved_path = false;
 
     t_resolved_path = resolveplayerfilename(p_name, &t_string);
 

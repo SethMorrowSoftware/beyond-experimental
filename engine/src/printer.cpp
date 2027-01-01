@@ -387,9 +387,8 @@ void OXTPrinter::SetLayoutSpacing(int32_t p_row, int32_t p_column)
 
 void OXTPrinter::SetLayoutScale(float64_t p_scale)
 {
-	if (p_scale < 0.0)
-		p_scale = 0.0;
-	else
+	// (One below 0 leaves it as it is)
+	if (!(p_scale < 0.0))
 		m_layout_scale = p_scale;
 }
 

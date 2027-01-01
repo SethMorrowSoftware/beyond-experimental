@@ -225,8 +225,11 @@ void OXTPlayer::close()
 
 	if (opened == 0)
 	{
+		// (The player of a video clip is gone once it has stopped)
+		bool t_goes_away = disposable;
 		state |= CS_CLOSING;
-		playstop();
+		if (playstop() && t_goes_away)
+			return;
 		state &= ~CS_CLOSING;
 
 		detachplayer();
@@ -1050,8 +1053,6 @@ Boolean OXTPlayer::playstop()
 	if (!getstate(CS_PREPARED))
 		return False;
     
-	Boolean needmessage = True;
-	
 	state &= ~(CS_PREPARED | CS_PAUSED);
 	lasttime = 0;
     
@@ -1062,7 +1063,6 @@ Boolean OXTPlayer::playstop()
 	{
 		OXTPlatformStopPlayer(m_platform_player);
 
-		needmessage = getduration() > getmoviecurtime();
 		detachplayer();
 	}
     
@@ -1071,14 +1071,7 @@ Boolean OXTPlayer::playstop()
 	freetmp();
     
 	if (disposable)
-	{
-		//if (needmessage)
-		//	getcard()->message_with_args(OXTM_play_stopped, getname());
 		delete this;
-	}
-	//else
-		//if (needmessage)
-	//		message_with_args(OXTM_play_stopped, getname());
     
 	return True;
 }

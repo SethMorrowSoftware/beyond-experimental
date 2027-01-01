@@ -315,9 +315,6 @@ bool OXTImageBitmapToCGImage(OXTImageBitmap *p_bitmap, CGColorSpaceRef p_colorsp
 {
     if (p_bitmap == nil)
         return false;
-	bool t_mask;
-	t_mask = OXTImageBitmapHasTransparency(p_bitmap);
-	
 	OXTGRaster t_raster;
 	t_raster = OXTImageBitmapGetOXTGRaster(p_bitmap, true);
 	
