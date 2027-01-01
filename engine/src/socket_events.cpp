@@ -104,7 +104,10 @@ void OXTSocket::handleevents(uint32_t p_events)
 		readsome();
 	// (the read can have found the end of the connection)
 	if ((p_events & kOXTSocketEventWrite) && fd != 0)
+	{
 		writesome();
+		beginhandshake();
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
