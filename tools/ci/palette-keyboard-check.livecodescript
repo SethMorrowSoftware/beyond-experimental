@@ -21,6 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- of the screen where the IDE puts none of its windows. Five times a second it
 -- writes what the check reads to the file $OXT_PK_STATE: the text of the field,
 -- and where the field, the stack and the IDE's palettes are, and their windows.
+-- It goes full screen when there is a file $OXT_PK_STATE.full.
 
 constant kStacks = "PaletteKeyboardCheck,revMenubar,revTools,revPropertyInspector 1,revNewScriptEditor 1,message box"
 
@@ -51,6 +52,10 @@ on pkReport
    end if
    put "TEXT" && field "typed" & return into tState
    put "FIELD" && globalLoc(the loc of field "typed") & return after tState
+   if there is a file ($OXT_PK_STATE & ".full") then
+      if not the fullscreen of this stack then set the fullscreen of this stack to true
+      put "FULL" & return after tState
+   end if
    repeat for each item tStack in kStacks
       if there is a stack tStack then
          if the visible of stack tStack and the mode of stack tStack is not 0 then
