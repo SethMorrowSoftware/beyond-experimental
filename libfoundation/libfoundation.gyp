@@ -125,6 +125,9 @@
 				'src/foundation-java-private.cpp',
 				'src/foundation-java-private.h',
 				'src/foundation-handler.cpp',
+				'src/foundation-handler-ffi.cpp',
+				'src/foundation-handler-js.cpp',
+				'src/foundation-handler-private.h',
 				'src/foundation-list.cpp',
 				'src/foundation-locale.cpp',
 				'src/foundation-math.cpp',
@@ -313,6 +316,13 @@
 						'sources!':
 						[
 							'src/foundation-ffi-js.cpp',
+							'src/foundation-handler-js.cpp',
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/foundation-handler-ffi.cpp',
 						],
 					},
 				],
