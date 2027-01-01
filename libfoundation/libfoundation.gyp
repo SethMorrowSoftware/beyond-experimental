@@ -123,6 +123,7 @@
 				'src/foundation-foreign.cpp',
 				'src/foundation-java.cpp',
 				'src/foundation-java-private.cpp',
+				'src/foundation-java-machine.h',
 				'src/foundation-java-private.h',
 				'src/foundation-handler.cpp',
 				'src/foundation-handler-ffi.cpp',
@@ -271,6 +272,8 @@
 						'sources':
 						[
 							'<(INTERMEDIATE_DIR)/src/libfoundationjvm.stubs.cpp',
+							'src/foundation-java-android.cpp',
+							'src/foundation-java-jvm.cpp',
 						],
 					},
 				],
@@ -289,6 +292,8 @@
 						'sources':
 						[
 							'<(INTERMEDIATE_DIR)/src/libfoundationjvm.stubs.cpp',
+							'src/foundation-java-android.cpp',
+							'src/foundation-java-jvm.cpp',
 						],
 					},
                 ],
@@ -323,6 +328,21 @@
 						'sources!':
 						[
 							'src/foundation-handler-ffi.cpp',
+						],
+					},
+				],
+				[
+					'toolset_os != "android"',
+					{
+						'sources!':
+						[
+							'src/foundation-java-android.cpp',
+						],
+					},
+					{
+						'sources!':
+						[
+							'src/foundation-java-jvm.cpp',
 						],
 					},
 				],
