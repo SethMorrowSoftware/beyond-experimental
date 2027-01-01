@@ -88,6 +88,10 @@ was, and each answer that a fix changed is changed in its test.
   special folders of a sandboxed app;
 * resources (`getResource` and the others), whose format no other call reads.
 
+The calls for other programs, for AppleScript and for the files of Apple events went the
+same way later, to `dskmacprograms.mm`. What stays of Carbon there is in the
+[handoff page](engine-handoff.md), stage 4.
+
 `engine/test/test_mac_files.cpp` asks the old calls and the new ones about the same
 files, on APFS, HFS+ and FAT, and compares the answers, so that a macOS which
 makes them differ is seen in the build. When Carbon's file calls leave macOS, these
@@ -1357,7 +1361,7 @@ events, input and clipboard; windows, scaling, theme, graphics and printing.
 * Handles (Win32, Core Foundation, GObject) get a small owner class at the edge,
   and the rest of the engine does not learn of it.
 * Deprecated system calls are replaced in this phase, once their part has tests:
-  Carbon on macOS (its file calls are done), GTK 2 on Linux (section 2.4).
+  Carbon on macOS (done, section 2.1), GTK 2 on Linux (section 2.4).
 
 *Finished when* files, processes and sockets can be built and tested without the
 user interface, and the old entry points only forward. They can, on Linux, Windows, macOS

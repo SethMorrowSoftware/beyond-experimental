@@ -352,10 +352,14 @@ typedef struct __CFRunLoopSource * CFRunLoopSourceRef;
 
 typedef struct Rect OXTMacSysRect;
 
-struct OXTMacProcessSerialNumber
+// OXT-Beyond: an app that "open process" has opened. The system gives the number
+// of a process that has ended to another one in time, so when it started is part of
+// what it is known by (OXTMacGetProcessStart). The number is 0 for a process that is
+// no such app, and -1 for an app that ended at once.
+struct OXTMacOpenedApp
 {
-	uint32_t highLongOfPSN;
-	uint32_t lowLongOfPSN;
+	int32_t pid;
+	uint64_t started;
 };
 
 extern uint1 *OXTlowercasingtable;
@@ -456,10 +460,14 @@ static inline bool OXTctypeHas(unsigned int p_char, int p_class)
 #include <math.h>
 #include <assert.h>
 
-struct OXTMacProcessSerialNumber
+// OXT-Beyond: an app that "open process" has opened. The system gives the number
+// of a process that has ended to another one in time, so when it started is part of
+// what it is known by (OXTMacGetProcessStart). The number is 0 for a process that is
+// no such app, and -1 for an app that ended at once.
+struct OXTMacOpenedApp
 {
-	uint32_t highLongOfPSN;
-	uint32_t lowLongOfPSN;
+	int32_t pid;
+	uint64_t started;
 };
 
 typedef int OXTSocketHandle;

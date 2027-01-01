@@ -158,8 +158,8 @@ TEST_F(process_table, a_new_process_has_not_been_started)
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 		EXPECT_EQ(t_process.phandle, nullptr);
 #elif defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
-		EXPECT_EQ(t_process.sn.highLongOfPSN, 0u);
-		EXPECT_EQ(t_process.sn.lowLongOfPSN, 0u);
+		EXPECT_EQ(t_process.app.pid, 0);
+		EXPECT_EQ(t_process.app.started, 0u);
 #endif
 
 		t_process.pid = 4711;

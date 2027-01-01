@@ -3093,10 +3093,10 @@ a user moves it
   ? resume of Main
   moveStack(215,160) of Main
   ? moveStack(230,170) of Main
-  ? moveStack(260,190) of Main
-  ? a script sees Main: 300x200 at 260,190, frame 0,28,0,0, mode 1
   ? moveStack(245,180) of Main
+  ? moveStack(260,190) of Main
   ? a script sees Main: 300x200 at 245,180, frame 0,28,0,0, mode 1
+  ? a script sees Main: 300x200 at 260,190, frame 0,28,0,0, mode 1
   the window of Main: 300x200 at 260,190, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
   --
   ? moveStack(260,190) of Main
@@ -3170,7 +3170,9 @@ a user moves a palette
   moveStack(430,127) of Palette
   ? moveStack(440,135) of Palette
   moveStack(450,142) of Palette
-  a script sees Palette: 120x100 at 450,142, frame 0,19,0,0, mode 4
+  ? moveStack(460,150) of Palette
+  ? a script sees Palette: 120x100 at 450,142, frame 0,19,0,0, mode 4
+  ? a script sees Palette: 120x100 at 460,150, frame 0,19,0,0, mode 4
   the window of Palette: 120x100 at 460,150, frame 0,19,0,0, panel, title, close box, can be sized, small title, maximize box, floats, has the keyboard, from 0x0 to 99999x99999
 
 a user minimizes it

@@ -365,7 +365,7 @@ public class GoogleBillingProvider implements BillingProvider
             success = setPurchaseProperty(purchase.getSku(), "developerPayload", purchase.getDeveloperPayload());
 
         if (success)
-            success = setPurchaseProperty(purchase.getSku(), "purchaseTime", new Long(purchase.getPurchaseTime()).toString());
+            success = setPurchaseProperty(purchase.getSku(), "purchaseTime", Long.toString(purchase.getPurchaseTime()));
 			
         return success;
 
