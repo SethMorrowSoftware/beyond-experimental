@@ -22,7 +22,7 @@ an engine:
   never built fails here), and the builder reads that file
 - it shows every library the web engine links, and no other: its demos
   are the names of tools/web-ide/xtalk_web_libraries.py's KNOWN, so a
-  thirteenth library fails here until it has a demo
+  fourteenth library fails here until it has a demo
 - every demo has its line of the table, its code, its version and the
   handlers the stack dispatches to it, and a button for each label
 - every suite handler it calls is one the suite has, when the suite is
@@ -61,10 +61,10 @@ import suite_showcase_check  # noqa: E402
 LIBRARY_OF = {
     'box2d': 'box2dxt', 'box3d': 'box3dxt', 'render3d': 'render3dxt', 'audio': 'audioxt', 'midi': 'midixt',
     'gamepad': 'gamepadxt', 'datachannel': 'datachannelxt', 'sodium': 'sodiumxt', 'coin': 'coinxt',
-    'barcode': 'barcodext', 'webp': 'webpxt', 'xlsx': 'xlsxt',
+    'barcode': 'barcodext', 'webp': 'webpxt', 'xlsx': 'xlsxt', 'spell': 'spellxt',
 }
 # The first letters of each library's handlers
-PREFIXES = ('b2', 'b3', 'r3', 'au', 'midi', 'gp', 'dc', 'sx', 'cx', 'bc', 'wp', 'xl')
+PREFIXES = ('b2', 'b3', 'r3', 'au', 'midi', 'gp', 'dc', 'sx', 'cx', 'bc', 'wp', 'xl', 'spell')
 
 
 def read(*parts):
@@ -313,7 +313,8 @@ class KeepsWhatAVisitorMade(unittest.TestCase):
         for demo, state in (('audio', 'sAu["engine"]'), ('midi', 'tWas["out"]'), ('gamepad', 'sGp["virtual"]'),
                             ('datachannel', 'if tWas["a"] is not empty then'), ('sodium', 'if sSx["key"] is empty'),
                             ('coin', 'if sCx["words"] is empty'), ('barcode', 'if sBc["format"] is empty'),
-                            ('webp', 'if sWp["quality"] is empty'), ('xlsx', 'if sXl["table"] is empty')):
+                            ('webp', 'if sWp["quality"] is empty'), ('xlsx', 'if sXl["table"] is empty'),
+                            ('spell', 'if sSp["speller"] is empty')):
             self.assertIn(demo, self.keeps())
             self.assertIn(state, body(text, 'command', 'ssOpen_' + demo), demo)
 

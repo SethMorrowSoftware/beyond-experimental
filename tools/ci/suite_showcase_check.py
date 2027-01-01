@@ -36,7 +36,7 @@ ssCheckAct, ssCheckType); the taps on the list, Back and Code are real
 ones.
 
   desktop  (1280 x 800) the list is a sidebar, a demo is open beside it
-           with its code in a column; each of the twelve demos opens, names
+           with its code in a column; each of the thirteen demos opens, names
            its library's version and does what its buttons say: shapes
            fall, a ball is thrown where the picture is clicked, the
            renderer changes, notes play, MIDI bytes are made and read
@@ -46,7 +46,8 @@ ones.
            changed one refused, a wallet gives a Bitcoin and an Ethereum
            address and signs, a barcode of each kind is read back, a WebP
            file and an Excel workbook reach the browser as downloads that
-           are what they say; the look changes and changes back
+           are what they say, and misspelled words are marked, corrected
+           and learned; the look changes and changes back
   phone    (iPhone 13) the list has the screen; a tap on a row opens its
            demo over it, everything within the screen; Code shows the
            code over the stage, Back goes back to the list; on its side
@@ -74,7 +75,7 @@ import zipfile
 
 NAME = 'xTalk Suite Showcase'
 DEMOS = ('box2d', 'box3d', 'render3d', 'audio', 'midi', 'gamepad', 'datachannel', 'sodium', 'coin', 'barcode',
-         'webp', 'xlsx')
+         'webp', 'xlsx', 'spell')
 STACK_PATH = '/__suite-showcase.oxtstack'
 # BLAKE2b-256 of "abc", as the page shows it (in groups of eight bytes)
 BLAKE2B_ABC = 'bddd813c63423972 3171ef3fee98579b 94964e3bb1cb3e42 7262c8c068d52319'
@@ -401,6 +402,17 @@ def check_demos(screen):
     except Exception as e:  # noqa: BLE001
         ok('xlsx-download', False, str(e)[:200])
 
+    s = screen.open('spell')
+    s = screen.type('The quick brwon fox recieved a zqxj', lambda s: 'brwon: brown' in s['paper'])
+    ok('spell-words-marked', not trouble(s) and '3 of 7 words marked' in s['out'] and 'brwon: brown' in s['paper'] and
+       'recieved: received' in s['paper'] and 'zqxj: no word like it' in s['paper'], said(s))
+    screen.shot('spell')
+    s = screen.act(1, lambda s: s['out'].startswith('Corrected'))
+    ok('spell-corrected', s['out'].startswith('Corrected: brown, received.') and
+       s['paper'].startswith('The quick brown fox received a zqxj'), said(s))
+    s = screen.act(2, lambda s: s['out'].startswith('Learned'))
+    ok('spell-learned', s['out'].startswith('Learned: zqxj.') and 'Every word is in the dictionary' in s['paper'], said(s))
+
 
 def check_desktop(browser, url, shots, expect, timeout):
     context = browser.new_context(viewport={'width': 1280, 'height': 800}, accept_downloads=True)
@@ -415,7 +427,7 @@ def check_desktop(browser, url, shots, expect, timeout):
     ok('code-in-a-column', shown(s.get('code')) and inside(code, pane) and code[0] >= rect(s['stage'])[2] and
        not shown(s.get('codebutton')) and not shown(s.get('back')), 'code %s stage %s' % (s.get('code'), s.get('stage')))
     rows = dict(x.split(':') for x in s.get('rows', '').split(';') if ':' in x)
-    ok('twelve-rows', sorted(rows) == sorted(DEMOS) and all(inside(rect(r), lst, 1) for r in rows.values()),
+    ok('a-row-for-each-demo', sorted(rows) == sorted(DEMOS) and all(inside(rect(r), lst, 1) for r in rows.values()),
        '%d rows' % len(rows))
     screen.shot('start')
     # a real click on a row opens its demo
@@ -448,7 +460,7 @@ def check_phone(playwright, browser, url, shots, expect, timeout):
        '%s list %s pane %s' % (s.get('class'), s.get('list'), s.get('pane')))
     rows = dict(x.split(':') for x in s.get('rows', '').split(';') if ':' in x)
     lefts = {rect(r)[0] for r in rows.values()}
-    ok('rows-in-one-column', len(rows) == 12 and len(lefts) == 1 and
+    ok('rows-in-one-column', len(rows) == len(DEMOS) and len(lefts) == 1 and
        all(rect(r)[2] <= whole[2] and rect(r)[3] - rect(r)[1] >= 44 for r in rows.values()), str(sorted(lefts)))
     screen.shot('list')
     # a tap opens the demo over the list

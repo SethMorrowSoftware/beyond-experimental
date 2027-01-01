@@ -116,7 +116,7 @@ EMSCRIPTEN_VERSION_FILE = os.path.join(REPO, 'config', 'emscripten-version')
 # whose name is not here would be linked and never found
 KNOWN = ('sodiumxt', 'box2dxt', 'coinxt', 'datachannelxt', 'box3dxt',
          'render3dxt', 'audioxt', 'xlsxt', 'gamepadxt', 'webpxt', 'barcodext',
-         'midixt')
+         'midixt', 'spellxt')
 
 
 class WebLibraryError(Exception):
