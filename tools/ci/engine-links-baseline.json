@@ -527,7 +527,10 @@
   "src/w32-clipsound.cpp",
   "src/w32-core-compat.cpp",
   "src/w32-ds-player.cpp",
+  "src/w32-eventqueue.cpp",
+  "src/w32-keyboard.cpp",
   "src/w32-mf-player.cpp",
+  "src/w32-mouse.cpp",
   "src/w32-screens.cpp",
   "src/w32-snapshot.cpp",
   "src/w32-theme-classes.cpp",
@@ -538,6 +541,7 @@
   "src/w32color.cpp",
   "src/w32compat.cpp",
   "src/w32date.cpp",
+  "src/w32dcw32.cpp",
   "src/w32dnd.cpp",
   "src/w32flst.cpp",
   "src/w32icon.cpp",
@@ -547,6 +551,7 @@
   "src/w32prefix.cpp",
   "src/w32printer-drawing.cpp",
   "src/w32printer-info.cpp",
+  "src/w32relaunch.cpp",
   "src/w32stack.cpp",
   "src/w32text.cpp",
   "src/w32textlayout.cpp",
@@ -1119,6 +1124,63 @@
    [
     "src/mac-certificates.cpp",
     "src/oxtssl.cpp"
+   ]
+  ],
+  "windows": [
+   [
+    "src/dispatchsearch.cpp",
+    "src/dskstack.cpp",
+    "src/exec-interface-stack.cpp",
+    "src/recentcards-go.cpp",
+    "src/redraw.cpp",
+    "src/stack.cpp",
+    "src/stack2.cpp",
+    "src/stack3.cpp",
+    "src/stacke.cpp",
+    "src/stackfile-stack.cpp",
+    "src/stackview.cpp",
+    "src/w32-window.cpp",
+    "src/w32stack.cpp"
+   ],
+   [
+    "src/dskw32.cpp",
+    "src/dskw32process.cpp",
+    "src/dskw32wait.cpp",
+    "src/exec-network.cpp",
+    "src/notify.cpp",
+    "src/opensslsocket.cpp",
+    "src/socket_address.cpp",
+    "src/socket_events.cpp",
+    "src/socket_io.cpp",
+    "src/socket_list.cpp",
+    "src/socket_open.cpp",
+    "src/socket_resolve.cpp",
+    "src/sysw32network.cpp"
+   ],
+   [
+    "src/dispatchfonts.cpp",
+    "src/font.cpp",
+    "src/w32flst.cpp"
+   ],
+   [
+    "src/exec-interface-player.cpp",
+    "src/player-platform.cpp"
+   ],
+   [
+    "src/openstackwindows.cpp",
+    "src/stacklst.cpp"
+   ],
+   [
+    "src/oxtssl.cpp",
+    "src/w32-certificates.cpp"
+   ],
+   [
+    "src/platform-player.cpp",
+    "src/w32-ds-player.cpp"
+   ],
+   [
+    "src/resolution.cpp",
+    "src/w32-screens.cpp"
    ]
   ]
  }
