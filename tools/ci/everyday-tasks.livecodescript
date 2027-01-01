@@ -4778,7 +4778,7 @@ end edStopBuildAt
 -- pStopAt when one is named, or at its next step once the cEdStopBuild
 -- of this stack says why (edBuildSaid)
 command edWatchBuild pOn, pStopAt
-   local tDefault, tError, tStop
+   local tDefault, tError, tStop, tScript
    if there is a button "oxt_everyday_build" of stack "oxt_everyday" then
       try
          remove the script of button "oxt_everyday_build" of stack "oxt_everyday" from front
@@ -4794,12 +4794,15 @@ command edWatchBuild pOn, pStopAt
    set the defaultStack to "oxt_everyday"
    lock messages
    if there is not a button "oxt_everyday_build" then create invisible button "oxt_everyday_build"
-   set the script of button "oxt_everyday_build" to "on oxtStandaloneProgress pStep" & return & \
+   put "on oxtStandaloneProgress pStep" & return & \
          "   dispatch " & quote & "edBuildStep" & quote & " to stack " & quote & "oxt_everyday" & quote & " with pStep" & return & \
          tStop & \
          "   if the cEdStopBuild of stack " & quote & "oxt_everyday" & quote & " is not empty then throw the cEdStopBuild of stack " & quote & "oxt_everyday" & quote & return & \
          "   pass oxtStandaloneProgress" & return & \
-         "end oxtStandaloneProgress"
+         "end oxtStandaloneProgress" into tScript
+   -- (a release from before the new names has the one with "rev")
+   set the script of button "oxt_everyday_build" to tScript & return & \
+         replaceText(tScript, "oxtStandaloneProgress", "revStandaloneProgress")
    insert the script of button "oxt_everyday_build" into front
    unlock messages
    if there is a stack tDefault then set the defaultStack to tDefault

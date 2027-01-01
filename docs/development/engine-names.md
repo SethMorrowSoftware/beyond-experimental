@@ -215,6 +215,11 @@ stacks, does so as before.
 - **A new handler of the IDE** begins with `oxt`, or with `ide`, and one that
   comes with a merge and begins with `rev` goes into the list; then run the
   script. `tools/ci/tests/test_engine_names.py` fails until then.
+- **A check that runs this checkout's scripts in a release** may meet an IDE
+  or an engine that knows the old names only. The one of the Android builder
+  gives the builder the old names there (`tools/ci/android_check.py overlay`),
+  and what a check calls in the release's IDE it calls by the old name, which
+  both know.
 
 ## Merging source that has the old names
 

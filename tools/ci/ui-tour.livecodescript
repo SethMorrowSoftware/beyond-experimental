@@ -11584,7 +11584,7 @@ end tourAboutMark
 
 -- Help > Dictionary Online (seth's choice 12A of 2026-10-31): the Help
 -- menu has the item, and picking it, as the menu bar's Help button does,
--- asks revGoURL for OXT-Beyond's own Dictionary on the project's web pages
+-- asks oxtGoURL for OXT-Beyond's own Dictionary on the project's web pages
 -- (tools/pages/build_dictionary.py makes it from each release's web IDE,
 -- and check_dictionary.py checks it in a browser), not the classic one
 -- that calls itself the LiveCode Dictionary. A frontscript catches the
@@ -11592,7 +11592,7 @@ end tourAboutMark
 constant kTourOnlineDictionary = "https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/dictionary/"
 
 on tour_dictionary_online
-   local tHelp, tDefault, tURL, tError
+   local tHelp, tDefault, tURL, tError, tScript
    put the text of button "Help" of group "revMenuBar" of stack "revMenuBar" into tHelp
    if "Dictionary Online" is not among the lines of tHelp then
       throw "the Help menu has no Dictionary Online:" && tourJoin(tHelp)
@@ -11601,9 +11601,11 @@ on tour_dictionary_online
    set the defaultStack to "oxt_ui_tour"
    lock messages
    create invisible button "oxt_ui_tour_url"
-   set the script of it to "on oxtGoURL pURL" & return & \
+   put "on oxtGoURL pURL" & return & \
          "   set the cTourURL of stack " & quote & "oxt_ui_tour" & quote & " to pURL" & return & \
-         "end oxtGoURL"
+         "end oxtGoURL" into tScript
+   -- (a release from before the new names has the one with "rev")
+   set the script of it to tScript & return & replaceText(tScript, "oxtGoURL", "revGoURL")
    unlock messages
    set the defaultStack to tDefault
    set the cTourURL of stack "oxt_ui_tour" to empty
