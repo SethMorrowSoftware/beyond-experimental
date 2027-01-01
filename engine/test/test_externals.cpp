@@ -1064,7 +1064,12 @@ struct OldArray
 	const char **keys;
 };
 
+// (A Mac's native text is in MacRoman)
+#ifdef _MACOSX
+const char kCafe[] = "caf\x8e";
+#else
 const char kCafe[] = "caf\xe9";
+#endif
 const char kCafeUtf8[] = "caf\xc3\xa9";
 
 }
