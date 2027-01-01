@@ -61,7 +61,6 @@ void OXTStack::createmenu(OXTControl *nc, uint2 width, uint2 height)
 		curcard->setsprop(P_BORDER_WIDTH, OXTSTR("0"));
 		uint2 i;
 		OXTObject *tparent = getparent();
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 		if  (!tparent->getcindex(DI_BACK, i) && !tparent->getpindex(DI_BACK,i))
 		{
 			// tperry 7-12-2025 -- Use dark background for menu windows in dark mode
@@ -74,10 +73,6 @@ void OXTStack::createmenu(OXTControl *nc, uint2 width, uint2 height)
 #endif
 				setsprop(P_BACK_COLOR,  OXTSTR("255,255,255"));  // White for light mode
 		}
-#else /* OXT-TOM: Windows */
-		if  (!tparent->getcindex(DI_BACK, i) && !tparent->getpindex(DI_BACK,i))
-			setsprop(P_BACK_COLOR,  OXTSTR("255,255,255"));
-#endif /* OXT-TOM */
 	}
 	else
 		if ((nc->gettype() == CT_FIELD && OXTThemeGetLook() != LF_MOTIF)

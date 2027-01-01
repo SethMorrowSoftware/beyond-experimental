@@ -64,8 +64,8 @@ static bool OXTScrollbarIsOwnedByControl(const OXTScrollbar *p_scrollbar)
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
 void OXTScrollbar::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 {
+#ifdef _MACOSX
 	// Skip drawing entirely if scrollbar is disabled (content doesn't need scrolling)
 	// This prevents any track or thumb from being drawn
 	// OXT-Beyond: only the scrollbars of fields and groups, which hide when
@@ -75,10 +75,8 @@ void OXTScrollbar::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated,
 	//   is drawn, as on Windows and Linux; skipped, nothing of it showed.
 	if (issbdisabled() && OXTScrollbarIsOwnedByControl(this))
 		return;
+#endif
 	
-#else /* OXT-TOM: Windows */
-{
-#endif /* OXT-TOM */
 	OXTRectangle dirty;
 	dirty = p_dirty;
 

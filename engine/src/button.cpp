@@ -1626,18 +1626,17 @@ Boolean OXTButton::mup(uint2 which, bool p_release)
 						{
 							if (getstyleint(flags) == F_CHECK)
 								state ^= CS_HILITED;
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 							else
 							{
+#ifdef _MACOSX
 								// tperry 7-12-2025 -- Fix radio button autohilite toggle
 								// Radio buttons should toggle their hilite state, not just set it ON
 								// If in a family, the radio() call below will handle group behavior
 								state ^= CS_HILITED;
-							}
-#else /* OXT-TOM: Windows */
-							else
+#else
 								state |= CS_HILITED;
-#endif /* OXT-TOM */
+#endif
+							}
 						}
 						// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 						layer_redrawall();
