@@ -203,17 +203,6 @@ OXTEmscriptenGetStackForWindow(Window p_window)
 	return t_stack;
 }
 
-/* OXT-Beyond: whether a stack takes the user's mouse and keys. A modal
- * dialog disables the stacks under it (OXTOpenStacksEnableForModal(),
- * which a window calls as it opens and closes, as the Linux engine's do),
- * and a disabled stack gets none of the page's mouse or key events, as a
- * disabled window gets none on the desktop. em-event.js asks before it
- * gives a stack the keyboard. */
-bool OXTEmscriptenStackTakesEvents(OXTStack *p_stack)
-{
-	return p_stack == nil || !p_stack->getextendedstate(ECS_DISABLED_FOR_MODAL);
-}
-
 OXT_DLLEXPORT_DEF bool
 OXTEmscriptenStackIsEnabled(OXTStack *p_stack)
 {
@@ -244,24 +233,6 @@ OXTEmscriptenStackIsMenu(OXTStack *p_stack)
 	case WM_OPTION:
 	case WM_CASCADE:
 	case WM_COMBO:
-		return true;
-	default:
-		return false;
-	}
-}
-
-/* OXT-Beyond: whether the system would make a stack's window the active
- * one, which has the keyboard, when it opens: a toplevel stack's, a
- * dialog's or a sheet's, not a palette's, a menu's or a tooltip's */
-bool OXTEmscriptenStackTakesKeyboard(OXTStack *p_stack)
-{
-	switch (p_stack->getmode())
-	{
-	case WM_TOP_LEVEL:
-	case WM_TOP_LEVEL_LOCKED:
-	case WM_MODELESS:
-	case WM_MODAL:
-	case WM_SHEET:
 		return true;
 	default:
 		return false;
@@ -749,13 +720,6 @@ OXTScreenDC::activateIME(Boolean p_activate)
 extern "C" uint32_t OXTEmscriptenCreateStandardCursor(uint32_t p_index);
 extern "C" uint32_t OXTEmscriptenCreateCustomCursor(const void *p_pixels, uint32_t p_width, uint32_t p_height, uint32_t p_stride, int32_t p_xhot, int32_t p_yhot);
 extern "C" void OXTEmscriptenFreeCursor(uint32_t p_cursor);
-extern "C" void OXTEmscriptenSetWindowCursor(uint32_t p_window, uint32_t p_cursor);
-
-/* A cursor is a CSS cursor that em-dc.js keeps */
-struct OXTCursor
-{
-	uint32_t id;
-};
 
 static OXTCursorRef
 OXTEmscriptenNewCursor(uint32_t p_id)
@@ -797,19 +761,6 @@ OXTScreenDC::resetcursors()
 			t_cursor = OXTEmscriptenNewCursor(OXTEmscriptenCreateStandardCursor(i));
 		OXTCursorsSetStandard(i, t_cursor);
 	}
-}
-
-void
-OXTEmscriptenSetCursor(uint32_t p_window, OXTCursorRef p_cursor)
-{
-	// Disable cursor setting when we are a drag-target
-	if (OXTDragDropIsTarget())
-		return;
-
-	if (p_cursor == nil)
-		p_cursor = OXTCursorsGetStandard(PI_ARROW);
-
-	OXTEmscriptenSetWindowCursor(p_window, p_cursor != nil ? p_cursor->id : 0);
 }
 
 OXTCursorRef

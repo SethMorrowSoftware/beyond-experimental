@@ -95,6 +95,14 @@ extern "C" bool OXTEmscriptenHandleWindowClose(uint32_t p_window);
 extern "C" void OXTEmscriptenSetWindowOpacity(uint32_t p_window_id, uint32_t p_level);
 extern "C" void OXTEmscriptenSetWindowIgnoresMouse(uint32_t p_window_id, bool p_ignore);
 
+/* A cursor is a CSS cursor that em-dc.js keeps */
+struct OXTCursor
+{
+	uint32_t id;
+};
+/* The cursor that the mouse has over a window (0: the browser's own) */
+extern "C" void OXTEmscriptenSetWindowCursor(uint32_t p_window, uint32_t p_cursor);
+
 extern "C" uint32_t OXTEmscriptenCreateWindow();
 extern "C" void OXTEmscriptenDestroyWindow(uint32_t p_window_id);
 extern "C" void OXTEmscriptenRaiseWindow(uint32_t p_window_id);
@@ -112,11 +120,8 @@ void OXTEmscriptenSetWindowRect(uint32_t p_window_id, const OXTRectangle &p_rect
 /* OXT-Beyond: where the window is with its frame */
 OXTRectangle OXTEmscriptenGetWindowFrameRect(uint32_t p_window_id);
 
-/* The cursor that the mouse has over a window (em-dc.cpp) */
-void OXTEmscriptenSetCursor(uint32_t p_window, OXTCursorRef p_cursor);
-
 /* Whether a stack takes the user's mouse and keys, and whether its window
- * has the keyboard when it opens (em-dc.cpp) */
+ * has the keyboard when it opens (em-stack.cpp) */
 bool OXTEmscriptenStackTakesEvents(OXTStack *p_stack);
 bool OXTEmscriptenStackTakesKeyboard(OXTStack *p_stack);
 

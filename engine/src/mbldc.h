@@ -185,10 +185,12 @@ public:
 	void handle_motion(OXTEventMotionType type, double timestamp);
 	void handle_touch(OXTEventTouchPhase phase, void *touch, int32_t p_timestamp, int32_t p_device_x, int32_t p_device_y);
 	
-	// Common window handling methods.
-	void open_window(Window p_window);
-	void close_window(Window p_window);
-	void focus_window(Window p_window);
+	// Common window handling methods. The window of a stack calls the first
+	// three (mblstack.cpp). They are virtual for it to need no more of the
+	// screen than this.
+	virtual void open_window(Window p_window);
+	virtual void close_window(Window p_window);
+	virtual void focus_window(Window p_window);
 	void refresh_window(Window p_window);
 	
 	// Do the leg work of processing a touch, including active touch tracking.

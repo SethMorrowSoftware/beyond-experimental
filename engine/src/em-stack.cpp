@@ -34,6 +34,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "stack-window.h"
 #include "stacklst.h"
+#include "cursors.h"
+#include "dragdrop.h"
 #include "resolution.h"
 #include "graphics_util.h"
 #include "globals.h"
@@ -42,6 +44,39 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "region.h"
+
+/* ================================================================
+ * What a stack takes of the page
+ * ================================================================ */
+
+/* OXT-Beyond: whether a stack takes the user's mouse and keys. A modal
+ * dialog disables the stacks under it (OXTOpenStacksEnableForModal(),
+ * which a window calls as it opens and closes, as the Linux engine's do),
+ * and a disabled stack gets none of the page's mouse or key events, as a
+ * disabled window gets none on the desktop. em-event.js asks before it
+ * gives a stack the keyboard. */
+bool OXTEmscriptenStackTakesEvents(OXTStack *p_stack)
+{
+	return p_stack == nil || !p_stack->getextendedstate(ECS_DISABLED_FOR_MODAL);
+}
+
+/* OXT-Beyond: whether the system would make a stack's window the active
+ * one, which has the keyboard, when it opens: a toplevel stack's, a
+ * dialog's or a sheet's, not a palette's, a menu's or a tooltip's */
+bool OXTEmscriptenStackTakesKeyboard(OXTStack *p_stack)
+{
+	switch (p_stack->getmode())
+	{
+	case WM_TOP_LEVEL:
+	case WM_TOP_LEVEL_LOCKED:
+	case WM_MODELESS:
+	case WM_MODAL:
+	case WM_SHEET:
+		return true;
+	default:
+		return false;
+	}
+}
 
 /* ================================================================
  * The window of a stack: one in the page, or its canvas
@@ -199,7 +234,14 @@ OXTWebStackWindow::DoSetTitle(OXTStringRef p_title)
 void
 OXTWebStackWindow::DoSetCursor(OXTCursorRef p_cursor)
 {
-	OXTEmscriptenSetCursor(reinterpret_cast<uint32_t>(m_handle), p_cursor);
+	// Disable cursor setting when we are a drag-target
+	if (OXTDragDropIsTarget())
+		return;
+
+	if (p_cursor == nil)
+		p_cursor = OXTCursorsGetStandard(PI_ARROW);
+
+	OXTEmscriptenSetWindowCursor(reinterpret_cast<uint32_t>(m_handle), p_cursor != nil ? p_cursor->id : 0);
 }
 
 void
