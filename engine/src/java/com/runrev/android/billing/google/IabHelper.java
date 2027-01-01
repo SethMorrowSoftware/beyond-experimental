@@ -13,6 +13,10 @@
  * limitations under the License.
  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2027); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android.billing.google;
 
 import android.app.Activity;
@@ -25,6 +29,7 @@ import android.content.ServiceConnection;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.Log;
@@ -618,7 +623,7 @@ public class IabHelper {
     public void queryInventoryAsync(final boolean querySkuDetails,
                                     final List<String> moreSkus,
                                     final QueryInventoryFinishedListener listener) {
-        final Handler handler = new Handler();
+        final Handler handler = new Handler(Looper.myLooper());
         checkNotDisposed();
         checkSetupDone("queryInventory");
         flagStartAsync("refresh inventory");
@@ -988,7 +993,7 @@ public class IabHelper {
                               final OnConsumeMultiFinishedListener multiListener) {
         if (purchases == null)
             return;
-        final Handler handler = new Handler();
+        final Handler handler = new Handler(Looper.myLooper());
         flagStartAsync("consume");
         (new Thread(new Runnable() {
             public void run() {
